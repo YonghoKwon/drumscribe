@@ -48,7 +48,7 @@ ADT_STR은 pip 배포본 대신 버전 1.0.0의 소스 번들을 고정 SHA에�
 
 ## 모델·표기와 이번 예비안
 
-- 채보: **adt-str 1.0.0 / setting-tau-0.8**, 26개 reduced pitch 출력. ADTOF는 사용하지 않았습니다.
+- 채보: **adt-str 1.0.0 / setting-tau-0.8**, 26개 reduced pitch 출력. ADTOF는 주력 파이프라인에 사용하지 않습니다. REVIEW-B 조사 비교에서는 ADTOF PyTorch 포트를 측정하며, 해당 코드·가중치는 CC BY-NC-SA 4.0 비상업 조건으로 취급합니다.
 - 분리: **demucs 4.1.0 / htdemucs**, shifts=0. 밴드 음원에만 적용합니다.
 - 박자: beat-this 1.1.0 `final0` 공식 서버 HTTP 500으로 **librosa + 수동 첫 박**을 사용합니다.
 - 기보: music21 10.5.2의 타악기 MIDI 정의 병합 문제로 **xml.etree MusicXML 직접 생성** 예비안을 사용합니다. 표시는 로컬 **OpenSheetMusicDisplay 2.3.0**입니다.
@@ -102,8 +102,8 @@ velocity ≥32 참고 열은 해당 세기 이상의 정답만 세고 예측은 
 | `GET /api/jobs/{id}/events.json` | 원시 onset·표기 격자 이벤트 다운로드 |
 | `POST /api/jobs/{id}/notation` | JSON `bpm`, `first_beat`; 재채보 없이 표기만 보정 |
 
-모델은 `var/models`, 업로드는 `var/uploads`, 작업·원시 이벤트·악보는 `var/jobs`에 남습니다. 서버 재시작 시 완료되지 않은 작업은 실패로 표시하고 다시 업로드하도록 안내합니다. 작업 파일의 자동 삭제 기능은 없습니다. 필요하면 서버를 끈 뒤 사용자가 정리하세요. `var/`, 음원, MIDI, 모델 가중치, 개인키·비밀정보는 커밋하지 않습니다.
+모델은 `var/models`, 업로드는 `var/uploads`, 작업·원시 이벤트·악보는 `var/jobs`에 남습니다. 서버 재시작 시 완료되지 않은 작업은 실패로 표시하고 다시 업로드하도록 안내합니다. 동시에 업로드·대기·분석 중인 작업은 합계 4개까지이며 초과 요청은 HTTP 429로 거부합니다. 전체 요청 본문은 128 MiB + multipart 여유 64 KiB까지, 파일 자체는 128 MiB까지 허용합니다. 청크 전송에도 제한을 적용합니다. localhost 또는 사설 IP로 접속하며, 브라우저의 다른 출처에서 보내는 POST는 거부합니다. ffmpeg가 파일 내부의 외부 URL을 열 수 없도록 프로토콜·컨테이너를 제한합니다. 작업 파일의 자동 삭제 기능은 없습니다. 필요하면 서버를 끈 뒤 사용자가 정리하세요. `var/`, 음원, MIDI, 모델 가중치, 개인키·비밀정보는 커밋하지 않습니다.
 
 [코드·모델·평가 음원 라이선스](docs/licenses.md)를 확인하세요. 채보 모델은 CC BY-SA 4.0이며, 합성 밴드 평가에 사용한 STAR 반주는 개별 비상업·동일조건 공유 라이선스의 적용을 받습니다.
 
-`main`의 초기 커밋 이후 구현은 `feat/round-01-pipeline`에서 진행합니다. ROUND-01의 7단계 첫 리뷰, PR 생성, 병합은 이번 실행 범위 밖입니다.
+`main`의 초기 커밋 이후 구현은 `feat/round-01-pipeline`에서 진행합니다. ROUND-01의 7단계 첫 리뷰는 REVIEW-B에서 수행했습니다. PR 생성·병합은 하지 않습니다.

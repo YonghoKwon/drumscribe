@@ -54,7 +54,7 @@ def main(candidate):
     torch.manual_seed(0)
     if candidate == 'adtof':
         sys.path.insert(0, str(runtime.VAR/'models/adtof-pytorch/src'))
-        from adtof_pytorch import transcribe_to_midi
+        from adtof_pytorch import transcribe_to_midi, PeakPicker, LABELS_5
     else:
         assert config
         sys.path.insert(0, str(runtime.VAR/'models/adt-str-source'))
@@ -73,7 +73,9 @@ def main(candidate):
                 notes = transcriber.tokenizer.decode(values)
                 stats.append({'length': int(eos[0]+1) if len(eos) else len(values),
                               'hit_limit_without_eos': not len(eos) and len(values) >= kwargs['max_length'],
-                              'notes': len(notes), 'last_onset': float(notes[:,0].max()) if len(notes) else None})
+                              'notes': len(notes), 'last_onset': float(notes[:,0].max()) if len(notes) else None,
+                              'unique_decoded_notes': len(np.unique(notes.numpy(),axis=0)) if len(notes) else 0,
+                              'last_24_tokens': values[-24:].tolist()})
             return tokens
 
         def capture(*args, **kwargs):
@@ -95,10 +97,11 @@ def main(candidate):
             print(candidate, name, index+1, track['id'], flush=True)
             started = time.perf_counter()
             if candidate == 'adtof':
-                midi = transcribe_to_midi(source, directory/(track['id']+'.mid'), device=runtime.device())
+                activations = transcribe_to_midi(source, directory/(track['id']+'.mid'), device=runtime.device(), return_activations=True)
+                peaks = PeakPicker(thresholds=protocol['adtof']['thresholds'], fps=100).pick(activations, labels=LABELS_5)[0]
                 mapping = {35:'kick', 38:'snare', 47:'mid_tom', 42:'closed_hat', 49:'crash'}
-                events = [{'onset': n.start, 'instrument': mapping[n.pitch], 'velocity': n.velocity, 'model_pitch': n.pitch}
-                          for inst in pretty_midi.PrettyMIDI(str(midi)).instruments for n in inst.notes]
+                events = [{'onset': onset, 'instrument': mapping[pitch], 'velocity': 100, 'model_pitch': pitch}
+                          for pitch,times in peaks.items() for onset in times]
                 diagnostics = {'thresholds': protocol['adtof']['thresholds'], 'native_classes': 5}
             else:
                 stats.clear()

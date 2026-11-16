@@ -166,7 +166,7 @@ def main():
         raw_path = OUT/'api/jobs'/job/'raw.json'
         raw_hash = hashlib.sha256(raw_path.read_bytes()).hexdigest()
         old_state = json.loads(http(f'/api/jobs/{job}')[2])
-        crop = old_state['first_beat']+8*240/old_state['bpm']
+        crop = round(old_state['first_beat']+8*240/old_state['bpm']+.02,3)
         browser.js(f"document.getElementById('notationStart').value={crop}; document.getElementById('gridForm').requestSubmit(); true")
         browser.wait("document.getElementById('status').textContent==='박자 보정 완료'")
         payload=json.loads(http(f'/api/jobs/{job}/events.json')[2])

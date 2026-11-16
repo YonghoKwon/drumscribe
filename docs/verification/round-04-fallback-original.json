@@ -1,0 +1,25 @@
+{
+  "gate": "PASS",
+  "check": "original",
+  "resolved": {
+    "path": "C:\\Project\\drumscribe\\var\\models\\adt-str\\setting-tau-0.8",
+    "mode": "original",
+    "signature": {}
+  },
+  "real_model_inference": true,
+  "events": 168,
+  "original_events_exact": true,
+  "inference": {
+    "version": 2,
+    "strategy": "weak_onsets",
+    "overlap_seconds": 1.28,
+    "weak_compression": "signed_sqrt+original_flux_confirmation",
+    "secondary_hat_articulation": "closed_only",
+    "model": "adt-str 1.0.0 setting-tau-0.8",
+    "tom_postprocess": "spectral_adaptive",
+    "adtof_enabled": false,
+    "adtof_thresholds": null,
+    "hat_postprocess": "sustain050"
+  },
+  "config_scope": "process environment original override"
+}

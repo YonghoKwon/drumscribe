@@ -45,15 +45,30 @@ def grids(reference, events, duration, *, grouped=False):
         if generic_hats and name in ('closed_hat','open_hat','pedal_hat'):
             return 'hat'
         return 'snare' if name == 'side_stick' else name
-    convert = family if grouped else individual
-    rr = {(b['number'], e['tick'], convert(e['instrument'])) for b in reference['bars'] for e in b['hits']}
+    # Apply instrument-specific exclusions before family collapse: an excluded
+    # grace high tom must not erase a valid floor tom in the same grouped cell.
+    convert = individual
+    rr = {(b['number'], e['tick'], convert(e['instrument'])) for b in reference['bars'] for e in b['hits']
+          if e.get('tick') is not None and not e.get('exclude_from_grid') and not e.get('uncertain')}
     aligned, _, origin = quantize(events, duration, reference['bpm'], reference['first_downbeat_seconds'])
     pp = {(int((e['grid_tick']+origin)//16)+1, int((e['grid_tick']+origin)%16), convert(e['instrument'])) for e in aligned}
     pp = {e for e in pp if e[0] in selected}
+    # Only explicit frozen exclusions are masked, on both sides and for the
+    # specified instrument. Never infer exclusions from prediction errors.
+    excluded = {(b['number'], e['tick'], convert(e['instrument']))
+                for b in reference['bars']
+                for e in [*b.get('excluded_grid_positions', []),
+                          *(x for x in b['hits'] if x.get('exclude_from_grid') or x.get('uncertain'))]
+                if e.get('tick') is not None}
+    rr -= excluded
+    pp -= excluded
     # Preserve ROUND-02's already frozen non-metric grace policy for Shut down.
     if reference.get('song') != 'cheongrok':
         grace = {b['number'] for b in reference['bars'] if b.get('uncertain')}
         pp = {x for x in pp if not (x[0] in grace and x[1] in (3, 11) and x[2] == 'snare')}
+    if grouped:
+        rr = {(bar,tick,family(name)) for bar,tick,name in rr}
+        pp = {(bar,tick,family(name)) for bar,tick,name in pp}
     return rr, pp
 
 def set_score(rr, pp):
@@ -89,7 +104,7 @@ def errors(rr, pp):
 def assess(reference, raw, beat=None, notation=None):
     rr, pp = grids(reference, raw['events'], raw['duration'])
     gr, gp = grids(reference, raw['events'], raw['duration'], grouped=True)
-    names = ('kick','snare','hat','open_hat','closed_hat','crash','ride','high_tom','mid_tom','floor_tom','tom')
+    names = ('kick','snare','hat','open_hat','closed_hat','pedal_hat','crash','ride','high_tom','mid_tom','floor_tom','tom')
     metrics = {}
     for name in names:
         r, p = (gr, gp) if name in ('hat','tom') else (rr, pp)

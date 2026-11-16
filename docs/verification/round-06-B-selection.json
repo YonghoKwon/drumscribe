@@ -1,0 +1,87 @@
+[
+  {
+    "song": "shutdown",
+    "level": 1,
+    "role": "selection",
+    "geometry": {
+      "bpm": 89.00076853317744,
+      "tempo_error_percent": 0.0008635204240770022,
+      "first_beat": 6.652512328373008,
+      "first_error_seconds": 0.0025123283730073,
+      "measure_count": 101,
+      "measure_delta": 0,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "opening_removed": false,
+    "errors": []
+  },
+  {
+    "song": "cheongrok",
+    "level": 1,
+    "role": "selection",
+    "geometry": {
+      "bpm": 103.00282014685583,
+      "tempo_error_percent": 0.0027380066561333294,
+      "first_beat": 6.384490824436886,
+      "first_error_seconds": 0.00449082443688642,
+      "measure_count": 88,
+      "measure_delta": 0,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "opening_removed": false,
+    "errors": []
+  },
+  {
+    "song": "gaehwa",
+    "level": 1,
+    "role": "selection",
+    "geometry": {
+      "bpm": 130.00435354590635,
+      "tempo_error_percent": 0.003348881466425091,
+      "first_beat": 11.63297846184001,
+      "first_error_seconds": 0.0579784618400101,
+      "measure_count": 134,
+      "measure_delta": 0,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "opening_removed": true,
+    "errors": []
+  },
+  {
+    "song": "gaehwa",
+    "level": 2,
+    "role": "selection",
+    "geometry": {
+      "bpm": 130.0017022767983,
+      "tempo_error_percent": 0.0013094436910110474,
+      "first_beat": 11.633501685875355,
+      "first_error_seconds": 0.10850168587535514,
+      "measure_count": 134,
+      "measure_delta": 0,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "opening_removed": true,
+    "errors": []
+  },
+  {
+    "song": "gaehwa",
+    "level": 3,
+    "role": "selection",
+    "geometry": {
+      "bpm": 130.00029909334785,
+      "tempo_error_percent": 0.00023007180602885313,
+      "first_beat": 11.62977844411208,
+      "first_error_seconds": 0.10477844411208004,
+      "measure_count": 134,
+      "measure_delta": 0,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "opening_removed": true,
+    "errors": []
+  }
+]

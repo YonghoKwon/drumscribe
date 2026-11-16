@@ -2,7 +2,7 @@
   {
     "id": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
     "measure_count": 16,
-    "bpm": 137.94890077938265,
+    "bpm": 137.9585585041309,
     "duration_errors": 0
   },
   {
@@ -14,37 +14,37 @@
   {
     "id": "drummer1__eval_session__6_hiphop-groove6_87_beat_4-4_36",
     "measure_count": 33,
-    "bpm": 174.03388265150622,
+    "bpm": 174.0353578515559,
     "duration_errors": 0
   },
   {
     "id": "drummer3__session1__26_rock_120_beat_4-4_36",
     "measure_count": 2,
-    "bpm": 153.4130185904174,
+    "bpm": 156.60511363636363,
     "duration_errors": 0
   },
   {
     "id": "drummer1__session2__167_afrocuban-rhumba_110_fill_4-4_21",
     "measure_count": 2,
-    "bpm": 144.6431323568595,
+    "bpm": 150.66936773252385,
     "duration_errors": 0
   },
   {
     "id": "drummer8__eval_session__6_hiphop-groove6_87_beat_4-4_1",
     "measure_count": 32,
-    "bpm": 174.0503972154912,
+    "bpm": 174.04812061534804,
     "duration_errors": 0
   },
   {
     "id": "drummer1__eval_session__1_funk-groove1_138_beat_4-4_36",
     "measure_count": 16,
-    "bpm": 137.99309547896237,
+    "bpm": 137.9684009921349,
     "duration_errors": 0
   },
   {
     "id": "drummer7__eval_session__8_rock-groove8_65_beat_4-4_1",
     "measure_count": 32,
-    "bpm": 129.87494167618001,
+    "bpm": 129.87271619453128,
     "duration_errors": 0
   },
   {
@@ -56,67 +56,67 @@
   {
     "id": "drummer1__session1__4_jazz-funk_116_beat_4-4_1",
     "measure_count": 37,
-    "bpm": 116.02180785251817,
+    "bpm": 116.04168289502968,
     "duration_errors": 0
   },
   {
     "id": "drummer1__session2__110_rock-prog_190_beat_4-4_35",
-    "measure_count": 64,
-    "bpm": 159.05526713399277,
+    "measure_count": 63,
+    "bpm": 156.75157072488622,
     "duration_errors": 0
   },
   {
     "id": "drummer7__session3__85_neworleans-funk_93_fill_4-4_21",
     "measure_count": 3,
-    "bpm": 119.52930040375573,
+    "bpm": 119.45053599164076,
     "duration_errors": 0
   },
   {
     "id": "drummer7__session3__132_soul_105_beat_4-4_21",
     "measure_count": 48,
-    "bpm": 104.98881151191149,
+    "bpm": 104.98349574053378,
     "duration_errors": 0
   },
   {
     "id": "drummer1__eval_session__2_funk-groove2_105_beat_4-4_16",
     "measure_count": 16,
-    "bpm": 105.02144139779803,
+    "bpm": 104.99330184916133,
     "duration_errors": 0
   },
   {
     "id": "drummer7__session2__40_rock_112_fill_4-4_35",
     "measure_count": 2,
-    "bpm": 74.59844937071792,
+    "bpm": 76.2834785273358,
     "duration_errors": 0
   },
   {
     "id": "drummer7__session2__122_jazz-fusion_96_fill_4-4_35",
     "measure_count": 4,
-    "bpm": 188.88136318204437,
+    "bpm": 189.09593482773607,
     "duration_errors": 0
   },
   {
     "id": "drummer5__eval_session__8_rock-groove8_65_beat_4-4_16",
     "measure_count": 32,
-    "bpm": 129.9713354608777,
+    "bpm": 129.9773774087426,
     "duration_errors": 0
   },
   {
     "id": "drummer8__session1__8_funk_96_beat_4-4_21",
     "measure_count": 64,
-    "bpm": 95.9989719281232,
+    "bpm": 95.99968324389117,
     "duration_errors": 0
   },
   {
     "id": "drummer5__eval_session__9_soul-groove9_105_beat_4-4_16",
     "measure_count": 17,
-    "bpm": 105.07038093694254,
+    "bpm": 105.06519364960988,
     "duration_errors": 0
   },
   {
     "id": "drummer1__session2__116_afrocuban-bembe_122_fill_4-4_35",
     "measure_count": 2,
-    "bpm": 129.80178642314607,
+    "bpm": 132.51201923076923,
     "duration_errors": 0
   }
 ]

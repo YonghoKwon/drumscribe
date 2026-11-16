@@ -1,0 +1,50 @@
+{
+  "gate": "PASS",
+  "unchanged": {
+    "docs/ai/instructions": true,
+    "training/manifest.json": true,
+    "training/selection.json": true,
+    "training/round04.json": true,
+    "evaluation/datasets": true,
+    "frontend": true,
+    "backend/app/notation/score.py": true,
+    "evaluation/metrics": true
+  },
+  "existing_tests_unchanged": true,
+  "references": {
+    "gaehwa": {
+      "verified": true,
+      "freeze_sha256": "23f31f34effce4600b670ecde1ed3624c3d1c52b21aee20f1272ae50a4201ae3"
+    },
+    "pichailban": {
+      "verified": true,
+      "freeze_sha256": "2f74273fa8897c393404a24a7d4dfc7dd358a6e70f7cc2677bdca1358923f336"
+    }
+  },
+  "tracked_var": [],
+  "forbidden_changed_files": [],
+  "main": "6368efc14283864c36cbfb8328d0f6ad63ad53bb",
+  "pichailban_evaluated": true,
+  "confirmation_commit": "023c3a4a310353d060df315ff169cc029b452d96",
+  "confirmation_banks": {
+    "shutdown-lv2-original": "complete",
+    "shutdown-lv2-finetuned": "complete",
+    "cheongrok-lv2-original": "complete",
+    "cheongrok-lv2-finetuned": "complete",
+    "pichailban-lv1-original": "complete",
+    "pichailban-lv1-finetuned": "complete",
+    "pichailban-lv2-original": "complete",
+    "pichailban-lv2-finetuned": "complete",
+    "pichailban-lv3-original": "complete",
+    "pichailban-lv3-finetuned": "complete"
+  },
+  "confirmation_reselected": false,
+  "system_settings_changed": false,
+  "user_port8000": {
+    "before": "25300",
+    "after": "25300",
+    "health": 200,
+    "pid_preserved": true
+  },
+  "scope": "Committed tree comparisons plus SHA256 against prep freezes; not an OS-wide external-process audit"
+}

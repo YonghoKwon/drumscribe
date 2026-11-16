@@ -1,0 +1,51 @@
+{
+  "source": "https://zenodo.org/records/15690078",
+  "selection": "first 4 SHA256-ordered unique official training backing songs excluding every evaluation song; fourth held out",
+  "excluded_songs": [
+    "1327741",
+    "ismir_0443",
+    "ismir_0445",
+    "music_delta__rock"
+  ],
+  "song_overlap": 0,
+  "downloaded_bytes": 32290936,
+  "tracks": [
+    {
+      "member": "STAR_publication/data/training/mtg-jamendo/audio/non_drum/1049744_non_drum.flac",
+      "path": "evaluation/datasets/finetune/stems/backing/1049744_non_drum.flac",
+      "sha256": "1159b5d815d0675ddd94b34f5657760ae3ac5fb83411db1c4bb4e4db6cbf8e26",
+      "partition": "train",
+      "song": "1049744",
+      "bytes": 7309694
+    },
+    {
+      "member": "STAR_publication/data/training/mtg-jamendo/audio/non_drum/780388_non_drum.flac",
+      "path": "evaluation/datasets/finetune/stems/backing/780388_non_drum.flac",
+      "sha256": "f762937f9d35653c22da162d9861f18eb88bc1fd8c7089604a89f391dd762e19",
+      "partition": "train",
+      "song": "780388",
+      "bytes": 5156057
+    },
+    {
+      "member": "STAR_publication/data/training/mtg-jamendo/audio/non_drum/897307_non_drum.flac",
+      "path": "evaluation/datasets/finetune/stems/backing/897307_non_drum.flac",
+      "sha256": "27819573d9686aa36e7237ea8ace1b16664ba1732706b74b6720efcf3efe1c8b",
+      "partition": "train",
+      "song": "897307",
+      "bytes": 5839143
+    },
+    {
+      "member": "STAR_publication/data/training/mtg-jamendo/audio/non_drum/1420697_non_drum.flac",
+      "path": "evaluation/datasets/finetune/stems/backing/1420697_non_drum.flac",
+      "sha256": "f70fb0a77c32631190b14c3ed037f7251ac98574c7ef68e52e223d8102b361fc",
+      "partition": "validation",
+      "song": "1420697",
+      "bytes": 5640204
+    }
+  ],
+  "licenses": [
+    "evaluation\\datasets\\finetune\\downloads\\star-licenses\\code_license.txt",
+    "evaluation\\datasets\\finetune\\downloads\\star-licenses\\licenses_audio_files.txt",
+    "evaluation\\datasets\\finetune\\downloads\\star-licenses\\licenses_audio_files_from_mtg_jamendo.txt"
+  ]
+}

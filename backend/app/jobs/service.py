@@ -55,7 +55,7 @@ def update(job_id, **values):
 def start():
     global EXECUTOR
     # Interrupted work is never presented as still running after a restart.
-    for state_path in JOBS.glob('*/state.json'):
+    for state_path in [*JOBS.glob('*/state.json'), *JOBS.glob('*/practice/*/state.json')]:
         state = json.loads(state_path.read_text(encoding='utf-8'))
         if state['status'] in ('uploading','queued','running'):
             state.update(status='failed',error='Server restarted before this job finished. Upload again.',updated_at=now())
@@ -101,7 +101,7 @@ def submit(job_id, source):
     EXECUTOR.submit(process,job_id,source)
 
 
-def notation(job_id, bpm, first_beat):
+def notation(job_id, bpm, first_beat, notation_start=None):
     with LOCK:
         target = folder(job_id)
         raw = json.loads((target/'raw.json').read_text(encoding='utf-8'))
@@ -109,21 +109,60 @@ def notation(job_id, bpm, first_beat):
         window = state.get('notation_window')
         events = raw['events']
         duration = raw['duration']
+        notation_start = state.get('notation_start') if notation_start is None else notation_start
+        score_first = first_beat
         if window:
-            events = [e for e in events if window['start'] <= e['onset'] < window['end']]
+            start = window['start'] if notation_start is None else notation_start
+            events = [e for e in events if start <= e['onset'] < window['end']]
             duration = window['end']
+        elif notation_start is not None:
+            events = [e for e in events if e['onset'] >= notation_start]
+        if notation_start is not None:
+            import math
+            bar = 240/bpm
+            score_first += math.floor((notation_start-first_beat)/bar+1e-9)*bar
+            while score_first < 0: score_first += bar
         temporary = target/'score-next.musicxml'
-        grid = write_score(events,duration,bpm,first_beat,temporary)
+        grid = write_score(events,duration,bpm,score_first,temporary)
         grid['outside_playing_passage_events'] = len(raw['events'])-len(events)
         temporary.replace(target/'score.musicxml')
         write_json(target/'events.json',{'analysis':{k:v for k,v in raw.items() if k!='events'},
                                         'raw_events':raw['events'],
                                         'events':grid.pop('events'),'notation':grid})
         state = read(job_id)
-        return update(job_id,bpm=bpm,first_beat=first_beat,revision=state['revision']+1,
+        return update(job_id,bpm=bpm,first_beat=first_beat,notation_start=notation_start,revision=state['revision']+1,
                       measure_count=grid['measure_count'],omitted_events=grid['omitted_events'],
                       omitted_by_instrument=grid['omitted_by_instrument'],
                       merged_events=grid['merged_events'])
+
+
+LISTEN_LOCK = threading.Lock()
+LISTEN_SOURCES = {'original': 'decoded.wav', 'drums': 'separated/drums.wav'}
+
+
+def listen(job_id, which):
+    """Return a compact playback copy, made on first request and then reused."""
+    import subprocess
+    if which not in LISTEN_SOURCES:
+        raise FileNotFoundError('Audio not found')
+    target = folder(job_id)
+    source = target / LISTEN_SOURCES[which]
+    output = target / f'listen-{which}.m4a'
+    with LISTEN_LOCK:
+        if output.exists():
+            return output
+        if not source.exists():
+            raise FileNotFoundError('Audio not found')
+        temporary = target / f'listen-{which}.tmp.m4a'
+        command = [str(runtime.BIN / 'ffmpeg.exe'),'-nostdin','-hide_banner','-loglevel','error','-y',
+                   '-protocol_whitelist','file,pipe','-i',str(source),'-vn','-c:a','aac','-b:a','128k',
+                   '-movflags','+faststart',str(temporary)]
+        result = subprocess.run(command,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=120)
+        if result.returncode:
+            temporary.unlink(missing_ok=True)
+            raise ValueError('Playback audio could not be prepared')
+        temporary.replace(output)
+        return output
 
 
 def process(job_id, source):

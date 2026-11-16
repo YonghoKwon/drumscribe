@@ -1,0 +1,119 @@
+{
+  "method": "headless Chrome CDP + direct HTTP; no desktop automation",
+  "checks": {
+    "health": true,
+    "real_upload_to_score": true,
+    "http_range": true,
+    "playback_and_playhead": true,
+    "real_practice_upload_to_result": true,
+    "manual_score_start_ui_raw_preserved": true,
+    "marks_render_loaded": true
+  },
+  "job": "df1c0c1187184b43b74b99f10d4ee145",
+  "upload_seconds": 50.631614100013394,
+  "reused_completed_upload": true,
+  "ranges": [
+    {
+      "kind": "original",
+      "range": "bytes=0-1023",
+      "status": 206,
+      "bytes": 1024
+    },
+    {
+      "kind": "original",
+      "range": "bytes=-512",
+      "status": 206,
+      "bytes": 512
+    },
+    {
+      "kind": "drums",
+      "range": "bytes=0-1023",
+      "status": 206,
+      "bytes": 1024
+    },
+    {
+      "kind": "drums",
+      "range": "bytes=-512",
+      "status": 206,
+      "bytes": 512
+    }
+  ],
+  "playhead": {
+    "before": {
+      "time": 7.386469,
+      "position": "translate(182.987px, 95.5px)",
+      "hidden": false
+    },
+    "after": {
+      "time": 8.584524,
+      "position": "translate(260.385px, 95.5px)",
+      "hidden": false
+    },
+    "seek": {
+      "time": 25.026926,
+      "position": "translate(948.906px, 259.5px)",
+      "hidden": false
+    }
+  },
+  "practice": {
+    "notes": 1043,
+    "ok": 899,
+    "early": 10,
+    "late": 6,
+    "missed": 128,
+    "extra": 497,
+    "accuracy": 0.8619,
+    "mean_abs_offset_ms": 6.9,
+    "bias_ms": -0.6,
+    "tempo_drift_percent": -0.01,
+    "by_family": {
+      "kick": {
+        "notes": 192,
+        "ok": 180,
+        "early": 2,
+        "late": 2,
+        "missed": 8,
+        "bias_ms": -2.3
+      },
+      "snare": {
+        "notes": 201,
+        "ok": 190,
+        "early": 0,
+        "late": 0,
+        "missed": 11,
+        "bias_ms": 2.1
+      },
+      "hat": {
+        "notes": 629,
+        "ok": 509,
+        "early": 8,
+        "late": 4,
+        "missed": 108,
+        "bias_ms": -0.6
+      },
+      "tom": {
+        "notes": 3,
+        "ok": 3,
+        "early": 0,
+        "late": 0,
+        "missed": 0,
+        "bias_ms": 0.1
+      },
+      "cymbal": {
+        "notes": 18,
+        "ok": 17,
+        "early": 0,
+        "late": 0,
+        "missed": 1,
+        "bias_ms": -9.4
+      }
+    }
+  },
+  "notation_checks": {
+    "accent": true,
+    "flam": true,
+    "thirty_second": true,
+    "ghost": true
+  },
+  "exceptions": []
+}

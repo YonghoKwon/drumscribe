@@ -2,49 +2,49 @@
   {
     "id": "synthetic-01",
     "measure_count": 9,
-    "bpm": 68.99354614061745,
+    "bpm": 69.03991577447582,
     "duration_errors": 0
   },
   {
     "id": "synthetic-02",
     "measure_count": 48,
-    "bpm": 174.04411336476159,
+    "bpm": 174.03795476618976,
     "duration_errors": 0
   },
   {
     "id": "synthetic-03",
     "measure_count": 34,
-    "bpm": 174.0521146237012,
+    "bpm": 174.03177062513095,
     "duration_errors": 0
   },
   {
     "id": "synthetic-04",
     "measure_count": 36,
-    "bpm": 138.01130519516158,
+    "bpm": 138.04106677077078,
     "duration_errors": 0
   },
   {
     "id": "synthetic-05",
     "measure_count": 44,
-    "bpm": 129.8634175419782,
+    "bpm": 129.86007571130762,
     "duration_errors": 0
   },
   {
     "id": "synthetic-06",
     "measure_count": 55,
-    "bpm": 116.01782106542726,
+    "bpm": 115.97335019735594,
     "duration_errors": 0
   },
   {
     "id": "synthetic-07",
-    "measure_count": 88,
-    "bpm": 153.58210559994532,
+    "measure_count": 91,
+    "bpm": 158.9191626672971,
     "duration_errors": 0
   },
   {
     "id": "synthetic-08",
     "measure_count": 115,
-    "bpm": 209.9459472304594,
+    "bpm": 209.93229855621132,
     "duration_errors": 0
   }
 ]

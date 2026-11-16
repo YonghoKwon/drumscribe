@@ -1,0 +1,2279 @@
+{
+  "gates": {
+    "original": {
+      "R1": "PASS",
+      "R2": "FAIL",
+      "R3": "FAIL",
+      "R6": "FAIL",
+      "r3_details": [
+        {
+          "song": "shutdown",
+          "level": 2,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 215,
+          "fp": 70,
+          "fn": 88,
+          "reference": 303,
+          "f1": 0.7312925170068028,
+          "gate": "FAIL"
+        },
+        {
+          "song": "shutdown",
+          "level": 2,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 168,
+          "fp": 9,
+          "fn": 3,
+          "reference": 171,
+          "f1": 0.9655172413793104,
+          "gate": "PASS"
+        },
+        {
+          "song": "shutdown",
+          "level": 2,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 405,
+          "fp": 86,
+          "fn": 151,
+          "reference": 556,
+          "f1": 0.7736389684813754,
+          "gate": "PASS"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 328,
+          "fp": 10,
+          "fn": 0,
+          "reference": 328,
+          "f1": 0.984984984984985,
+          "gate": "PASS"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 261,
+          "fp": 5,
+          "fn": 0,
+          "reference": 261,
+          "f1": 0.9905123339658444,
+          "gate": "PASS"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 603,
+          "fp": 125,
+          "fn": 47,
+          "reference": 650,
+          "f1": 0.8751814223512336,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 1,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 230,
+          "fp": 25,
+          "fn": 9,
+          "reference": 239,
+          "f1": 0.9311740890688259,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 1,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 260,
+          "fp": 64,
+          "fn": 45,
+          "reference": 305,
+          "f1": 0.8267090620031796,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 1,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 245,
+          "fp": 170,
+          "fn": 159,
+          "reference": 404,
+          "f1": 0.5982905982905983,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 339,
+          "fp": 40,
+          "fn": 31,
+          "reference": 370,
+          "f1": 0.9052069425901201,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 321,
+          "fp": 68,
+          "fn": 46,
+          "reference": 367,
+          "f1": 0.8492063492063492,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 344,
+          "fp": 338,
+          "fn": 51,
+          "reference": 395,
+          "f1": 0.6388115134633241,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 356,
+          "fp": 58,
+          "fn": 43,
+          "reference": 399,
+          "f1": 0.8757687576875769,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 333,
+          "fp": 40,
+          "fn": 33,
+          "reference": 366,
+          "f1": 0.9012178619756428,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 499,
+          "fp": 257,
+          "fn": 72,
+          "reference": 571,
+          "f1": 0.7520723436322532,
+          "gate": "PASS"
+        }
+      ],
+      "r6_details": [
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "open_hat",
+          "threshold": 0.5,
+          "tp": 147,
+          "fp": 9,
+          "fn": 209,
+          "reference": 356,
+          "f1": 0.57421875,
+          "gate": "PASS"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "crash",
+          "threshold": 0.5,
+          "tp": 17,
+          "fp": 26,
+          "fn": 1,
+          "reference": 18,
+          "f1": 0.5573770491803278,
+          "gate": "sample<30"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "ride",
+          "threshold": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null,
+          "gate": "sample<30"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "tom",
+          "threshold": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "reference": 4,
+          "f1": 0.0,
+          "gate": "sample<30"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "fill",
+          "threshold": 0.5,
+          "tp": 160,
+          "fp": 76,
+          "fn": 38,
+          "reference": 198,
+          "f1": 0.7373271889400922,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "open_hat",
+          "threshold": 0.5,
+          "tp": 164,
+          "fp": 34,
+          "fn": 47,
+          "reference": 211,
+          "f1": 0.8019559902200489,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "crash",
+          "threshold": 0.5,
+          "tp": 51,
+          "fp": 18,
+          "fn": 6,
+          "reference": 57,
+          "f1": 0.8095238095238095,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "ride",
+          "threshold": 0.5,
+          "tp": 8,
+          "fp": 5,
+          "fn": 43,
+          "reference": 51,
+          "f1": 0.25,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "tom",
+          "threshold": 0.5,
+          "tp": 17,
+          "fp": 7,
+          "fn": 4,
+          "reference": 21,
+          "f1": 0.7555555555555555,
+          "gate": "sample<30"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "fill",
+          "threshold": 0.5,
+          "tp": 328,
+          "fp": 248,
+          "fn": 110,
+          "reference": 438,
+          "f1": 0.6469428007889546,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "open_hat",
+          "threshold": 0.5,
+          "tp": 152,
+          "fp": 52,
+          "fn": 70,
+          "reference": 222,
+          "f1": 0.7136150234741784,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "crash",
+          "threshold": 0.5,
+          "tp": 64,
+          "fp": 22,
+          "fn": 12,
+          "reference": 76,
+          "f1": 0.7901234567901234,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "ride",
+          "threshold": 0.5,
+          "tp": 1,
+          "fp": 17,
+          "fn": 58,
+          "reference": 59,
+          "f1": 0.025974025974025976,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "tom",
+          "threshold": 0.5,
+          "tp": 68,
+          "fp": 11,
+          "fn": 16,
+          "reference": 84,
+          "f1": 0.8343558282208589,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "fill",
+          "threshold": 0.5,
+          "tp": 462,
+          "fp": 268,
+          "fn": 149,
+          "reference": 611,
+          "f1": 0.6890380313199105,
+          "gate": "PASS"
+        }
+      ]
+    },
+    "finetuned": {
+      "R1": "PASS",
+      "R2": "FAIL",
+      "R3": "FAIL",
+      "R6": "FAIL",
+      "r3_details": [
+        {
+          "song": "shutdown",
+          "level": 2,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 216,
+          "fp": 60,
+          "fn": 87,
+          "reference": 303,
+          "f1": 0.7461139896373057,
+          "gate": "FAIL"
+        },
+        {
+          "song": "shutdown",
+          "level": 2,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 168,
+          "fp": 17,
+          "fn": 3,
+          "reference": 171,
+          "f1": 0.9438202247191011,
+          "gate": "PASS"
+        },
+        {
+          "song": "shutdown",
+          "level": 2,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 247,
+          "fp": 39,
+          "fn": 309,
+          "reference": 556,
+          "f1": 0.5866983372921615,
+          "gate": "FAIL"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 328,
+          "fp": 0,
+          "fn": 0,
+          "reference": 328,
+          "f1": 1.0,
+          "gate": "PASS"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 261,
+          "fp": 8,
+          "fn": 0,
+          "reference": 261,
+          "f1": 0.9849056603773585,
+          "gate": "PASS"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 408,
+          "fp": 13,
+          "fn": 242,
+          "reference": 650,
+          "f1": 0.7619047619047619,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 1,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 210,
+          "fp": 27,
+          "fn": 29,
+          "reference": 239,
+          "f1": 0.8823529411764706,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 1,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 240,
+          "fp": 86,
+          "fn": 65,
+          "reference": 305,
+          "f1": 0.7606973058637084,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 1,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 177,
+          "fp": 116,
+          "fn": 227,
+          "reference": 404,
+          "f1": 0.5078909612625538,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 296,
+          "fp": 70,
+          "fn": 74,
+          "reference": 370,
+          "f1": 0.8043478260869565,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 309,
+          "fp": 70,
+          "fn": 58,
+          "reference": 367,
+          "f1": 0.8284182305630027,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 278,
+          "fp": 73,
+          "fn": 117,
+          "reference": 395,
+          "f1": 0.7453083109919572,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 313,
+          "fp": 86,
+          "fn": 86,
+          "reference": 399,
+          "f1": 0.7844611528822055,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 321,
+          "fp": 42,
+          "fn": 45,
+          "reference": 366,
+          "f1": 0.8806584362139918,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 414,
+          "fp": 65,
+          "fn": 157,
+          "reference": 571,
+          "f1": 0.7885714285714286,
+          "gate": "PASS"
+        }
+      ],
+      "r6_details": [
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "open_hat",
+          "threshold": 0.5,
+          "tp": 186,
+          "fp": 28,
+          "fn": 170,
+          "reference": 356,
+          "f1": 0.6526315789473685,
+          "gate": "PASS"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "crash",
+          "threshold": 0.5,
+          "tp": 17,
+          "fp": 59,
+          "fn": 1,
+          "reference": 18,
+          "f1": 0.3617021276595745,
+          "gate": "sample<30"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "ride",
+          "threshold": 0.5,
+          "tp": 0,
+          "fp": 33,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0,
+          "gate": "sample<30"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "tom",
+          "threshold": 0.5,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "reference": 4,
+          "f1": 1.0,
+          "gate": "sample<30"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "fill",
+          "threshold": 0.5,
+          "tp": 167,
+          "fp": 19,
+          "fn": 31,
+          "reference": 198,
+          "f1": 0.8697916666666666,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "open_hat",
+          "threshold": 0.5,
+          "tp": 167,
+          "fp": 49,
+          "fn": 44,
+          "reference": 211,
+          "f1": 0.7822014051522248,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "crash",
+          "threshold": 0.5,
+          "tp": 46,
+          "fp": 34,
+          "fn": 11,
+          "reference": 57,
+          "f1": 0.6715328467153284,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "ride",
+          "threshold": 0.5,
+          "tp": 27,
+          "fp": 27,
+          "fn": 24,
+          "reference": 51,
+          "f1": 0.5142857142857142,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "tom",
+          "threshold": 0.5,
+          "tp": 16,
+          "fp": 11,
+          "fn": 5,
+          "reference": 21,
+          "f1": 0.6666666666666666,
+          "gate": "sample<30"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "fill",
+          "threshold": 0.5,
+          "tp": 302,
+          "fp": 124,
+          "fn": 136,
+          "reference": 438,
+          "f1": 0.6990740740740741,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "open_hat",
+          "threshold": 0.5,
+          "tp": 166,
+          "fp": 39,
+          "fn": 56,
+          "reference": 222,
+          "f1": 0.7775175644028103,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "crash",
+          "threshold": 0.5,
+          "tp": 59,
+          "fp": 26,
+          "fn": 17,
+          "reference": 76,
+          "f1": 0.7329192546583851,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "ride",
+          "threshold": 0.5,
+          "tp": 29,
+          "fp": 32,
+          "fn": 30,
+          "reference": 59,
+          "f1": 0.48333333333333334,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "tom",
+          "threshold": 0.5,
+          "tp": 66,
+          "fp": 25,
+          "fn": 18,
+          "reference": 84,
+          "f1": 0.7542857142857143,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "fill",
+          "threshold": 0.5,
+          "tp": 411,
+          "fp": 168,
+          "fn": 200,
+          "reference": 611,
+          "f1": 0.6907563025210084,
+          "gate": "PASS"
+        }
+      ]
+    },
+    "final": {
+      "R1": "PASS",
+      "R2": "FAIL",
+      "R3": "FAIL",
+      "R6": "FAIL",
+      "r3_details": [
+        {
+          "song": "shutdown",
+          "level": 2,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 216,
+          "fp": 60,
+          "fn": 87,
+          "reference": 303,
+          "f1": 0.7461139896373057,
+          "gate": "FAIL"
+        },
+        {
+          "song": "shutdown",
+          "level": 2,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 168,
+          "fp": 17,
+          "fn": 3,
+          "reference": 171,
+          "f1": 0.9438202247191011,
+          "gate": "PASS"
+        },
+        {
+          "song": "shutdown",
+          "level": 2,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 292,
+          "fp": 43,
+          "fn": 264,
+          "reference": 556,
+          "f1": 0.6554433221099888,
+          "gate": "PASS"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 328,
+          "fp": 0,
+          "fn": 0,
+          "reference": 328,
+          "f1": 1.0,
+          "gate": "PASS"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 261,
+          "fp": 8,
+          "fn": 0,
+          "reference": 261,
+          "f1": 0.9849056603773585,
+          "gate": "PASS"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 428,
+          "fp": 13,
+          "fn": 222,
+          "reference": 650,
+          "f1": 0.7846012832263978,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 1,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 210,
+          "fp": 27,
+          "fn": 29,
+          "reference": 239,
+          "f1": 0.8823529411764706,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 1,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 240,
+          "fp": 86,
+          "fn": 65,
+          "reference": 305,
+          "f1": 0.7606973058637084,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 1,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 209,
+          "fp": 146,
+          "fn": 195,
+          "reference": 404,
+          "f1": 0.5507246376811594,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 296,
+          "fp": 70,
+          "fn": 74,
+          "reference": 370,
+          "f1": 0.8043478260869565,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 309,
+          "fp": 70,
+          "fn": 58,
+          "reference": 367,
+          "f1": 0.8284182305630027,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 305,
+          "fp": 82,
+          "fn": 90,
+          "reference": 395,
+          "f1": 0.7800511508951407,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "kick",
+          "threshold": 0.8,
+          "tp": 313,
+          "fp": 86,
+          "fn": 86,
+          "reference": 399,
+          "f1": 0.7844611528822055,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "snare",
+          "threshold": 0.8,
+          "tp": 321,
+          "fp": 42,
+          "fn": 45,
+          "reference": 366,
+          "f1": 0.8806584362139918,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "hat",
+          "threshold": 0.65,
+          "tp": 426,
+          "fp": 79,
+          "fn": 145,
+          "reference": 571,
+          "f1": 0.79182156133829,
+          "gate": "PASS"
+        }
+      ],
+      "r6_details": [
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "open_hat",
+          "threshold": 0.5,
+          "tp": 186,
+          "fp": 28,
+          "fn": 170,
+          "reference": 356,
+          "f1": 0.6526315789473685,
+          "gate": "PASS"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "crash",
+          "threshold": 0.5,
+          "tp": 17,
+          "fp": 26,
+          "fn": 1,
+          "reference": 18,
+          "f1": 0.5573770491803278,
+          "gate": "sample<30"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "ride",
+          "threshold": 0.5,
+          "tp": 0,
+          "fp": 33,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0,
+          "gate": "sample<30"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "tom",
+          "threshold": 0.5,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "reference": 4,
+          "f1": 1.0,
+          "gate": "sample<30"
+        },
+        {
+          "song": "cheongrok",
+          "level": 2,
+          "instrument": "fill",
+          "threshold": 0.5,
+          "tp": 167,
+          "fp": 16,
+          "fn": 31,
+          "reference": 198,
+          "f1": 0.8766404199475065,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "open_hat",
+          "threshold": 0.5,
+          "tp": 167,
+          "fp": 49,
+          "fn": 44,
+          "reference": 211,
+          "f1": 0.7822014051522248,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "crash",
+          "threshold": 0.5,
+          "tp": 51,
+          "fp": 18,
+          "fn": 6,
+          "reference": 57,
+          "f1": 0.8095238095238095,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "ride",
+          "threshold": 0.5,
+          "tp": 27,
+          "fp": 27,
+          "fn": 24,
+          "reference": 51,
+          "f1": 0.5142857142857142,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "tom",
+          "threshold": 0.5,
+          "tp": 16,
+          "fp": 11,
+          "fn": 5,
+          "reference": 21,
+          "f1": 0.6666666666666666,
+          "gate": "sample<30"
+        },
+        {
+          "song": "pichailban",
+          "level": 2,
+          "instrument": "fill",
+          "threshold": 0.5,
+          "tp": 306,
+          "fp": 122,
+          "fn": 132,
+          "reference": 438,
+          "f1": 0.7066974595842956,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "open_hat",
+          "threshold": 0.5,
+          "tp": 166,
+          "fp": 39,
+          "fn": 56,
+          "reference": 222,
+          "f1": 0.7775175644028103,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "crash",
+          "threshold": 0.5,
+          "tp": 64,
+          "fp": 22,
+          "fn": 12,
+          "reference": 76,
+          "f1": 0.7901234567901234,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "ride",
+          "threshold": 0.5,
+          "tp": 29,
+          "fp": 32,
+          "fn": 30,
+          "reference": 59,
+          "f1": 0.48333333333333334,
+          "gate": "FAIL"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "tom",
+          "threshold": 0.5,
+          "tp": 66,
+          "fp": 25,
+          "fn": 18,
+          "reference": 84,
+          "f1": 0.7542857142857143,
+          "gate": "PASS"
+        },
+        {
+          "song": "pichailban",
+          "level": 3,
+          "instrument": "fill",
+          "threshold": 0.5,
+          "tp": 416,
+          "fp": 174,
+          "fn": 195,
+          "reference": 611,
+          "f1": 0.6927560366361366,
+          "gate": "PASS"
+        }
+      ]
+    }
+  },
+  "songs": [
+    {
+      "song": "shutdown",
+      "configurations": {
+        "original": {
+          "all_micro": {
+            "tp": 1644,
+            "fp": 660,
+            "fn": 521,
+            "reference": 2165,
+            "f1": 0.7357350637726561
+          },
+          "instruments": {
+            "kick": {
+              "tp": 471,
+              "fp": 119,
+              "fn": 151,
+              "reference": 622,
+              "f1": 0.7772277227722773
+            },
+            "snare": {
+              "tp": 336,
+              "fp": 22,
+              "fn": 10,
+              "reference": 346,
+              "f1": 0.9545454545454546
+            },
+            "hat": {
+              "tp": 783,
+              "fp": 154,
+              "fn": 292,
+              "reference": 1075,
+              "f1": 0.7783300198807157
+            },
+            "open_hat": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "closed_hat": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "crash": {
+              "tp": 41,
+              "fp": 55,
+              "fn": 0,
+              "reference": 41,
+              "f1": 0.5985401459854015
+            },
+            "ride": {
+              "tp": 0,
+              "fp": 202,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "high_tom": {
+              "tp": 0,
+              "fp": 3,
+              "fn": 18,
+              "reference": 18,
+              "f1": 0.0
+            },
+            "mid_tom": {
+              "tp": 3,
+              "fp": 19,
+              "fn": 0,
+              "reference": 3,
+              "f1": 0.24
+            },
+            "floor_tom": {
+              "tp": 10,
+              "fp": 6,
+              "fn": 50,
+              "reference": 60,
+              "f1": 0.2631578947368421
+            },
+            "tom": {
+              "tp": 31,
+              "fp": 10,
+              "fn": 50,
+              "reference": 81,
+              "f1": 0.5081967213114754
+            }
+          }
+        },
+        "finetuned": {
+          "all_micro": {
+            "tp": 1443,
+            "fp": 603,
+            "fn": 722,
+            "reference": 2165,
+            "f1": 0.6853478983614344
+          },
+          "instruments": {
+            "kick": {
+              "tp": 473,
+              "fp": 99,
+              "fn": 149,
+              "reference": 622,
+              "f1": 0.7922948073701842
+            },
+            "snare": {
+              "tp": 336,
+              "fp": 25,
+              "fn": 10,
+              "reference": 346,
+              "f1": 0.9504950495049505
+            },
+            "hat": {
+              "tp": 585,
+              "fp": 80,
+              "fn": 490,
+              "reference": 1075,
+              "f1": 0.6724137931034483
+            },
+            "open_hat": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "closed_hat": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "crash": {
+              "tp": 41,
+              "fp": 86,
+              "fn": 0,
+              "reference": 41,
+              "f1": 0.4880952380952381
+            },
+            "ride": {
+              "tp": 0,
+              "fp": 285,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "high_tom": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 18,
+              "reference": 18,
+              "f1": 0.0
+            },
+            "mid_tom": {
+              "tp": 0,
+              "fp": 20,
+              "fn": 3,
+              "reference": 3,
+              "f1": 0.0
+            },
+            "floor_tom": {
+              "tp": 8,
+              "fp": 7,
+              "fn": 52,
+              "reference": 60,
+              "f1": 0.21333333333333335
+            },
+            "tom": {
+              "tp": 29,
+              "fp": 7,
+              "fn": 52,
+              "reference": 81,
+              "f1": 0.49572649572649574
+            }
+          }
+        },
+        "final": {
+          "all_micro": {
+            "tp": 1537,
+            "fp": 590,
+            "fn": 628,
+            "reference": 2165,
+            "f1": 0.7162162162162162
+          },
+          "instruments": {
+            "kick": {
+              "tp": 473,
+              "fp": 99,
+              "fn": 149,
+              "reference": 622,
+              "f1": 0.7922948073701842
+            },
+            "snare": {
+              "tp": 336,
+              "fp": 25,
+              "fn": 10,
+              "reference": 346,
+              "f1": 0.9504950495049505
+            },
+            "hat": {
+              "tp": 679,
+              "fp": 98,
+              "fn": 396,
+              "reference": 1075,
+              "f1": 0.7332613390928726
+            },
+            "open_hat": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "closed_hat": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "crash": {
+              "tp": 41,
+              "fp": 55,
+              "fn": 0,
+              "reference": 41,
+              "f1": 0.5985401459854015
+            },
+            "ride": {
+              "tp": 0,
+              "fp": 285,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "high_tom": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 18,
+              "reference": 18,
+              "f1": 0.0
+            },
+            "mid_tom": {
+              "tp": 0,
+              "fp": 20,
+              "fn": 3,
+              "reference": 3,
+              "f1": 0.0
+            },
+            "floor_tom": {
+              "tp": 8,
+              "fp": 7,
+              "fn": 52,
+              "reference": 60,
+              "f1": 0.21333333333333335
+            },
+            "tom": {
+              "tp": 29,
+              "fp": 7,
+              "fn": 52,
+              "reference": 81,
+              "f1": 0.49572649572649574
+            }
+          }
+        }
+      }
+    },
+    {
+      "song": "cheongrok",
+      "configurations": {
+        "original": {
+          "all_micro": {
+            "tp": 1983,
+            "fp": 465,
+            "fn": 302,
+            "reference": 2285,
+            "f1": 0.8379463342488908
+          },
+          "instruments": {
+            "kick": {
+              "tp": 508,
+              "fp": 20,
+              "fn": 0,
+              "reference": 508,
+              "f1": 0.9806949806949807
+            },
+            "snare": {
+              "tp": 449,
+              "fp": 17,
+              "fn": 0,
+              "reference": 449,
+              "f1": 0.9814207650273225
+            },
+            "hat": {
+              "tp": 1199,
+              "fp": 152,
+              "fn": 86,
+              "reference": 1285,
+              "f1": 0.909711684370258
+            },
+            "open_hat": {
+              "tp": 147,
+              "fp": 9,
+              "fn": 209,
+              "reference": 356,
+              "f1": 0.57421875
+            },
+            "closed_hat": {
+              "tp": 842,
+              "fp": 316,
+              "fn": 87,
+              "reference": 929,
+              "f1": 0.8068998562529948
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 44,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "crash": {
+              "tp": 34,
+              "fp": 27,
+              "fn": 1,
+              "reference": 35,
+              "f1": 0.7083333333333334
+            },
+            "ride": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "high_tom": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "reference": 1,
+              "f1": 1.0
+            },
+            "mid_tom": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "floor_tom": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 5,
+              "reference": 7,
+              "f1": 0.4444444444444444
+            },
+            "tom": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 5,
+              "reference": 8,
+              "f1": 0.5454545454545454
+            }
+          }
+        },
+        "finetuned": {
+          "all_micro": {
+            "tp": 1788,
+            "fp": 240,
+            "fn": 497,
+            "reference": 2285,
+            "f1": 0.8291212613030373
+          },
+          "instruments": {
+            "kick": {
+              "tp": 508,
+              "fp": 0,
+              "fn": 0,
+              "reference": 508,
+              "f1": 1.0
+            },
+            "snare": {
+              "tp": 449,
+              "fp": 16,
+              "fn": 0,
+              "reference": 449,
+              "f1": 0.9824945295404814
+            },
+            "hat": {
+              "tp": 862,
+              "fp": 21,
+              "fn": 423,
+              "reference": 1285,
+              "f1": 0.7952029520295203
+            },
+            "open_hat": {
+              "tp": 186,
+              "fp": 39,
+              "fn": 170,
+              "reference": 356,
+              "f1": 0.6402753872633391
+            },
+            "closed_hat": {
+              "tp": 603,
+              "fp": 17,
+              "fn": 326,
+              "reference": 929,
+              "f1": 0.7785668173014848
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 41,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "crash": {
+              "tp": 34,
+              "fp": 68,
+              "fn": 1,
+              "reference": 35,
+              "f1": 0.49635036496350365
+            },
+            "ride": {
+              "tp": 0,
+              "fp": 59,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "high_tom": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "reference": 1,
+              "f1": 1.0
+            },
+            "mid_tom": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "floor_tom": {
+              "tp": 7,
+              "fp": 0,
+              "fn": 0,
+              "reference": 7,
+              "f1": 1.0
+            },
+            "tom": {
+              "tp": 8,
+              "fp": 0,
+              "fn": 0,
+              "reference": 8,
+              "f1": 1.0
+            }
+          }
+        },
+        "final": {
+          "all_micro": {
+            "tp": 1851,
+            "fp": 211,
+            "fn": 434,
+            "reference": 2285,
+            "f1": 0.8516218081435473
+          },
+          "instruments": {
+            "kick": {
+              "tp": 508,
+              "fp": 0,
+              "fn": 0,
+              "reference": 508,
+              "f1": 1.0
+            },
+            "snare": {
+              "tp": 449,
+              "fp": 16,
+              "fn": 0,
+              "reference": 449,
+              "f1": 0.9824945295404814
+            },
+            "hat": {
+              "tp": 928,
+              "fp": 30,
+              "fn": 357,
+              "reference": 1285,
+              "f1": 0.8274632189032546
+            },
+            "open_hat": {
+              "tp": 186,
+              "fp": 39,
+              "fn": 170,
+              "reference": 356,
+              "f1": 0.6402753872633391
+            },
+            "closed_hat": {
+              "tp": 666,
+              "fp": 29,
+              "fn": 263,
+              "reference": 929,
+              "f1": 0.8201970443349754
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 41,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "crash": {
+              "tp": 34,
+              "fp": 27,
+              "fn": 1,
+              "reference": 35,
+              "f1": 0.7083333333333334
+            },
+            "ride": {
+              "tp": 0,
+              "fp": 59,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "high_tom": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "reference": 1,
+              "f1": 1.0
+            },
+            "mid_tom": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "reference": 0,
+              "f1": null
+            },
+            "floor_tom": {
+              "tp": 7,
+              "fp": 0,
+              "fn": 0,
+              "reference": 7,
+              "f1": 1.0
+            },
+            "tom": {
+              "tp": 8,
+              "fp": 0,
+              "fn": 0,
+              "reference": 8,
+              "f1": 1.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "song": "gaehwa",
+      "configurations": {
+        "original": {
+          "all_micro": {
+            "tp": 2398,
+            "fp": 1421,
+            "fn": 701,
+            "reference": 3099,
+            "f1": 0.6932639491182423
+          },
+          "instruments": {
+            "kick": {
+              "tp": 767,
+              "fp": 235,
+              "fn": 6,
+              "reference": 773,
+              "f1": 0.864225352112676
+            },
+            "snare": {
+              "tp": 664,
+              "fp": 333,
+              "fn": 8,
+              "reference": 672,
+              "f1": 0.7956860395446375
+            },
+            "hat": {
+              "tp": 782,
+              "fp": 276,
+              "fn": 304,
+              "reference": 1086,
+              "f1": 0.7294776119402985
+            },
+            "open_hat": {
+              "tp": 337,
+              "fp": 10,
+              "fn": 511,
+              "reference": 848,
+              "f1": 0.5640167364016736
+            },
+            "closed_hat": {
+              "tp": 195,
+              "fp": 510,
+              "fn": 43,
+              "reference": 238,
+              "f1": 0.4135737009544008
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 11,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "crash": {
+              "tp": 178,
+              "fp": 135,
+              "fn": 4,
+              "reference": 182,
+              "f1": 0.7191919191919192
+            },
+            "ride": {
+              "tp": 62,
+              "fp": 16,
+              "fn": 52,
+              "reference": 114,
+              "f1": 0.6458333333333334
+            },
+            "high_tom": {
+              "tp": 41,
+              "fp": 9,
+              "fn": 18,
+              "reference": 59,
+              "f1": 0.7522935779816514
+            },
+            "mid_tom": {
+              "tp": 58,
+              "fp": 28,
+              "fn": 7,
+              "reference": 65,
+              "f1": 0.7682119205298014
+            },
+            "floor_tom": {
+              "tp": 96,
+              "fp": 13,
+              "fn": 52,
+              "reference": 148,
+              "f1": 0.7470817120622568
+            },
+            "tom": {
+              "tp": 216,
+              "fp": 28,
+              "fn": 46,
+              "reference": 262,
+              "f1": 0.8537549407114624
+            }
+          }
+        },
+        "finetuned": {
+          "all_micro": {
+            "tp": 2411,
+            "fp": 853,
+            "fn": 688,
+            "reference": 3099,
+            "f1": 0.7578186390067578
+          },
+          "instruments": {
+            "kick": {
+              "tp": 769,
+              "fp": 150,
+              "fn": 4,
+              "reference": 773,
+              "f1": 0.9089834515366431
+            },
+            "snare": {
+              "tp": 643,
+              "fp": 270,
+              "fn": 29,
+              "reference": 672,
+              "f1": 0.8113564668769716
+            },
+            "hat": {
+              "tp": 548,
+              "fp": 66,
+              "fn": 538,
+              "reference": 1086,
+              "f1": 0.6447058823529411
+            },
+            "open_hat": {
+              "tp": 411,
+              "fp": 37,
+              "fn": 437,
+              "reference": 848,
+              "f1": 0.6342592592592593
+            },
+            "closed_hat": {
+              "tp": 101,
+              "fp": 7,
+              "fn": 137,
+              "reference": 238,
+              "f1": 0.5838150289017341
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 67,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "crash": {
+              "tp": 179,
+              "fp": 100,
+              "fn": 3,
+              "reference": 182,
+              "f1": 0.7765726681127982
+            },
+            "ride": {
+              "tp": 93,
+              "fp": 106,
+              "fn": 21,
+              "reference": 114,
+              "f1": 0.5942492012779552
+            },
+            "high_tom": {
+              "tp": 42,
+              "fp": 22,
+              "fn": 17,
+              "reference": 59,
+              "f1": 0.6829268292682927
+            },
+            "mid_tom": {
+              "tp": 57,
+              "fp": 52,
+              "fn": 8,
+              "reference": 65,
+              "f1": 0.6551724137931034
+            },
+            "floor_tom": {
+              "tp": 116,
+              "fp": 42,
+              "fn": 32,
+              "reference": 148,
+              "f1": 0.7581699346405228
+            },
+            "tom": {
+              "tp": 246,
+              "fp": 82,
+              "fn": 16,
+              "reference": 262,
+              "f1": 0.8338983050847457
+            }
+          }
+        },
+        "final": {
+          "all_micro": {
+            "tp": 2428,
+            "fp": 941,
+            "fn": 671,
+            "reference": 3099,
+            "f1": 0.7507730364873222
+          },
+          "instruments": {
+            "kick": {
+              "tp": 769,
+              "fp": 150,
+              "fn": 4,
+              "reference": 773,
+              "f1": 0.9089834515366431
+            },
+            "snare": {
+              "tp": 643,
+              "fp": 270,
+              "fn": 29,
+              "reference": 672,
+              "f1": 0.8113564668769716
+            },
+            "hat": {
+              "tp": 576,
+              "fp": 109,
+              "fn": 510,
+              "reference": 1086,
+              "f1": 0.6504799548277809
+            },
+            "open_hat": {
+              "tp": 411,
+              "fp": 37,
+              "fn": 437,
+              "reference": 848,
+              "f1": 0.6342592592592593
+            },
+            "closed_hat": {
+              "tp": 119,
+              "fp": 60,
+              "fn": 119,
+              "reference": 238,
+              "f1": 0.5707434052757794
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 67,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "crash": {
+              "tp": 178,
+              "fp": 135,
+              "fn": 4,
+              "reference": 182,
+              "f1": 0.7191919191919192
+            },
+            "ride": {
+              "tp": 93,
+              "fp": 106,
+              "fn": 21,
+              "reference": 114,
+              "f1": 0.5942492012779552
+            },
+            "high_tom": {
+              "tp": 42,
+              "fp": 22,
+              "fn": 17,
+              "reference": 59,
+              "f1": 0.6829268292682927
+            },
+            "mid_tom": {
+              "tp": 57,
+              "fp": 52,
+              "fn": 8,
+              "reference": 65,
+              "f1": 0.6551724137931034
+            },
+            "floor_tom": {
+              "tp": 116,
+              "fp": 42,
+              "fn": 32,
+              "reference": 148,
+              "f1": 0.7581699346405228
+            },
+            "tom": {
+              "tp": 246,
+              "fp": 82,
+              "fn": 16,
+              "reference": 262,
+              "f1": 0.8338983050847457
+            }
+          }
+        }
+      }
+    },
+    {
+      "song": "pichailban",
+      "configurations": {
+        "original": {
+          "all_micro": {
+            "tp": 2999,
+            "fp": 1527,
+            "fn": 906,
+            "reference": 3905,
+            "f1": 0.7114221326058593
+          },
+          "instruments": {
+            "kick": {
+              "tp": 925,
+              "fp": 123,
+              "fn": 83,
+              "reference": 1008,
+              "f1": 0.8998054474708171
+            },
+            "snare": {
+              "tp": 914,
+              "fp": 172,
+              "fn": 124,
+              "reference": 1038,
+              "f1": 0.8606403013182674
+            },
+            "hat": {
+              "tp": 1088,
+              "fp": 765,
+              "fn": 282,
+              "reference": 1370,
+              "f1": 0.6751473782190506
+            },
+            "open_hat": {
+              "tp": 316,
+              "fp": 131,
+              "fn": 117,
+              "reference": 433,
+              "f1": 0.7181818181818181
+            },
+            "closed_hat": {
+              "tp": 589,
+              "fp": 705,
+              "fn": 348,
+              "reference": 937,
+              "f1": 0.528014343343792
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 134,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "crash": {
+              "tp": 156,
+              "fp": 45,
+              "fn": 20,
+              "reference": 176,
+              "f1": 0.8275862068965517
+            },
+            "ride": {
+              "tp": 12,
+              "fp": 24,
+              "fn": 141,
+              "reference": 153,
+              "f1": 0.12698412698412698
+            },
+            "high_tom": {
+              "tp": 21,
+              "fp": 13,
+              "fn": 41,
+              "reference": 62,
+              "f1": 0.4375
+            },
+            "mid_tom": {
+              "tp": 37,
+              "fp": 54,
+              "fn": 15,
+              "reference": 52,
+              "f1": 0.5174825174825175
+            },
+            "floor_tom": {
+              "tp": 29,
+              "fp": 9,
+              "fn": 17,
+              "reference": 46,
+              "f1": 0.6904761904761905
+            },
+            "tom": {
+              "tp": 130,
+              "fp": 28,
+              "fn": 30,
+              "reference": 160,
+              "f1": 0.8176100628930818
+            }
+          }
+        },
+        "finetuned": {
+          "all_micro": {
+            "tp": 2687,
+            "fp": 1143,
+            "fn": 1218,
+            "reference": 3905,
+            "f1": 0.6947640594699418
+          },
+          "instruments": {
+            "kick": {
+              "tp": 819,
+              "fp": 183,
+              "fn": 189,
+              "reference": 1008,
+              "f1": 0.8149253731343283
+            },
+            "snare": {
+              "tp": 870,
+              "fp": 198,
+              "fn": 168,
+              "reference": 1038,
+              "f1": 0.8262108262108262
+            },
+            "hat": {
+              "tp": 869,
+              "fp": 254,
+              "fn": 501,
+              "reference": 1370,
+              "f1": 0.6971520256718813
+            },
+            "open_hat": {
+              "tp": 333,
+              "fp": 187,
+              "fn": 100,
+              "reference": 433,
+              "f1": 0.6988457502623295
+            },
+            "closed_hat": {
+              "tp": 378,
+              "fp": 99,
+              "fn": 559,
+              "reference": 937,
+              "f1": 0.5346534653465347
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 137,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "crash": {
+              "tp": 139,
+              "fp": 108,
+              "fn": 37,
+              "reference": 176,
+              "f1": 0.6572104018912529
+            },
+            "ride": {
+              "tp": 81,
+              "fp": 114,
+              "fn": 72,
+              "reference": 153,
+              "f1": 0.46551724137931033
+            },
+            "high_tom": {
+              "tp": 0,
+              "fp": 26,
+              "fn": 62,
+              "reference": 62,
+              "f1": 0.0
+            },
+            "mid_tom": {
+              "tp": 34,
+              "fp": 74,
+              "fn": 18,
+              "reference": 52,
+              "f1": 0.425
+            },
+            "floor_tom": {
+              "tp": 33,
+              "fp": 17,
+              "fn": 13,
+              "reference": 46,
+              "f1": 0.6875
+            },
+            "tom": {
+              "tp": 120,
+              "fp": 63,
+              "fn": 40,
+              "reference": 160,
+              "f1": 0.6997084548104956
+            }
+          }
+        },
+        "final": {
+          "all_micro": {
+            "tp": 2776,
+            "fp": 1134,
+            "fn": 1129,
+            "reference": 3905,
+            "f1": 0.7104286628278951
+          },
+          "instruments": {
+            "kick": {
+              "tp": 819,
+              "fp": 183,
+              "fn": 189,
+              "reference": 1008,
+              "f1": 0.8149253731343283
+            },
+            "snare": {
+              "tp": 870,
+              "fp": 198,
+              "fn": 168,
+              "reference": 1038,
+              "f1": 0.8262108262108262
+            },
+            "hat": {
+              "tp": 940,
+              "fp": 307,
+              "fn": 430,
+              "reference": 1370,
+              "f1": 0.7183798242262133
+            },
+            "open_hat": {
+              "tp": 333,
+              "fp": 187,
+              "fn": 100,
+              "reference": 433,
+              "f1": 0.6988457502623295
+            },
+            "closed_hat": {
+              "tp": 450,
+              "fp": 153,
+              "fn": 487,
+              "reference": 937,
+              "f1": 0.5844155844155844
+            },
+            "pedal_hat": {
+              "tp": 0,
+              "fp": 137,
+              "fn": 0,
+              "reference": 0,
+              "f1": 0.0
+            },
+            "crash": {
+              "tp": 156,
+              "fp": 45,
+              "fn": 20,
+              "reference": 176,
+              "f1": 0.8275862068965517
+            },
+            "ride": {
+              "tp": 81,
+              "fp": 114,
+              "fn": 72,
+              "reference": 153,
+              "f1": 0.46551724137931033
+            },
+            "high_tom": {
+              "tp": 0,
+              "fp": 26,
+              "fn": 62,
+              "reference": 62,
+              "f1": 0.0
+            },
+            "mid_tom": {
+              "tp": 34,
+              "fp": 74,
+              "fn": 18,
+              "reference": 52,
+              "f1": 0.425
+            },
+            "floor_tom": {
+              "tp": 33,
+              "fp": 17,
+              "fn": 13,
+              "reference": 46,
+              "f1": 0.6875
+            },
+            "tom": {
+              "tp": 120,
+              "fp": 63,
+              "fn": 40,
+              "reference": 160,
+              "f1": 0.6997084548104956
+            }
+          }
+        }
+      }
+    }
+  ],
+  "configuration_reselected": false,
+  "default": "original",
+  "source": "stored ROUND-03/04/05 raw predictions; current notation; precommitted acoustic overlays"
+}

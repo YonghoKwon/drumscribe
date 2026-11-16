@@ -1,0 +1,189 @@
+{
+  "gates": {
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "FAIL",
+    "G4": "PASS",
+    "G5": "PASS",
+    "G6": "PASS",
+    "G7": "PASS",
+    "G8": "FAIL",
+    "R1": "PASS",
+    "R2": "PASS",
+    "R3": "FAIL",
+    "F1": "PASS",
+    "F2": "PASS",
+    "F3": "PASS",
+    "R6": "FAIL"
+  },
+  "default": "original",
+  "adopted": false,
+  "selection_commit": "363c057",
+  "runtime_freeze_commit": "51b7239",
+  "training": {
+    "checks": {
+      "completed": true,
+      "improved": true,
+      "early_stop": true,
+      "checkpoint_step": true,
+      "checkpoint_manifest": true,
+      "checkpoint_config": true,
+      "best_sha": true,
+      "nll": true,
+      "clean_log": true
+    },
+    "gate": "PASS",
+    "step": 14500,
+    "planned_steps": 19883,
+    "best_step": 13000,
+    "original_nll": 2.4094221708364785,
+    "best_nll": 0.7542899785257475,
+    "last_nll": 0.7600212322430195,
+    "weights_sha256": "161ac8f3b32deb5e27f48875f5846cc327e30c9138fab6a76f1d0656e089f701",
+    "max_reserved_bytes": 1635778560,
+    "max_allocated_bytes": 1418962944,
+    "windows_dedicated_max": 1882443776,
+    "seconds_per_step": 0.22349656837096318,
+    "val_history": [
+      {
+        "step": 500,
+        "nll": 1.244015923468396
+      },
+      {
+        "step": 1000,
+        "nll": 1.0132598288546433
+      },
+      {
+        "step": 1500,
+        "nll": 0.950958580941915
+      },
+      {
+        "step": 2000,
+        "nll": 0.905903621573998
+      },
+      {
+        "step": 2500,
+        "nll": 0.88945868123119
+      },
+      {
+        "step": 3000,
+        "nll": 0.8613540663427557
+      },
+      {
+        "step": 3500,
+        "nll": 0.8516983013723802
+      },
+      {
+        "step": 4000,
+        "nll": 0.8360173615274107
+      },
+      {
+        "step": 4500,
+        "nll": 0.824990830691263
+      },
+      {
+        "step": 5000,
+        "nll": 0.8242766917089739
+      },
+      {
+        "step": 5500,
+        "nll": 0.8227070502466134
+      },
+      {
+        "step": 6000,
+        "nll": 0.8082517308602064
+      },
+      {
+        "step": 6500,
+        "nll": 0.8100221648255967
+      },
+      {
+        "step": 7000,
+        "nll": 0.8030598295073901
+      },
+      {
+        "step": 7500,
+        "nll": 0.7950534366522533
+      },
+      {
+        "step": 8000,
+        "nll": 0.7965880763867972
+      },
+      {
+        "step": 8500,
+        "nll": 0.7914335095448166
+      },
+      {
+        "step": 9000,
+        "nll": 0.7853774178054955
+      },
+      {
+        "step": 9500,
+        "nll": 0.7799184141876054
+      },
+      {
+        "step": 10000,
+        "nll": 0.7756892616762343
+      },
+      {
+        "step": 10500,
+        "nll": 0.7898620122539342
+      },
+      {
+        "step": 11000,
+        "nll": 0.7793928765303235
+      },
+      {
+        "step": 11500,
+        "nll": 0.7743863996774394
+      },
+      {
+        "step": 12000,
+        "nll": 0.7602627633009433
+      },
+      {
+        "step": 12500,
+        "nll": 0.7551111797751986
+      },
+      {
+        "step": 13000,
+        "nll": 0.7542899785257475
+      },
+      {
+        "step": 13500,
+        "nll": 0.7661986950537667
+      },
+      {
+        "step": 14000,
+        "nll": 0.7565339892246357
+      },
+      {
+        "step": 14500,
+        "nll": 0.7600212322430195
+      }
+    ]
+  },
+  "internal_before": {
+    "tp": 6681,
+    "fp": 2062,
+    "fn": 680,
+    "reference": 7361,
+    "estimated": 8743,
+    "precision": 0.7641541804872469,
+    "recall": 0.9076212471131639,
+    "f1": 0.8297317436661699
+  },
+  "internal_after": {
+    "tp": 7115,
+    "fp": 144,
+    "fn": 246,
+    "reference": 7361,
+    "estimated": 7259,
+    "precision": 0.9801625568260091,
+    "recall": 0.9665806276321152,
+    "f1": 0.9733242134062927
+  },
+  "F2_scope": "Selected-checkpoint evaluation reproduction only; independent training-resume bit equality FAIL: 7/7, max absolute delta 0.002026960",
+  "preserved": true,
+  "training_resume_bit_exact": false
+}

@@ -1,0 +1,406 @@
+{
+  "time": "2026-11-16T21:11:40.584873",
+  "training_process": {
+    "pid": 53328,
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "-u",
+      "-m",
+      "training.workflow",
+      "--resume"
+    ],
+    "log": "var/logs/finetune/round04-20261116-210807.log",
+    "started": "2026-11-16T21:08:07.515600",
+    "outside_windows_job": true,
+    "launcher": "hidden Win32_Process.Create; no system settings changed"
+  },
+  "latest_log": {
+    "step": 4000,
+    "total": 19883,
+    "loss": 1.210982784628868,
+    "seconds": 0.18554810003843158,
+    "max_reserved_bytes": 1633681408,
+    "max_allocated_bytes": 1418962944
+  },
+  "checkpoint": {
+    "step": 3750,
+    "total": 19883,
+    "attempt": 0,
+    "baseline_nll": 2.4094221708364785,
+    "best_nll": 0.8516983013723802,
+    "val_history": [
+      {
+        "step": 500,
+        "nll": 1.244015923468396
+      },
+      {
+        "step": 1000,
+        "nll": 1.0132598288546433
+      },
+      {
+        "step": 1500,
+        "nll": 0.950958580941915
+      },
+      {
+        "step": 2000,
+        "nll": 0.905903621573998
+      },
+      {
+        "step": 2500,
+        "nll": 0.88945868123119
+      },
+      {
+        "step": 3000,
+        "nll": 0.8613540663427557
+      },
+      {
+        "step": 3500,
+        "nll": 0.8516983013723802
+      }
+    ],
+    "recent_loss": 1.3207483187317848,
+    "seconds_per_step": 0.22245178099547047,
+    "windows_vram_samples": [
+      {
+        "step": 1,
+        "dedicated_bytes": 1838403584
+      },
+      {
+        "step": 250,
+        "dedicated_bytes": 1878249472
+      },
+      {
+        "step": 500,
+        "dedicated_bytes": 1878249472
+      },
+      {
+        "step": 750,
+        "dedicated_bytes": 1878249472
+      },
+      {
+        "step": 1000,
+        "dedicated_bytes": 1882443776
+      },
+      {
+        "step": 1250,
+        "dedicated_bytes": 1882443776
+      },
+      {
+        "step": 1500,
+        "dedicated_bytes": 1882443776
+      },
+      {
+        "step": 1750,
+        "dedicated_bytes": 1882443776
+      },
+      {
+        "step": 2000,
+        "dedicated_bytes": 1882443776
+      },
+      {
+        "step": 2250,
+        "dedicated_bytes": 1882443776
+      },
+      {
+        "step": 2500,
+        "dedicated_bytes": 1882443776
+      },
+      {
+        "step": 2750,
+        "dedicated_bytes": 1882443776
+      },
+      {
+        "step": 3000,
+        "dedicated_bytes": 1882443776
+      },
+      {
+        "step": 3250,
+        "dedicated_bytes": 1882443776
+      },
+      {
+        "step": 3500,
+        "dedicated_bytes": 1880346624
+      },
+      {
+        "step": 3750,
+        "dedicated_bytes": 1880346624
+      }
+    ],
+    "config_sha256": "2c094be7a2945b101b8ba739dabecdc3cbbaac3b54f66aad96c50bd019294677",
+    "manifest_sha256": "da0d197c574ef0c36e3eadffb47b31f1f605fadc0338d87a45a37a641ef8234b"
+  },
+  "source": {
+    "train": {
+      "recordings": 1833,
+      "performances": 675,
+      "source_hours": 20.006247197026962,
+      "supervised_hours": 18.35396308263859,
+      "kits": {
+        "909 Simple": 51,
+        "Studio (Live Room)": 41,
+        "Nu RNB": 50,
+        "Pop-Rock (Studio)": 44,
+        "Jazz": 53,
+        "Jazz Funk": 38,
+        "Unplugged": 42,
+        "More Cowbell (Pop-Rock)": 47,
+        "Tight Prog": 64,
+        "Dark Hybrid": 44,
+        "Super Boom (Layered)": 42,
+        "Compact Lite (w/ Tambourine HH)": 42,
+        "808 Simple": 43,
+        "Live Fusion": 34,
+        "Custom2": 50,
+        "Modern Funk": 42,
+        "Bigga Bop (Jazz)": 32,
+        "Live Rock": 36,
+        "Arena Stage": 49,
+        "Fat Rock (Power Toms)": 33,
+        "ClassicMetal (80s-90s)": 40,
+        "JingleStacks (2nd Hi-Hat)": 39,
+        "Warmer Funk": 42,
+        "Alternative (Rock)": 47,
+        "Heavy Metal": 51,
+        "Custom3": 32,
+        "60s Rock": 46,
+        "Raw Dnb (Layered Hybrid)": 26,
+        "Dry & Heavy (Folk Rock)": 37,
+        "Alternative (METAL)": 50,
+        "West Coast (FUNK)": 44,
+        "Ele-Drum": 31,
+        "Big Room (Layered)": 38,
+        "Deep Daft": 51,
+        "Speed Metal": 50,
+        "Cassette (Lo-Fi Compress)": 47,
+        "Classic Rock": 46,
+        "Funk Rock": 42,
+        "Rockin Gate (80s)": 45,
+        "Shuffle (Blues)": 36,
+        "Second Line": 37,
+        "Custom1": 54,
+        "Acoustic Kit": 25
+      },
+      "classes": {
+        "pedal_hat": 68717,
+        "snare": 180266,
+        "high_tom": 17222,
+        "floor_tom": 15202,
+        "mid_tom": 6633,
+        "kick": 120066,
+        "closed_hat": 86609,
+        "open_hat": 16018,
+        "crash": 6849,
+        "ride": 61184,
+        "side_stick": 12862,
+        "ride_bell": 10015
+      },
+      "velocity_bins": {
+        "64-95": 141028,
+        "96-127": 128607,
+        "32-63": 225352,
+        "0-31": 106656
+      },
+      "roland_pitches": {
+        "44": 68717,
+        "40": 32802,
+        "38": 147464,
+        "48": 14773,
+        "43": 13689,
+        "45": 4512,
+        "50": 2449,
+        "36": 120066,
+        "22": 44293,
+        "26": 13356,
+        "55": 3713,
+        "58": 1513,
+        "47": 2121,
+        "59": 2754,
+        "51": 58430,
+        "49": 961,
+        "46": 2662,
+        "42": 42316,
+        "52": 1782,
+        "37": 12862,
+        "53": 10015,
+        "57": 393
+      }
+    },
+    "validation": {
+      "recordings": 63,
+      "performances": 38,
+      "source_hours": 0.5051872700932224,
+      "supervised_hours": 0.48310195893171837,
+      "kits": {
+        "Funk Rock": 1,
+        "Unplugged": 2,
+        "Alternative (METAL)": 2,
+        "Shuffle (Blues)": 3,
+        "Pop-Rock (Studio)": 2,
+        "Ele-Drum": 1,
+        "Acoustic Kit": 2,
+        "Alternative (Rock)": 3,
+        "Nu RNB": 2,
+        "808 Simple": 3,
+        "Bigga Bop (Jazz)": 2,
+        "Arena Stage": 3,
+        "Raw Dnb (Layered Hybrid)": 4,
+        "Dry & Heavy (Folk Rock)": 1,
+        "Custom1": 1,
+        "Cassette (Lo-Fi Compress)": 1,
+        "Compact Lite (w/ Tambourine HH)": 3,
+        "ClassicMetal (80s-90s)": 3,
+        "Jazz": 3,
+        "Jazz Funk": 1,
+        "Studio (Live Room)": 2,
+        "Deep Daft": 1,
+        "Dark Hybrid": 2,
+        "Modern Funk": 1,
+        "Tight Prog": 2,
+        "Live Rock": 2,
+        "Speed Metal": 2,
+        "Rockin Gate (80s)": 2,
+        "Custom2": 1,
+        "West Coast (FUNK)": 3,
+        "Live Fusion": 1,
+        "More Cowbell (Pop-Rock)": 1
+      },
+      "classes": {
+        "kick": 1977,
+        "closed_hat": 1892,
+        "snare": 2370,
+        "high_tom": 298,
+        "mid_tom": 652,
+        "floor_tom": 316,
+        "ride": 2175,
+        "crash": 122,
+        "pedal_hat": 61,
+        "side_stick": 107,
+        "ride_bell": 311,
+        "open_hat": 317
+      },
+      "velocity_bins": {
+        "96-127": 5062,
+        "64-95": 2856,
+        "32-63": 2353,
+        "0-31": 327
+      },
+      "roland_pitches": {
+        "36": 1977,
+        "42": 1517,
+        "38": 2234,
+        "48": 256,
+        "45": 649,
+        "43": 316,
+        "51": 2112,
+        "52": 25,
+        "55": 78,
+        "44": 61,
+        "59": 63,
+        "37": 107,
+        "22": 375,
+        "40": 136,
+        "53": 311,
+        "57": 12,
+        "26": 72,
+        "46": 245,
+        "50": 42,
+        "49": 7,
+        "47": 3
+      }
+    }
+  },
+  "smoke": {
+    "step": 100,
+    "total": 100,
+    "attempt": 0,
+    "best_nll": 1.3991879165865655,
+    "baseline_nll": 2.0759274376886063,
+    "stale": 0,
+    "val_history": [
+      {
+        "step": 100,
+        "nll": 1.3991879165865655
+      }
+    ],
+    "seconds_per_step": 0.10947852666657935,
+    "max_reserved_bytes": 1621098496,
+    "max_allocated_bytes": 1418029056,
+    "elapsed_this_process": 12.961568200029433,
+    "first10_loss": 2.5853062957525252,
+    "last10_loss": 1.561493108049035,
+    "train_chunks": 98,
+    "validation_chunks": 43,
+    "full_plan_steps": 74,
+    "model_sha256": "5e34473fef39d6a85e892878e721baed2ff1d2a483c94852fbcc08ef03b031ae"
+  },
+  "training_windows_vram_max_sample": 1882443776,
+  "stem_pairs": {
+    "train_stem_hours": 2.0373258314436886,
+    "validation_stem_hours": 0.0592463529856387,
+    "stem_pairs": 186,
+    "htdemucs": "pinned product model/shifts0/overlap.25",
+    "train_probability": ".5 original/.5 stem for paired recordings; remaining recordings original",
+    "max_reserved_bytes": 4766826496,
+    "max_allocated_bytes": 2335831552,
+    "manifest_sha256": "da0d197c574ef0c36e3eadffb47b31f1f605fadc0338d87a45a37a641ef8234b",
+    "backing_sha256": "dcb2e8f2513f4227f530fc5d65bb098f575e100fb3263afea3990fd809a7d2aa"
+  },
+  "resume_exact_replay": {
+    "checkpoint_step": 750,
+    "checkpoint_sha256": "1677887cb96a990c259d2e7b1e32a789a37a508bc7ccad22a12517f1826ac5d4",
+    "baseline_nll": 2.4094221708364785,
+    "best_nll": 1.244015923468396,
+    "before_log": "var/logs/finetune/round04-20261116-204610.log",
+    "expected_replayed_losses": {
+      "760": 1.6912084519863129,
+      "770": 1.3043876588344574,
+      "780": 1.3887082040309906,
+      "790": 0.8073525726794912,
+      "800": 1.070354402065277,
+      "810": 1.5322498083114624,
+      "820": 1.0907844856265
+    },
+    "resumed": true,
+    "PASS": false,
+    "after_log": "var/logs/finetune/round04-20261116-205443.log",
+    "compared_steps": 7,
+    "mismatches": {
+      "760": {
+        "before": 1.6912084519863129,
+        "after": 1.692655771970749
+      },
+      "770": {
+        "before": 1.3043876588344574,
+        "after": 1.304141342639923
+      },
+      "780": {
+        "before": 1.3887082040309906,
+        "after": 1.3880461156368256
+      },
+      "790": {
+        "before": 0.8073525726794912,
+        "after": 0.8076415956020071
+      },
+      "800": {
+        "before": 1.070354402065277,
+        "after": 1.071975663304329
+      },
+      "810": {
+        "before": 1.5322498083114624,
+        "after": 1.5302228480577469
+      },
+      "820": {
+        "before": 1.0907844856265,
+        "after": 1.0911667424661573
+      }
+    }
+  },
+  "session_ended_training_continues": true,
+  "frozen_evaluation_run": false,
+  "real_songs_run": false,
+  "default_model": "original",
+  "config_sha256": "2c094be7a2945b101b8ba739dabecdc3cbbaac3b54f66aad96c50bd019294677",
+  "manifest_sha256": "da0d197c574ef0c36e3eadffb47b31f1f605fadc0338d87a45a37a641ef8234b",
+  "evaluation_performance_overlap": 0,
+  "user_material_used": false
+}

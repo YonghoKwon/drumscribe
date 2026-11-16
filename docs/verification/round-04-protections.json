@@ -1,0 +1,21 @@
+{
+  "main": "6368efc14283864c36cbfb8328d0f6ad63ad53bb",
+  "instructions_round04_sha256": "87dd83dbd82c562eeae62d4c0ad4b6ba3d054c5e602c42fa63967fb360a0bd28",
+  "instructions_diff_empty": true,
+  "frozen_manifests_changed": [],
+  "existing_tests_changed": [],
+  "frontend_metrics_protocol_diff_empty": true,
+  "tracked_runtime_or_binary_assets": [],
+  "port8000_pid": 25300,
+  "port8000_health": 200,
+  "training_pid": 53328,
+  "training_process_live": false,
+  "training_completion_verified": true,
+  "training_outside_windows_job": true,
+  "detachment_evidence": "recorded worker Job check plus verified clean completion",
+  "external_untracked_instruction": "docs/ai/instructions/ROUND-05-PREP.md preserved and unstaged",
+  "system_settings_changed": false,
+  "scope_rule_fully_satisfied": false,
+  "scope_exception": "AGENTS path lookup in prior and continuation sessions mistakenly included C:/Project; other-project AGENTS paths output, no file bodies opened; project contents inspected only in drumscribe",
+  "repository_anchors_preserved": true
+}

@@ -1,0 +1,427 @@
+{
+  "inventory": [
+    {
+      "song": "gaehwa",
+      "level": 1,
+      "symbols": {
+        "time_signatures": [
+          "4/4"
+        ],
+        "tempo": [
+          130.0
+        ],
+        "open_hat_circles": 6,
+        "closed_hat_pluses": 0,
+        "accents": 0,
+        "ghost_parenthesized_notes": 0,
+        "nonmetric_grace_notes": 0,
+        "tremolo_noteheads_by_slashes": {},
+        "ties": 0,
+        "hairpins": 0,
+        "stick_R": 12,
+        "stick_L": 16,
+        "unconfirmed_marks": [],
+        "tuplets": 0,
+        "swing": 0,
+        "repeat_barlines": 0,
+        "time_signature_changes": 0
+      },
+      "unsupported": [
+        "R/L sticking"
+      ],
+      "excluded": {}
+    },
+    {
+      "song": "gaehwa",
+      "level": 2,
+      "symbols": {
+        "time_signatures": [
+          "4/4"
+        ],
+        "tempo": [
+          130.0
+        ],
+        "open_hat_circles": 28,
+        "closed_hat_pluses": 4,
+        "accents": 0,
+        "ghost_parenthesized_notes": 0,
+        "nonmetric_grace_notes": 2,
+        "tremolo_noteheads_by_slashes": {},
+        "ties": 0,
+        "hairpins": 3,
+        "stick_R": 0,
+        "stick_L": 0,
+        "unconfirmed_marks": [],
+        "tuplets": 0,
+        "swing": 0,
+        "repeat_barlines": 0,
+        "time_signature_changes": 0
+      },
+      "unsupported": [
+        "nonmetric grace/flam notation",
+        "crescendo/decrescendo hairpins"
+      ],
+      "excluded": {
+        "high_tom": 1,
+        "floor_tom": 1
+      }
+    },
+    {
+      "song": "gaehwa",
+      "level": 3,
+      "symbols": {
+        "time_signatures": [
+          "4/4"
+        ],
+        "tempo": [
+          130.0
+        ],
+        "open_hat_circles": 25,
+        "closed_hat_pluses": 3,
+        "accents": 28,
+        "ghost_parenthesized_notes": 0,
+        "nonmetric_grace_notes": 2,
+        "tremolo_noteheads_by_slashes": {
+          "1": 12
+        },
+        "ties": 6,
+        "hairpins": 8,
+        "stick_R": 0,
+        "stick_L": 0,
+        "unconfirmed_marks": [],
+        "tuplets": 0,
+        "swing": 0,
+        "repeat_barlines": 0,
+        "time_signature_changes": 0
+      },
+      "unsupported": [
+        "nonmetric grace/flam notation",
+        "measured tremolo/roll and 32nd strokes",
+        "accent >",
+        "crescendo/decrescendo hairpins"
+      ],
+      "excluded": {
+        "high_tom": 1,
+        "snare": 24,
+        "floor_tom": 1
+      }
+    },
+    {
+      "song": "pichailban",
+      "level": 1,
+      "symbols": {
+        "time_signatures": [
+          "4/4"
+        ],
+        "tempo": [
+          168.0
+        ],
+        "open_hat_circles": 0,
+        "closed_hat_pluses": 0,
+        "accents": 0,
+        "ghost_parenthesized_notes": 0,
+        "nonmetric_grace_notes": 0,
+        "tremolo_noteheads_by_slashes": {},
+        "ties": 0,
+        "hairpins": 0,
+        "stick_R": 10,
+        "stick_L": 12,
+        "unconfirmed_marks": [],
+        "tuplets": 0,
+        "swing": 0,
+        "repeat_barlines": 0,
+        "time_signature_changes": 0
+      },
+      "unsupported": [
+        "R/L sticking"
+      ],
+      "excluded": {}
+    },
+    {
+      "song": "pichailban",
+      "level": 2,
+      "symbols": {
+        "time_signatures": [
+          "4/4"
+        ],
+        "tempo": [
+          168.0
+        ],
+        "open_hat_circles": 19,
+        "closed_hat_pluses": 0,
+        "accents": 0,
+        "ghost_parenthesized_notes": 0,
+        "nonmetric_grace_notes": 0,
+        "tremolo_noteheads_by_slashes": {},
+        "ties": 0,
+        "hairpins": 0,
+        "stick_R": 3,
+        "stick_L": 1,
+        "unconfirmed_marks": [],
+        "tuplets": 0,
+        "swing": 0,
+        "repeat_barlines": 0,
+        "time_signature_changes": 0
+      },
+      "unsupported": [
+        "R/L sticking"
+      ],
+      "excluded": {}
+    },
+    {
+      "song": "pichailban",
+      "level": 3,
+      "symbols": {
+        "time_signatures": [
+          "4/4"
+        ],
+        "tempo": [
+          168.0
+        ],
+        "open_hat_circles": 32,
+        "closed_hat_pluses": 10,
+        "accents": 0,
+        "ghost_parenthesized_notes": 6,
+        "nonmetric_grace_notes": 0,
+        "tremolo_noteheads_by_slashes": {
+          "2": 1
+        },
+        "ties": 1,
+        "hairpins": 2,
+        "stick_R": 0,
+        "stick_L": 0,
+        "unconfirmed_marks": [
+          {
+            "page": 4,
+            "text": "M",
+            "xy": [
+              301.7655944824219,
+              322.3646240234375
+            ],
+            "meaning": "M: mute/choke suspected; no source legend, exact meaning unverified"
+          }
+        ],
+        "tuplets": 0,
+        "swing": 0,
+        "repeat_barlines": 0,
+        "time_signature_changes": 0
+      },
+      "unsupported": [
+        "measured tremolo/roll and 32nd strokes",
+        "parenthesized ghost notes",
+        "crescendo/decrescendo hairpins",
+        "M mark (meaning unverified)"
+      ],
+      "excluded": {
+        "crash": 4
+      }
+    }
+  ],
+  "probes": [
+    {
+      "song": "gaehwa",
+      "level": 1,
+      "accent_written": 0,
+      "accent_snare_grid_matches": 0,
+      "normal_snare_grid_matches": 92,
+      "accent_velocity_median": null,
+      "normal_velocity_median": 127.0,
+      "accent_velocity_auc": null,
+      "grace_nonmetric": 0,
+      "roll_onset_coverage": {},
+      "expressive": {
+        "velocity": {
+          "events": 1263,
+          "minimum": 5,
+          "median": 127,
+          "maximum": 127,
+          "saturated_127": 936,
+          "saturated_fraction": 0.7410926365795725
+        },
+        "grace_anchor_probes": [],
+        "hairpin_velocity_probes": [],
+        "hh_directive_regions": {
+          "reference": 296,
+          "grid_family_matches": 90,
+          "correct_articulation": 86,
+          "conditional_accuracy": 0.9555555555555556
+        },
+        "hand_label_present": 0,
+        "ghost_labelled_tuning_samples": 0
+      },
+      "scope": "selection-song final outputs only; velocity AUC on grid-matched snare notes; no threshold selected, coverage conditional on detection; roll diagnostic keeps raw same-class +/-50ms one-to-one"
+    },
+    {
+      "song": "gaehwa",
+      "level": 2,
+      "accent_written": 0,
+      "accent_snare_grid_matches": 0,
+      "normal_snare_grid_matches": 45,
+      "accent_velocity_median": null,
+      "normal_velocity_median": 127,
+      "accent_velocity_auc": null,
+      "grace_nonmetric": 2,
+      "roll_onset_coverage": {},
+      "expressive": {
+        "velocity": {
+          "events": 1206,
+          "minimum": 5,
+          "median": 127.0,
+          "maximum": 127,
+          "saturated_127": 943,
+          "saturated_fraction": 0.7819237147595357
+        },
+        "grace_anchor_probes": [
+          {
+            "instrument": "high_tom",
+            "near_anchor_events": 1,
+            "minimum_adjacent_interval": null,
+            "scope": "descriptive +/-250ms around following-note anchor; actual grace onset unknown, not accuracy"
+          },
+          {
+            "instrument": "floor_tom",
+            "near_anchor_events": 2,
+            "minimum_adjacent_interval": 0.030000000000001137,
+            "scope": "descriptive +/-250ms around following-note anchor; actual grace onset unknown, not accuracy"
+          }
+        ],
+        "hairpin_velocity_probes": [
+          {
+            "type": "crescendo",
+            "instrument": null,
+            "matched": 0,
+            "written": 0,
+            "late_minus_early_median": null,
+            "scope": "unique graphic span projected to nearest staff row and notehead x; layout-derived span, not independently timed dynamics ground truth"
+          },
+          {
+            "type": "crescendo",
+            "instrument": null,
+            "matched": 0,
+            "written": 0,
+            "late_minus_early_median": null,
+            "scope": "unique graphic span projected to nearest staff row and notehead x; layout-derived span, not independently timed dynamics ground truth"
+          },
+          {
+            "type": "crescendo",
+            "instrument": null,
+            "matched": 0,
+            "written": 0,
+            "late_minus_early_median": null,
+            "scope": "unique graphic span projected to nearest staff row and notehead x; layout-derived span, not independently timed dynamics ground truth"
+          }
+        ],
+        "hh_directive_regions": {
+          "reference": 330,
+          "grid_family_matches": 5,
+          "correct_articulation": 5,
+          "conditional_accuracy": 1.0
+        },
+        "hand_label_present": 0,
+        "ghost_labelled_tuning_samples": 0
+      },
+      "scope": "selection-song final outputs only; velocity AUC on grid-matched snare notes; no threshold selected, coverage conditional on detection; roll diagnostic keeps raw same-class +/-50ms one-to-one"
+    },
+    {
+      "song": "gaehwa",
+      "level": 3,
+      "accent_written": 28,
+      "accent_snare_grid_matches": 22,
+      "normal_snare_grid_matches": 117,
+      "accent_velocity_median": 127.0,
+      "normal_velocity_median": 127,
+      "accent_velocity_auc": 0.5085470085470085,
+      "grace_nonmetric": 2,
+      "roll_onset_coverage": {
+        "snare": {
+          "reference": 24,
+          "matched_within_50ms": 21
+        }
+      },
+      "expressive": {
+        "velocity": {
+          "events": 1128,
+          "minimum": 5,
+          "median": 127.0,
+          "maximum": 127,
+          "saturated_127": 890,
+          "saturated_fraction": 0.7890070921985816
+        },
+        "grace_anchor_probes": [
+          {
+            "instrument": "high_tom",
+            "near_anchor_events": 0,
+            "minimum_adjacent_interval": null,
+            "scope": "descriptive +/-250ms around following-note anchor; actual grace onset unknown, not accuracy"
+          },
+          {
+            "instrument": "floor_tom",
+            "near_anchor_events": 0,
+            "minimum_adjacent_interval": null,
+            "scope": "descriptive +/-250ms around following-note anchor; actual grace onset unknown, not accuracy"
+          }
+        ],
+        "hairpin_velocity_probes": [
+          {
+            "type": "crescendo",
+            "instrument": "snare",
+            "matched": 11,
+            "written": 13,
+            "late_minus_early_median": 0,
+            "scope": "unique graphic span projected to nearest staff row and notehead x; layout-derived span, not independently timed dynamics ground truth"
+          },
+          {
+            "type": "crescendo",
+            "instrument": "high_tom",
+            "matched": 2,
+            "written": 2,
+            "late_minus_early_median": 0,
+            "scope": "unique graphic span projected to nearest staff row and notehead x; layout-derived span, not independently timed dynamics ground truth"
+          },
+          {
+            "type": "crescendo",
+            "instrument": null,
+            "matched": 0,
+            "written": 0,
+            "late_minus_early_median": null,
+            "scope": "unique graphic span projected to nearest staff row and notehead x; layout-derived span, not independently timed dynamics ground truth"
+          },
+          {
+            "type": "crescendo",
+            "instrument": null,
+            "matched": 0,
+            "written": 0,
+            "late_minus_early_median": null,
+            "scope": "unique graphic span projected to nearest staff row and notehead x; layout-derived span, not independently timed dynamics ground truth"
+          },
+          {
+            "type": "crescendo",
+            "instrument": "snare",
+            "matched": 10,
+            "written": 13,
+            "late_minus_early_median": 0,
+            "scope": "unique graphic span projected to nearest staff row and notehead x; layout-derived span, not independently timed dynamics ground truth"
+          }
+        ],
+        "hh_directive_regions": {
+          "reference": 250,
+          "grid_family_matches": 5,
+          "correct_articulation": 4,
+          "conditional_accuracy": 0.8
+        },
+        "hand_label_present": 0,
+        "ghost_labelled_tuning_samples": 0
+      },
+      "scope": "selection-song final outputs only; velocity AUC on grid-matched snare notes; no threshold selected, coverage conditional on detection; roll diagnostic keeps raw same-class +/-50ms one-to-one"
+    }
+  ],
+  "implemented": false,
+  "limitations": [
+    "Velocity is model-estimated, not calibrated force; accent and ghost markers need independent labels across kits.",
+    "Nonmetric grace has no measured onset label, so grace/flam precision/recall is unverified.",
+    "No labeled ghost notes in tuning gaehwa; pichailban ghosts remain confirmation-only, no feasibility fitting.",
+    "R/L sticking cannot be identified uniquely from event pitch/velocity/spacing.",
+    "Hairpin probes project graphics to nearby noteheads; time-aligned marking spans and calibrated relative velocity remain unverified.",
+    "M mute/choke meaning remains uncertain; output has no validated choke/hand sensor."
+  ]
+}

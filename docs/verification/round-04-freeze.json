@@ -1,0 +1,12 @@
+{
+  "selection_sha256": "f1135a61bf4fe206a53fa4695a75557fd5c4f66aa0c06b4f5e2e8e38c3c8dd14",
+  "checkpoint_files": {
+    "model.safetensors": "161ac8f3b32deb5e27f48875f5846cc327e30c9138fab6a76f1d0656e089f701",
+    "config.json": "645ff73607cf8cebc71da07ad0016740cf82043fa56a62be4783074c8550cee9",
+    "adt_config.yaml": "a565a66cbb39b03e83eb29babaf474ba83bd4500ae1025868c9f65f84d2d6a3f"
+  },
+  "best_step": 13000,
+  "internal_inputs": 70,
+  "frozen_evaluation_started": false,
+  "real_songs_accessed_for_selection": false
+}

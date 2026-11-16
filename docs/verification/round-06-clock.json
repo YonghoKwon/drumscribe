@@ -1,0 +1,402 @@
+[
+  {
+    "song": "shutdown",
+    "level": 1,
+    "label": "acoustic clock correction",
+    "identity": {
+      "reference_sha256": "20610f43b75e12c751cae5b07fa6907dd258cd45e075055672c137d5efe95ecb",
+      "audio_sha256": "0fc8be32b641da701dc30ac74931c78f5c621899a922190a2d84a29dc334589a",
+      "method_sha256": "b0b9ea9bed7fac9bbaef1a761fb63eaefe871ca60f9254d2731e7b928715f77a",
+      "method_commit": "a4b0bd0"
+    },
+    "correction": {
+      "best_offset_seconds": 0.013,
+      "applied_offset_seconds": 0.0,
+      "half_sixteenth_seconds": 0.08426966292134831,
+      "old_first_downbeat": 6.65,
+      "new_first_downbeat": 6.65,
+      "peak": 2.266161861838611,
+      "at_zero": 1.6336369010524576,
+      "boundary_peak": false,
+      "band_offsets": {
+        "kick": 0.013,
+        "snare": 0.012
+      },
+      "anchors": {
+        "kick": 319,
+        "snare": 175
+      }
+    },
+    "geometry": {
+      "bpm": 89.00076853317744,
+      "tempo_error_percent": 0.0008635204240770022,
+      "first_beat": 6.652512328373008,
+      "first_error_seconds": 0.0025123283730073,
+      "measure_count": 101,
+      "measure_delta": 0,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "reference_notes_unchanged": true
+  },
+  {
+    "song": "shutdown",
+    "level": 2,
+    "label": "acoustic clock correction",
+    "identity": {
+      "reference_sha256": "8398ed256de8b7a10bb81d273dada7964d28f935ba49d8da16fec6ff3bd5c7a0",
+      "audio_sha256": "9d80cc9c51af4f68c4efcbb8dca1c5be0ed95582e3849cdb60902a21e825c3c6",
+      "method_sha256": "b0b9ea9bed7fac9bbaef1a761fb63eaefe871ca60f9254d2731e7b928715f77a",
+      "method_commit": "a4b0bd0"
+    },
+    "correction": {
+      "best_offset_seconds": 0.011,
+      "applied_offset_seconds": 0.0,
+      "half_sixteenth_seconds": 0.08426966292134831,
+      "old_first_downbeat": 6.65,
+      "new_first_downbeat": 6.65,
+      "peak": 2.0925874689555886,
+      "at_zero": 1.6795204567686186,
+      "boundary_peak": false,
+      "band_offsets": {
+        "kick": 0.011,
+        "snare": 0.011
+      },
+      "anchors": {
+        "kick": 303,
+        "snare": 171
+      }
+    },
+    "geometry": {
+      "bpm": 89.00083900202698,
+      "tempo_error_percent": 0.0009426989067140568,
+      "first_beat": 6.648428166638578,
+      "first_error_seconds": 0.0015718333614227475,
+      "measure_count": 101,
+      "measure_delta": 0,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "reference_notes_unchanged": true
+  },
+  {
+    "song": "cheongrok",
+    "level": 1,
+    "label": "acoustic clock correction",
+    "identity": {
+      "reference_sha256": "d6bca1abc5a0ed7390404558f494ad34914636bd55d83afb67c2746c8f4adbe9",
+      "audio_sha256": "91518ed30e0e7ea91b59a7cb4cd36d67ab1832e3985d69b7504b83c08d8d561f",
+      "method_sha256": "b0b9ea9bed7fac9bbaef1a761fb63eaefe871ca60f9254d2731e7b928715f77a",
+      "method_commit": "a4b0bd0"
+    },
+    "correction": {
+      "best_offset_seconds": 0.014,
+      "applied_offset_seconds": 0.0,
+      "half_sixteenth_seconds": 0.07281553398058252,
+      "old_first_downbeat": 6.38,
+      "new_first_downbeat": 6.38,
+      "peak": 3.291692026063301,
+      "at_zero": 2.1344529700716826,
+      "boundary_peak": false,
+      "band_offsets": {
+        "kick": 0.014,
+        "snare": 0.015
+      },
+      "anchors": {
+        "kick": 180,
+        "snare": 188
+      }
+    },
+    "geometry": {
+      "bpm": 103.00282014685583,
+      "tempo_error_percent": 0.0027380066561333294,
+      "first_beat": 6.384490824436886,
+      "first_error_seconds": 0.00449082443688642,
+      "measure_count": 88,
+      "measure_delta": 0,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "reference_notes_unchanged": true
+  },
+  {
+    "song": "cheongrok",
+    "level": 2,
+    "label": "acoustic clock correction",
+    "identity": {
+      "reference_sha256": "f88eabf4771d5e2454ed3bc355618e2c9579373bd707367a5409c089a322a8fe",
+      "audio_sha256": "f2e06e17c76355ee2d34be608d11c3ac18756aa9a3b97e23d468616a824332cd",
+      "method_sha256": "b0b9ea9bed7fac9bbaef1a761fb63eaefe871ca60f9254d2731e7b928715f77a",
+      "method_commit": "a4b0bd0"
+    },
+    "correction": {
+      "best_offset_seconds": 0.013,
+      "applied_offset_seconds": 0.0,
+      "half_sixteenth_seconds": 0.07281553398058252,
+      "old_first_downbeat": 6.38,
+      "new_first_downbeat": 6.38,
+      "peak": 2.008327251389036,
+      "at_zero": 1.470132422424691,
+      "boundary_peak": false,
+      "band_offsets": {
+        "kick": 0.013,
+        "snare": 0.012
+      },
+      "anchors": {
+        "kick": 328,
+        "snare": 261
+      }
+    },
+    "geometry": {
+      "bpm": 103.00279355560268,
+      "tempo_error_percent": 0.0027121899055071452,
+      "first_beat": 6.383746595763373,
+      "first_error_seconds": 0.0037465957633733282,
+      "measure_count": 89,
+      "measure_delta": 1,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "reference_notes_unchanged": true
+  },
+  {
+    "song": "gaehwa",
+    "level": 1,
+    "label": "acoustic clock correction",
+    "identity": {
+      "reference_sha256": "319e08d24095707f11380e3e3cf46b19e5521fd03f66624e038aad219cbc6fb4",
+      "audio_sha256": "398058b3d577d4c4ff96dbf7940111728bb168d004c53f352be9f7dba04495b1",
+      "method_sha256": "b0b9ea9bed7fac9bbaef1a761fb63eaefe871ca60f9254d2731e7b928715f77a",
+      "method_commit": "a4b0bd0"
+    },
+    "correction": {
+      "best_offset_seconds": 0.065,
+      "applied_offset_seconds": 0.065,
+      "half_sixteenth_seconds": 0.057692307692307696,
+      "old_first_downbeat": 11.575,
+      "new_first_downbeat": 11.639999999999999,
+      "peak": 2.410009670476513,
+      "at_zero": 0.2575829194066789,
+      "boundary_peak": false,
+      "band_offsets": {
+        "kick": 0.066,
+        "snare": 0.064
+      },
+      "anchors": {
+        "kick": 227,
+        "snare": 164
+      }
+    },
+    "geometry": {
+      "bpm": 130.00435354590635,
+      "tempo_error_percent": 0.003348881466425091,
+      "first_beat": 11.63297846184001,
+      "first_error_seconds": 0.0070215381599894044,
+      "measure_count": 134,
+      "measure_delta": 0,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "reference_notes_unchanged": true
+  },
+  {
+    "song": "gaehwa",
+    "level": 2,
+    "label": "acoustic clock correction",
+    "identity": {
+      "reference_sha256": "8a335fa98fc1db8a48699c43b067f29dc892cdadc133f15cd694f4746b013c0b",
+      "audio_sha256": "d5aa39c31dbf8f787cb35a8f6b54cdeb67453a88c488b2ea52739fa4a32a025d",
+      "method_sha256": "b0b9ea9bed7fac9bbaef1a761fb63eaefe871ca60f9254d2731e7b928715f77a",
+      "method_commit": "a4b0bd0"
+    },
+    "correction": {
+      "best_offset_seconds": 0.116,
+      "applied_offset_seconds": 0.116,
+      "half_sixteenth_seconds": 0.057692307692307696,
+      "old_first_downbeat": 11.525,
+      "new_first_downbeat": 11.641,
+      "peak": 1.9904242898268973,
+      "at_zero": 0.3562426204490329,
+      "boundary_peak": false,
+      "band_offsets": {
+        "kick": 0.119,
+        "snare": 0.112
+      },
+      "anchors": {
+        "kick": 261,
+        "snare": 203
+      }
+    },
+    "geometry": {
+      "bpm": 130.0017022767983,
+      "tempo_error_percent": 0.0013094436910110474,
+      "first_beat": 11.633501685875355,
+      "first_error_seconds": 0.007498314124644523,
+      "measure_count": 134,
+      "measure_delta": 0,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "reference_notes_unchanged": true
+  },
+  {
+    "song": "gaehwa",
+    "level": 3,
+    "label": "acoustic clock correction",
+    "identity": {
+      "reference_sha256": "9e54eae0c10423e0d2fc33901101fc9fb4916e1c14fadb3ea8f00ab9b8a41769",
+      "audio_sha256": "e571547cc65e364f9f3c289ea012f66d13692f6ae21d9e3de9283e2d2f29d43c",
+      "method_sha256": "b0b9ea9bed7fac9bbaef1a761fb63eaefe871ca60f9254d2731e7b928715f77a",
+      "method_commit": "a4b0bd0"
+    },
+    "correction": {
+      "best_offset_seconds": 0.115,
+      "applied_offset_seconds": 0.115,
+      "half_sixteenth_seconds": 0.057692307692307696,
+      "old_first_downbeat": 11.525,
+      "new_first_downbeat": 11.64,
+      "peak": 1.6597488300895251,
+      "at_zero": 0.43794887913296027,
+      "boundary_peak": false,
+      "band_offsets": {
+        "kick": 0.119,
+        "snare": 0.111
+      },
+      "anchors": {
+        "kick": 285,
+        "snare": 305
+      }
+    },
+    "geometry": {
+      "bpm": 130.00029909334785,
+      "tempo_error_percent": 0.00023007180602885313,
+      "first_beat": 11.62977844411208,
+      "first_error_seconds": 0.010221555887920175,
+      "measure_count": 134,
+      "measure_delta": 0,
+      "R1": "PASS",
+      "R2": "PASS"
+    },
+    "reference_notes_unchanged": true
+  },
+  {
+    "song": "pichailban",
+    "level": 1,
+    "label": "after clock correction measurement",
+    "identity": {
+      "reference_sha256": "0f58138d5ff60e0cd0ddaacbea9c0cf512a2a4d64de619adfe24b7dee5015ea7",
+      "audio_sha256": "10169117669a6c45c93806f078b1bfa76ee08324e75ee8b1a7f99e39ceb27634",
+      "method_sha256": "b0b9ea9bed7fac9bbaef1a761fb63eaefe871ca60f9254d2731e7b928715f77a",
+      "method_commit": "a4b0bd0"
+    },
+    "correction": {
+      "best_offset_seconds": 0.044,
+      "applied_offset_seconds": 0.0,
+      "half_sixteenth_seconds": 0.044642857142857144,
+      "old_first_downbeat": 6.825,
+      "new_first_downbeat": 6.825,
+      "peak": 2.4447560361102156,
+      "at_zero": 0.31072222016951523,
+      "boundary_peak": false,
+      "band_offsets": {
+        "kick": 0.044,
+        "snare": 0.045
+      },
+      "anchors": {
+        "kick": 239,
+        "snare": 305
+      }
+    },
+    "geometry": {
+      "bpm": 167.99934937562037,
+      "tempo_error_percent": -0.00038727641644697997,
+      "first_beat": 15.43356288736242,
+      "first_error_seconds": 8.608562887362421,
+      "measure_count": 161,
+      "measure_delta": -6,
+      "R1": "PASS",
+      "R2": "FAIL"
+    },
+    "reference_notes_unchanged": true
+  },
+  {
+    "song": "pichailban",
+    "level": 2,
+    "label": "after clock correction measurement",
+    "identity": {
+      "reference_sha256": "db7b928ef383811e549c04e6f3c80e804d49e8f09ecd0647c3a897bea7758c9f",
+      "audio_sha256": "cd15b8571d24bb75e377ad727a5b00c4391f647feafca02a3750e6c6ae9083d5",
+      "method_sha256": "b0b9ea9bed7fac9bbaef1a761fb63eaefe871ca60f9254d2731e7b928715f77a",
+      "method_commit": "a4b0bd0"
+    },
+    "correction": {
+      "best_offset_seconds": 0.044,
+      "applied_offset_seconds": 0.0,
+      "half_sixteenth_seconds": 0.044642857142857144,
+      "old_first_downbeat": 6.825,
+      "new_first_downbeat": 6.825,
+      "peak": 1.9244944154747508,
+      "at_zero": 0.2877113948956669,
+      "boundary_peak": false,
+      "band_offsets": {
+        "kick": 0.046,
+        "snare": 0.042
+      },
+      "anchors": {
+        "kick": 370,
+        "snare": 367
+      }
+    },
+    "geometry": {
+      "bpm": 167.99948704422172,
+      "tempo_error_percent": -0.0003053308204048477,
+      "first_beat": 15.431434249173469,
+      "first_error_seconds": 8.606434249173468,
+      "measure_count": 162,
+      "measure_delta": -5,
+      "R1": "PASS",
+      "R2": "FAIL"
+    },
+    "reference_notes_unchanged": true
+  },
+  {
+    "song": "pichailban",
+    "level": 3,
+    "label": "after clock correction measurement",
+    "identity": {
+      "reference_sha256": "de80ab26ad88d540c1b957fc8d54985634d85ff1e46dbcbffe7ecc10d0050bb9",
+      "audio_sha256": "e8d177e2ab0e11273b5660706930f7dea5b19fa5b5cdb6ad9f1ce02cef93afec",
+      "method_sha256": "b0b9ea9bed7fac9bbaef1a761fb63eaefe871ca60f9254d2731e7b928715f77a",
+      "method_commit": "a4b0bd0"
+    },
+    "correction": {
+      "best_offset_seconds": 0.044,
+      "applied_offset_seconds": 0.0,
+      "half_sixteenth_seconds": 0.044642857142857144,
+      "old_first_downbeat": 6.825,
+      "new_first_downbeat": 6.825,
+      "peak": 1.4910267167223779,
+      "at_zero": 0.3321197774998643,
+      "boundary_peak": false,
+      "band_offsets": {
+        "kick": 0.046,
+        "snare": 0.04
+      },
+      "anchors": {
+        "kick": 399,
+        "snare": 366
+      }
+    },
+    "geometry": {
+      "bpm": 167.99858362210819,
+      "tempo_error_percent": -0.000843082078461066,
+      "first_beat": 15.430555351744612,
+      "first_error_seconds": 8.605555351744613,
+      "measure_count": 162,
+      "measure_delta": -5,
+      "R1": "PASS",
+      "R2": "FAIL"
+    },
+    "reference_notes_unchanged": true
+  }
+]

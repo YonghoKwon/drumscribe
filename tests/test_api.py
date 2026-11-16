@@ -57,3 +57,26 @@ def test_filename_cannot_control_storage(client):
     assert state['status'] == 'failed'
     assert (service.UPLOADS/(job_id+'.wav')).exists()
     assert not (service.UPLOADS.parent/'escape.wav').exists()
+
+
+def test_listen_audio_is_compact_seekable_and_scoped(client):
+    from backend.app.jobs import service
+    import numpy as np
+    import soundfile as sf
+    job_id, _ = service.create('drums', '.wav')
+    try:
+        assert client.get(f'/api/jobs/{job_id}/audio/original').status_code == 409
+        tone = (0.2*np.sin(2*np.pi*220*np.arange(44100*2)/44100)).astype('float32')
+        sf.write(service.folder(job_id)/'decoded.wav', np.stack([tone, tone], axis=1), 44100, subtype='FLOAT')
+        service.update(job_id, status='done', stage='done')
+        response = client.get(f'/api/jobs/{job_id}/audio/original')
+        assert response.status_code == 200 and response.headers['content-type'] == 'audio/mp4'
+        assert 1000 < len(response.content) < (service.folder(job_id)/'decoded.wav').stat().st_size/4
+        part = client.get(f'/api/jobs/{job_id}/audio/original', headers={'Range': 'bytes=0-99'})
+        assert part.status_code == 206 and len(part.content) == 100
+        # No separated stem exists for a drums-only job, and names never reach the filesystem.
+        assert client.get(f'/api/jobs/{job_id}/audio/drums').status_code == 404
+        assert client.get(f'/api/jobs/{job_id}/audio/state.json').status_code == 404
+        assert client.get('/api/jobs/'+'0'*32+'/audio/original').status_code == 404
+    finally:
+        service.release(job_id)

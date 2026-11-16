@@ -1,0 +1,115 @@
+{
+  "tracks": 22,
+  "original_tracks_unchanged": true,
+  "inference": {
+    "version": 2,
+    "strategy": "weak_onsets",
+    "overlap_seconds": 1.28,
+    "weak_compression": "signed_sqrt+original_flux_confirmation",
+    "secondary_hat_articulation": "closed_only",
+    "model": "adt-str 1.0.0 setting-tau-0.8",
+    "tom_postprocess": "spectral_adaptive",
+    "adtof_enabled": false,
+    "adtof_thresholds": null,
+    "hat_postprocess": "sustain050"
+  },
+  "before": {
+    "high_tom": {
+      "tp": 15,
+      "fp": 18,
+      "fn": 97,
+      "reference": 112,
+      "estimated": 33,
+      "precision": 0.45454545454545453,
+      "recall": 0.13392857142857142,
+      "f1": 0.20689655172413793
+    },
+    "mid_tom": {
+      "tp": 18,
+      "fp": 31,
+      "fn": 21,
+      "reference": 39,
+      "estimated": 49,
+      "precision": 0.3673469387755102,
+      "recall": 0.46153846153846156,
+      "f1": 0.4090909090909091
+    },
+    "floor_tom": {
+      "tp": 59,
+      "fp": 59,
+      "fn": 42,
+      "reference": 101,
+      "estimated": 118,
+      "precision": 0.5,
+      "recall": 0.5841584158415841,
+      "f1": 0.5388127853881278
+    }
+  },
+  "after": {
+    "high_tom": {
+      "tp": 13,
+      "fp": 25,
+      "fn": 99,
+      "reference": 112,
+      "estimated": 38,
+      "precision": 0.34210526315789475,
+      "recall": 0.11607142857142858,
+      "f1": 0.17333333333333334
+    },
+    "mid_tom": {
+      "tp": 23,
+      "fp": 47,
+      "fn": 16,
+      "reference": 39,
+      "estimated": 70,
+      "precision": 0.32857142857142857,
+      "recall": 0.5897435897435898,
+      "f1": 0.42201834862385323
+    },
+    "floor_tom": {
+      "tp": 49,
+      "fp": 43,
+      "fn": 52,
+      "reference": 101,
+      "estimated": 92,
+      "precision": 0.532608695652174,
+      "recall": 0.48514851485148514,
+      "f1": 0.5077720207253886
+    }
+  },
+  "confusion": {
+    "floor_tom": {
+      "floor_tom": 49,
+      "no_prediction": 32,
+      "mid_tom": 9,
+      "high_tom": 2,
+      "kick": 3,
+      "closed_hat": 3,
+      "snare": 3
+    },
+    "high_tom": {
+      "mid_tom": 24,
+      "floor_tom": 20,
+      "no_prediction": 40,
+      "hand_clap": 1,
+      "tambourine": 1,
+      "snare": 3,
+      "kick": 4,
+      "closed_hat": 5,
+      "high_tom": 13,
+      "side_stick": 1
+    },
+    "mid_tom": {
+      "mid_tom": 23,
+      "floor_tom": 6,
+      "no_prediction": 7,
+      "kick": 1,
+      "snare": 1,
+      "claves": 1
+    }
+  },
+  "threshold_f1": 0.6,
+  "minimum_reference": 30,
+  "tolerance_seconds": 0.05,
+  "gate": "FAIL"
+}

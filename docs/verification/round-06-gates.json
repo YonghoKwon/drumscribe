@@ -1,0 +1,34 @@
+{
+  "gates": {
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "FAIL",
+    "G4": "PASS",
+    "G5": "PASS",
+    "G6": "PASS",
+    "G7": "FAIL",
+    "G8": "FAIL",
+    "R1": "PASS",
+    "R2": "FAIL",
+    "R3": "FAIL",
+    "R6": "FAIL",
+    "I1": "PASS"
+  },
+  "tests": {
+    "tests": 111,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "public_before_after_exact": {
+    "drums_only": true,
+    "band_mix": true,
+    "g8": true
+  },
+  "R2_final_pass": 7,
+  "R2_original_pass": 4,
+  "real_levels": 10,
+  "configuration_reselected": false,
+  "default": "original",
+  "protection": "PASS"
+}

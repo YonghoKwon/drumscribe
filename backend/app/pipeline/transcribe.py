@@ -21,16 +21,32 @@ def normalize_peak(waveform):
 
 
 @lru_cache(maxsize=1)
-def model():
+def _load_model(checkpoint, identity=None):
     import torch
     torch.manual_seed(0)
     sys.path.insert(0, str(runtime.VAR / 'models/adt-str-source'))
     from adt_transcriber import ADTTranscriber
-    return ADTTranscriber.from_pretrained(str(runtime.VAR / 'models/adt-str'), variant='setting-tau-0.8', device=runtime.device())
+    return ADTTranscriber.from_pretrained(checkpoint, device=runtime.device())
+
+
+def model():
+    from backend.app.pipeline.checkpoints import effective_config
+    config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
+    from backend.app.pipeline.checkpoints import file_digest
+    selected = effective_config(config)[1]
+    identity = tuple(file_digest(runtime.ROOT / selected['path'] / name) for name in ('model.safetensors','config.json','adt_config.yaml'))
+    return _load_model(selected['path'], identity)
 
 
 def inference_signature(strategy=None):
     config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
+    from backend.app.pipeline.ensemble import requested,signature
+    if requested(config):
+        composition=signature(config)
+        if composition is not None:
+            return composition
+    from backend.app.pipeline.checkpoints import effective_config
+    config,checkpoint=effective_config(config)
     if strategy is None:
         strategy=config.get('transcription_strategy','peak08')
         # Keep the persisted strategy readable by an already-running ROUND-02
@@ -55,14 +71,20 @@ def inference_signature(strategy=None):
         raise ValueError('Unknown hat_postprocess')
     if detail != 'identity':
         signature['hat_postprocess'] = detail
+    signature.update(checkpoint['signature'])
     return signature
 
 
 def transcribe(path, *, strategy=None):
+    config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
+    from backend.app.pipeline.ensemble import requested,selected,transcribe as ensemble_transcribe
+    if requested(config) and selected(config) is not None:
+        return ensemble_transcribe(path,config)
     import soundfile as sf
     import torch
     started = time.perf_counter()
     samples, sr = sf.read(path, dtype='float32', always_2d=True)
+    # model() resolves the effective original fallback for missing compositions.
     transcriber = model()
     waveform = transcriber._prepare_waveform(torch.from_numpy(samples.mean(axis=1)), sr)
     waveform, normalization = normalize_peak(waveform)

@@ -1,0 +1,198 @@
+{
+  "gate": "PASS",
+  "scores": [
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+      "errors": [],
+      "measures": 16
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__98_neworleans-funk_84_fill_4-4_1",
+      "errors": [],
+      "measures": 1
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__6_hiphop-groove6_87_beat_4-4_36",
+      "errors": [],
+      "measures": 33
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer3__session1__26_rock_120_beat_4-4_36",
+      "errors": [],
+      "measures": 2
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__167_afrocuban-rhumba_110_fill_4-4_21",
+      "errors": [],
+      "measures": 2
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__eval_session__6_hiphop-groove6_87_beat_4-4_1",
+      "errors": [],
+      "measures": 32
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__1_funk-groove1_138_beat_4-4_36",
+      "errors": [],
+      "measures": 16
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__eval_session__8_rock-groove8_65_beat_4-4_1",
+      "errors": [],
+      "measures": 32
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__83_country_78_fill_4-4_36",
+      "errors": [],
+      "measures": 2
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__4_jazz-funk_116_beat_4-4_1",
+      "errors": [],
+      "measures": 37
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__110_rock-prog_190_beat_4-4_35",
+      "errors": [],
+      "measures": 63
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__85_neworleans-funk_93_fill_4-4_21",
+      "errors": [],
+      "measures": 3
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__132_soul_105_beat_4-4_21",
+      "errors": [],
+      "measures": 48
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__2_funk-groove2_105_beat_4-4_16",
+      "errors": [],
+      "measures": 16
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__40_rock_112_fill_4-4_35",
+      "errors": [],
+      "measures": 2
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__122_jazz-fusion_96_fill_4-4_35",
+      "errors": [],
+      "measures": 4
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__8_rock-groove8_65_beat_4-4_16",
+      "errors": [],
+      "measures": 32
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__session1__8_funk_96_beat_4-4_21",
+      "errors": [],
+      "measures": 64
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__9_soul-groove9_105_beat_4-4_16",
+      "errors": [],
+      "measures": 17
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__116_afrocuban-bembe_122_fill_4-4_35",
+      "errors": [],
+      "measures": 2
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-01",
+      "errors": [],
+      "measures": 9
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-02",
+      "errors": [],
+      "measures": 48
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-03",
+      "errors": [],
+      "measures": 34
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-04",
+      "errors": [],
+      "measures": 36
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-05",
+      "errors": [],
+      "measures": 44
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-06",
+      "errors": [],
+      "measures": 55
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-07",
+      "errors": [],
+      "measures": 91
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-08",
+      "errors": [],
+      "measures": 115
+    },
+    {
+      "song": "shutdown",
+      "level": 1,
+      "errors": [],
+      "measures": 101
+    },
+    {
+      "song": "shutdown",
+      "level": 2,
+      "errors": [],
+      "measures": 101
+    },
+    {
+      "song": "cheongrok",
+      "level": 1,
+      "errors": [],
+      "measures": 88
+    },
+    {
+      "song": "cheongrok",
+      "level": 2,
+      "errors": [],
+      "measures": 89
+    }
+  ],
+  "total_errors": 0
+}

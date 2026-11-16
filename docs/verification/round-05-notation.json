@@ -1,0 +1,197 @@
+{
+  "gate": "PASS",
+  "score_count": 38,
+  "scores": [
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__98_neworleans-funk_84_fill_4-4_1",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__6_hiphop-groove6_87_beat_4-4_36",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer3__session1__26_rock_120_beat_4-4_36",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__167_afrocuban-rhumba_110_fill_4-4_21",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__eval_session__6_hiphop-groove6_87_beat_4-4_1",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__1_funk-groove1_138_beat_4-4_36",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__eval_session__8_rock-groove8_65_beat_4-4_1",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__83_country_78_fill_4-4_36",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__4_jazz-funk_116_beat_4-4_1",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__110_rock-prog_190_beat_4-4_35",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__85_neworleans-funk_93_fill_4-4_21",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__132_soul_105_beat_4-4_21",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__2_funk-groove2_105_beat_4-4_16",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__40_rock_112_fill_4-4_35",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__122_jazz-fusion_96_fill_4-4_35",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__8_rock-groove8_65_beat_4-4_16",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__session1__8_funk_96_beat_4-4_21",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__9_soul-groove9_105_beat_4-4_16",
+      "errors": []
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__116_afrocuban-bembe_122_fill_4-4_35",
+      "errors": []
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-01",
+      "errors": []
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-02",
+      "errors": []
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-03",
+      "errors": []
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-04",
+      "errors": []
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-05",
+      "errors": []
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-06",
+      "errors": []
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-07",
+      "errors": []
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-08",
+      "errors": []
+    },
+    {
+      "song": "shutdown",
+      "level": 1,
+      "errors": []
+    },
+    {
+      "song": "cheongrok",
+      "level": 1,
+      "errors": []
+    },
+    {
+      "song": "gaehwa",
+      "level": 1,
+      "errors": []
+    },
+    {
+      "song": "gaehwa",
+      "level": 2,
+      "errors": []
+    },
+    {
+      "song": "gaehwa",
+      "level": 3,
+      "errors": []
+    },
+    {
+      "song": "shutdown",
+      "level": 2,
+      "errors": []
+    },
+    {
+      "song": "cheongrok",
+      "level": 2,
+      "errors": []
+    },
+    {
+      "song": "pichailban",
+      "level": 1,
+      "errors": []
+    },
+    {
+      "song": "pichailban",
+      "level": 2,
+      "errors": []
+    },
+    {
+      "song": "pichailban",
+      "level": 3,
+      "errors": []
+    }
+  ],
+  "total_errors": 0
+}

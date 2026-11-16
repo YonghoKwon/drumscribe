@@ -1,0 +1,56 @@
+{
+  "duration": 240,
+  "wall_seconds": 90.15502150001703,
+  "pipeline_seconds": 89.87005510000745,
+  "previous_round05_seconds": 89.29237219999777,
+  "difference_seconds": 0.8626493000192568,
+  "stage_timings": {
+    "finetuned": {
+      "load_seconds": 5.09041000000434,
+      "prepare_seconds": 0.11530880001373589,
+      "primary_overlap_seconds": 7.030426400015131,
+      "weak_seconds": 13.542939400009345,
+      "detail_seconds": 0.24743609997676685,
+      "release_seconds": 0.09103279997361824
+    },
+    "original": {
+      "load_seconds": 0.4894155000220053,
+      "prepare_seconds": 0.10797479999018833,
+      "primary_overlap_seconds": 52.2630882000085,
+      "weak_seconds": 0.00015440001152455807,
+      "detail_seconds": 0.11923100001877174,
+      "release_seconds": 0.0968402000144124
+    }
+  },
+  "transcription_seconds": 80.00616889999947,
+  "observed_stages": [
+    {
+      "stage": "decoding",
+      "elapsed": 0.15947549999691546
+    },
+    {
+      "stage": "separating",
+      "elapsed": 0.6689377000438981
+    },
+    {
+      "stage": "transcribing",
+      "elapsed": 7.027163500024471
+    },
+    {
+      "stage": "tracking_beats",
+      "elapsed": 87.31948150001699
+    },
+    {
+      "stage": "done",
+      "elapsed": 90.15499790001195
+    }
+  ],
+  "raw_events_identical_to_round05": true,
+  "raw_event_count": 1110,
+  "port": 8766,
+  "user8000_before": "25300",
+  "user8000_after": "25300",
+  "job": "f65b357b4b2d4c3d8a8de42530371caa",
+  "optimization_adopted": false,
+  "notes": "Timing instrumentation only. Sequential two-model decoding retained; no reduced precision, batch changes, skipped passes, or configuration selection. Single timing comparison is not proof of a speedup."
+}

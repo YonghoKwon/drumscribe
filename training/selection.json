@@ -1,0 +1,14 @@
+{
+  "checkpoint": "var/models/finetune/run/best",
+  "weights_sha256": "161ac8f3b32deb5e27f48875f5846cc327e30c9138fab6a76f1d0656e089f701",
+  "postprocessing": {
+    "transcription_strategy": "overlap",
+    "secondary_hat_policy": "onsets_only",
+    "tom_postprocess": "spectral_adaptive",
+    "hat_postprocess": "identity"
+  },
+  "choice": "w0t1h0",
+  "manifest_sha256": "da0d197c574ef0c36e3eadffb47b31f1f605fadc0338d87a45a37a641ef8234b",
+  "selection": "one checkpoint fixed by lowest internal NLL; postprocessing by internal basic micro, then supported detail macro, then original enabled policies on ties",
+  "final_evaluation_not_accessed": true
+}

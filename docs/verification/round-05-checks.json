@@ -1,0 +1,26 @@
+[
+  {
+    "name": "render-drums",
+    "exit_code": 0,
+    "seconds": 14.27471989998594,
+    "mode": "real_songs"
+  },
+  {
+    "name": "render-band",
+    "exit_code": 0,
+    "seconds": 8.934315000020433,
+    "mode": "real_songs"
+  },
+  {
+    "name": "full-tests",
+    "exit_code": 0,
+    "seconds": 106.50838190002833,
+    "mode": "original"
+  },
+  {
+    "name": "final-e2e-notation",
+    "exit_code": 0,
+    "seconds": 93.8531823999947,
+    "mode": "real_songs"
+  }
+]

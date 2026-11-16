@@ -1,0 +1,78 @@
+{
+  "drums": {
+    "source_track": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+    "job_id": "1c1db39089df4a0bb5cc2fc38e8926df",
+    "input_format": ".wav",
+    "device": "cuda",
+    "elapsed_seconds": 28.661953800008632,
+    "stages_observed": [
+      "decoding",
+      "transcribing",
+      "tracking_beats",
+      "done"
+    ],
+    "notes": 168,
+    "measures": 16,
+    "status": "PASS",
+    "rescore_raw_hash_unchanged": true,
+    "rescore_revision": 2
+  },
+  "band": {
+    "source_track": "synthetic-01",
+    "job_id": "85f8d8353d464a2dad0b5f3132a8eb13",
+    "input_format": ".mp3",
+    "device": "cuda",
+    "elapsed_seconds": 22.817593200015835,
+    "stages_observed": [
+      "decoding",
+      "separating",
+      "transcribing",
+      "tracking_beats",
+      "notating",
+      "done"
+    ],
+    "notes": 145,
+    "measures": 8,
+    "status": "PASS",
+    "rescore_raw_hash_unchanged": true,
+    "rescore_revision": 2
+  },
+  "auto": {
+    "source_track": "synthetic-01",
+    "job_id": "aa4019d4d4ea4c939248863c75d143bf",
+    "input_format": ".wav",
+    "device": "cuda",
+    "elapsed_seconds": 21.4502538999659,
+    "stages_observed": [
+      "decoding",
+      "separating",
+      "transcribing",
+      "tracking_beats",
+      "done"
+    ],
+    "notes": 152,
+    "measures": 8,
+    "status": "PASS",
+    "rescore_raw_hash_unchanged": true,
+    "rescore_revision": 2
+  },
+  "auto_drums": {
+    "source_track": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+    "job_id": "c312ad02aa534f7a9b03a0bfbbf5de8e",
+    "input_format": ".wav",
+    "device": "cuda",
+    "elapsed_seconds": 25.01021320000291,
+    "stages_observed": [
+      "decoding",
+      "separating",
+      "transcribing",
+      "tracking_beats",
+      "done"
+    ],
+    "notes": 149,
+    "measures": 16,
+    "status": "PASS",
+    "rescore_raw_hash_unchanged": true,
+    "rescore_revision": 2
+  }
+}

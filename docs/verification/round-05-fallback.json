@@ -1,0 +1,31 @@
+{
+  "gate": "PASS",
+  "events_exact": true,
+  "original_signature": {
+    "version": 2,
+    "strategy": "weak_onsets",
+    "overlap_seconds": 1.28,
+    "weak_compression": "signed_sqrt+original_flux_confirmation",
+    "secondary_hat_articulation": "closed_only",
+    "model": "adt-str 1.0.0 setting-tau-0.8",
+    "tom_postprocess": "spectral_adaptive",
+    "adtof_enabled": false,
+    "adtof_thresholds": null,
+    "hat_postprocess": "sustain050"
+  },
+  "missing_signature": {
+    "version": 2,
+    "strategy": "weak_onsets",
+    "overlap_seconds": 1.28,
+    "weak_compression": "signed_sqrt+original_flux_confirmation",
+    "secondary_hat_articulation": "closed_only",
+    "model": "adt-str 1.0.0 setting-tau-0.8",
+    "tom_postprocess": "spectral_adaptive",
+    "adtof_enabled": false,
+    "adtof_thresholds": null,
+    "hat_postprocess": "sustain050"
+  },
+  "real_model_inference": true,
+  "absent_checkpoint": true,
+  "installed_weights_changed": false
+}

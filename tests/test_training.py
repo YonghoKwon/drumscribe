@@ -52,3 +52,17 @@ def test_undocumented_pitch_fails_closed_without_dropping_notes(tmp_path):
     drums.notes=[pretty_midi.Note(1,36,0,.1),pretty_midi.Note(12,54,.2,.3)]
     midi.instruments.append(drums);path=tmp_path/'undocumented.mid';midi.write(str(path))
     with pytest.raises(KeyError):midi_events(path)
+
+
+def test_complete_clean_chunks_preserve_weak_hits_and_reject_contaminated_guard(tmp_path,monkeypatch):
+    from training import data
+    midi=pretty_midi.PrettyMIDI();drums=pretty_midi.Instrument(0,is_drum=True)
+    drums.notes=[pretty_midi.Note(1,36,.1,.2),pretty_midi.Note(80,54,2.6,2.7),pretty_midi.Note(12,46,8.,8.1)]
+    midi.instruments.append(drums);path=tmp_path/'mixed.mid';midi.write(str(path))
+    track=dict(partition='train',midi=str(path),duration=10.,allowed_chunks=[0,3])
+    records=data.chunk_index({'tracks':[track]},'train')
+    notes=[n for r in records for n in tokenizer().decode(r['tokens']).tolist()]
+    assert len(notes)==2 and sorted(n[3] for n in notes)==[1,12]
+    track['allowed_chunks']=[2]  # unknown at2.6s is in preceding full-chunk guard
+    with pytest.raises(RuntimeError,match='contamination'):
+        data.chunk_index({'tracks':[track]},'train')

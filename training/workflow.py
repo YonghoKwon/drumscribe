@@ -69,7 +69,7 @@ def main(resume):
         smoke=read(ROOT/'docs/verification/round-04-smoke.json')
         cfg=read(CONFIG);budget=24*3600
         source=read(ROOT/'training/manifest.json')
-        planned=math.ceil(sum(math.ceil(t['duration']/2.56) for t in source['tracks'] if t['partition']=='train')*cfg['epochs']/cfg['gradient_accumulation'])
+        planned=math.ceil(sum(len(t.get('allowed_chunks',range(math.ceil(t['duration']/2.56)))) for t in source['tracks'] if t['partition']=='train')*cfg['epochs']/cfg['gradient_accumulation'])
         steps=min(planned,int(budget*.75/max(smoke['smoke']['seconds_per_step'],1e-6)))
         results=[]
         for attempt in range(3):

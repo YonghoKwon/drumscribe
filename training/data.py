@@ -14,18 +14,21 @@ REDUCED = {
 }
 
 
-def midi_events(path):
+def midi_events(path, *, strict=True):
     import pretty_midi
     midi = pretty_midi.PrettyMIDI(str(path))
     events = []
     for inst in midi.instruments:
         if inst.is_drum:
             for n in inst.notes:
-                label = EGMD_PITCH[n.pitch]  # fail closed on any unknown note
+                if strict:
+                    label = EGMD_PITCH[n.pitch]  # fail closed on any unknown note
+                else:
+                    label = EGMD_PITCH.get(n.pitch, 'undocumented')
                 events.append(dict(onset=float(n.start), offset=float(n.end),
-                                   pitch=REDUCED[label], instrument=label,
+                                   pitch=REDUCED.get(label), instrument=label,
                                    velocity=n.velocity, egmd_pitch=n.pitch))
-    return sorted(events, key=lambda e: (e['onset'], e['pitch'], e['velocity']))
+    return sorted(events, key=lambda e: (e['onset'], e['pitch'] or -1, e['velocity']))
 
 
 def tokenizer():
@@ -48,9 +51,13 @@ def chunk_index(manifest, split):
     for track in manifest['tracks']:
         if track['partition'] != split:
             continue
-        events = midi_events(ROOT / track['midi'])
-        for i in range(math.ceil(track['duration']/2.56)):
+        events = midi_events(ROOT / track['midi'],strict='allowed_chunks' not in track)
+        unknown=[e['onset'] for e in events if e['instrument']=='undocumented']
+        indices=track.get('allowed_chunks',range(math.ceil(track['duration']/2.56)))
+        for i in indices:
             start = i*2.56
+            if any(start-2.56<=onset<start+2.56 for onset in unknown):
+                raise RuntimeError('Admitted chunk contains undocumented-note contamination')
             subset = [e for e in events if start <= e['onset'] < start+2.56]
             weak = sum(e['velocity'] < 32 for e in subset)
             labels = {e['instrument'] for e in subset}

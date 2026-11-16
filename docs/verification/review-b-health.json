@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+    "-m",
+    "backend.app"
+  ],
+  "http_status": 200,
+  "body": {
+    "status": "ok",
+    "transcriber": "adt-str tau-0.8",
+    "beat_tracker": "librosa",
+    "notation": "xml.etree"
+  },
+  "tests_log": "var/logs/review-a-tests.log"
+}

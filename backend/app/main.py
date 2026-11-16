@@ -1,0 +1,27 @@
+from backend.app import runtime
+from backend.app.api.routes import router
+from backend.app.jobs import service
+from backend.app.api.limits import RequestLimits
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+
+@asynccontextmanager
+async def lifespan(app):
+    service.start()
+    yield
+    service.stop()
+
+
+app = FastAPI(title='drumscribe',version='0.1.0',lifespan=lifespan)
+app.add_middleware(RequestLimits)
+
+
+@app.get('/health')
+def health():
+    return {'status':'ok','transcriber':'adt-str tau-0.8','beat_tracker':'librosa','notation':'xml.etree'}
+
+
+app.include_router(router)
+app.mount('/',StaticFiles(directory=runtime.ROOT/'frontend',html=True),name='frontend')

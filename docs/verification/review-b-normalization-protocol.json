@@ -1,0 +1,13 @@
+{
+  "reason": "Pinned upstream data_modules/eval_dataset.py __getitem__ resamples then peak-normalizes whole audio, while adt_transcriber.py public inference does not normalize. Frozen E-GMD input peaks are 0.0632 to 0.3375; measure this documented evaluation preprocessing difference, without changing production.",
+  "source_revision": "77dbef225e7029478ebfb916f20c7a00274f0f12",
+  "candidate": {
+    "id": "peak08",
+    "variant": "setting-tau-0.8",
+    "max_length": 512,
+    "batch_size": 8,
+    "normalization": "Full-clip mono waveform resampled to 24000 Hz, divided by absolute peak exactly as upstream utils/audio_utils.py normalize; silence guarded with peak=1. Public tensor transcribe API. No per-chunk or per-track tuning."
+  },
+  "selection": "Append peak08 after the original candidates, use the same SHA256(performance) even selection and odd holdout rule, fixed matching and gates; no track exclusion or threshold changes.",
+  "production_policy": "Measurement only. Public API equivalence rules out our private-method wrapper as the cause; upstream evaluation/inference preprocessing disagreement is not silently treated as permission to change production."
+}

@@ -1,0 +1,4 @@
+# Frozen reference hashes must survive a Windows checkout unchanged.
+evaluation/datasets/*.json text eol=lf
+evaluation/datasets/**/*.json text eol=lf
+evaluation/PROTOCOL.md text eol=lf

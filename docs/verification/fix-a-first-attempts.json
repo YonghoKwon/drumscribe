@@ -1,0 +1,170 @@
+{
+  "cwd": "C:\\Project\\drumscribe",
+  "freeze_commit": "86ba3e4",
+  "execution": "Strictly serial subprocesses; no concurrent GPU evaluation or full tests",
+  "checks": [
+    {
+      "check": "v1-drums",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "drums_only_v1",
+        "--cache-only"
+      ],
+      "started": "2026-11-16T13:52:11.061286+09:00",
+      "seconds": 2.5184123999788426,
+      "exit_code": 1,
+      "log": "var/logs/fix-a-v1-drums-first-attempt.log",
+      "micro_f1": 0.5434699835004442,
+      "execution_error": true,
+      "decision_saved_before_output_error": "FAIL"
+    },
+    {
+      "check": "v1-band",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "band_mix_v1",
+        "--cache-only"
+      ],
+      "started": "2026-11-16T13:52:13.588031+09:00",
+      "seconds": 2.3267194000072777,
+      "exit_code": 1,
+      "log": "var/logs/fix-a-v1-band-first-attempt.log",
+      "micro_f1": 0.5611234294161124,
+      "execution_error": true,
+      "decision_saved_before_output_error": "FAIL"
+    },
+    {
+      "check": "v1-remapped-drums",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "drums_only_v1_remapped",
+        "--cache-only"
+      ],
+      "started": "2026-11-16T13:52:15.923701+09:00",
+      "seconds": 2.3799509000382386,
+      "exit_code": 1,
+      "log": "var/logs/fix-a-v1-remapped-drums-first-attempt.log",
+      "micro_f1": 0.6100424960858868,
+      "execution_error": true,
+      "decision_saved_before_output_error": "FAIL"
+    },
+    {
+      "check": "v1-remapped-band",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "band_mix_v1_remapped",
+        "--cache-only"
+      ],
+      "started": "2026-11-16T13:52:18.311202+09:00",
+      "seconds": 2.337195799977053,
+      "exit_code": 1,
+      "log": "var/logs/fix-a-v1-remapped-band-first-attempt.log",
+      "micro_f1": 0.5228238519533928,
+      "execution_error": true,
+      "decision_saved_before_output_error": "FAIL"
+    },
+    {
+      "check": "G3",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "drums_only"
+      ],
+      "started": "2026-11-16T13:52:20.656909+09:00",
+      "seconds": 184.04555799998343,
+      "exit_code": 1,
+      "log": "var/logs/fix-a-G3-first-attempt.log",
+      "micro_f1": 0.5840361813959174,
+      "execution_error": true,
+      "decision_saved_before_output_error": "FAIL"
+    },
+    {
+      "check": "G7",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "drums_only",
+        "--detail"
+      ],
+      "started": "2026-11-16T13:55:24.711160+09:00",
+      "seconds": 2.5251805000007153,
+      "exit_code": 1,
+      "log": "var/logs/fix-a-G7-first-attempt.log",
+      "micro_f1": 0.5840361813959174,
+      "execution_error": true,
+      "decision_saved_before_output_error": "FAIL"
+    },
+    {
+      "check": "G4",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "band_mix"
+      ],
+      "started": "2026-11-16T13:55:27.243715+09:00",
+      "seconds": 118.61557520000497,
+      "exit_code": 1,
+      "log": "var/logs/fix-a-G4-first-attempt.log",
+      "micro_f1": 0.6180135279458883,
+      "execution_error": true,
+      "decision_saved_before_output_error": "FAIL"
+    },
+    {
+      "check": "notation-drums",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "scripts/render_evaluation.py",
+        "drums_only"
+      ],
+      "started": "2026-11-16T13:57:25.869233+09:00",
+      "seconds": 6.506711499998346,
+      "exit_code": 0,
+      "log": "var/logs/fix-a-notation-drums.log"
+    },
+    {
+      "check": "notation-band",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "scripts/render_evaluation.py",
+        "band_mix"
+      ],
+      "started": "2026-11-16T13:57:32.377774+09:00",
+      "seconds": 5.759870100009721,
+      "exit_code": 0,
+      "log": "var/logs/fix-a-notation-band.log"
+    },
+    {
+      "check": "G1",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "pytest",
+        "-q",
+        "--basetemp=var/tmp/pytest-fix-a-full"
+      ],
+      "started": "2026-11-16T13:57:38.138747+09:00",
+      "seconds": 28.19284059997881,
+      "exit_code": 0,
+      "log": "var/logs/fix-a-G1.log"
+    }
+  ],
+  "note": "First attempts: seven evaluation processes saved metrics but failed during final cp949 table output. These are execution errors, not clean gate exits. Retained notation and G1 were successful."
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "onset": 0.011458333333333333,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 75
+  },
+  {
+    "onset": 0.11666666666666667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 0.22291666666666665,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 91
+  },
+  {
+    "onset": 0.35,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 121
+  },
+  {
+    "onset": 0.59375,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 124
+  },
+  {
+    "onset": 0.7208333333333333,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 103
+  },
+  {
+    "onset": 0.99375,
+    "instrument": "high_tom",
+    "egmd_pitch": 48,
+    "velocity": 127
+  },
+  {
+    "onset": 1.1125,
+    "instrument": "high_tom",
+    "egmd_pitch": 48,
+    "velocity": 125
+  },
+  {
+    "onset": 1.3729166666666666,
+    "instrument": "mid_tom",
+    "egmd_pitch": 45,
+    "velocity": 127
+  },
+  {
+    "onset": 1.5010416666666666,
+    "instrument": "mid_tom",
+    "egmd_pitch": 45,
+    "velocity": 124
+  },
+  {
+    "onset": 1.75,
+    "instrument": "floor_tom",
+    "egmd_pitch": 43,
+    "velocity": 127
+  }
+]

@@ -1,0 +1,40 @@
+{
+  "drums": {
+    "source_track": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+    "job_id": "729e9df1d06d43ca8c32bc42575c609b",
+    "input_format": ".wav",
+    "device": "cuda",
+    "elapsed_seconds": 18.724305099982303,
+    "stages_observed": [
+      "queued",
+      "decoding",
+      "transcribing",
+      "tracking_beats",
+      "done"
+    ],
+    "notes": 94,
+    "measures": 16,
+    "status": "PASS",
+    "rescore_raw_hash_unchanged": true,
+    "rescore_revision": 2
+  },
+  "band": {
+    "source_track": "synthetic-01",
+    "job_id": "24e520c1874d48aa9965aa8db8e2ce83",
+    "input_format": ".mp3",
+    "device": "cuda",
+    "elapsed_seconds": 6.613578799995594,
+    "stages_observed": [
+      "decoding",
+      "separating",
+      "transcribing",
+      "tracking_beats",
+      "done"
+    ],
+    "notes": 110,
+    "measures": 9,
+    "status": "PASS",
+    "rescore_raw_hash_unchanged": true,
+    "rescore_revision": 2
+  }
+}

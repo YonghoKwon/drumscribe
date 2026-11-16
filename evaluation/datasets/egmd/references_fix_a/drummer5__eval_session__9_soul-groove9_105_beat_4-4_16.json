@@ -1,0 +1,1466 @@
+[
+  {
+    "onset": 0.0,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 76
+  },
+  {
+    "onset": 0.0,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 45
+  },
+  {
+    "onset": 0.28333354583333337,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 50
+  },
+  {
+    "onset": 0.5761909083333334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 96
+  },
+  {
+    "onset": 0.5845242479166667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 112
+  },
+  {
+    "onset": 0.8761911333333334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 42
+  },
+  {
+    "onset": 1.1642865875000001,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 55
+  },
+  {
+    "onset": 1.4273820229166667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 45
+  },
+  {
+    "onset": 1.4273820229166667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 29
+  },
+  {
+    "onset": 1.7238108166666668,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 94
+  },
+  {
+    "onset": 1.7261917708333334,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 109
+  },
+  {
+    "onset": 2.01071579375,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 54
+  },
+  {
+    "onset": 2.1369063645833335,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 27
+  },
+  {
+    "onset": 2.271430275,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 80
+  },
+  {
+    "onset": 2.2797636145833335,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 44
+  },
+  {
+    "onset": 2.570240022916667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 47
+  },
+  {
+    "onset": 2.8654783395833334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 99
+  },
+  {
+    "onset": 2.8654783395833334,
+    "instrument": "snare",
+    "egmd_pitch": 40,
+    "velocity": 99
+  },
+  {
+    "onset": 3.1464309312500003,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 47
+  },
+  {
+    "onset": 3.4369073395833336,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 53
+  },
+  {
+    "onset": 3.616669379166667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 7
+  },
+  {
+    "onset": 3.6976218208333336,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 41
+  },
+  {
+    "onset": 3.702383729166667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 33
+  },
+  {
+    "onset": 3.9940506145833337,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 106
+  },
+  {
+    "onset": 3.9964315687500003,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 100
+  },
+  {
+    "onset": 4.2785746375,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 40
+  },
+  {
+    "onset": 4.420241410416667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 22
+  },
+  {
+    "onset": 4.528574825000001,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 6
+  },
+  {
+    "onset": 4.555955797916667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 72
+  },
+  {
+    "onset": 4.56071770625,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 44
+  },
+  {
+    "onset": 4.7857178750000005,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 9
+  },
+  {
+    "onset": 4.827384572916667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 12
+  },
+  {
+    "onset": 4.852384591666667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 47
+  },
+  {
+    "onset": 5.138099091666667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 95
+  },
+  {
+    "onset": 5.140480045833334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 104
+  },
+  {
+    "onset": 5.4357183625,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 55
+  },
+  {
+    "onset": 5.720242385416667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 50
+  },
+  {
+    "onset": 5.91786158125,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 13
+  },
+  {
+    "onset": 5.9642901875000005,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 9
+  },
+  {
+    "onset": 5.9785759125,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 38
+  },
+  {
+    "onset": 5.988099729166667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 65
+  },
+  {
+    "onset": 6.280957091666667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 103
+  },
+  {
+    "onset": 6.28214756875,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 94
+  },
+  {
+    "onset": 6.559528729166667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 42
+  },
+  {
+    "onset": 6.70357645625,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 20
+  },
+  {
+    "onset": 6.808338439583334,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 9
+  },
+  {
+    "onset": 6.82857655,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 86
+  },
+  {
+    "onset": 6.82857655,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 38
+  },
+  {
+    "onset": 7.04643385625,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 22
+  },
+  {
+    "onset": 7.13214820625,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 43
+  },
+  {
+    "onset": 7.423815091666667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 101
+  },
+  {
+    "onset": 7.427386522916667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 101
+  },
+  {
+    "onset": 7.722624839583334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 48
+  },
+  {
+    "onset": 8.000006,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 55
+  },
+  {
+    "onset": 8.222625214583333,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 6
+  },
+  {
+    "onset": 8.270244297916667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 41
+  },
+  {
+    "onset": 8.2785776375,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 48
+  },
+  {
+    "onset": 8.571435000000001,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 103
+  },
+  {
+    "onset": 8.572625477083333,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 113
+  },
+  {
+    "onset": 8.8571495,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 39
+  },
+  {
+    "onset": 9.00357818125,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 19
+  },
+  {
+    "onset": 9.126197320833334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 77
+  },
+  {
+    "onset": 9.129768752083335,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 45
+  },
+  {
+    "onset": 9.388102279166667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 11
+  },
+  {
+    "onset": 9.419054683333334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 44
+  },
+  {
+    "onset": 9.710721568750001,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 112
+  },
+  {
+    "onset": 9.713102522916667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 106
+  },
+  {
+    "onset": 10.00357893125,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 54
+  },
+  {
+    "onset": 10.29643629375,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 57
+  },
+  {
+    "onset": 10.566674591666667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 43
+  },
+  {
+    "onset": 10.56786506875,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 55
+  },
+  {
+    "onset": 10.857151,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 95
+  },
+  {
+    "onset": 10.86072243125,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 89
+  },
+  {
+    "onset": 11.13929406875,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 51
+  },
+  {
+    "onset": 11.279770364583333,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 16
+  },
+  {
+    "onset": 11.390484733333334,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 43
+  },
+  {
+    "onset": 11.404770458333333,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 86
+  },
+  {
+    "onset": 11.702389729166667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 45
+  },
+  {
+    "onset": 11.991675660416668,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 99
+  },
+  {
+    "onset": 11.997628045833334,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 103
+  },
+  {
+    "onset": 12.288104454166668,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 42
+  },
+  {
+    "onset": 12.565485614583334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 48
+  },
+  {
+    "onset": 12.83929534375,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 41
+  },
+  {
+    "onset": 12.844057252083335,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 45
+  },
+  {
+    "onset": 13.130962229166668,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 101
+  },
+  {
+    "onset": 13.134533660416668,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 102
+  },
+  {
+    "onset": 13.408343389583335,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 41
+  },
+  {
+    "onset": 13.551200639583334,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 21
+  },
+  {
+    "onset": 13.6928674125,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 47
+  },
+  {
+    "onset": 13.69643884375,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 86
+  },
+  {
+    "onset": 13.991677160416668,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 41
+  },
+  {
+    "onset": 14.285725000000001,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 105
+  },
+  {
+    "onset": 14.289296431250001,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 108
+  },
+  {
+    "onset": 14.57501093125,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 47
+  },
+  {
+    "onset": 14.860725431250001,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 57
+  },
+  {
+    "onset": 15.10358275625,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 15
+  },
+  {
+    "onset": 15.129773252083334,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 42
+  },
+  {
+    "onset": 15.13929706875,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 59
+  },
+  {
+    "onset": 15.428583000000001,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 104
+  },
+  {
+    "onset": 15.430963954166668,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 100
+  },
+  {
+    "onset": 15.713107022916667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 48
+  },
+  {
+    "onset": 15.857154750000001,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 16
+  },
+  {
+    "onset": 15.972631027083334,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 40
+  },
+  {
+    "onset": 15.980964366666667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 76
+  },
+  {
+    "onset": 16.241678847916667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 8
+  },
+  {
+    "onset": 16.27739316041667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 51
+  },
+  {
+    "onset": 16.566679091666668,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 96
+  },
+  {
+    "onset": 16.566679091666668,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 109
+  },
+  {
+    "onset": 16.858345977083335,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 36
+  },
+  {
+    "onset": 17.144060477083336,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 53
+  },
+  {
+    "onset": 17.390489233333334,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 18
+  },
+  {
+    "onset": 17.41787020625,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 50
+  },
+  {
+    "onset": 17.430965454166667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 43
+  },
+  {
+    "onset": 17.709537091666668,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 86
+  },
+  {
+    "onset": 17.713108522916666,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 104
+  },
+  {
+    "onset": 17.994061114583335,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 32
+  },
+  {
+    "onset": 18.129775502083334,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 14
+  },
+  {
+    "onset": 18.2642994125,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 77
+  },
+  {
+    "onset": 18.269061320833334,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 47
+  },
+  {
+    "onset": 18.56072820625,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 45
+  },
+  {
+    "onset": 18.842871275,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 107
+  },
+  {
+    "onset": 18.844061752083334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 105
+  },
+  {
+    "onset": 19.140490545833334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 55
+  },
+  {
+    "onset": 19.42025266041667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 61
+  },
+  {
+    "onset": 19.672633802083336,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 16
+  },
+  {
+    "onset": 19.694062389583333,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 46
+  },
+  {
+    "onset": 19.69882429791667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 67
+  },
+  {
+    "onset": 19.99525309166667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 96
+  },
+  {
+    "onset": 19.99525309166667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 100
+  },
+  {
+    "onset": 20.28930093125,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 57
+  },
+  {
+    "onset": 20.432158181250003,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 21
+  },
+  {
+    "onset": 20.56072970625,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 45
+  },
+  {
+    "onset": 20.56787256875,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 79
+  },
+  {
+    "onset": 20.8571585,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 11
+  },
+  {
+    "onset": 20.861920408333333,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 60
+  },
+  {
+    "onset": 21.140492045833334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 97
+  },
+  {
+    "onset": 21.140492045833334,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 95
+  },
+  {
+    "onset": 21.43215893125,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 53
+  },
+  {
+    "onset": 21.711921045833336,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 47
+  },
+  {
+    "onset": 21.9785879125,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 47
+  },
+  {
+    "onset": 21.998826022916667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 43
+  },
+  {
+    "onset": 22.27501670625,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 90
+  },
+  {
+    "onset": 22.277397660416668,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 93
+  },
+  {
+    "onset": 22.569064545833335,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 54
+  },
+  {
+    "onset": 22.70239797916667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 18
+  },
+  {
+    "onset": 22.840493320833335,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 72
+  },
+  {
+    "onset": 22.847636183333336,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 48
+  },
+  {
+    "onset": 23.128588775,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 55
+  },
+  {
+    "onset": 23.414303275,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 104
+  },
+  {
+    "onset": 23.419065183333334,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 112
+  },
+  {
+    "onset": 23.526208120833335,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 28
+  },
+  {
+    "onset": 23.71073206875,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 49
+  },
+  {
+    "onset": 23.99525609166667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 51
+  },
+  {
+    "onset": 24.271446775,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 43
+  },
+  {
+    "onset": 24.228589600000003,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 13
+  },
+  {
+    "onset": 24.267875343750003,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 58
+  },
+  {
+    "onset": 24.32739919791667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 13
+  },
+  {
+    "onset": 24.559542229166667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 102
+  },
+  {
+    "onset": 24.561923183333334,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 103
+  },
+  {
+    "onset": 24.851209114583334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 47
+  },
+  {
+    "onset": 24.995256841666667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 19
+  },
+  {
+    "onset": 25.119066458333336,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 47
+  },
+  {
+    "onset": 25.122637889583334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 79
+  },
+  {
+    "onset": 25.322638039583335,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 11
+  },
+  {
+    "onset": 25.415495252083335,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 51
+  },
+  {
+    "onset": 25.69644784375,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 102
+  },
+  {
+    "onset": 25.69882879791667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 85
+  },
+  {
+    "onset": 26.0000195,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 51
+  },
+  {
+    "onset": 26.28930543125,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 61
+  },
+  {
+    "onset": 26.563115160416668,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 44
+  },
+  {
+    "onset": 26.619067583333337,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 14
+  },
+  {
+    "onset": 26.56787706875,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 55
+  },
+  {
+    "onset": 26.85359156875,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 102
+  },
+  {
+    "onset": 26.859543954166668,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 105
+  },
+  {
+    "onset": 27.14525845416667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 54
+  },
+  {
+    "onset": 27.283353795833335,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 21
+  },
+  {
+    "onset": 27.410734843750003,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 6
+  },
+  {
+    "onset": 27.414306275,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 83
+  },
+  {
+    "onset": 27.415496752083335,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 43
+  },
+  {
+    "onset": 27.701211252083336,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 34
+  },
+  {
+    "onset": 27.983354320833335,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 105
+  },
+  {
+    "onset": 27.98454479791667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 101
+  },
+  {
+    "onset": 28.289306931250003,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 59
+  },
+  {
+    "onset": 28.56668809166667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 59
+  },
+  {
+    "onset": 28.77740253541667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 8
+  },
+  {
+    "onset": 28.815497802083335,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 12
+  },
+  {
+    "onset": 28.83454543541667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 44
+  },
+  {
+    "onset": 28.840497820833335,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 64
+  },
+  {
+    "onset": 29.129783752083334,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 105
+  },
+  {
+    "onset": 29.130974229166668,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 87
+  },
+  {
+    "onset": 29.425022068750003,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 46
+  },
+  {
+    "onset": 29.56311741041667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 19
+  },
+  {
+    "onset": 29.6571651,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 5
+  },
+  {
+    "onset": 29.689307981250003,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 75
+  },
+  {
+    "onset": 29.689307981250003,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 45
+  },
+  {
+    "onset": 29.869070020833334,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 13
+  },
+  {
+    "onset": 29.951212939583336,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 6
+  },
+  {
+    "onset": 29.979784389583337,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 39
+  },
+  {
+    "onset": 30.267879843750002,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 91
+  },
+  {
+    "onset": 30.266689366666668,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 101
+  },
+  {
+    "onset": 30.561927683333334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 53
+  },
+  {
+    "onset": 30.840499320833334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 61
+  },
+  {
+    "onset": 31.071451875,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 14
+  },
+  {
+    "onset": 31.119070958333335,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 58
+  },
+  {
+    "onset": 31.12026143541667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 40
+  },
+  {
+    "onset": 31.4071664125,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 89
+  },
+  {
+    "onset": 31.411928320833336,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 95
+  },
+  {
+    "onset": 31.701214252083336,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 31
+  },
+  {
+    "onset": 31.838119116666668,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 30
+  },
+  {
+    "onset": 31.970262072916668,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 88
+  },
+  {
+    "onset": 31.976214458333335,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 46
+  },
+  {
+    "onset": 32.2071670125,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 10
+  },
+  {
+    "onset": 32.26669086666667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 42
+  },
+  {
+    "onset": 32.5500244125,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 95
+  },
+  {
+    "onset": 32.55359584375,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 109
+  },
+  {
+    "onset": 32.84526272916667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 38
+  },
+  {
+    "onset": 33.128596275,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 44
+  },
+  {
+    "onset": 33.310739268750005,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 9
+  },
+  {
+    "onset": 33.40121552708334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 41
+  },
+  {
+    "onset": 33.41073934375,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 43
+  },
+  {
+    "onset": 33.69883479791667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 93
+  },
+  {
+    "onset": 33.69883479791667,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 96
+  },
+  {
+    "onset": 33.99169216041667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 38
+  },
+  {
+    "onset": 34.11550177708334,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 23
+  },
+  {
+    "onset": 34.25597807291667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 82
+  },
+  {
+    "onset": 34.25597807291667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 43
+  },
+  {
+    "onset": 34.457168700000004,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 12
+  },
+  {
+    "onset": 34.52264493958334,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 5
+  },
+  {
+    "onset": 34.55121638958334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 43
+  },
+  {
+    "onset": 34.828597550000005,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 101
+  },
+  {
+    "onset": 34.830978504166666,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 98
+  },
+  {
+    "onset": 35.1214549125,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 49
+  },
+  {
+    "onset": 35.41193132083333,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 45
+  },
+  {
+    "onset": 35.601217177083335,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 6
+  },
+  {
+    "onset": 35.6357410125,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 6
+  },
+  {
+    "onset": 35.68097914166667,
+    "instrument": "closed_hat",
+    "egmd_pitch": 42,
+    "velocity": 41
+  },
+  {
+    "onset": 35.69169343541667,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 45
+  },
+  {
+    "onset": 35.98216984375,
+    "instrument": "open_hat",
+    "egmd_pitch": 26,
+    "velocity": 96
+  },
+  {
+    "onset": 35.980979366666666,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 94
+  },
+  {
+    "onset": 36.267884343750005,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 41
+  },
+  {
+    "onset": 36.38693205208334,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 23
+  },
+  {
+    "onset": 36.511932145833335,
+    "instrument": "snare",
+    "egmd_pitch": 38,
+    "velocity": 7
+  },
+  {
+    "onset": 36.536932164583334,
+    "instrument": "kick",
+    "egmd_pitch": 36,
+    "velocity": 45
+  },
+  {
+    "onset": 36.54407502708334,
+    "instrument": "closed_hat",
+    "egmd_pitch": 22,
+    "velocity": 72
+  }
+]

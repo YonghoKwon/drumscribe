@@ -1,0 +1,147 @@
+"""4/4 sixteenth grid; direct MusicXML fallback for percussion instrument definitions."""
+import math
+from pathlib import Path
+import xml.etree.ElementTree as ET
+from backend.app.notation.instruments import INSTRUMENTS
+
+
+def quantize(events, duration, bpm, first_beat):
+    if not math.isfinite(bpm) or not 20 <= bpm <= 400:
+        raise ValueError('BPM must be finite and between 20 and 400')
+    if not math.isfinite(first_beat) or not 0 <= first_beat <= duration:
+        raise ValueError('First beat must be inside the audio duration')
+    ticks = [math.floor((x['onset']-first_beat)*bpm/60*4+.5) for x in events]
+    origin = min(0,min(ticks,default=0)//16*16)
+    quantized = [{**event,'grid_tick':tick-origin} for event,tick in zip(events,ticks)]
+    end = max(math.ceil((duration-first_beat)*bpm/60*4)-origin,max(ticks,default=0)-origin+1,1)
+    return quantized,max(1,math.ceil(end/16)),origin
+
+
+def element(parent, tag, value=None, **attributes):
+    item = ET.SubElement(parent,tag,attributes)
+    if value is not None:
+        item.text = str(value)
+    return item
+
+
+def _durations(ticks):
+    while ticks:
+        span = next(x for x in (16,8,4,2,1) if x<=ticks)
+        yield span
+        ticks -= span
+
+
+def write_score(events, duration, bpm, first_beat, path):
+    quantized,measures,origin = quantize(events,duration,bpm,first_beat)
+    supported = [x for x in quantized if x['instrument'] in INSTRUMENTS]
+    omitted = len(events)-len(supported)
+    merged = len(supported)-len({(x['grid_tick'],x['instrument']) for x in supported})
+    root = ET.Element('score-partwise',version='4.0')
+    element(element(root,'work'),'work-title','Drum transcription')
+    element(element(root,'identification'),'creator','drumscribe',type='composer')
+    part_info = element(element(root,'part-list'),'score-part',id='P1')
+    element(part_info,'part-name','Drum kit')
+    for name,spec in INSTRUMENTS.items():
+        element(element(part_info,'score-instrument',id='I_'+name),'instrument-name',spec.label)
+    for name,spec in INSTRUMENTS.items():
+        midi = element(part_info,'midi-instrument',id='I_'+name)
+        element(midi,'midi-channel',10)
+        element(midi,'midi-program',1)
+        element(midi,'midi-unpitched',spec.gm+1)
+    part = element(root,'part',id='P1')
+    legend = [
+        'Kick F4; Snare C5; Side stick C5 x; Closed HH G5 x; Open HH G5 o',
+        'Pedal HH D4 x; High tom E5; Mid tom D5; Floor tom A4',
+        'Crash A5 x; Ride F5 x; China B5 x; Splash C6 x; Ride bell unsupported',
+        f'4/4; 1/16 grid; first downbeat {first_beat:.3f}s; omitted {omitted}; merged {merged}',
+    ]
+    by_measure = {}
+    for event in supported:
+        by_measure.setdefault(event['grid_tick']//16,[]).append(event)
+    for index in range(measures):
+        measure = element(part,'measure',number=str(index+1))
+        if index == 0:
+            attrs = element(measure,'attributes')
+            element(attrs,'divisions',4)
+            time = element(attrs,'time')
+            element(time,'beats',4)
+            element(time,'beat-type',4)
+            element(element(attrs,'clef'),'sign','percussion')
+            # OSMD concatenates separate words at one beat; one multiline label wraps correctly.
+            direction = element(measure,'direction',placement='above')
+            element(element(direction,'direction-type'),'words','\n'.join(legend),
+                    **{'font-size':'8','{http://www.w3.org/XML/1998/namespace}space':'preserve'})
+            direction = element(measure,'direction',placement='above')
+            metronome = element(element(direction,'direction-type'),'metronome')
+            element(metronome,'beat-unit','quarter')
+            element(metronome,'per-minute',f'{bpm:.6f}')
+            element(direction,'sound',tempo=f'{bpm:.6f}')
+        slots = {1:{},2:{}}
+        for event in by_measure.get(index,[]):
+            voice = 2 if event['instrument'] in ('kick','pedal_hat') else 1
+            slots[voice].setdefault(event['grid_tick']%16,{})[event['instrument']] = event
+        for voice in (1,2):
+            if voice == 2:
+                element(element(measure,'backup'),'duration',16)
+            tick = 0
+            while tick < 16:
+                if tick not in slots[voice]:
+                    end = next((x for x in range(tick+1,16) if x in slots[voice]),16)
+                    for span in _durations(end-tick):
+                        n = element(measure,'note')
+                        element(n,'rest')
+                        element(n,'duration',span)
+                        element(n,'voice',voice)
+                        element(n,'type',{16:'whole',8:'half',4:'quarter',2:'eighth',1:'16th'}[span])
+                        tick += span
+                    continue
+                for chord_index,(name,event) in enumerate(slots[voice][tick].items()):
+                    spec = INSTRUMENTS[name]
+                    n = element(measure,'note')
+                    if chord_index:
+                        element(n,'chord')
+                    pitch = element(n,'unpitched')
+                    element(pitch,'display-step',spec.step)
+                    element(pitch,'display-octave',spec.octave)
+                    element(n,'duration',1)
+                    element(n,'instrument',id='I_'+name)
+                    element(n,'voice',voice)
+                    element(n,'type','16th')
+                    element(n,'stem','up' if voice==1 else 'down')
+                    element(n,'notehead',spec.head)
+                    if name == 'open_hat':
+                        element(element(element(n,'notations'),'technical'),'open-string')
+                tick += 1
+        if index == measures-1:
+            element(element(measure,'barline',location='right'),'bar-style','light-heavy')
+    path = Path(path)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    ET.indent(root)
+    ET.ElementTree(root).write(path,encoding='utf-8',xml_declaration=True)
+    errors = measure_errors(path)
+    if errors:
+        raise ValueError(f'MusicXML duration validation failed: {errors[:3]}')
+    return {'bpm':bpm,'first_beat':first_beat,'grid':16,'time_signature':'4/4',
+            'lead_in_origin_tick':origin,'measure_count':measures,'omitted_events':omitted,
+            'merged_events':merged,'events':quantized,'writer':'xml.etree'}
+
+
+def measure_errors(path):
+    root = ET.parse(path).getroot()
+    errors = []
+    for part in root.findall('part'):
+        divisions = None
+        for measure in part.findall('measure'):
+            div = measure.findtext('attributes/divisions')
+            divisions = int(div) if div else divisions
+            totals = {}
+            for n in measure.findall('note'):
+                if n.find('chord') is not None or n.find('grace') is not None:
+                    continue
+                voice = n.findtext('voice','1')
+                totals[voice] = totals.get(voice,0)+int(n.findtext('duration','0'))
+            if not totals or not divisions:
+                errors.append((measure.get('number'),'missing durations'))
+            elif any(value != 4*divisions for value in totals.values()):
+                errors.append((measure.get('number'),totals,4*divisions))
+    return errors

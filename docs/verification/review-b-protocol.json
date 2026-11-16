@@ -1,0 +1,127 @@
+{
+  "purpose": "Measurement only; production model/config, gates, tolerance and track selection unchanged",
+  "adt_source_revision": "77dbef225e7029478ebfb916f20c7a00274f0f12",
+  "adt_hf_revision": "a33c5c6b191a4ca1e0f6dc22140947485eb36ce8",
+  "adtof_source": "https://github.com/xavriley/ADTOF-pytorch",
+  "adtof_revision": "85c192e78f716ea0b111cc8a5ee4a8f6a3a4f8a9",
+  "files": [
+    {
+      "file": "var/models/review-b-adt/setting-tau-0.4/adt_config.yaml",
+      "sha256": "3c8789282179d1fbe8890a76037fa8875bd3d36e2cc2619ebb6dc18e15d31e0f",
+      "bytes": 2601
+    },
+    {
+      "file": "var/models/review-b-adt/setting-tau-0.4/config.json",
+      "sha256": "645ff73607cf8cebc71da07ad0016740cf82043fa56a62be4783074c8550cee9",
+      "bytes": 405
+    },
+    {
+      "file": "var/models/review-b-adt/setting-tau-0.4/model.safetensors",
+      "sha256": "91987211f859961800dcab931058998c6b49c5a8bc4a827d36181994469131f7",
+      "bytes": 289134056
+    },
+    {
+      "file": "var/models/review-b-adt/setting-tau-0.6/adt_config.yaml",
+      "sha256": "e786c49a1166ff40b967e3fd9e666b27e5002638ecd6de4e3766a3715872aa42",
+      "bytes": 2601
+    },
+    {
+      "file": "var/models/review-b-adt/setting-tau-0.6/config.json",
+      "sha256": "645ff73607cf8cebc71da07ad0016740cf82043fa56a62be4783074c8550cee9",
+      "bytes": 405
+    },
+    {
+      "file": "var/models/review-b-adt/setting-tau-0.6/model.safetensors",
+      "sha256": "8085f6d95f754a4114e524f6724ab956b2e430ba7ba5c520c825ee829ea9f05a",
+      "bytes": 289134056
+    },
+    {
+      "file": "var/models/adtof-pytorch/src/adtof_pytorch/data/adtof_frame_rnn_pytorch_weights.pth",
+      "sha256": "1bc986e596ec47ba0b44916f87cd4a39f0b2bec23596df3fb5d0e87749217320",
+      "bytes": 3617805
+    }
+  ],
+  "sets": {
+    "drums_only": "8f1c18372d51bea5edb045a79199cc88814b1d0ffbb8111a0983d92838f17aa5",
+    "band_mix": "31eee6fba9dde9b4bed28ebabdac5c531b3b98da19df8aa74b1add4a03fda12d"
+  },
+  "split": "SHA256(performance UTF-8) integer parity: even=selection, odd=holdout. Shared drum/band performance stays together. No track exclusion.",
+  "selection": "Choose highest pooled selection 3-class micro-F1 among ADT candidate configs; ties by candidate order; evaluate chosen config unchanged on holdout. ADTOF and hybrid separately compared on both halves.",
+  "candidates": [
+    {
+      "id": "public08",
+      "variant": "setting-tau-0.8",
+      "max_length": 512,
+      "batch_size": 8
+    },
+    {
+      "id": "length1024",
+      "variant": "setting-tau-0.8",
+      "max_length": 1024,
+      "batch_size": 8
+    },
+    {
+      "id": "batch1",
+      "variant": "setting-tau-0.8",
+      "max_length": 512,
+      "batch_size": 1
+    },
+    {
+      "id": "tau04",
+      "variant": "setting-tau-0.4",
+      "max_length": 512,
+      "batch_size": 8
+    },
+    {
+      "id": "tau06",
+      "variant": "setting-tau-0.6",
+      "max_length": 512,
+      "batch_size": 8
+    }
+  ],
+  "adtof": {
+    "thresholds": [
+      0.22,
+      0.24,
+      0.32,
+      0.22,
+      0.3
+    ],
+    "fps": 100,
+    "labels": [
+      35,
+      38,
+      47,
+      42,
+      49
+    ],
+    "policy": "Upstream defaults, no threshold tuning or lowering"
+  },
+  "five_classes": {
+    "kick": [
+      "kick"
+    ],
+    "snare": [
+      "snare",
+      "side_stick"
+    ],
+    "hat": [
+      "closed_hat",
+      "open_hat",
+      "pedal_hat"
+    ],
+    "tom": [
+      "high_tom",
+      "mid_tom",
+      "floor_tom"
+    ],
+    "cymbal": [
+      "crash",
+      "ride",
+      "ride_bell",
+      "china",
+      "splash"
+    ]
+  },
+  "hybrid": "Calculation only: replace ADT kick/snare/hat onsets with ADTOF. For each ADTOF snare/hat onset, copy nearest baseline ADT subclass within 50ms if present; otherwise snare/closed_hat default. Keep ADT detailed tom/cymbal events. No production implementation; evaluate raw onset with unchanged matching."
+}

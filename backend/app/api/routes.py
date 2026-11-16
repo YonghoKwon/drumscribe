@@ -1,0 +1,87 @@
+from pathlib import Path
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field, ConfigDict
+from backend.app.jobs import service
+
+router = APIRouter(prefix='/api')
+MAX_BYTES = 128*1024*1024
+EXTENSIONS = {'.wav','.mp3','.m4a','.mp4','.flac','.ogg','.aac','.webm'}
+
+
+def state_or_404(job_id):
+    try:
+        return service.read(job_id)
+    except (FileNotFoundError,ValueError):
+        raise HTTPException(404,'Job not found')
+
+
+@router.post('/jobs',status_code=202)
+async def upload(file: UploadFile=File(...),mode: str=Form('drums')):
+    if mode not in ('drums','band'):
+        await file.close()
+        raise HTTPException(422,'mode must be drums or band')
+    extension = Path(file.filename or '').suffix.lower()
+    if extension not in EXTENSIONS:
+        await file.close()
+        raise HTTPException(415,'Unsupported audio extension')
+    try:
+        job_id, destination = service.create(mode,extension)
+    except service.QueueFull as exc:
+        await file.close()
+        raise HTTPException(429, str(exc), headers={'Retry-After': '10'})
+    try:
+        length = 0
+        with destination.open('wb') as output:
+            while data := await file.read(1024*1024):
+                length += len(data)
+                if length > MAX_BYTES:
+                    raise HTTPException(413,'File must be at most 128 MiB')
+                output.write(data)
+        if length==0:
+            raise HTTPException(422,'File is empty')
+        service.submit(job_id,destination)
+        return {'id':job_id,'status_url':f'/api/jobs/{job_id}'}
+    except BaseException:
+        destination.unlink(missing_ok=True)
+        service.update(job_id,status='failed',error='Upload was not accepted')
+        service.release(job_id)
+        raise
+    finally:
+        await file.close()
+
+
+@router.get('/jobs/{job_id}')
+def status(job_id: str):
+    return state_or_404(job_id)
+
+
+@router.get('/jobs/{job_id}/{artifact}')
+def artifact(job_id: str, artifact: str):
+    state = state_or_404(job_id)
+    if state['status']!='done':
+        raise HTTPException(409,'Job is not complete')
+    if artifact not in ('score.musicxml','events.json'):
+        raise HTTPException(404,'Result not found')
+    return FileResponse(service.folder(job_id)/artifact,
+                        media_type='application/vnd.recordare.musicxml+xml' if artifact.endswith('musicxml') else 'application/json',
+                        filename=f'drumscribe-{job_id}-{artifact}',headers={'Cache-Control':'no-store'})
+
+
+class Grid(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    bpm: float = Field(ge=20,le=400)
+    first_beat: float = Field(ge=0)
+
+
+@router.post('/jobs/{job_id}/notation')
+def rescore(job_id: str, grid: Grid):
+    state = state_or_404(job_id)
+    if state['status']!='done':
+        raise HTTPException(409,'Job is not complete')
+    if grid.first_beat > state['duration']:
+        raise HTTPException(422,'First beat must be inside the audio duration')
+    try:
+        return service.notation(job_id,grid.bpm,grid.first_beat)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc))

@@ -1,0 +1,28 @@
+{
+  "server_argv": [
+    "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+    "-m",
+    "backend.app",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8765"
+  ],
+  "curl_argv": [
+    "curl.exe",
+    "-sS",
+    "-o",
+    "var/qa/fix-a-health.json",
+    "-w",
+    "%{http_code}",
+    "http://127.0.0.1:8765/health"
+  ],
+  "http_status": 200,
+  "curl_exit": 0,
+  "body": {
+    "status": "ok",
+    "transcriber": "adt-str tau-0.8",
+    "beat_tracker": "librosa",
+    "notation": "xml.etree"
+  }
+}

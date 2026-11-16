@@ -1,0 +1,26 @@
+# 코드·모델·데이터 라이선스
+
+ROUND-01은 아래 공개 모델을 로컬에서 실행한다. 음원·가중치는 Git에 포함하지 않는다. 모델 가중치와 코드의 원문 라이선스가 이 요약보다 우선한다.
+
+| 구성 | 코드 | 가중치 / 사용 조건 | 출처 |
+|---|---|---|---|
+| ADT_STR 1.0.0, setting-tau-0.8 | CC BY-SA 4.0 | CC BY-SA 4.0; 저자 Pierfrancesco 및 원 프로젝트 표시, 변경물 동일조건 공유. SHA와 파일 해시는 model-lock.json 참조 | https://github.com/pier-maker92/ADT_STR ; https://huggingface.co/Pierfrancesco/adt-str |
+| Demucs 4.1.0, htdemucs | MIT | 공식 저장소에서 코드와 모델을 MIT로 배포 | https://github.com/adefossez/demucs |
+| Beat This! 1.1.0, final0 | MIT | 공식 저장소의 사전학습 모델도 MIT | https://github.com/CPJKU/beat_this#license |
+| music21 | BSD-3-Clause | 모델 없음 | https://github.com/cuthbertLab/music21 |
+| OpenSheetMusicDisplay 2.3.0 | BSD-3-Clause | 모델 없음; 배포본과 라이선스를 frontend/vendor에 보존 | https://github.com/opensheetmusicdisplay/opensheetmusicdisplay |
+| PyTorch / TorchAudio 2.8.0 | BSD 계열 | 모델 없음; 의존성 및 CUDA 런타임의 별도 라이선스 포함 | https://github.com/pytorch/pytorch ; https://github.com/pytorch/audio |
+| ffmpeg (conda-forge) | 빌드 옵션에 따른 LGPL/GPL | 설치된 빌드의 `ffmpeg -L` 확인. 프로그램과 함께 재배포하지 않음 | https://ffmpeg.org/legal.html |
+| E-GMD v1.0.0 | 해당 없음 | Google LLC, CC BY 4.0. Callender, Hawthorne, Engel (2020), Improving Perceptual Quality of Drum Transcription with the Expanded Groove MIDI Dataset | https://magenta.tensorflow.org/datasets/e-gmd |
+| STAR Drums preview v1.0 | 코드 MIT, 개별 원문 확인 | 각 곡의 개별 라이선스 적용. 다운로드 안 LICENSE 파일을 보존하고 세트 manifest에 출처 기록 | https://zenodo.org/records/15690078 |
+| GeneralUser GS 2.0.3 (합성 평가 전용) | GeneralUser GS License v2.0 | 음악 제작 허용. 원문에 포함 샘플 출처 일부의 불확실성이 명시됨. 가중치·샘플 재배포 안 함. 소스 SHA는 band_mix.json 참조 | https://github.com/mrbumpy409/GeneralUser-GS |
+| FluidSynth 2.6.2 (합성 평가 전용) | LGPL-2.1 계열 및 동봉 제3자 라이선스 | 공식 Windows 포터블 배포본을 var/tools 안에서만 사용; 전역 설치 없음. 배포본의 LICENSE 파일 보존 | https://github.com/FluidSynth/fluidsynth/releases/tag/v2.6.2 |
+
+밴드 합성 평가에는 STAR preview의 non-drum stem 4개를 순서대로 사용한다. ISMIR04 stem은 CC BY-NC-SA 1.0, Music Delta MUSDB stem은 CC BY-NC-SA 4.0, Jamendo stem은 동봉 개별 표의 해당 ID 조건을 따른다. 생성 음원도 해당 조건의 영향을 받으므로 Git에 배포하지 않는다. 코드·모델 자체의 라이선스와 평가 음원의 이용 조건은 별개다. 원문 표는 evaluation/datasets/band_synthetic/licenses/에 보존한다. FIX-A 세트에도 같은 조건을 적용하고 원문을 evaluation/datasets/band_synthetic_fix_a/licenses/에 함께 보존했다.
+
+ADTOF PyTorch 예비안은 주력 파이프라인에 채택하지 않았다. REVIEW-B 측정 비교에만 사용하며 CC BY-NC-SA 4.0(비상업) 제약과 G7 미지원 FAIL을 README 및 결과 파일에 기록한다.
+
+
+### REVIEW-B 측정 전용 ADTOF
+
+[ADTOF 원 프로젝트](https://github.com/MZehren/ADTOF)는 CC BY-NC-SA 4.0이며 [PyTorch 포트](https://github.com/xavriley/ADTOF-pytorch/tree/85c192e78f716ea0b111cc8a5ee4a8f6a3a4f8a9)의 번들 변환 가중치에도 비상업 제약을 적용한다. 포트 자체에 별도 LICENSE 파일이 없어 독립적인 더 넓은 코드 이용허락은 확인되지 않았다. 원저자 Zehren et al. 및 포트 작성자 xavriley를 표시하며, 이번에는 저장소 var/models 아래 측정에만 사용한다. 코드/가중치를 제품에 채택하거나 재배포하지 않는다. 소스 SHA·가중치 SHA256은 docs/verification/review-b-protocol.json에 고정한다. tau 0.4/0.6도 기존 ADT_STR과 같은 CC BY-SA 4.0, 기존 Hugging Face revision을 사용한다.

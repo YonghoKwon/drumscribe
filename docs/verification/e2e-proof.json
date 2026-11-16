@@ -1,0 +1,40 @@
+{
+  "drums": {
+    "source_track": "drummer1__eval_session__5_funk-groove5_84_beat_4-4_15",
+    "job_id": "96490ba32a9c4ccba21d0fa678524b1d",
+    "input_format": ".wav",
+    "device": "cuda",
+    "elapsed_seconds": 24.52858360001119,
+    "stages_observed": [
+      "queued",
+      "decoding",
+      "transcribing",
+      "tracking_beats",
+      "done"
+    ],
+    "notes": 138,
+    "measures": 22,
+    "status": "PASS",
+    "rescore_raw_hash_unchanged": true,
+    "rescore_revision": 2
+  },
+  "band": {
+    "source_track": "synthetic-01",
+    "job_id": "24869c52e4ea41efbcc7ab1668da3559",
+    "input_format": ".mp3",
+    "device": "cuda",
+    "elapsed_seconds": 11.438500299991574,
+    "stages_observed": [
+      "decoding",
+      "separating",
+      "transcribing",
+      "tracking_beats",
+      "done"
+    ],
+    "notes": 208,
+    "measures": 23,
+    "status": "PASS",
+    "rescore_raw_hash_unchanged": true,
+    "rescore_revision": 2
+  }
+}

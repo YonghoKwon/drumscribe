@@ -1,0 +1,2306 @@
+[
+  {
+    "onset": 1.77875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 1.8675,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 99
+  },
+  {
+    "onset": 1.9725000000000001,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 95
+  },
+  {
+    "onset": 2.095,
+    "instrument": "high_tom",
+    "gm_pitch": 50,
+    "velocity": 49
+  },
+  {
+    "onset": 2.1875,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 73
+  },
+  {
+    "onset": 2.3675,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 78
+  },
+  {
+    "onset": 2.375,
+    "instrument": "splash",
+    "gm_pitch": 55,
+    "velocity": 73
+  },
+  {
+    "onset": 2.69,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 127
+  },
+  {
+    "onset": 2.98625,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 93
+  },
+  {
+    "onset": 2.99,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 3.2725,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 71
+  },
+  {
+    "onset": 3.4475000000000002,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 54
+  },
+  {
+    "onset": 3.51125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 42
+  },
+  {
+    "onset": 3.59,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 3.62625,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 112
+  },
+  {
+    "onset": 3.6825,
+    "instrument": "snare",
+    "gm_pitch": 40,
+    "velocity": 59
+  },
+  {
+    "onset": 3.7875,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 74
+  },
+  {
+    "onset": 3.9075,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 56
+  },
+  {
+    "onset": 4.0,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 79
+  },
+  {
+    "onset": 4.09625,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 66
+  },
+  {
+    "onset": 4.205,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 127
+  },
+  {
+    "onset": 4.3,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 75
+  },
+  {
+    "onset": 4.2325,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 100
+  },
+  {
+    "onset": 4.41125,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 62
+  },
+  {
+    "onset": 4.51375,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 100
+  },
+  {
+    "onset": 4.6325,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 54
+  },
+  {
+    "onset": 4.7162500000000005,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 86
+  },
+  {
+    "onset": 4.81125,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 77
+  },
+  {
+    "onset": 4.82875,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 83
+  },
+  {
+    "onset": 5.12625,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 52
+  },
+  {
+    "onset": 5.41375,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 95
+  },
+  {
+    "onset": 5.41875,
+    "instrument": "snare",
+    "gm_pitch": 40,
+    "velocity": 127
+  },
+  {
+    "onset": 5.715,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 65
+  },
+  {
+    "onset": 5.85375,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 53
+  },
+  {
+    "onset": 5.91125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 48
+  },
+  {
+    "onset": 5.99625,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 92
+  },
+  {
+    "onset": 6.04,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 107
+  },
+  {
+    "onset": 6.0912500000000005,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 58
+  },
+  {
+    "onset": 6.1925,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 122
+  },
+  {
+    "onset": 6.30625,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 94
+  },
+  {
+    "onset": 6.4025,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 73
+  },
+  {
+    "onset": 6.5062500000000005,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 71
+  },
+  {
+    "onset": 6.60375,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 70
+  },
+  {
+    "onset": 6.61875,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 127
+  },
+  {
+    "onset": 6.71125,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 58
+  },
+  {
+    "onset": 6.81625,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 99
+  },
+  {
+    "onset": 6.92,
+    "instrument": "high_tom",
+    "gm_pitch": 50,
+    "velocity": 49
+  },
+  {
+    "onset": 7.0287500000000005,
+    "instrument": "floor_tom",
+    "gm_pitch": 43,
+    "velocity": 89
+  },
+  {
+    "onset": 7.11875,
+    "instrument": "floor_tom",
+    "gm_pitch": 43,
+    "velocity": 86
+  },
+  {
+    "onset": 7.2075000000000005,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 107
+  },
+  {
+    "onset": 7.233750000000001,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 120
+  },
+  {
+    "onset": 7.54375,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 72
+  },
+  {
+    "onset": 7.82625,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 109
+  },
+  {
+    "onset": 7.83,
+    "instrument": "snare",
+    "gm_pitch": 40,
+    "velocity": 127
+  },
+  {
+    "onset": 8.088750000000001,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 37
+  },
+  {
+    "onset": 8.105,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 68
+  },
+  {
+    "onset": 8.2425,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 57
+  },
+  {
+    "onset": 8.29875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 54
+  },
+  {
+    "onset": 8.4025,
+    "instrument": "snare",
+    "gm_pitch": 40,
+    "velocity": 127
+  },
+  {
+    "onset": 8.50125,
+    "instrument": "snare",
+    "gm_pitch": 40,
+    "velocity": 114
+  },
+  {
+    "onset": 8.43,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 115
+  },
+  {
+    "onset": 8.605,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 74
+  },
+  {
+    "onset": 8.7175,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 98
+  },
+  {
+    "onset": 8.92875,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 73
+  },
+  {
+    "onset": 9.02875,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 127
+  },
+  {
+    "onset": 9.11625,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 102
+  },
+  {
+    "onset": 9.22625,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 69
+  },
+  {
+    "onset": 9.32375,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 102
+  },
+  {
+    "onset": 9.4125,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 43
+  },
+  {
+    "onset": 9.525,
+    "instrument": "floor_tom",
+    "gm_pitch": 43,
+    "velocity": 83
+  },
+  {
+    "onset": 9.63,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 92
+  },
+  {
+    "onset": 9.63875,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 127
+  },
+  {
+    "onset": 9.97875,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 65
+  },
+  {
+    "onset": 10.2575,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 99
+  },
+  {
+    "onset": 10.26625,
+    "instrument": "snare",
+    "gm_pitch": 40,
+    "velocity": 127
+  },
+  {
+    "onset": 10.540000000000001,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 73
+  },
+  {
+    "onset": 10.682500000000001,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 57
+  },
+  {
+    "onset": 10.73625,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 60
+  },
+  {
+    "onset": 10.79125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 34
+  },
+  {
+    "onset": 10.81625,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 62
+  },
+  {
+    "onset": 10.838750000000001,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 87
+  },
+  {
+    "onset": 11.11125,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 69
+  },
+  {
+    "onset": 11.1125,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 76
+  },
+  {
+    "onset": 11.401250000000001,
+    "instrument": "snare",
+    "gm_pitch": 40,
+    "velocity": 127
+  },
+  {
+    "onset": 11.41125,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 100
+  },
+  {
+    "onset": 11.6775,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 52
+  },
+  {
+    "onset": 11.68625,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 76
+  },
+  {
+    "onset": 11.97875,
+    "instrument": "splash",
+    "gm_pitch": 55,
+    "velocity": 69
+  },
+  {
+    "onset": 11.9825,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 71
+  },
+  {
+    "onset": 12.30125,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 36
+  },
+  {
+    "onset": 12.58625,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 79
+  },
+  {
+    "onset": 12.5875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 12.89,
+    "instrument": "closed_hat",
+    "gm_pitch": 42,
+    "velocity": 11
+  },
+  {
+    "onset": 13.045,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 98
+  },
+  {
+    "onset": 13.175,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 68
+  },
+  {
+    "onset": 13.175,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 58
+  },
+  {
+    "onset": 13.467500000000001,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 64
+  },
+  {
+    "onset": 13.47125,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 66
+  },
+  {
+    "onset": 13.765,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 112
+  },
+  {
+    "onset": 13.7675,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 68
+  },
+  {
+    "onset": 14.04625,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 68
+  },
+  {
+    "onset": 14.0525,
+    "instrument": "unsupported",
+    "gm_pitch": 26,
+    "velocity": 63
+  },
+  {
+    "onset": 14.33375,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 80
+  },
+  {
+    "onset": 14.36,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 62
+  },
+  {
+    "onset": 14.6225,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 62
+  },
+  {
+    "onset": 14.63625,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 59
+  },
+  {
+    "onset": 14.81625,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 7
+  },
+  {
+    "onset": 14.95125,
+    "instrument": "snare",
+    "gm_pitch": 40,
+    "velocity": 127
+  },
+  {
+    "onset": 14.9525,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 79
+  },
+  {
+    "onset": 15.258750000000001,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 55
+  },
+  {
+    "onset": 15.43125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 57
+  },
+  {
+    "onset": 15.4925,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 48
+  },
+  {
+    "onset": 15.56875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 15.85375,
+    "instrument": "unsupported",
+    "gm_pitch": 26,
+    "velocity": 63
+  },
+  {
+    "onset": 15.852500000000001,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 80
+  },
+  {
+    "onset": 16.1675,
+    "instrument": "unsupported",
+    "gm_pitch": 26,
+    "velocity": 70
+  },
+  {
+    "onset": 16.177500000000002,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 85
+  },
+  {
+    "onset": 16.3175,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 52
+  },
+  {
+    "onset": 16.46375,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 110
+  },
+  {
+    "onset": 16.59625,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 108
+  },
+  {
+    "onset": 16.75,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 77
+  },
+  {
+    "onset": 16.75625,
+    "instrument": "unsupported",
+    "gm_pitch": 26,
+    "velocity": 70
+  },
+  {
+    "onset": 17.0375,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 20
+  },
+  {
+    "onset": 17.07375,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 47
+  },
+  {
+    "onset": 17.365000000000002,
+    "instrument": "snare",
+    "gm_pitch": 40,
+    "velocity": 119
+  },
+  {
+    "onset": 17.37,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 82
+  },
+  {
+    "onset": 17.67625,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 44
+  },
+  {
+    "onset": 17.82875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 63
+  },
+  {
+    "onset": 17.89,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 57
+  },
+  {
+    "onset": 17.965,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 35
+  },
+  {
+    "onset": 17.98875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 124
+  },
+  {
+    "onset": 18.11625,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 70
+  },
+  {
+    "onset": 18.1475,
+    "instrument": "unsupported",
+    "gm_pitch": 26,
+    "velocity": 70
+  },
+  {
+    "onset": 18.2575,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 65
+  },
+  {
+    "onset": 18.48375,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 109
+  },
+  {
+    "onset": 18.62,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 18.77375,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 72
+  },
+  {
+    "onset": 18.7975,
+    "instrument": "unsupported",
+    "gm_pitch": 26,
+    "velocity": 91
+  },
+  {
+    "onset": 18.935,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 60
+  },
+  {
+    "onset": 19.2025,
+    "instrument": "splash",
+    "gm_pitch": 55,
+    "velocity": 93
+  },
+  {
+    "onset": 19.205000000000002,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 106
+  },
+  {
+    "onset": 19.5,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 36
+  },
+  {
+    "onset": 19.806250000000002,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 92
+  },
+  {
+    "onset": 19.8075,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 20.055,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 22
+  },
+  {
+    "onset": 20.1075,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 56
+  },
+  {
+    "onset": 20.25125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 61
+  },
+  {
+    "onset": 20.33125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 51
+  },
+  {
+    "onset": 20.415,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 20.5225,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 69
+  },
+  {
+    "onset": 20.587500000000002,
+    "instrument": "unsupported",
+    "gm_pitch": 26,
+    "velocity": 61
+  },
+  {
+    "onset": 20.71375,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 42
+  },
+  {
+    "onset": 21.556250000000002,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 79
+  },
+  {
+    "onset": 21.5675,
+    "instrument": "unsupported",
+    "gm_pitch": 26,
+    "velocity": 127
+  },
+  {
+    "onset": 21.830000000000002,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 75
+  },
+  {
+    "onset": 22.18875,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 127
+  },
+  {
+    "onset": 22.19125,
+    "instrument": "snare",
+    "gm_pitch": 40,
+    "velocity": 127
+  },
+  {
+    "onset": 22.475,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 45
+  },
+  {
+    "onset": 22.64125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 120
+  },
+  {
+    "onset": 22.73875,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 50
+  },
+  {
+    "onset": 22.7825,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 71
+  },
+  {
+    "onset": 23.0675,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 66
+  },
+  {
+    "onset": 23.085,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 64
+  },
+  {
+    "onset": 23.368750000000002,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 40
+  },
+  {
+    "onset": 23.385,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 23.39125,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 71
+  },
+  {
+    "onset": 23.7,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 59
+  },
+  {
+    "onset": 23.99625,
+    "instrument": "unsupported",
+    "gm_pitch": 26,
+    "velocity": 124
+  },
+  {
+    "onset": 23.99625,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 79
+  },
+  {
+    "onset": 24.2975,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 87
+  },
+  {
+    "onset": 24.6325,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 127
+  },
+  {
+    "onset": 24.6325,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 24.903750000000002,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 52
+  },
+  {
+    "onset": 24.91875,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 43
+  },
+  {
+    "onset": 25.07375,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 25.19125,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 27
+  },
+  {
+    "onset": 25.216250000000002,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 89
+  },
+  {
+    "onset": 25.49625,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 64
+  },
+  {
+    "onset": 25.51,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 59
+  },
+  {
+    "onset": 25.765,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 37
+  },
+  {
+    "onset": 25.79625,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 25.798750000000002,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 66
+  },
+  {
+    "onset": 26.1025,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 58
+  },
+  {
+    "onset": 26.111250000000002,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 64
+  },
+  {
+    "onset": 26.405,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 80
+  },
+  {
+    "onset": 26.4175,
+    "instrument": "unsupported",
+    "gm_pitch": 26,
+    "velocity": 93
+  },
+  {
+    "onset": 26.712500000000002,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 82
+  },
+  {
+    "onset": 27.025000000000002,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 119
+  },
+  {
+    "onset": 27.03125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 27.31875,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 55
+  },
+  {
+    "onset": 27.4775,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 90
+  },
+  {
+    "onset": 27.60875,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 61
+  },
+  {
+    "onset": 27.618750000000002,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 75
+  },
+  {
+    "onset": 27.895,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 61
+  },
+  {
+    "onset": 27.8975,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 70
+  },
+  {
+    "onset": 28.185000000000002,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 119
+  },
+  {
+    "onset": 28.19125,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 73
+  },
+  {
+    "onset": 28.47875,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 62
+  },
+  {
+    "onset": 28.48125,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 59
+  },
+  {
+    "onset": 28.7825,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 78
+  },
+  {
+    "onset": 28.7925,
+    "instrument": "unsupported",
+    "gm_pitch": 26,
+    "velocity": 94
+  },
+  {
+    "onset": 29.095,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 82
+  },
+  {
+    "onset": 29.122500000000002,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 56
+  },
+  {
+    "onset": 29.41625,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 87
+  },
+  {
+    "onset": 29.42,
+    "instrument": "snare",
+    "gm_pitch": 40,
+    "velocity": 114
+  },
+  {
+    "onset": 29.6875,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 40
+  },
+  {
+    "onset": 29.71375,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 62
+  },
+  {
+    "onset": 29.87625,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 108
+  },
+  {
+    "onset": 29.9925,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 32
+  },
+  {
+    "onset": 30.015,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 78
+  },
+  {
+    "onset": 30.30125,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 71
+  },
+  {
+    "onset": 30.30125,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 69
+  },
+  {
+    "onset": 30.58125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 83
+  },
+  {
+    "onset": 30.66625,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 64
+  },
+  {
+    "onset": 30.61625,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 100
+  },
+  {
+    "onset": 30.747500000000002,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 72
+  },
+  {
+    "onset": 30.88,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 31.15875,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 35
+  },
+  {
+    "onset": 31.1925,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 64
+  },
+  {
+    "onset": 31.19875,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 120
+  },
+  {
+    "onset": 31.4925,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 36
+  },
+  {
+    "onset": 31.68,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 42
+  },
+  {
+    "onset": 31.80375,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 42
+  },
+  {
+    "onset": 31.80375,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 63
+  },
+  {
+    "onset": 31.806250000000002,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 125
+  },
+  {
+    "onset": 31.995,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 48
+  },
+  {
+    "onset": 32.09625,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 40
+  },
+  {
+    "onset": 32.1025,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 54
+  },
+  {
+    "onset": 32.292500000000004,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 48
+  },
+  {
+    "onset": 32.38,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 54
+  },
+  {
+    "onset": 32.40625,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 64
+  },
+  {
+    "onset": 32.60375,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 51
+  },
+  {
+    "onset": 32.695,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 62
+  },
+  {
+    "onset": 32.71,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 62
+  },
+  {
+    "onset": 32.9075,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 45
+  },
+  {
+    "onset": 32.99875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 116
+  },
+  {
+    "onset": 32.99875,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 47
+  },
+  {
+    "onset": 33.01875,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 70
+  },
+  {
+    "onset": 33.20875,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 45
+  },
+  {
+    "onset": 33.27875,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 40
+  },
+  {
+    "onset": 33.316250000000004,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 59
+  },
+  {
+    "onset": 33.49875,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 50
+  },
+  {
+    "onset": 33.60125,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 60
+  },
+  {
+    "onset": 33.6225,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 74
+  },
+  {
+    "onset": 33.8075,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 41
+  },
+  {
+    "onset": 33.9125,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 59
+  },
+  {
+    "onset": 33.917500000000004,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 37
+  },
+  {
+    "onset": 34.1075,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 32
+  },
+  {
+    "onset": 34.19375,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 30
+  },
+  {
+    "onset": 34.20125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 122
+  },
+  {
+    "onset": 34.22,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 71
+  },
+  {
+    "onset": 34.410000000000004,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 57
+  },
+  {
+    "onset": 34.49625,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 40
+  },
+  {
+    "onset": 34.52875,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 65
+  },
+  {
+    "onset": 34.71125,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 40
+  },
+  {
+    "onset": 34.785000000000004,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 52
+  },
+  {
+    "onset": 34.816250000000004,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 50
+  },
+  {
+    "onset": 34.9975,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 38
+  },
+  {
+    "onset": 35.09625,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 62
+  },
+  {
+    "onset": 35.10875,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 56
+  },
+  {
+    "onset": 35.32125,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 41
+  },
+  {
+    "onset": 35.39,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 115
+  },
+  {
+    "onset": 35.39875,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 25
+  },
+  {
+    "onset": 35.41125,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 67
+  },
+  {
+    "onset": 35.59625,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 51
+  },
+  {
+    "onset": 35.68875,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 30
+  },
+  {
+    "onset": 35.72,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 55
+  },
+  {
+    "onset": 35.90125,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 28
+  },
+  {
+    "onset": 36.005,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 61
+  },
+  {
+    "onset": 36.005,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 73
+  },
+  {
+    "onset": 36.19625,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 41
+  },
+  {
+    "onset": 36.2875,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 40
+  },
+  {
+    "onset": 36.316250000000004,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 65
+  },
+  {
+    "onset": 36.503750000000004,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 34
+  },
+  {
+    "onset": 36.5825,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 115
+  },
+  {
+    "onset": 36.58875,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 42
+  },
+  {
+    "onset": 36.612500000000004,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 73
+  },
+  {
+    "onset": 36.80375,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 53
+  },
+  {
+    "onset": 36.88375,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 60
+  },
+  {
+    "onset": 36.91875,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 53
+  },
+  {
+    "onset": 37.11375,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 33
+  },
+  {
+    "onset": 37.18375,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 53
+  },
+  {
+    "onset": 37.21875,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 49
+  },
+  {
+    "onset": 37.39625,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 47
+  },
+  {
+    "onset": 37.480000000000004,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 63
+  },
+  {
+    "onset": 37.50875,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 74
+  },
+  {
+    "onset": 37.70125,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 41
+  },
+  {
+    "onset": 37.7825,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 119
+  },
+  {
+    "onset": 37.79,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 32
+  },
+  {
+    "onset": 37.80625,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 81
+  },
+  {
+    "onset": 37.9825,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 50
+  },
+  {
+    "onset": 38.0775,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 30
+  },
+  {
+    "onset": 38.11,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 72
+  },
+  {
+    "onset": 38.28875,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 47
+  },
+  {
+    "onset": 38.393750000000004,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 60
+  },
+  {
+    "onset": 38.39875,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 85
+  },
+  {
+    "onset": 38.67875,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 37
+  },
+  {
+    "onset": 38.68125,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 108
+  },
+  {
+    "onset": 38.97375,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 38.97875,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 116
+  },
+  {
+    "onset": 39.2575,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 30
+  },
+  {
+    "onset": 39.29,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 83
+  },
+  {
+    "onset": 39.465,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 47
+  },
+  {
+    "onset": 39.51625,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 42
+  },
+  {
+    "onset": 39.595,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 39.555,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 27
+  },
+  {
+    "onset": 39.875,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 40
+  },
+  {
+    "onset": 39.88875,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 127
+  },
+  {
+    "onset": 40.18,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 60
+  },
+  {
+    "onset": 40.19375,
+    "instrument": "floor_tom",
+    "gm_pitch": 45,
+    "velocity": 122
+  },
+  {
+    "onset": 40.46125,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 30
+  },
+  {
+    "onset": 40.495,
+    "instrument": "floor_tom",
+    "gm_pitch": 43,
+    "velocity": 127
+  },
+  {
+    "onset": 40.78625,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 64
+  },
+  {
+    "onset": 40.8025,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 89
+  },
+  {
+    "onset": 41.08375,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 22
+  },
+  {
+    "onset": 41.105000000000004,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 59
+  },
+  {
+    "onset": 41.375,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 25
+  },
+  {
+    "onset": 41.40125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 41.41375,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 76
+  },
+  {
+    "onset": 41.67375,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 52
+  },
+  {
+    "onset": 41.715,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 127
+  },
+  {
+    "onset": 41.85,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 33
+  },
+  {
+    "onset": 41.91875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 26
+  },
+  {
+    "onset": 41.99875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 108
+  },
+  {
+    "onset": 42.0075,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 115
+  },
+  {
+    "onset": 42.10125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 62
+  },
+  {
+    "onset": 42.195,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 61
+  },
+  {
+    "onset": 42.30875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 42.50125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 58
+  },
+  {
+    "onset": 42.61625,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 127
+  },
+  {
+    "onset": 42.80375,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 108
+  },
+  {
+    "onset": 42.89875,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 99
+  },
+  {
+    "onset": 43.01,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 72
+  },
+  {
+    "onset": 43.10625,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 79
+  },
+  {
+    "onset": 43.1875,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 71
+  },
+  {
+    "onset": 43.206250000000004,
+    "instrument": "splash",
+    "gm_pitch": 55,
+    "velocity": 68
+  },
+  {
+    "onset": 43.79125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 43.80125,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 73
+  },
+  {
+    "onset": 44.10125,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 58
+  },
+  {
+    "onset": 44.24875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 59
+  },
+  {
+    "onset": 44.32125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 55
+  },
+  {
+    "onset": 44.39,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 55
+  },
+  {
+    "onset": 44.395,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 79
+  },
+  {
+    "onset": 44.6925,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 73
+  },
+  {
+    "onset": 44.695,
+    "instrument": "ride",
+    "gm_pitch": 51,
+    "velocity": 92
+  },
+  {
+    "onset": 44.81,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 30
+  },
+  {
+    "onset": 44.88,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 32
+  },
+  {
+    "onset": 44.935,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 27
+  },
+  {
+    "onset": 44.9925,
+    "instrument": "floor_tom",
+    "gm_pitch": 43,
+    "velocity": 77
+  },
+  {
+    "onset": 45.08375,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 78
+  },
+  {
+    "onset": 45.18625,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 110
+  },
+  {
+    "onset": 45.29875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 102
+  },
+  {
+    "onset": 45.40625,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 64
+  },
+  {
+    "onset": 45.49625,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 79
+  },
+  {
+    "onset": 45.59,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 72
+  },
+  {
+    "onset": 45.597500000000004,
+    "instrument": "splash",
+    "gm_pitch": 55,
+    "velocity": 48
+  },
+  {
+    "onset": 45.91375,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 55
+  },
+  {
+    "onset": 46.21125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 119
+  },
+  {
+    "onset": 46.22,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 88
+  },
+  {
+    "onset": 46.47125,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 20
+  },
+  {
+    "onset": 46.51625,
+    "instrument": "ride",
+    "gm_pitch": 59,
+    "velocity": 61
+  },
+  {
+    "onset": 46.6475,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 38
+  },
+  {
+    "onset": 46.71375,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 37
+  },
+  {
+    "onset": 46.81875,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 46.835,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 85
+  },
+  {
+    "onset": 46.9625,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 111
+  },
+  {
+    "onset": 47.28125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 84
+  },
+  {
+    "onset": 47.42125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 117
+  },
+  {
+    "onset": 47.545,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 115
+  },
+  {
+    "onset": 47.695,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 105
+  },
+  {
+    "onset": 47.9925,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 70
+  },
+  {
+    "onset": 48.011250000000004,
+    "instrument": "splash",
+    "gm_pitch": 55,
+    "velocity": 96
+  },
+  {
+    "onset": 48.6225,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 99
+  },
+  {
+    "onset": 48.62625,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 48.93625,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 36
+  },
+  {
+    "onset": 49.24625,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 70
+  },
+  {
+    "onset": 49.53,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 52
+  },
+  {
+    "onset": 49.53375,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 59
+  },
+  {
+    "onset": 49.82125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 127
+  },
+  {
+    "onset": 49.82875,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 77
+  },
+  {
+    "onset": 50.125,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 57
+  },
+  {
+    "onset": 50.1525,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 34
+  },
+  {
+    "onset": 50.43,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 73
+  },
+  {
+    "onset": 50.43125,
+    "instrument": "unsupported",
+    "gm_pitch": 22,
+    "velocity": 93
+  }
+]

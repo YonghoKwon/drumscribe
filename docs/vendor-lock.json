@@ -1,0 +1,14 @@
+[
+  {
+    "file": "opensheetmusicdisplay.min.js",
+    "url": "https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@2.3.0/build/opensheetmusicdisplay.min.js",
+    "sha256": "20cf7cd331637af5ef5786cfdfb67e106a181ba5c6a5c4c86adee4b96a7c6639",
+    "bytes": 1459236
+  },
+  {
+    "file": "OSMD-LICENSE.txt",
+    "url": "https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@2.3.0/LICENSE",
+    "sha256": "261655f10cf6b90bd062fbe3c7fa4dd03e0324fdfc4b53a3c7d626e3aec694a8",
+    "bytes": 1456
+  }
+]

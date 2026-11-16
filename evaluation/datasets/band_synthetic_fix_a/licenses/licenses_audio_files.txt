@@ -1,0 +1,11 @@
+* The original mixes, mixes, original drum stems, non-drum stems, re-synthesized drum stems, and MIDI files of the ISMIR2004 Genre Dataset [1] (ismir04) are licensed under https://creativecommons.org/licenses/by-nc-sa/1.0/
+
+* The original mixes, mixes, original drum stems, non-drum stems, re-synthesized drum stems, and MIDI files of the provided tracks from MUSDB18 [2] are licensed under 
+** https://creativecommons.org/licenses/by-nc-sa/4.0/
+** Except for "The_Easton_Ellises__Falcon_69" and "The_Easton_Ellises_(Baumi)__SDRNR" which are licensed under https://creativecommons.org/licenses/by-nc-sa/3.0/
+
+* The original mixes, mixes, original drum stems, non-drum stems, re-synthesized drum stems, and MIDI files of the MTG-Jamendo [3] tracks have individual licenses which are listed in 'licenses_audio_files_from_mtg_jamendo.txt'
+
+[1] Cano, P., Gómez, E., Gouyon, F., Herrera, P., Koppenberger, M., Ong, B., Serra, X., Streich, S., and Wack, N. (2006). Ismir 2004 audio description contest. Music Technology Group of the Universitat Pompeu Fabra, Tech. Rep.
+[2] Rafii, Z., Liutkus, A., Stöter, F.-R., Mimilakis, S. I., and Bittner, R. (2017). The MUSDB18 corpus for music separation.
+[3] Bogdanov, D., Won, M., Tovstogan, P., Porter, A., and Serra, X. (2019). The MTG-Jamendo dataset for automatic music tagging. In Machine Learning for Music Discovery Workshop, International Conference on Machine Learning (ICML 2019), Long Beach, CA, United States.

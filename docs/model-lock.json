@@ -1,0 +1,23 @@
+{
+  "repository": "Pierfrancesco/adt-str",
+  "revision": "a33c5c6b191a4ca1e0f6dc22140947485eb36ce8",
+  "variant": "setting-tau-0.8",
+  "source_revision": "77dbef225e7029478ebfb916f20c7a00274f0f12",
+  "files": [
+    {
+      "file": "setting-tau-0.8/adt_config.yaml",
+      "bytes": 2659,
+      "sha256": "a565a66cbb39b03e83eb29babaf474ba83bd4500ae1025868c9f65f84d2d6a3f"
+    },
+    {
+      "file": "setting-tau-0.8/config.json",
+      "bytes": 405,
+      "sha256": "645ff73607cf8cebc71da07ad0016740cf82043fa56a62be4783074c8550cee9"
+    },
+    {
+      "file": "setting-tau-0.8/model.safetensors",
+      "bytes": 289134056,
+      "sha256": "f94d1773d929166e0a3f63d305975aa6667512f8a71d7706872e1f8b23ca930b"
+    }
+  ]
+}

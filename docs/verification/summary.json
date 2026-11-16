@@ -1,0 +1,28 @@
+{
+  "G1": {
+    "passed": 19,
+    "seconds": 38.13,
+    "log": "var/logs/pytest-full-final.log"
+  },
+  "G5": {
+    "passed": 8,
+    "seconds": 0.21,
+    "log": "var/logs/final-G5.log"
+  },
+  "G6": {
+    "passed": 3,
+    "seconds": 37.26,
+    "log": "var/logs/final-G6.log"
+  },
+  "notation": {
+    "scores": 28,
+    "measures": 1210,
+    "duration_errors": 0
+  },
+  "band_reproduction": {
+    "files": 8,
+    "original_sha256_unchanged": true,
+    "pcm_sample_max_difference_before_header_fix": 0.0,
+    "log": "var/logs/reproduce-band-final.log"
+  }
+}

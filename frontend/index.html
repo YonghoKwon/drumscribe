@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#edeff2">
+<title>drumscribe</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/vendor/opensheetmusicdisplay.min.js"></script>
+<script defer src="/app.js"></script>
+</head>
+<body data-view="home">
+
+<header class="topbar no-print">
+  <a class="wordmark" href="/" aria-label="drumscribe 처음 화면">
+    <svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M3 15l8 8M11 15l-8 8M11.5 19V2l6 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>drumscribe</span>
+  </a>
+  <div class="current">
+    <span id="currentFile" class="current-file"></span>
+    <button id="restart" type="button" class="btn quiet">다른 파일</button>
+  </div>
+</header>
+
+<main>
+  <p id="error" class="error no-print" role="alert" hidden></p>
+
+  <section id="home" class="home no-print" aria-labelledby="homeTitle">
+    <svg id="groove" class="groove" viewBox="0 0 330 84" aria-hidden="true"></svg>
+    <h1 id="homeTitle">연주를 드럼 악보로</h1>
+    <p class="lead">연습 녹음이나 밴드 음원을 올리면 드럼 파트를 악보로 그려 드립니다.</p>
+
+    <form id="uploadForm" class="uploader">
+      <div id="drop" class="drop">
+        <div id="pickRow" class="pick-row">
+          <label class="btn primary" for="audioFile">파일 선택</label>
+          <input id="audioFile" class="visually-hidden" type="file" accept="audio/*,.m4a,.mp4,.webm">
+          <button id="record" type="button" class="btn">녹음하기</button>
+        </div>
+        <div id="recording" class="recording" hidden>
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span>녹음 중 <span id="recTime" class="num">0:00</span></span>
+          <button id="stop" type="button" class="btn" disabled>녹음 끝내기</button>
+        </div>
+        <p id="fileName" class="file-name">WAV, MP3, M4A 파일을 여기에 끌어다 놓아도 됩니다</p>
+      </div>
+
+      <fieldset class="segment">
+        <legend class="visually-hidden">음원 종류</legend>
+        <label><input type="radio" name="mode" value="drums" checked><span>드럼만 녹음</span></label>
+        <label><input type="radio" name="mode" value="band"><span>밴드 음원</span></label>
+      </fieldset>
+      <p id="modeHint" class="hint">드럼 소리만 들어 있는 녹음에 맞습니다.</p>
+
+      <button id="submit" type="submit" class="btn primary wide" disabled>악보 만들기</button>
+      <p id="recordHint" class="hint">한 번에 10분, 128MB까지 올릴 수 있습니다. 분석은 이 PC 안에서만 이루어집니다.</p>
+    </form>
+  </section>
+
+  <section id="working" class="working no-print" aria-labelledby="workingTitle">
+    <h2 id="workingTitle">악보를 만드는 중입니다</h2>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <progress id="progress" max="100" value="0">0%</progress>
+    <ol id="steps" class="steps">
+      <li data-step="read">음원 읽기</li>
+      <li data-step="separate">드럼 소리 분리</li>
+      <li data-step="transcribe">타격 찾기</li>
+      <li data-step="beats">박자 찾기</li>
+      <li data-step="notate">악보 그리기</li>
+    </ol>
+    <p class="hint">첫 분석은 모델을 불러오느라 조금 더 걸립니다. 화면을 닫지 말고 기다려 주세요.</p>
+  </section>
+
+  <section id="result" class="result" aria-label="드럼 악보">
+    <div class="result-head no-print">
+      <p id="scoreInfo" class="score-info"></p>
+      <p class="hint">자동으로 만든 초안입니다. 연주와 비교하며 확인해 주세요.</p>
+    </div>
+    <div class="score-scroll"><div class="sheet">
+      <h2 id="sheetTitle" class="sheet-title"></h2>
+      <svg id="legend" class="legend" role="img" aria-label="악보 읽는 법: 음표 위치별 악기"></svg>
+      <div id="score"></div>
+    </div></div>
+  </section>
+</main>
+
+<footer id="toolbar" class="toolbar no-print">
+  <form id="gridForm" class="grid-form">
+    <div class="field">
+      <label for="bpm">빠르기 (BPM)</label>
+      <div class="stepper">
+        <button type="button" data-target="bpm" data-delta="-1" aria-label="BPM 1 내리기">−</button>
+        <input id="bpm" class="num" type="number" inputmode="decimal" min="20" max="400" step="0.01" value="120" required disabled>
+        <button type="button" data-target="bpm" data-delta="1" aria-label="BPM 1 올리기">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="firstBeat">첫 박 위치 (초)</label>
+      <div class="stepper">
+        <button type="button" data-target="firstBeat" data-delta="-0.05" aria-label="첫 박 0.05초 앞으로">−</button>
+        <input id="firstBeat" class="num" type="number" inputmode="decimal" min="0" step="0.001" value="0" required disabled>
+        <button type="button" data-target="firstBeat" data-delta="0.05" aria-label="첫 박 0.05초 뒤로">+</button>
+      </div>
+    </div>
+    <button id="rescore" type="submit" class="btn" disabled>악보 다시 그리기</button>
+  </form>
+  <div class="actions">
+    <details class="menu">
+      <summary class="btn quiet">내려받기</summary>
+      <div class="menu-list">
+        <a id="xmlLink" hidden>악보 파일 (MusicXML)</a>
+        <a id="jsonLink" hidden>타격 데이터 (JSON)</a>
+      </div>
+    </details>
+    <button id="print" type="button" class="btn primary" disabled>인쇄</button>
+  </div>
+</footer>
+
+</body>
+</html>

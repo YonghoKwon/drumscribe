@@ -1,0 +1,149 @@
+from backend.app import runtime
+from backend.app.notation.score import write_score
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import threading
+import time
+import uuid
+
+JOBS = runtime.VAR / 'jobs'
+UPLOADS = runtime.VAR / 'uploads'
+JOBS.mkdir(parents=True,exist_ok=True)
+UPLOADS.mkdir(parents=True,exist_ok=True)
+LOCK = threading.RLock()
+EXECUTOR = None
+MAX_PENDING = 4
+PENDING = set()
+
+
+class QueueFull(Exception):
+    pass
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def folder(job_id):
+    if not re.fullmatch(r'[0-9a-f]{32}',job_id):
+        raise FileNotFoundError('Job not found')
+    return JOBS / job_id
+
+
+def write_json(path, value):
+    temporary = Path(str(path)+'.tmp')
+    temporary.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    temporary.replace(path)
+
+
+def read(job_id):
+    with LOCK:
+        return json.loads((folder(job_id)/'state.json').read_text(encoding='utf-8'))
+
+
+def update(job_id, **values):
+    with LOCK:
+        state = read(job_id)
+        state.update(values,updated_at=now())
+        write_json(folder(job_id)/'state.json',state)
+        return state
+
+
+def start():
+    global EXECUTOR
+    # Interrupted work is never presented as still running after a restart.
+    for state_path in JOBS.glob('*/state.json'):
+        state = json.loads(state_path.read_text(encoding='utf-8'))
+        if state['status'] in ('uploading','queued','running'):
+            state.update(status='failed',error='Server restarted before this job finished. Upload again.',updated_at=now())
+            write_json(state_path,state)
+    EXECUTOR = ThreadPoolExecutor(max_workers=1,thread_name_prefix='drumscribe')
+
+
+def stop():
+    global EXECUTOR
+    if EXECUTOR:
+        EXECUTOR.shutdown(wait=True)
+        EXECUTOR = None
+
+
+def create(mode, extension):
+    with LOCK:
+        if len(PENDING) >= MAX_PENDING:
+            raise QueueFull('At most 4 uploads or analyses may be pending. Try again later.')
+        job_id, destination = _create(mode, extension)
+        PENDING.add(job_id)
+        return job_id, destination
+
+
+def release(job_id):
+    with LOCK:
+        PENDING.discard(job_id)
+
+
+def _create(mode, extension):
+    job_id = uuid.uuid4().hex
+    target = folder(job_id)
+    target.mkdir()
+    state = {'id':job_id,'status':'uploading','stage':'uploading','progress':0,
+             'mode':mode,'created_at':now(),'updated_at':now(),'revision':0,'error':None}
+    write_json(target/'state.json',state)
+    return job_id, UPLOADS/(job_id+extension)
+
+
+def submit(job_id, source):
+    if EXECUTOR is None:
+        raise RuntimeError('Job executor is not running')
+    update(job_id,status='queued',stage='queued',progress=5)
+    EXECUTOR.submit(process,job_id,source)
+
+
+def notation(job_id, bpm, first_beat):
+    with LOCK:
+        target = folder(job_id)
+        raw = json.loads((target/'raw.json').read_text(encoding='utf-8'))
+        temporary = target/'score-next.musicxml'
+        grid = write_score(raw['events'],raw['duration'],bpm,first_beat,temporary)
+        temporary.replace(target/'score.musicxml')
+        write_json(target/'events.json',{'analysis':{k:v for k,v in raw.items() if k!='events'},
+                                        'events':grid.pop('events'),'notation':grid})
+        state = read(job_id)
+        return update(job_id,bpm=bpm,first_beat=first_beat,revision=state['revision']+1,
+                      measure_count=grid['measure_count'],omitted_events=grid['omitted_events'],
+                      merged_events=grid['merged_events'])
+
+
+def process(job_id, source):
+    started = time.perf_counter()
+    try:
+        from backend.app.pipeline.audio import decode
+        from backend.app.pipeline.transcribe import transcribe
+        from backend.app.pipeline.beats import track
+        target = folder(job_id)
+        update(job_id,status='running',stage='decoding',progress=10)
+        decoded = decode(source,target/'decoded.wav')
+        audio = decoded
+        if read(job_id)['mode']=='band':
+            from backend.app.pipeline.separate import separate
+            update(job_id,stage='separating',progress=25)
+            audio = separate(decoded,target/'separated')
+        update(job_id,stage='transcribing',progress=50)
+        raw = transcribe(audio)
+        raw['analysis_completed_at'] = now()
+        write_json(target/'raw.json',raw)
+        update(job_id,stage='tracking_beats',progress=80)
+        beat = track(decoded)
+        update(job_id,stage='notating',progress=90,beat_tracker=beat['tracker'],
+               manual_first_beat=beat['manual_first_beat'],duration=raw['duration'])
+        notation(job_id,beat['bpm'],beat['first_beat'])
+        update(job_id,status='done',stage='done',progress=100,elapsed_seconds=time.perf_counter()-started,
+               result={'musicxml':f'/api/jobs/{job_id}/score.musicxml','events':f'/api/jobs/{job_id}/events.json'})
+    except Exception as exc:
+        # URL queries can contain credentials from a downstream download error.
+        message = re.sub(r'https?://\S+','[remote resource]',str(exc))[:400]
+        update(job_id,status='failed',error=f'{type(exc).__name__}: {message}',elapsed_seconds=time.perf_counter()-started)
+    finally:
+        release(job_id)

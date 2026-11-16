@@ -1,0 +1,43 @@
+{
+  "python": "3.12.16 | packaged by conda-forge | (main, Oct 26 2026, 11:29:01) [MSC v.1944 64 bit (AMD64)]",
+  "torch": "2.8.0+cu128",
+  "torchaudio": "2.8.0+cu128",
+  "device": "cuda",
+  "cuda_matmul": 512.0,
+  "gpu": "NVIDIA GeForce RTX 4070 Ti",
+  "audio": {
+    "source": "1_funk-groove1_138_beat_4-4_1.wav",
+    "samples": 441000,
+    "sample_rate": 44100,
+    "seconds": 10.0
+  },
+  "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "adt_str": {
+    "seconds": 4.300306799996179,
+    "notes": 47,
+    "pitches": [
+      36,
+      38,
+      42,
+      46,
+      58
+    ]
+  },
+  "beat_this": {
+    "seconds": 10.819789300032426,
+    "beats": 24,
+    "fallback": "librosa + manual first beat",
+    "error_type": "ValueError",
+    "error": "('Could not load the checkpoint given the provided name', 'final0')",
+    "bpm": 139.6748310810811
+  },
+  "demucs": {
+    "seconds": 6.873407900042366,
+    "shape": [
+      2,
+      441000
+    ],
+    "finite": true,
+    "rms": 0.015195835381746292
+  }
+}

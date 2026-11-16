@@ -1,5 +1,6 @@
 """4/4 sixteenth grid; direct MusicXML fallback for percussion instrument definitions."""
 import math
+from collections import Counter
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from backend.app.notation.instruments import INSTRUMENTS
@@ -24,21 +25,59 @@ def element(parent, tag, value=None, **attributes):
     return item
 
 
-def _durations(ticks):
+def _durations(ticks, start=0):
     while ticks:
-        span = next(x for x in (16,8,4,2,1) if x<=ticks)
+        span = next(x for x in (16,8,4,2,1) if x<=ticks and start%x==0)
         yield span
         ticks -= span
+        start += span
+
+
+TYPES = {16:'whole',8:'half',4:'quarter',3:'eighth',2:'eighth',1:'16th'}
+
+
+def _rhythm(note, span, voice):
+    element(note,'duration',span)
+    element(note,'voice',voice)
+    element(note,'type',TYPES[span])
+    if span == 3:
+        element(note,'dot')
+
+
+def _beams(groups):
+    """Beam adjacent attacks within a quarter beat, with proper 16th hooks."""
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        for i,(note,tick,span) in enumerate(members):
+            element(note,'beam','begin' if i==0 else 'end' if i==len(members)-1 else 'continue',number='1')
+            if span != 1:
+                continue
+            prev = i>0 and members[i-1][2]==1
+            after = i+1<len(members) and members[i+1][2]==1
+            value = 'continue' if prev and after else 'end' if prev else 'begin' if after else 'backward hook' if i else 'forward hook'
+            element(note,'beam',value,number='2')
 
 
 def write_score(events, duration, bpm, first_beat, path):
     quantized,measures,origin = quantize(events,duration,bpm,first_beat)
     supported = [x for x in quantized if x['instrument'] in INSTRUMENTS]
     omitted = len(events)-len(supported)
+    omitted_by_instrument = dict(Counter(e['instrument'] for e in events if e['instrument'] not in INSTRUMENTS))
     merged = len(supported)-len({(x['grid_tick'],x['instrument']) for x in supported})
     root = ET.Element('score-partwise',version='4.0')
     element(element(root,'work'),'work-title','Drum transcription')
     element(element(root,'identification'),'creator','drumscribe',type='composer')
+    defaults = element(root,'defaults')
+    scaling = element(defaults,'scaling')
+    element(scaling,'millimeters',7)
+    element(scaling,'tenths',40)
+    layout = element(defaults,'page-layout')
+    element(layout,'page-height',1697)
+    element(layout,'page-width',1200)
+    margins = element(layout,'page-margins',type='both')
+    for name in ('left-margin','right-margin','top-margin','bottom-margin'):
+        element(margins,name,50)
     part_info = element(element(root,'part-list'),'score-part',id='P1')
     element(part_info,'part-name','Drum kit')
     for name,spec in INSTRUMENTS.items():
@@ -59,7 +98,9 @@ def write_score(events, duration, bpm, first_beat, path):
     for event in supported:
         by_measure.setdefault(event['grid_tick']//16,[]).append(event)
     for index in range(measures):
-        measure = element(part,'measure',number=str(index+1))
+        measure = element(part,'measure',number=str(index+1),width='260')
+        if index and index % 4 == 0:
+            element(measure,'print',**{'new-system':'yes'})
         if index == 0:
             attrs = element(measure,'attributes')
             element(attrs,'divisions',4)
@@ -84,17 +125,19 @@ def write_score(events, duration, bpm, first_beat, path):
             if voice == 2:
                 element(element(measure,'backup'),'duration',16)
             tick = 0
+            beam_groups = {}
             while tick < 16:
                 if tick not in slots[voice]:
                     end = next((x for x in range(tick+1,16) if x in slots[voice]),16)
-                    for span in _durations(end-tick):
+                    for span in _durations(end-tick,tick):
                         n = element(measure,'note')
                         element(n,'rest')
-                        element(n,'duration',span)
-                        element(n,'voice',voice)
-                        element(n,'type',{16:'whole',8:'half',4:'quarter',2:'eighth',1:'16th'}[span])
+                        _rhythm(n,span,voice)
                         tick += span
                     continue
+                next_attack = next((t for t in range(tick+1,16) if t in slots[voice]),16)
+                end = min(next_attack, (tick//4+1)*4)
+                span = end-tick
                 for chord_index,(name,event) in enumerate(slots[voice][tick].items()):
                     spec = INSTRUMENTS[name]
                     n = element(measure,'note')
@@ -103,15 +146,22 @@ def write_score(events, duration, bpm, first_beat, path):
                     pitch = element(n,'unpitched')
                     element(pitch,'display-step',spec.step)
                     element(pitch,'display-octave',spec.octave)
-                    element(n,'duration',1)
+                    # Percussion duration expresses the readable rhythmic cell;
+                    # the original onset and quantized attack remain unchanged.
+                    element(n,'duration',span)
                     element(n,'instrument',id='I_'+name)
                     element(n,'voice',voice)
-                    element(n,'type','16th')
+                    element(n,'type',TYPES[span])
+                    if span == 3:
+                        element(n,'dot')
                     element(n,'stem','up' if voice==1 else 'down')
                     element(n,'notehead',spec.head)
                     if name == 'open_hat':
                         element(element(element(n,'notations'),'technical'),'open-string')
-                tick += 1
+                    if chord_index == 0 and span < 4:
+                        beam_groups.setdefault(tick//4,[]).append((n,tick,span))
+                tick += span
+            _beams(beam_groups)
         if index == measures-1:
             element(element(measure,'barline',location='right'),'bar-style','light-heavy')
     path = Path(path)
@@ -123,7 +173,9 @@ def write_score(events, duration, bpm, first_beat, path):
         raise ValueError(f'MusicXML duration validation failed: {errors[:3]}')
     return {'bpm':bpm,'first_beat':first_beat,'grid':16,'time_signature':'4/4',
             'lead_in_origin_tick':origin,'measure_count':measures,'omitted_events':omitted,
-            'merged_events':merged,'events':quantized,'writer':'xml.etree'}
+            'omitted_by_instrument':omitted_by_instrument,
+            'merged_events':merged,'events':quantized,'writer':'xml.etree',
+            'layout':{'voices':2,'measures_per_system':4,'beam_unit':'quarter beat'}}
 
 
 def measure_errors(path):

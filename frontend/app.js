@@ -124,7 +124,7 @@ async function draw(state) {
   const response = await fetch(`${state.result.musicxml}?v=${state.revision}`, {cache: 'no-store'});
   if (!response.ok) throw new Error('악보 파일을 불러오지 못했습니다. 다시 시도해 주세요.');
   if (!window.opensheetmusicdisplay) throw new Error('악보를 그리는 도구를 불러오지 못했습니다. 서버를 다시 실행해 주세요.');
-  if (!renderer) renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay($('score'), {autoResize: true, backend: 'svg', drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false, drawCredits: false, drawPartNames: false, drawMetronomeMarks: false});
+  if (!renderer) renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay($('score'), {autoResize: true, backend: 'svg', newSystemFromXML: true, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false, drawCredits: false, drawPartNames: false, drawMetronomeMarks: false});
   // The sheet has its own reading guide, so drop the text legend embedded in the file (the download keeps it).
   const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
   for (const words of [...xml.querySelectorAll('direction words')]) words.closest('direction').remove();

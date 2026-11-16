@@ -17,10 +17,10 @@ def state_or_404(job_id):
 
 
 @router.post('/jobs',status_code=202)
-async def upload(file: UploadFile=File(...),mode: str=Form('drums')):
-    if mode not in ('drums','band'):
+async def upload(file: UploadFile=File(...),mode: str=Form('auto')):
+    if mode not in ('auto','drums','band'):
         await file.close()
-        raise HTTPException(422,'mode must be drums or band')
+        raise HTTPException(422,'mode must be auto, drums or band')
     extension = Path(file.filename or '').suffix.lower()
     if extension not in EXTENSIONS:
         await file.close()

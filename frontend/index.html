@@ -47,10 +47,11 @@
 
       <fieldset class="segment">
         <legend class="visually-hidden">음원 종류</legend>
-        <label><input type="radio" name="mode" value="drums" checked><span>드럼만 녹음</span></label>
-        <label><input type="radio" name="mode" value="band"><span>밴드 음원</span></label>
+        <label><input type="radio" name="mode" value="auto" checked><span>자동</span></label>
+        <label><input type="radio" name="mode" value="drums"><span>드럼만</span></label>
+        <label><input type="radio" name="mode" value="band"><span>밴드</span></label>
       </fieldset>
-      <p id="modeHint" class="hint">드럼 소리만 들어 있는 녹음에 맞습니다.</p>
+      <p id="modeHint" class="hint">음원을 살펴보고 드럼 소리를 골라 채보합니다.</p>
 
       <button id="submit" type="submit" class="btn primary wide" disabled>악보 만들기</button>
       <p id="recordHint" class="hint">한 번에 10분, 128MB까지 올릴 수 있습니다. 분석은 이 PC 안에서만 이루어집니다.</p>

@@ -11,7 +11,10 @@ def model():
     return get_model('htdemucs').to(runtime.device()).eval()
 
 
-def separate(path, output_dir):
+AUTO_NON_DRUM_RATIO = .20
+
+
+def separate(path, output_dir, *, return_evidence=False):
     import soundfile as sf
     import torch
     import torchaudio
@@ -29,10 +32,24 @@ def separate(path, output_dir):
     with torch.inference_mode():
         result = apply_model(separator, ((wave-mean)/std).unsqueeze(0), shifts=0,
                              split=True, overlap=.25, device=runtime.device())
+    # Inspect each source, rather than subtraction from the mixture, which can
+    # hide energy through cancellation. Use exactly the same run for routing.
+    energies = {name: float((result[0, i] * std).square().mean())
+                for i, name in enumerate(separator.sources)}
+    total_energy = sum(energies.values())
+    non_drum_ratio = ((total_energy - energies['drums']) / total_energy
+                      if total_energy > 1e-16 else 0.0)
+    selected_mode = 'band' if non_drum_ratio > AUTO_NON_DRUM_RATIO else 'drums'
     drums = result[0, separator.sources.index('drums')] * std + mean
     if not torch.isfinite(drums).all():
         raise ValueError('Demucs produced non-finite samples')
     target = Path(output_dir) / 'drums.wav'
     target.parent.mkdir(parents=True, exist_ok=True)
     sf.write(target, drums.T.cpu().numpy(), separator.samplerate, subtype='FLOAT')
+    if return_evidence:
+        return target, {'selected_mode': selected_mode,
+                        'non_drum_energy_ratio': non_drum_ratio,
+                        'threshold': AUTO_NON_DRUM_RATIO, 'stem_energies': energies,
+                        'reason': 'non-drum stem energy / sum of stem energies',
+                        'separator': 'htdemucs', 'shifts': 0}
     return target

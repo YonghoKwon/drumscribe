@@ -6,7 +6,7 @@ const MAX_BYTES = 128 * 1024 * 1024;
 // Server stage -> step shown in the progress list.
 const STEP_OF = {uploading: 'read', queued: 'read', decoding: 'read', separating: 'separate', transcribing: 'transcribe', tracking_beats: 'beats', notating: 'notate', done: 'notate'};
 const STAGE_TEXT = {uploading: '파일을 올리고 있습니다', queued: '앞선 분석이 끝나기를 기다리고 있습니다', decoding: '음원을 읽고 있습니다', separating: '밴드 음원에서 드럼 소리를 분리하고 있습니다', transcribing: '어떤 북과 심벌을 쳤는지 찾고 있습니다', tracking_beats: '박자를 찾고 있습니다', notating: '악보를 그리고 있습니다', done: '악보가 준비되었습니다'};
-const MODE_HINT = {drums: '드럼 소리만 들어 있는 녹음에 맞습니다.', band: '다른 악기와 노래가 섞인 음원입니다. 드럼 소리를 먼저 분리하므로 시간이 더 걸립니다.'};
+const MODE_HINT = {auto: '음원을 살펴보고 드럼 소리를 골라 채보합니다.', drums: '드럼 소리만 들어 있는 녹음에 맞습니다.', band: '다른 악기와 노래가 섞인 음원입니다. 드럼 소리를 먼저 분리하므로 시간이 더 걸립니다.'};
 
 const mode = () => document.querySelector('input[name="mode"]:checked').value;
 function setView(view) { document.body.dataset.view = view; window.scrollTo(0, 0); }
@@ -115,7 +115,7 @@ function showSteps(stage) {
   const now = order.indexOf(STEP_OF[stage] || 'read');
   for (const item of $('steps').children) {
     const index = order.indexOf(item.dataset.step);
-    item.hidden = item.dataset.step === 'separate' && mode() !== 'band';
+    item.hidden = item.dataset.step === 'separate' && mode() === 'drums';
     item.classList.toggle('done', index < now || stage === 'done');
     item.classList.toggle('now', index === now && stage !== 'done');
   }
@@ -132,6 +132,7 @@ async function draw(state) {
   $('print').disabled = false;
   const notes = [`${state.measure_count}마디`, `${Number(state.bpm.toFixed(2))} BPM`];
   if (state.omitted_events) notes.push(`악보에 넣지 못한 타격 ${state.omitted_events}개`);
+  if (state.mode === 'auto' && state.selected_mode) notes.push(state.selected_mode === 'band' ? '반주에서 드럼을 골랐습니다' : '드럼 녹음으로 분석했습니다');
   $('scoreInfo').textContent = notes.join(', ');
 }
 function links(state) {

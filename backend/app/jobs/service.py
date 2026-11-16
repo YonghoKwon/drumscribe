@@ -126,10 +126,16 @@ def process(job_id, source):
         update(job_id,status='running',stage='decoding',progress=10)
         decoded = decode(source,target/'decoded.wav')
         audio = decoded
-        if read(job_id)['mode']=='band':
+        mode = read(job_id)['mode']
+        if mode in ('auto', 'band'):
             from backend.app.pipeline.separate import separate
             update(job_id,stage='separating',progress=25)
-            audio = separate(decoded,target/'separated')
+            stem, decision = separate(decoded,target/'separated',return_evidence=True)
+            selected = decision['selected_mode'] if mode == 'auto' else 'band'
+            update(job_id,selected_mode=selected,mode_decision=decision)
+            audio = stem if selected == 'band' else decoded
+        else:
+            update(job_id,selected_mode='drums',mode_decision={'reason':'manual override'})
         update(job_id,stage='transcribing',progress=50)
         raw = transcribe(audio)
         raw['analysis_completed_at'] = now()

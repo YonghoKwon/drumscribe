@@ -46,17 +46,23 @@ def _rhythm(note, span, voice):
 
 def _beams(groups):
     """Beam adjacent attacks within a quarter beat, with proper 16th hooks."""
+    def add(note,value,number):
+        beam=element(note,'beam',value,number=number)
+        notations=note.find('notations')
+        if notations is not None:
+            note.remove(beam)
+            note.insert(list(note).index(notations),beam)
     for members in groups.values():
         if len(members) < 2:
             continue
         for i,(note,tick,span) in enumerate(members):
-            element(note,'beam','begin' if i==0 else 'end' if i==len(members)-1 else 'continue',number='1')
+            add(note,'begin' if i==0 else 'end' if i==len(members)-1 else 'continue','1')
             if span != 1:
                 continue
             prev = i>0 and members[i-1][2]==1
             after = i+1<len(members) and members[i+1][2]==1
             value = 'continue' if prev and after else 'end' if prev else 'begin' if after else 'backward hook' if i else 'forward hook'
-            element(note,'beam',value,number='2')
+            add(note,value,'2')
 
 
 def write_score(events, duration, bpm, first_beat, path):

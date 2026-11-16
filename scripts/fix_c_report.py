@@ -122,7 +122,7 @@ def main():
     readme = ROOT/'README.md'
     text = readme.read_text(encoding='utf-8')
     paragraphs = text.split('\n\n')
-    index = next(i for i,p in enumerate(paragraphs) if p.startswith('**ROUND-01-'))
+    index = next(i for i,p in enumerate(paragraphs) if p.startswith(('**ROUND-01-', '**자동 채보는')))
     paragraphs[index] = f'**자동 채보는 연주와 비교해 고쳐 쓰는 초안입니다.** 음량 정규화를 적용한 현재 정확도는 드럼 전용 20곡 micro-F1 **{drums["micro"]["f1"]:.6f}**, 합성 밴드 8곡 **{band["micro"]["f1"]:.6f}**입니다. G3·G4·G7 기준에는 못 미치며, 특히 **라이드와 약한 타격 검출이 약합니다**. 약한 타격도 평가에 포함했습니다. 사용자는 2026-11-16 이 수준을 초안으로 수용했고, 다음 회차에서 정확도를 반드시 개선합니다. [FIX-C 전체 결과](docs/ai/results/ROUND-01.md#fix-c), [평가 프로토콜](evaluation/PROTOCOL.md)을 확인하세요.'
     readme.write_text('\n\n'.join(paragraphs),encoding='utf-8')
     print(json.dumps({'tests':suite,'micro':{n:r['micro']['f1'] for n,r in after.items()},'velocity':bands},ensure_ascii=False,indent=2))

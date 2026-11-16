@@ -19,3 +19,15 @@ def test_frozen_reference_manifest_and_assets_agree():
         refs = json.loads((runtime.ROOT / track['reference']).read_text(encoding='utf-8'))
         reference_counts.update(group(x['instrument'], True) for x in refs)
     assert {x: reference_counts[x] for x in G7} == manifest['g7_reference_counts']
+
+
+def test_frozen_band_fallback_has_eight_distinct_performances_and_fixed_gains():
+    manifest = json.loads((runtime.ROOT / 'evaluation/datasets/band_mix.json').read_text(encoding='utf-8'))
+    assert len(manifest['tracks']) >= 8
+    assert len({x['performance'] for x in manifest['tracks']}) == len(manifest['tracks'])
+    assert manifest['drum_gain'] == 1.0
+    assert manifest['backing_gain'] == .5
+    assert manifest['leading_samples_removed'] == 31
+    for track in manifest['tracks']:
+        path = runtime.ROOT / track['audio']
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == track['audio_sha256']

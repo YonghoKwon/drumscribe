@@ -16,3 +16,11 @@ E-GMD v1.0.0 공식 test split, 4/4에서 키트 이름의 사전순 첫 3개(60
 - G7: crash/ride/open_hat/closed_hat/tom 각각 F1 ≥0.60 및 정답 ≥30타격. 표본 부족은 통과로 간주하지 않는다.
 
 원시 예측 캐시는 `var/evaluation/<set>/<id>.json`, 버전 관리할 집계·곡별 수치는 `evaluation/results/`에 둔다. 모델 버전·음원 SHA가 다른 캐시를 재사용하지 않는다. 밴드 평가는 반드시 분리를 먼저 수행하며 정답 드럼 stem을 분리 결과 대신 넣지 않는다.
+
+## 승인된 밴드 합성 예비안
+
+공식 STAR Drums preview ZIP(MD5 `1feacdce05f963db0e6ce1d3a5aa35fc`)에는 mix가 4곡뿐이다. 최소 8곡을 확보할 수 없어 지시서 8절 예비안을 사용했다. 이 결과는 STAR preview 원 세트의 8곡 측정으로 표시하지 않는다.
+
+고정 drums_only 목록에서 길이 10초 이상인 첫 8개의 서로 다른 연주를 사용한다. 정답 MIDI를 GeneralUser GS 2.0.3 공개 샘플로 FluidSynth 2.6.2에서 렌더링한다. 드럼 프로그램은 0/8/16 순환, reverb/chorus off, synth gain 1, 44100Hz. MIDI에 0.5초의 알려진 킥을 넣은 독립 pilot 파형으로 선행 지연 31 samples(0.702948ms)를 확인하고 모든 합성 드럼에서 동일하게 제거했다. 모델 예측으로 정렬하거나 허용 오차를 늘리지 않았다.
+
+STAR preview의 공개 non-drum stem 4개를 경로 정렬 후 순환 배정한다. 반주가 짧으면 반복한다. 드럼 gain 1.0, 반주 gain 0.5를 고정하고 합 전체에만 `0.95/max(1, peak)`를 적용한다. 렌더된 8개 드럼의 PCM 클리핑 표본은 0개임을 합성 후·추론 전 확인했다. 곡 목록·해시·공통 스케일·파일 출처는 band_mix.json에 고정하고 `8758f84`에서 추론 전에 커밋했다. 합성 음원의 일반화 한계와 반주 stem의 비상업 라이선스는 별도 보고한다.

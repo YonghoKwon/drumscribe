@@ -18,6 +18,7 @@ def test_all_instruments_chords_and_original_times(tmp_path):
     assert len(notes) == len(events)
     assert {x.findtext('notehead','normal') for x in notes} >= {'x','circle-x','diamond','normal'}
     assert {(x.findtext('unpitched/display-step'),int(x.findtext('unpitched/display-octave'))) for x in notes} == {(x.step,x.octave) for x in INSTRUMENTS.values()}
+    assert len(root.findall('.//midi-instrument')) == len(INSTRUMENTS)
 
 
 def test_fixed_grid_half_up_and_empty_audio_measure(tmp_path):
@@ -38,15 +39,11 @@ def test_all_evaluation_songs_have_complete_measures():
     checked = 0
     for set_name in ('drums_only','band_mix'):
         manifest_path = runtime.ROOT / f'evaluation/datasets/{set_name}.json'
-        if not manifest_path.exists():
-            # During step 3 the band set has not been created yet; final run requires it.
-            if set_name == 'band_mix':
-                continue
-            raise AssertionError('Required frozen evaluation set missing')
+        assert manifest_path.exists(), f'Required frozen evaluation set missing: {set_name}'
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
         for track in manifest['tracks']:
             path = runtime.VAR / f'evaluation/{set_name}' / (track['id']+'.musicxml')
             assert path.exists(), f'Missing score: {track["id"]}'
             assert not measure_errors(path), track['id']
             checked += 1
-    assert checked >= 20
+    assert checked >= 28

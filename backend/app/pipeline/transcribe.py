@@ -31,7 +31,12 @@ def model():
 
 def inference_signature(strategy=None):
     config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
-    strategy=strategy or config.get('transcription_strategy','peak08')
+    if strategy is None:
+        strategy=config.get('transcription_strategy','peak08')
+        # Keep the persisted strategy readable by an already-running ROUND-02
+        # server; only the updated code interprets the optional detail policy.
+        if strategy=='weak' and config.get('secondary_hat_policy')=='onsets_only':
+            strategy='weak_onsets'
     if strategy not in ('peak08','overlap','weak','weak_onsets','hybrid','overlap_hybrid'):
         raise ValueError('Unknown transcription_strategy')
     enabled=bool(config.get('adtof_enabled',False))

@@ -1,7 +1,8 @@
 {
   "transcriber": "adt-str",
   "variant": "setting-tau-0.8",
-  "transcription_strategy": "weak_onsets",
+  "transcription_strategy": "weak",
+  "secondary_hat_policy": "onsets_only",
   "tom_postprocess": "spectral_adaptive",
   "adtof_enabled": false,
   "separator": "htdemucs",

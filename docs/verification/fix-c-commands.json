@@ -1,0 +1,122 @@
+{
+  "execution": "Strictly serial subprocesses; browser server exited first",
+  "checks": [
+    {
+      "check": "G3",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "drums_only"
+      ],
+      "started": "2026-11-16T15:01:32.684149+09:00",
+      "seconds": 148.98809709999477,
+      "exit_code": 1,
+      "log": "var/logs/fix-c-G3.log",
+      "decision": "FAIL",
+      "micro_f1": 0.6944260850407579
+    },
+    {
+      "check": "G7",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "drums_only",
+        "--detail"
+      ],
+      "started": "2026-11-16T15:04:01.690145+09:00",
+      "seconds": 2.480149100010749,
+      "exit_code": 1,
+      "log": "var/logs/fix-c-G7.log",
+      "decision": "FAIL",
+      "micro_f1": 0.6944260850407579
+    },
+    {
+      "check": "G4",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "band_mix"
+      ],
+      "started": "2026-11-16T15:04:04.181638+09:00",
+      "seconds": 115.85082480002893,
+      "exit_code": 1,
+      "log": "var/logs/fix-c-G4.log",
+      "decision": "FAIL",
+      "micro_f1": 0.6500341763499659
+    },
+    {
+      "check": "notation-drums",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "scripts/render_evaluation.py",
+        "drums_only"
+      ],
+      "started": "2026-11-16T15:06:00.048839+09:00",
+      "seconds": 6.452786999987438,
+      "exit_code": 0,
+      "log": "var/logs/fix-c-notation-drums.log"
+    },
+    {
+      "check": "notation-band",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "scripts/render_evaluation.py",
+        "band_mix"
+      ],
+      "started": "2026-11-16T15:06:06.503010+09:00",
+      "seconds": 5.749150899995584,
+      "exit_code": 0,
+      "log": "var/logs/fix-c-notation-band.log"
+    },
+    {
+      "check": "G1",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "pytest",
+        "-q",
+        "--basetemp=var/tmp/pytest-fix-c-full"
+      ],
+      "started": "2026-11-16T15:06:12.259001+09:00",
+      "seconds": 29.67946990003111,
+      "exit_code": 0,
+      "log": "var/logs/fix-c-G1.log"
+    },
+    {
+      "check": "G5",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_notation.py",
+        "--basetemp=var/tmp/pytest-fix-c-notation"
+      ],
+      "started": "2026-11-16T15:06:41.945699+09:00",
+      "seconds": 0.7755617999937385,
+      "exit_code": 0,
+      "log": "var/logs/fix-c-G5.log"
+    },
+    {
+      "check": "G6",
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_e2e.py",
+        "--basetemp=var/tmp/pytest-fix-c-e2e"
+      ],
+      "started": "2026-11-16T15:06:42.726294+09:00",
+      "seconds": 28.459588899975643,
+      "exit_code": 0,
+      "log": "var/logs/fix-c-G6.log"
+    }
+  ]
+}

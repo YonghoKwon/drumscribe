@@ -9,7 +9,8 @@ import subprocess
 import time
 from backend.app import runtime
 from backend.app.notation.instruments import G7, group
-from backend.app.pipeline.transcribe import transcribe
+from backend.app.pipeline.transcribe import transcribe, PREPROCESSING
+from evaluation.cache import cache_directory
 from evaluation.metrics.onsets import counts, scores, total
 from evaluation.metrics.diagnostics import confusion
 from evaluation.metrics.summary import event_counts, aggregate
@@ -29,7 +30,7 @@ def evaluate(set_name, detail=False, cache_only=False):
     if len({x['id'] for x in manifest['tracks']}) != len(manifest['tracks']):
         raise RuntimeError('Evaluation IDs must be globally unique')
     is_drums = set_name.startswith('drums_only')
-    output = runtime.VAR / 'evaluation' / manifest.get('cache_set', set_name)
+    output = cache_directory(manifest, set_name)
     output.mkdir(parents=True, exist_ok=True)
     by_class = defaultdict(list)
     detail_classes = defaultdict(list)
@@ -45,6 +46,8 @@ def evaluate(set_name, detail=False, cache_only=False):
                 raise RuntimeError('Cached predictions belong to a different audio file')
             if prediction.get('model') != 'adt-str 1.0.0' or prediction.get('variant') != 'setting-tau-0.8':
                 raise RuntimeError('Cached predictions belong to a different transcription model')
+            if prediction.get('preprocessing') != PREPROCESSING:
+                raise RuntimeError('Cached predictions belong to a different preprocessing configuration')
         else:
             if cache_only:
                 raise RuntimeError('Cache-only comparison is missing frozen original predictions: ' + track['id'])
@@ -100,6 +103,7 @@ def evaluate(set_name, detail=False, cache_only=False):
     passed = coverage and micro['f1'] >= thresholds[0] and all(x['f1']>=thresholds[1] for x in classes.values()) and mean>=thresholds[2]
     g7 = coverage and all(x['reference']>=30 and x['f1']>=.60 for x in detailed_scores.values())
     report = {'set': set_name, 'model': 'adt-str 1.0.0 tau-0.8', 'device': runtime.device(),
+              'preprocessing': dict(PREPROCESSING), 'cache_directory': output.relative_to(runtime.ROOT).as_posix(),
               'manifest_sha256': hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
               'tolerance_seconds': .050, 'quantized': False, 'track_count': len(tracks),
               'micro': micro, 'per_class': classes, 'track_mean_f1': mean, 'tracks': tracks,

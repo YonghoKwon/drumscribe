@@ -39,3 +39,21 @@ def test_sparse_contaminated_toms_retain_originals(tmp_path):
     events=[dict(onset=.1,instrument='high_tom'),dict(onset=.1,instrument='kick'),
             dict(onset=.2,instrument='floor_tom')]
     assert clean_toms(path,events,'clean_peak')==events
+
+
+def test_detail_policy_never_reuses_old_prediction_cache(tmp_path,monkeypatch):
+    import json
+    import pytest
+    from backend.app.pipeline import transcribe
+    from evaluation.cache import cache_directory
+    docs=tmp_path/'docs';docs.mkdir()
+    config=dict(transcription_strategy='weak',secondary_hat_policy='onsets_only',tom_postprocess='spectral_adaptive')
+    path=docs/'runtime-config.json';path.write_text(json.dumps(config),encoding='utf-8')
+    monkeypatch.setattr(transcribe.runtime,'ROOT',tmp_path)
+    before=cache_directory(dict(cache_set='frozen'),'drums_only')
+    assert 'hat_postprocess' not in transcribe.inference_signature()
+    path.write_text(json.dumps({**config,'hat_postprocess':'sustain050'}),encoding='utf-8')
+    assert cache_directory(dict(cache_set='frozen'),'drums_only')!=before
+    path.write_text(json.dumps({**config,'hat_postprocess':'typo'}),encoding='utf-8')
+    with pytest.raises(ValueError,match='Unknown hat_postprocess'):
+        transcribe.inference_signature()

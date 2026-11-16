@@ -1,0 +1,77 @@
+[
+  {
+    "name": "G3",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "-m",
+      "evaluation.run",
+      "--set",
+      "drums_only"
+    ],
+    "exit_code": 1,
+    "seconds": 352.816909199988,
+    "log": "var\\logs\\round02\\G3-161407.log"
+  },
+  {
+    "name": "G4",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "-m",
+      "evaluation.run",
+      "--set",
+      "band_mix"
+    ],
+    "exit_code": 1,
+    "seconds": 305.69827170000644,
+    "log": "var\\logs\\round02\\G4-161407.log"
+  },
+  {
+    "name": "G7",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "-m",
+      "evaluation.run",
+      "--set",
+      "drums_only",
+      "--detail"
+    ],
+    "exit_code": 1,
+    "seconds": 2.4693843999993987,
+    "log": "var\\logs\\round02\\G7-161407.log"
+  },
+  {
+    "name": "G5-drums",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/render_evaluation.py",
+      "drums_only"
+    ],
+    "exit_code": 0,
+    "seconds": 6.504409399989527,
+    "log": "var\\logs\\round02\\G5-drums-161407.log"
+  },
+  {
+    "name": "G5-band",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/render_evaluation.py",
+      "band_mix"
+    ],
+    "exit_code": 0,
+    "seconds": 5.875548199983314,
+    "log": "var\\logs\\round02\\G5-band-161407.log"
+  },
+  {
+    "name": "G1-G6",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "-m",
+      "pytest",
+      "-q",
+      "--basetemp=var/tmp/round02-full"
+    ],
+    "exit_code": 0,
+    "seconds": 57.112811999977566,
+    "log": "var\\logs\\round02\\G1-G6-161407.log"
+  }
+]

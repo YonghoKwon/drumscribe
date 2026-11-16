@@ -45,7 +45,9 @@ def grids(reference, events, duration, *, grouped=False):
         if generic_hats and name in ('closed_hat','open_hat','pedal_hat'):
             return 'hat'
         return 'snare' if name == 'side_stick' else name
-    convert = family if grouped else individual
+    # Apply instrument-specific exclusions before family collapse: an excluded
+    # grace high tom must not erase a valid floor tom in the same grouped cell.
+    convert = individual
     rr = {(b['number'], e['tick'], convert(e['instrument'])) for b in reference['bars'] for e in b['hits']
           if e.get('tick') is not None and not e.get('exclude_from_grid') and not e.get('uncertain')}
     aligned, _, origin = quantize(events, duration, reference['bpm'], reference['first_downbeat_seconds'])
@@ -64,6 +66,9 @@ def grids(reference, events, duration, *, grouped=False):
     if reference.get('song') != 'cheongrok':
         grace = {b['number'] for b in reference['bars'] if b.get('uncertain')}
         pp = {x for x in pp if not (x[0] in grace and x[1] in (3, 11) and x[2] == 'snare')}
+    if grouped:
+        rr = {(bar,tick,family(name)) for bar,tick,name in rr}
+        pp = {(bar,tick,family(name)) for bar,tick,name in pp}
     return rr, pp
 
 def set_score(rr, pp):

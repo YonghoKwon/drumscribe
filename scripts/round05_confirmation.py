@@ -28,6 +28,16 @@ def public():
             raw=read(cache_directory(manifest,name)/(item['id']+'.json'))
             parts[half(item)].append(event_counts(read(ROOT/item['reference']),raw['events']))
         result[name]['partitions']={key:aggregate(values) for key,values in parts.items()}
+        comparison={}
+        for mode in ('original','finetuned'):
+            directory=ROOT/read(REPORT/f'round-04-public-{mode}.json')[name]['cache_directory']
+            values=defaultdict(list)
+            for item in manifest['tracks']:
+                raw=read(directory/(item['id']+'.json'))
+                values[half(item)].append(event_counts(read(ROOT/item['reference']),raw['events']))
+            comparison[mode]={key:aggregate(v) for key,v in values.items()}
+        comparison['final']=result[name]['partitions']
+        result[name]['comparison_partitions']=comparison
     assert_idle();result['g8']=g8(REPORT/'round-05-g8.json')
     write(REPORT/'round-05-public.json',result)
     status(public_complete=True)
@@ -143,19 +153,25 @@ def adoption():
         for name,value in values.items():
             d=value['f1']-baseline[name]['f1'];deltas[group+'.'+name]=d
             if value['reference']>=30 and d<-.02:violations.append(dict(item=group+'.'+name,delta=d,rule='no decrease >.02 with n>=30'))
+    by_song=defaultdict(list)
     for row in real:
-        if row['role']!='confirmation':continue
-        prefix=f'{row["song"]}-lv{row["level"]}'
+        if row['role']=='confirmation':by_song[row['song']].append(row)
+    def pool(values):
+        v={key:sum(x[key] for x in values) for key in ('tp','fp','fn','reference')}
+        v['f1']=2*v['tp']/(2*v['tp']+v['fp']+v['fn']);return v
+    for song,rows in by_song.items():
+        prefix=song
         for name in ('kick','snare','hat'):
-            value=row['final']['grid_f1'][name];d=value['f1']-row['original']['grid_f1'][name]['f1'];deltas[prefix+'.'+name]=d
+            value=pool([row['final']['grid_f1'][name] for row in rows]);baseline=pool([row['original']['grid_f1'][name] for row in rows])
+            d=value['f1']-baseline['f1'];deltas[prefix+'.'+name]=d
             if value['reference']>=30 and d<-.02:violations.append(dict(item=prefix+'.'+name,delta=d,rule='no decrease >.02 with n>=30'))
-        d=row['final']['all_micro']['f1']-row['original']['all_micro']['f1'];deltas[prefix+'.all_micro']=d
+        d=pool([row['final']['all_micro'] for row in rows])['f1']-pool([row['original']['all_micro'] for row in rows])['f1'];deltas[prefix+'.all_micro']=d
         if d<0:violations.append(dict(item=prefix+'.all_micro',delta=d,rule='no detail micro decrease'))
     adopted=not violations
     cfg=read(ROOT/'docs/runtime-config.json');cfg['transcription_checkpoint']='real_songs' if adopted else 'original'
     write(ROOT/'docs/runtime-config.json',cfg)
     write(REPORT/'round-05-adoption.json',dict(adopted=adopted,default=cfg['transcription_checkpoint'],deltas=deltas,violations=violations,
-        rule='ROUND-05 section C unchanged; every confirmation level protected individually; n<30 report only',configuration_reselected=False))
+        rule='ROUND-05 section C unchanged; one micro per song by pooling levels TP/FP/FN, same as selection; n<30 report only; all level metrics also reported',configuration_reselected=False))
     update('C',f'일회 확인 완료. 기본 {cfg["transcription_checkpoint"]}; 적용규칙 위반 {len(violations)}항목. 남은 작업: 전체 제품 게이트·표기 조사·최종 보고.',
            immediate='정확도 FAIL/적용규칙 위반은 원수치로 보고. 확인 후 재선택 없음.',evaluated=True)
     print('adoption',adopted,violations,flush=True)

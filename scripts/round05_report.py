@@ -130,7 +130,8 @@ def report():
     for r in cymbals:
         if r['policy'] not in ('original-w1h1','finetuned-w0h0','finetuned-w0h1','finetuned-w1h1'):continue
         h,c=r['hat'],r['crash'];conf=r['confusion'];lines.append(f'|{r["song"]} Lv{r["level"]} {r["input"]}|{r["policy"]}|{h["f1"]:.4f}/{h["fp"]}/{h["fn"]}|{c["f1"]:.4f}/{c["fp"]}/{c["fn"]}|{conf.get("open_hat->closed_hat",0)}/{conf.get("open_hat->pedal_hat",0)}|{r["grid_shift"]}|')
-    lines+=['','ON/OFF全組合、他シンバル混同も [오류 원본](../../verification/round-05-diagnosis.json)에 보존했다. 실제 타격의 미검출/오검출은 FP/FN으로 보고, 악기군 내·다른 심벌 혼동은 잔여 혼동표로 분리했다. 분리 전후의 오류 변화가 크더라도 단독 stem 열화의 인과 증명은 아니다. 전자드럼 중심 학습 분포와 실제 심벌 음색·잔향의 차이 및 후처리 선택의 결합이 원인 가설이며, 추가 학습으로 검증하지 않았다.', '',
+    lines+=['','하락 원인은 두 가지로 나뉜다. 조정용 Shut down Lv1/청록 Lv1에서 햇 FN은 원본 141/39→미세조정 단독 181/181로 늘었다. 약한 타격 2차를 켜면 132/135로 줄어 후처리 OFF가 누락을 키웠음을 직접 확인했다. sustain050은 라벨만 바꾸므로 햇 묶음의 누락을 복원하지 못한다. Shut down의 햇→라이드 잔여 혼동은 45→94건으로 늘었다. 크래시는 두 곡 모두 TP17을 유지했지만 FP가 10/1→38/9로 늘어 정밀도가 하락했다. 따라서 크래시 회귀를 분리 손실이나 미검출만으로 설명할 수 없다. 개화는 일부 지표가 반대로 개선되어 모든 실제 곡의 동일한 회귀라고 일반화하지 않는다.', '',
+        'ON/OFF 전체 조합과 다른 심벌 혼동도 [오류 원본](../../verification/round-05-diagnosis.json)에 보존했다. 실제 타격의 미검출/오검출은 FP/FN으로 보고, 악기군 내·다른 심벌 혼동은 잔여 혼동표로 분리했다. 악기별 잔여 미검출/오검출/1칸밀림도 residual_by_class에 보존했다. 분리 전후의 오류 변화가 크더라도 단독 stem 열화의 인과 증명은 아니다. 전자드럼 중심 학습 분포와 실제 심벌 음색·잔향의 차이는 원인 가설이며, 추가 학습으로 검증하지 않았다.', '',
         f'고정 구성: `{selected["composition"]}`. 가중치 `{selected["weights_sha256"]}`. 탐 `spectral_adaptive`; w=약한타격2차, h=sustain050. 악기군별 소유권 하나, 같은 악기·같은 onset 중복은 높은 velocity 하나, 다른 악기 동시타격은 보존한다.', '',
         f'선택 기준: {selected["selection_rule"]}. {len(choice["candidates"])}후보, 적격 {sum(v["eligible"] for v in choice["candidates"].values())}, 선택 평균 {selected["objective"]:.6f}. E-GMD 원음/밴드 각각의 미세조정 단독 선택 기준 {selected["egmd_finetuned_baseline"]}. 추가 학습 없음. [전체 후보](../../verification/round-05-selection.json).', '',
         '|후보|적격|실제3곡 평균|E-GMD drums/band|','|---|---|---:|---|']
@@ -140,7 +141,8 @@ def report():
     lines+=['','## 공개 세트·처리시간·적용', '', '|항목|원본|미세조정 단독|최종|','|---|---:|---:|---:|']
     for name in ('drums_only','band_mix'):
         lines.append(f'|{name} micro|{old[name]["micro"]["f1"]:.6f}|{ft[name]["micro"]["f1"]:.6f}|{public[name]["micro"]["f1"]:.6f}|')
-        lines.append(f'|{name} 확인용 최종 micro|—|—|{public[name]["partitions"]["holdout"]["micro"]["f1"]:.6f}|')
+        partition=public[name]['comparison_partitions']
+        lines.append(f'|{name} 확인용 micro|{partition["original"]["holdout"]["micro"]["f1"]:.6f}|{partition["finetuned"]["holdout"]["micro"]["f1"]:.6f}|{partition["final"]["holdout"]["micro"]["f1"]:.6f}|')
     lines += ['',f'4분 곡 처리 **{timing["wall_seconds"]:.3f}초** (서버 파이프라인 {timing["pipeline_seconds"]:.3f}초). 새 별도포트 {timing["port"]}, decode→분리→선택한 모델→박자→MusicXML 전체 실측. 피차일반을 속도검사에 재사용하지 않았다. 사용자8000 PID {timing["port8000_pid_after"]} 보존.', '',
         f'적용: **{adoption["default"]}**; 사전 규칙 위반 {len(adoption["violations"])}개. 절대 게이트 통과와 적용규칙을 분리한다. 가중치/선택 파일 부재는 원본+원본 후처리로 복귀한다. `DRUMSCRIBE_TRANSCRIBER=original`로 되돌리고, `real_songs`로 이번 고정 구성을 선택한다. 사용자8000은 재시작하지 않았다.', '',
         '|적용규칙 위반 항목|원본 대비 변화|조건|','|---|---:|---|']
@@ -168,7 +170,7 @@ def report():
     lines+=subprocess.check_output(['git','log','--reverse','--format=%h %s','feat/round-04-finetune..HEAD'],text=True,encoding='utf-8').splitlines()
     lines+=['```','최종 보고·보호 증거 커밋은 이 파일과 함께 추가 푸시한다.','']
     # Keep prose Korean; machine/source identifiers remain their exact spelling.
-    text='\n'.join(lines).replace('ON/OFF全組合、他シンバル混同も','ON/OFF 전체 조합과 다른 심벌 혼동도')
+    text='\n'.join(lines)
     verified_text(ROOT/'docs/ai/results/ROUND-05.md',text)
     status_note='A/B/C/D 완료. 피차일반 확인 1회 완료·재추론/재선택 금지. 결과·게이트·보호검증 커밋/푸시 마감.'
     update('D',status_note,immediate=f'완료. 기본 {adoption["default"]}; '+', '.join(k+' '+v['status'] for k,v in gates.items()),evaluated=True,complete=True)

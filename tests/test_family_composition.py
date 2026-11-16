@@ -16,3 +16,20 @@ def test_missing_selection_returns_original_fallback(monkeypatch,tmp_path):
     from backend.app.pipeline import ensemble
     monkeypatch.setattr(ensemble.runtime,'ROOT',tmp_path)
     assert ensemble.selected({}) is None
+
+
+def test_changed_composition_cannot_reuse_prediction_signature(monkeypatch,tmp_path):
+    import json
+    from backend.app.pipeline import ensemble
+    monkeypatch.setattr(ensemble.runtime,'ROOT',tmp_path)
+    folder=tmp_path/'training';folder.mkdir()
+    path=folder/'round05-selection.json'
+    composition=dict(rest='original-w1h1',hat='original-w1h1',crash='original-w1h1')
+    payload=dict(composition=composition,weights_sha256='unused-original-only')
+    path.write_text(json.dumps(payload),encoding='utf-8')
+    first=ensemble.signature({})
+    payload['composition']['hat']='original-w0h0'
+    path.write_text(json.dumps(payload),encoding='utf-8')
+    second=ensemble.signature({})
+    assert first['composition']!=second['composition']
+    assert first['selection_sha256']!=second['selection_sha256']

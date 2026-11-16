@@ -1,0 +1,22 @@
+[
+  {
+    "song": "shutdown",
+    "mode": "original",
+    "events_exact": true
+  },
+  {
+    "song": "shutdown",
+    "mode": "finetuned",
+    "events_exact": true
+  },
+  {
+    "song": "cheongrok",
+    "mode": "original",
+    "events_exact": true
+  },
+  {
+    "song": "cheongrok",
+    "mode": "finetuned",
+    "events_exact": true
+  }
+]

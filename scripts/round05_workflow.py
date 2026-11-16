@@ -241,8 +241,10 @@ def b():
         songs=defaultdict(list);levels={}
         for song,level,ref,data in real:
             metric=assess(ref,dict(events=compose(data['variants'],config),duration=data['duration']))
-            songs[song].append(metric['all_micro']['f1']);levels[f'{song}-lv{level}']=metric
-        means={song:sum(v)/len(v) for song,v in songs.items()}
+            songs[song].append(metric['all_micro']);levels[f'{song}-lv{level}']=metric
+        # Each song contributes one micro-F1. Pool its levels' TP/FP/FN before
+        # taking the equally weighted mean over the three tuning songs.
+        means={song:2*sum(x['tp'] for x in v)/sum(2*x['tp']+x['fp']+x['fn'] for x in v) for song,v in songs.items()}
         results[name]=dict(config=config,egmd=egmd,eligible=all(egmd[s]['micro']['f1']>=baseline[s]-.01 for s in baseline),
                            song_means=means,objective=sum(means.values())/len(means),real=levels)
     eligible=[k for k,v in results.items() if v['eligible']]
@@ -254,9 +256,11 @@ def b():
     selected=dict(name=choice,composition=results[choice]['config'],checkpoint=read(ROOT/'training/selection.json')['checkpoint'],
         weights_sha256=read(ROOT/'training/selection.json')['weights_sha256'],
         tom_postprocess='spectral_adaptive',ownership='exclusive family, exact duplicate keeps maximum velocity; cross-instrument chords preserved',
-        selection_rule='mean of three song means (gaehwa levels averaged within song), both E-GMD drums_only/band_mix selection basic micro >= finetuned alone - .01; ties fewer models, weak passes, lexical',
+        selection_rule='mean of three song micro-F1 values (gaehwa levels pool TP/FP/FN within song), both E-GMD drums_only/band_mix selection basic micro >= finetuned alone - .01; ties fewer models, weak passes, lexical',
         egmd_finetuned_baseline=baseline,objective=results[choice]['objective'],
         pichailban_not_accessed=True,additional_training=False)
+    selected['checkpoint_files']={n:digest(ROOT/selected['checkpoint']/n) for n in ('model.safetensors','config.json','adt_config.yaml')}
+    selected['original_files']={n:digest(BASE/n) for n in ('model.safetensors','config.json','adt_config.yaml')}
     write(ROOT/'training/round05-selection.json',selected)
     write(REPORT/'round-05-selection.json',dict(selected=selected,candidates=results,public_tracks=[r['id'] for r in public]))
     status(stage='B_selected',selected=choice)

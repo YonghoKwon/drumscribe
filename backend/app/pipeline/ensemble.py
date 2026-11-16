@@ -20,6 +20,14 @@ def selected(config):
         if checkpoint['mode']!='finetuned':return None
         if checkpoint['signature']['finetune_weights_sha256']!=choice['weights_sha256']:
             raise RuntimeError('Frozen real-song checkpoint differs from runtime checkpoint')
+        from pathlib import Path
+        for name,expected in choice.get('checkpoint_files',{}).items():
+            if file_digest(Path(checkpoint['path'])/name)!=expected:raise RuntimeError('Frozen fine-tune configuration changed')
+    if any(value.startswith('original-') for value in choice['composition'].values()):
+        from pathlib import Path
+        original=resolve(config,mode='original')
+        for name,expected in choice.get('original_files',{}).items():
+            if file_digest(Path(original['path'])/name)!=expected:raise RuntimeError('Frozen original configuration changed')
     return dict(choice=choice,selection_sha256=file_digest(path))
 
 
@@ -29,6 +37,7 @@ def signature(config):
     return dict(version=3,strategy='family_composition',model='adt-str 1.0.0 setting-tau-0.8',
                 selection_sha256=item['selection_sha256'],composition=item['choice']['composition'],
                 finetune_weights_sha256=item['choice']['weights_sha256'],
+                checkpoint_files=item['choice'].get('checkpoint_files',{}),original_files=item['choice'].get('original_files',{}),
                 tom_postprocess='spectral_adaptive',ownership='exclusive_family_exact_duplicates_max_velocity')
 
 

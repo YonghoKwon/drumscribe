@@ -1,0 +1,53 @@
+{
+  "checks": [
+    {
+      "song": "shutdown",
+      "level": 1,
+      "version": "round03-final",
+      "identical": true
+    },
+    {
+      "song": "shutdown",
+      "level": 1,
+      "version": "round04-final",
+      "identical": true
+    },
+    {
+      "song": "shutdown",
+      "level": 2,
+      "version": "round03-final",
+      "identical": true
+    },
+    {
+      "song": "shutdown",
+      "level": 2,
+      "version": "round04-final",
+      "identical": true
+    },
+    {
+      "song": "cheongrok",
+      "level": 1,
+      "version": "round03-final",
+      "identical": true
+    },
+    {
+      "song": "cheongrok",
+      "level": 1,
+      "version": "round04-final",
+      "identical": true
+    },
+    {
+      "song": "cheongrok",
+      "level": 2,
+      "version": "round03-final",
+      "identical": true
+    },
+    {
+      "song": "cheongrok",
+      "level": 2,
+      "version": "round04-final",
+      "identical": true
+    }
+  ],
+  "gate": "PASS"
+}

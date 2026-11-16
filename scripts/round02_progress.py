@@ -25,7 +25,8 @@ for i, (step, name) in enumerate(zip(steps, names)):
     if a.step == 'blocked' and i == idx:
         state = '차단'
     lines.append(f'| {step} {name} | {state} | {100 if i < idx else 0}% | {"완료" if i < idx else "미정"} | {a.note if i == idx else "순서 A→B→C→D 준수"} |')
+eta=f'{now:%H:%M} KST' if a.step=='done' else '미정'
 lines += [f'| 차단/결정 필요 | 보고 | 해당 없음 | 해당 없음 | {immediate or "없음"} |',
-          f'| 전체 | {"완료" if a.step == "done" else "진행"} | {idx*25}% | 실측 후 갱신 | {a.note}; PR·merge 없음 |']
+          f'| 전체 | {"완료" if a.step == "done" else "진행"} | {idx*25}% | {eta} | {a.note.rstrip(".")}; PR·merge 없음 |']
 path.parent.mkdir(parents=True, exist_ok=True)
 path.write_text('\n'.join(lines) + '\n', encoding='utf-8')

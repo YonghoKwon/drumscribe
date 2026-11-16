@@ -61,27 +61,34 @@ def transcribe(path,config):
     from backend.app.pipeline.candidates import decoded,overlap_events,weak_events,weak_onsets_only
     from backend.app.pipeline.toms import centroids,reassign
     from backend.app.pipeline.details import hat_features,reclassify_hats
-    started=time.perf_counter();item=selected(config)
+    started=time.perf_counter();item=selected(config);timings={}
     if item is None:raise RuntimeError('Missing real-song selection; caller must fall back to original')
     composition=item['choice']['composition'];needed=set(composition.values());variants={}
     samples,sr=sf.read(path,dtype='float32',always_2d=True);duration=len(samples)/sr
     for mode in sorted({policy.split('-')[0] for policy in needed}):
+        stage=time.perf_counter();mode_time={}
         checkpoint=resolve(config,mode=mode)['path']
         identity=tuple(file_digest(runtime.ROOT/checkpoint/name) for name in ('model.safetensors','config.json','adt_config.yaml'))
         helper=_load_model(checkpoint, identity)
+        mode_time['load_seconds']=time.perf_counter()-stage;stage=time.perf_counter()
         wave=helper._prepare_waveform(torch.from_numpy(samples.mean(axis=1).copy()),sr)
         wave,normalization=normalize_peak(wave)
+        mode_time['prepare_seconds']=time.perf_counter()-stage;stage=time.perf_counter()
         overlap=overlap_events(helper,wave,duration,decoded(helper,wave,duration))
+        mode_time['primary_overlap_seconds']=time.perf_counter()-stage;stage=time.perf_counter()
         raw={0:overlap}
         if any(policy.startswith(mode+'-w1') for policy in needed):
             raw[1]=weak_onsets_only(overlap,weak_events(helper,wave,duration,overlap))
+        mode_time['weak_seconds']=time.perf_counter()-stage;stage=time.perf_counter()
         for w,events in raw.items():
             if not any(policy.startswith(f'{mode}-w{w}') for policy in needed):continue
             events=reassign(events,centroids(path,events),'spectral_adaptive')
             variants[f'{mode}-w{w}h0']=events
             if f'{mode}-w{w}h1' in needed:
                 variants[f'{mode}-w{w}h1']=reclassify_hats(events,'sustain050',features=hat_features(path,events))
+        mode_time['detail_seconds']=time.perf_counter()-stage;stage=time.perf_counter()
         _load_model.cache_clear();del helper;gc.collect();torch.cuda.empty_cache()
+        mode_time['release_seconds']=time.perf_counter()-stage;timings[mode]=mode_time
     return dict(model='adt-str 1.0.0',variant='setting-tau-0.8',inference=signature(config),
                 preprocessing=dict(PREPROCESSING),normalization=normalization,device=runtime.device(),
-                duration=duration,elapsed_seconds=time.perf_counter()-started,events=compose(variants,composition))
+                duration=duration,elapsed_seconds=time.perf_counter()-started,stage_timings=timings,events=compose(variants,composition))

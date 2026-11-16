@@ -32,5 +32,32 @@ def run(confirm=False):
     write(REPORT/('round-06-B-real.json' if confirm else 'round-06-B-selection.json'),rows)
 
 
+def public():
+    import librosa
+    import numpy as np
+    import soundfile as sf
+    from backend.app.notation.score import measure_errors
+    rows=[]
+    for name in ('drums_only','band_mix'):
+        directory=ROOT/read(REPORT/'round-06-public.json')[name]['cache_directory']
+        for item in read(ROOT/f'evaluation/datasets/{name}.json')['tracks']:
+            raw=read(directory/(item['id']+'.json'))
+            audio=directory/item['id']/'drums.wav' if name=='band_mix' else ROOT/item['audio']
+            if not audio.exists():audio=ROOT/item['audio']
+            y,sr=sf.read(audio,dtype='float32',always_2d=True)
+            seed=float(np.asarray(librosa.beat.beat_track(y=y.mean(axis=1),sr=sr,trim=False)[0]).ravel()[0])
+            data=replay(beats,audio,raw,ROOT/f'var/qa/round06/final-G5/{name}/{item["id"]}',seed)
+            rows.append(dict(set=name,id=item['id'],errors=data['errors'],measures=data['notation']['measure_count']))
+    real=[]
+    for song,level in SONGS:
+        path=OUT/song/f'lv{level}/round06/B/score.musicxml'
+        real.append(dict(song=song,level=level,errors=measure_errors(path)))
+    result=dict(public=rows,real=real,gate='PASS' if all(not r['errors'] for r in rows+real) else 'FAIL',
+                public_scores=len(rows),real_scores=len(real))
+    write(REPORT/'round-06-final-G5.json',result)
+    print('Final G5',result['gate'],len(rows),len(real),flush=True)
+
+
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--confirm',action='store_true');a=p.parse_args();run(a.confirm)
+    p=argparse.ArgumentParser();p.add_argument('--confirm',action='store_true');p.add_argument('--public',action='store_true');a=p.parse_args()
+    public() if a.public else run(a.confirm)

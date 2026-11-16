@@ -184,7 +184,7 @@ def compare(score_events, bpm, performance_events, *, tolerance_ms=None):
     if not math.isfinite(bpm) or bpm <= 0:
         raise ValueError('Score tempo is not valid')
     score_sixteenth = 15.0 / bpm
-    notes = sorted(({'grid_tick': int(e['grid_tick']), 'instrument': e['instrument'],
+    notes = sorted(({'grid_tick': int(e['grid_tick']) + (e.get('subtick') or 0)/2, 'instrument': e['instrument'],
                      'family': FAMILIES[e['instrument']]}
                     for e in score_events if e.get('instrument') in FAMILIES and e.get('grid_tick') is not None),
                    key=lambda n: (n['grid_tick'], FAMILY_ORDER.index(n['family']), n['instrument']))
@@ -250,7 +250,7 @@ def compare(score_events, bpm, performance_events, *, tolerance_ms=None):
     offset += shift * 16 * sixteenth
 
     # 3. Local beat per measure, then rematch against it (twice).
-    first_measure, last_measure = ticks[0] // 16, ticks[-1] // 16
+    first_measure, last_measure = math.floor(ticks[0] / 16), math.floor(ticks[-1] / 16)
     lines, line_for = {}, None
 
     def expected(tick):

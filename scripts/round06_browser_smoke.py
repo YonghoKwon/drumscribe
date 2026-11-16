@@ -163,6 +163,23 @@ def main():
         assert browser.js("document.getElementById('practiceSummary').textContent.includes('맞게') && document.querySelectorAll('.marks .m-ok').length>0")
         report['checks']['real_practice_upload_to_result'] = True
         browser.screen('practice.png')
+        raw_path = OUT/'api/jobs'/job/'raw.json'
+        raw_hash = hashlib.sha256(raw_path.read_bytes()).hexdigest()
+        old_state = json.loads(http(f'/api/jobs/{job}')[2])
+        crop = old_state['first_beat']+8*240/old_state['bpm']
+        browser.js(f"document.getElementById('notationStart').value={crop}; document.getElementById('gridForm').requestSubmit(); true")
+        browser.wait("document.getElementById('status').textContent==='박자 보정 완료'")
+        payload=json.loads(http(f'/api/jobs/{job}/events.json')[2])
+        assert payload['events'] and min(e['onset'] for e in payload['events'])>=crop
+        assert abs(payload['notation']['first_beat']-crop)<.03
+        assert abs(browser.js('timing.start')-payload['notation']['first_beat'])<.001
+        assert hashlib.sha256(raw_path.read_bytes()).hexdigest()==raw_hash
+        browser.command('Emulation.setDeviceMetricsOverride',dict(width=375,height=844,deviceScaleFactor=1,mobile=True))
+        assert browser.js('document.documentElement.scrollWidth<=document.documentElement.clientWidth')
+        report['checks']['manual_score_start_ui_raw_preserved'] = True
+        restore = dict(bpm=old_state['bpm'],first_beat=old_state['first_beat'],notation_start=old_state['notation_window']['start'])
+        with urlopen(Request(BASE+f'/api/jobs/{job}/notation',data=json.dumps(restore).encode(),headers={'Content-Type':'application/json'},method='POST')) as r:
+            assert r.status==200
         # Known, explicit notation marks, independent of learned mark estimation.
         service.JOBS = OUT/'api/jobs'
         fixture = 'f'*32
@@ -177,6 +194,7 @@ def main():
                      selected_mode='drums',result=dict(musicxml=f'/api/jobs/{fixture}/score.musicxml',events=f'/api/jobs/{fixture}/events.json'))
         service.write_json(target/'state.json',state)
         browser.js(f'(async()=>{{currentJob={json.dumps(fixture)}; await draw({json.dumps(state)}); return true}})()')
+        browser.js('window.scrollTo(0,0); true')
         notation_checks = browser.js("""(()=>{
           const notes=renderer.GraphicSheet.MeasureList.flat(2).flatMap(m=>m.staffEntries.flatMap(e=>e.graphicalVoiceEntries.flatMap(v=>v.notes)));
           return {accent:notes.some(n=>n.sourceNote.playbackInstrumentId==='I_snare' && n.getSVGGElement()?.querySelector('.vf-modifiers path')),

@@ -32,3 +32,18 @@ def test_refinement_seed_outside_search_range_requests_manual_grid(seed):
     assert result['bpm']==seed
     assert result['manual_first_beat']
     assert result['warning']
+
+
+def test_a_drum_break_inside_the_song_is_kept_and_edge_stings_are_dropped():
+    def groove(start, bars, bpm=120.):
+        return [{'onset': start + i*30/bpm, 'instrument': 'closed_hat'} for i in range(bars*8)]
+    first, second = groove(5., 8), groove(5.+16.+6., 12)
+    logo = [{'onset': .2, 'instrument': 'kick'}, {'onset': .4, 'instrument': 'crash'}]
+    ending = [{'onset': second[-1]['onset']+5., 'instrument': 'crash'}]
+    start, end = performance_window(logo+first+second+ending, 70.)
+    # Both halves around the six-second break are inside one span.
+    assert start == first[0]['onset'] and end == second[-1]['onset']
+    # A single passage behaves as before.
+    assert performance_window(logo+first, 30.) == (first[0]['onset'], first[-1]['onset'])
+    # With nothing long enough to be a passage, the longest burst is still returned.
+    assert performance_window(logo, 5.) == (.2, .4)

@@ -12,5 +12,14 @@
   "beat_fallback_reason": "beat-this 1.1.0 final0 retried ROUND-02: official checkpoint HTTP 500. Selection chose librosa octave + raw drum attack phase/refinement over unrestricted half/double candidates.",
   "dbn": false,
   "notation": "xml.etree",
-  "notation_fallback_reason": "music21 10.5.2 collapsed 14 percussion MIDI definitions to one; direct MusicXML preserves all instrument IDs"
+  "notation_fallback_reason": "music21 10.5.2 collapsed 14 percussion MIDI definitions to one; direct MusicXML preserves all instrument IDs",
+  "transcription_checkpoint": "original",
+  "finetune_checkpoint": "var/models/finetune/selected",
+  "finetune_sha256": "161ac8f3b32deb5e27f48875f5846cc327e30c9138fab6a76f1d0656e089f701",
+  "finetune_postprocessing": {
+    "transcription_strategy": "overlap",
+    "secondary_hat_policy": "onsets_only",
+    "tom_postprocess": "spectral_adaptive",
+    "hat_postprocess": "identity"
+  }
 }

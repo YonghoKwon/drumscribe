@@ -61,6 +61,8 @@ def main(resume):
         subprocess.run(['git','diff','--quiet','HEAD','--','training/manifest.json','training/backing.json','training/round04.json'],check=True)
         from training.materialize import prepare, stems
         if not (DATA/'downloads/pairs.json').exists():
+            from training.audit import main as audit
+            audit()
             update('B','다운로드 완료. 전체 source SHA 검증과 CPU 음원 준비 후 고정 htdemucs stem 쌍 생성 중. GPU 작업 순차.')
             prepare();stems()
         from training.train import run

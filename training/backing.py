@@ -31,6 +31,21 @@ class Multipart(io.RawIOBase):
         return self.position
     def read(self,size=-1):
         size=min(self.length-self.position,size if size>=0 else self.length)
+        if size>1024*1024:
+            from concurrent.futures import ThreadPoolExecutor
+            start=self.position
+            chunks=[]
+            for offset in range(0,size,1024*1024):
+                absolute=start+offset;i=bisect.bisect_right(self.ends,absolute)
+                local=absolute-(self.ends[i-1] if i else 0)
+                count=min(1024*1024,size-offset,self.sizes[i]-local)
+                if count!=min(1024*1024,size-offset):raise RuntimeError('Large range crosses multipart boundary; use smaller range')
+                chunks.append((self.urls[i],local,count))
+            print('STAR ranged read',size,'bytes',len(chunks),'blocks',flush=True)
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                result=list(pool.map(lambda args:request(*args),chunks))
+            self.position+=size;self.downloaded+=size
+            return b''.join(result)
         result=[]
         while size>0:
             i=bisect.bisect_right(self.ends,self.position)

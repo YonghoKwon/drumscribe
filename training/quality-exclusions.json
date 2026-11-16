@@ -1,0 +1,1014 @@
+{
+  "original_manifest_sha256": "54c100102b00f85d508745aefe3244e318f1a9305059b9fdf4a705c0c7821b7c",
+  "unknown_pitches": [
+    39,
+    54,
+    56
+  ],
+  "excluded_performances": {
+    "drummer7/session3/137": [
+      39,
+      54
+    ],
+    "drummer1/session3/16": [
+      54
+    ],
+    "drummer9/session1/18": [
+      39
+    ],
+    "drummer5/session1/17": [
+      39
+    ],
+    "drummer1/session1/195": [
+      54
+    ],
+    "drummer5/session2/24": [
+      56
+    ],
+    "drummer7/session2/117": [
+      54
+    ],
+    "drummer6/session3/2": [
+      54
+    ],
+    "drummer5/session2/16": [
+      39
+    ],
+    "drummer7/session2/74": [
+      54
+    ],
+    "drummer9/session1/20": [
+      54
+    ],
+    "drummer9/session1/19": [
+      54
+    ],
+    "drummer7/session2/33": [
+      54
+    ],
+    "drummer5/session2/18": [
+      54
+    ],
+    "drummer7/session3/39": [
+      54
+    ],
+    "drummer1/session2/151": [
+      54
+    ],
+    "drummer7/session3/72": [
+      56
+    ],
+    "drummer7/session3/108": [
+      39
+    ],
+    "drummer1/session2/92": [
+      54
+    ],
+    "drummer1/session1/137": [
+      54
+    ],
+    "drummer8/session1/7": [
+      56
+    ],
+    "drummer7/session3/120": [
+      54
+    ],
+    "drummer1/session1/176": [
+      39
+    ],
+    "drummer10/session1/10": [
+      56
+    ],
+    "drummer7/session3/2": [
+      54
+    ],
+    "drummer7/session3/140": [
+      54
+    ],
+    "drummer7/session1/31": [
+      54
+    ],
+    "drummer1/session1/73": [
+      54
+    ],
+    "drummer10/session1/9": [
+      39
+    ],
+    "drummer5/session2/10": [
+      39
+    ],
+    "drummer8/session1/25": [
+      39
+    ],
+    "drummer4/session1/4": [
+      39
+    ],
+    "drummer7/session2/59": [
+      39
+    ],
+    "drummer5/session2/19": [
+      54
+    ],
+    "drummer6/session3/3": [
+      39,
+      54
+    ],
+    "drummer7/session3/65": [
+      56
+    ],
+    "drummer1/session1/72": [
+      54
+    ],
+    "drummer8/session1/27": [
+      56
+    ],
+    "drummer7/session2/108": [
+      54
+    ],
+    "drummer1/session1/45": [
+      54
+    ],
+    "drummer7/session3/30": [
+      39
+    ],
+    "drummer1/session1/161": [
+      54
+    ],
+    "drummer1/session1/249": [
+      54
+    ],
+    "drummer5/session1/19": [
+      39
+    ],
+    "drummer5/session2/1": [
+      54
+    ],
+    "drummer1/session1/27": [
+      54
+    ],
+    "drummer7/session3/142": [
+      56
+    ],
+    "drummer1/session1/66": [
+      54
+    ],
+    "drummer7/session3/96": [
+      56
+    ],
+    "drummer1/session2/32": [
+      39
+    ],
+    "drummer5/session1/14": [
+      39
+    ],
+    "drummer1/session1/21": [
+      54
+    ],
+    "drummer7/session3/150": [
+      54
+    ],
+    "drummer7/session3/103": [
+      54
+    ],
+    "drummer9/session1/30": [
+      54
+    ],
+    "drummer7/session3/56": [
+      39
+    ],
+    "drummer1/session3/18": [
+      54
+    ],
+    "drummer1/session1/138": [
+      54
+    ],
+    "drummer1/session2/75": [
+      54
+    ],
+    "drummer7/session1/18": [
+      54
+    ],
+    "drummer7/session2/52": [
+      54
+    ],
+    "drummer1/session1/3": [
+      56
+    ],
+    "drummer7/session2/103": [
+      54
+    ],
+    "drummer1/session1/252": [
+      54
+    ],
+    "drummer10/session1/6": [
+      54
+    ],
+    "drummer7/session1/35": [
+      54
+    ],
+    "drummer7/session3/99": [
+      54
+    ],
+    "drummer7/session3/121": [
+      56
+    ],
+    "drummer7/session3/157": [
+      56
+    ],
+    "drummer5/session2/9": [
+      39
+    ],
+    "drummer7/session3/141": [
+      56
+    ],
+    "drummer9/session1/17": [
+      56
+    ],
+    "drummer7/session3/37": [
+      39
+    ],
+    "drummer7/session3/57": [
+      39
+    ],
+    "drummer9/session1/1": [
+      39
+    ],
+    "drummer7/session2/19": [
+      54
+    ],
+    "drummer5/session1/15": [
+      39
+    ],
+    "drummer7/session3/123": [
+      39
+    ],
+    "drummer1/session1/57": [
+      54
+    ],
+    "drummer7/session3/76": [
+      54
+    ],
+    "drummer7/session3/98": [
+      39
+    ],
+    "drummer8/session1/2": [
+      54
+    ],
+    "drummer9/session1/15": [
+      54
+    ],
+    "drummer5/session1/6": [
+      56
+    ],
+    "drummer1/session1/118": [
+      54
+    ],
+    "drummer7/session3/89": [
+      56
+    ],
+    "drummer1/session2/76": [
+      54
+    ],
+    "drummer7/session3/154": [
+      54
+    ],
+    "drummer1/session1/241": [
+      54
+    ],
+    "drummer6/session3/7": [
+      56
+    ],
+    "drummer7/session1/20": [
+      54
+    ],
+    "drummer5/session1/16": [
+      39
+    ],
+    "drummer1/session1/213": [
+      54
+    ],
+    "drummer1/session1/202": [
+      54
+    ],
+    "drummer1/session1/82": [
+      39
+    ],
+    "drummer7/session3/152": [
+      56
+    ],
+    "drummer7/session3/64": [
+      39
+    ],
+    "drummer7/session3/119": [
+      39
+    ],
+    "drummer1/session3/3": [
+      39
+    ],
+    "drummer1/session2/117": [
+      54
+    ],
+    "drummer7/session1/17": [
+      56
+    ],
+    "drummer6/session1/5": [
+      54
+    ],
+    "drummer1/session3/10": [
+      39
+    ],
+    "drummer1/session3/11": [
+      54
+    ],
+    "drummer1/session2/4": [
+      54
+    ],
+    "drummer1/session3/17": [
+      54
+    ],
+    "drummer8/session1/21": [
+      39
+    ],
+    "drummer1/session1/136": [
+      54
+    ],
+    "drummer1/session1/5": [
+      54
+    ],
+    "drummer1/session1/184": [
+      54
+    ],
+    "drummer1/session1/228": [
+      54
+    ],
+    "drummer7/session1/7": [
+      39
+    ],
+    "drummer7/session3/71": [
+      56
+    ],
+    "drummer7/session3/159": [
+      54
+    ],
+    "drummer5/session2/21": [
+      39
+    ],
+    "drummer1/session2/6": [
+      54
+    ],
+    "drummer5/session2/2": [
+      56
+    ],
+    "drummer7/session3/112": [
+      39
+    ],
+    "drummer7/session3/93": [
+      56
+    ],
+    "drummer1/session1/225": [
+      54
+    ],
+    "drummer7/session3/113": [
+      54
+    ],
+    "drummer7/session2/49": [
+      54
+    ],
+    "drummer1/session1/155": [
+      54
+    ],
+    "drummer1/session2/39": [
+      54
+    ],
+    "drummer1/session1/123": [
+      54
+    ],
+    "drummer1/session1/146": [
+      54
+    ],
+    "drummer1/session2/10": [
+      54
+    ],
+    "drummer7/session2/101": [
+      56
+    ],
+    "drummer7/session3/110": [
+      39
+    ],
+    "drummer6/session1/3": [
+      54
+    ],
+    "drummer9/session1/29": [
+      56
+    ],
+    "drummer5/session2/12": [
+      56
+    ],
+    "drummer1/session1/221": [
+      56
+    ],
+    "drummer5/session2/14": [
+      39
+    ],
+    "drummer7/session3/32": [
+      39
+    ],
+    "drummer9/session1/16": [
+      54
+    ],
+    "drummer5/session1/1": [
+      54
+    ],
+    "drummer1/session2/197": [
+      54
+    ],
+    "drummer7/session3/19": [
+      39
+    ],
+    "drummer3/session2/26": [
+      54
+    ],
+    "drummer3/session2/42": [
+      54
+    ],
+    "drummer3/session2/24": [
+      54
+    ]
+  },
+  "eligible_documented_performances": [
+    "drummer1/session1/1",
+    "drummer1/session1/10",
+    "drummer1/session1/101",
+    "drummer1/session1/102",
+    "drummer1/session1/103",
+    "drummer1/session1/104",
+    "drummer1/session1/106",
+    "drummer1/session1/107",
+    "drummer1/session1/108",
+    "drummer1/session1/109",
+    "drummer1/session1/11",
+    "drummer1/session1/110",
+    "drummer1/session1/111",
+    "drummer1/session1/112",
+    "drummer1/session1/113",
+    "drummer1/session1/114",
+    "drummer1/session1/116",
+    "drummer1/session1/117",
+    "drummer1/session1/119",
+    "drummer1/session1/12",
+    "drummer1/session1/120",
+    "drummer1/session1/122",
+    "drummer1/session1/124",
+    "drummer1/session1/125",
+    "drummer1/session1/127",
+    "drummer1/session1/128",
+    "drummer1/session1/13",
+    "drummer1/session1/130",
+    "drummer1/session1/131",
+    "drummer1/session1/132",
+    "drummer1/session1/134",
+    "drummer1/session1/135",
+    "drummer1/session1/139",
+    "drummer1/session1/14",
+    "drummer1/session1/142",
+    "drummer1/session1/144",
+    "drummer1/session1/148",
+    "drummer1/session1/149",
+    "drummer1/session1/15",
+    "drummer1/session1/150",
+    "drummer1/session1/151",
+    "drummer1/session1/152",
+    "drummer1/session1/154",
+    "drummer1/session1/156",
+    "drummer1/session1/158",
+    "drummer1/session1/159",
+    "drummer1/session1/160",
+    "drummer1/session1/163",
+    "drummer1/session1/164",
+    "drummer1/session1/165",
+    "drummer1/session1/167",
+    "drummer1/session1/168",
+    "drummer1/session1/169",
+    "drummer1/session1/170",
+    "drummer1/session1/172",
+    "drummer1/session1/173",
+    "drummer1/session1/174",
+    "drummer1/session1/175",
+    "drummer1/session1/177",
+    "drummer1/session1/178",
+    "drummer1/session1/179",
+    "drummer1/session1/180",
+    "drummer1/session1/181",
+    "drummer1/session1/182",
+    "drummer1/session1/183",
+    "drummer1/session1/185",
+    "drummer1/session1/186",
+    "drummer1/session1/187",
+    "drummer1/session1/188",
+    "drummer1/session1/190",
+    "drummer1/session1/191",
+    "drummer1/session1/192",
+    "drummer1/session1/193",
+    "drummer1/session1/197",
+    "drummer1/session1/198",
+    "drummer1/session1/199",
+    "drummer1/session1/20",
+    "drummer1/session1/200",
+    "drummer1/session1/201",
+    "drummer1/session1/204",
+    "drummer1/session1/206",
+    "drummer1/session1/208",
+    "drummer1/session1/209",
+    "drummer1/session1/211",
+    "drummer1/session1/214",
+    "drummer1/session1/215",
+    "drummer1/session1/217",
+    "drummer1/session1/219",
+    "drummer1/session1/22",
+    "drummer1/session1/220",
+    "drummer1/session1/222",
+    "drummer1/session1/223",
+    "drummer1/session1/224",
+    "drummer1/session1/226",
+    "drummer1/session1/227",
+    "drummer1/session1/229",
+    "drummer1/session1/23",
+    "drummer1/session1/230",
+    "drummer1/session1/231",
+    "drummer1/session1/232",
+    "drummer1/session1/233",
+    "drummer1/session1/234",
+    "drummer1/session1/235",
+    "drummer1/session1/237",
+    "drummer1/session1/24",
+    "drummer1/session1/240",
+    "drummer1/session1/242",
+    "drummer1/session1/243",
+    "drummer1/session1/244",
+    "drummer1/session1/245",
+    "drummer1/session1/248",
+    "drummer1/session1/25",
+    "drummer1/session1/251",
+    "drummer1/session1/253",
+    "drummer1/session1/254",
+    "drummer1/session1/26",
+    "drummer1/session1/260",
+    "drummer1/session1/263",
+    "drummer1/session1/264",
+    "drummer1/session1/265",
+    "drummer1/session1/267",
+    "drummer1/session1/268",
+    "drummer1/session1/32",
+    "drummer1/session1/33",
+    "drummer1/session1/34",
+    "drummer1/session1/35",
+    "drummer1/session1/36",
+    "drummer1/session1/37",
+    "drummer1/session1/39",
+    "drummer1/session1/40",
+    "drummer1/session1/42",
+    "drummer1/session1/44",
+    "drummer1/session1/46",
+    "drummer1/session1/48",
+    "drummer1/session1/49",
+    "drummer1/session1/51",
+    "drummer1/session1/52",
+    "drummer1/session1/53",
+    "drummer1/session1/55",
+    "drummer1/session1/56",
+    "drummer1/session1/58",
+    "drummer1/session1/6",
+    "drummer1/session1/63",
+    "drummer1/session1/64",
+    "drummer1/session1/67",
+    "drummer1/session1/68",
+    "drummer1/session1/69",
+    "drummer1/session1/70",
+    "drummer1/session1/74",
+    "drummer1/session1/75",
+    "drummer1/session1/76",
+    "drummer1/session1/77",
+    "drummer1/session1/79",
+    "drummer1/session1/8",
+    "drummer1/session1/80",
+    "drummer1/session1/81",
+    "drummer1/session1/83",
+    "drummer1/session1/84",
+    "drummer1/session1/85",
+    "drummer1/session1/86",
+    "drummer1/session1/87",
+    "drummer1/session1/89",
+    "drummer1/session1/9",
+    "drummer1/session1/90",
+    "drummer1/session1/91",
+    "drummer1/session1/92",
+    "drummer1/session1/95",
+    "drummer1/session1/96",
+    "drummer1/session1/97",
+    "drummer1/session2/101",
+    "drummer1/session2/102",
+    "drummer1/session2/105",
+    "drummer1/session2/106",
+    "drummer1/session2/108",
+    "drummer1/session2/109",
+    "drummer1/session2/11",
+    "drummer1/session2/111",
+    "drummer1/session2/112",
+    "drummer1/session2/113",
+    "drummer1/session2/114",
+    "drummer1/session2/115",
+    "drummer1/session2/12",
+    "drummer1/session2/120",
+    "drummer1/session2/121",
+    "drummer1/session2/122",
+    "drummer1/session2/123",
+    "drummer1/session2/124",
+    "drummer1/session2/125",
+    "drummer1/session2/127",
+    "drummer1/session2/128",
+    "drummer1/session2/129",
+    "drummer1/session2/13",
+    "drummer1/session2/130",
+    "drummer1/session2/132",
+    "drummer1/session2/137",
+    "drummer1/session2/138",
+    "drummer1/session2/140",
+    "drummer1/session2/141",
+    "drummer1/session2/145",
+    "drummer1/session2/146",
+    "drummer1/session2/147",
+    "drummer1/session2/148",
+    "drummer1/session2/15",
+    "drummer1/session2/152",
+    "drummer1/session2/153",
+    "drummer1/session2/154",
+    "drummer1/session2/155",
+    "drummer1/session2/157",
+    "drummer1/session2/158",
+    "drummer1/session2/159",
+    "drummer1/session2/161",
+    "drummer1/session2/162",
+    "drummer1/session2/163",
+    "drummer1/session2/164",
+    "drummer1/session2/165",
+    "drummer1/session2/166",
+    "drummer1/session2/168",
+    "drummer1/session2/169",
+    "drummer1/session2/17",
+    "drummer1/session2/170",
+    "drummer1/session2/171",
+    "drummer1/session2/172",
+    "drummer1/session2/173",
+    "drummer1/session2/174",
+    "drummer1/session2/175",
+    "drummer1/session2/176",
+    "drummer1/session2/177",
+    "drummer1/session2/178",
+    "drummer1/session2/179",
+    "drummer1/session2/180",
+    "drummer1/session2/181",
+    "drummer1/session2/182",
+    "drummer1/session2/183",
+    "drummer1/session2/184",
+    "drummer1/session2/187",
+    "drummer1/session2/19",
+    "drummer1/session2/190",
+    "drummer1/session2/191",
+    "drummer1/session2/192",
+    "drummer1/session2/194",
+    "drummer1/session2/21",
+    "drummer1/session2/22",
+    "drummer1/session2/23",
+    "drummer1/session2/26",
+    "drummer1/session2/27",
+    "drummer1/session2/28",
+    "drummer1/session2/29",
+    "drummer1/session2/3",
+    "drummer1/session2/31",
+    "drummer1/session2/33",
+    "drummer1/session2/34",
+    "drummer1/session2/36",
+    "drummer1/session2/37",
+    "drummer1/session2/41",
+    "drummer1/session2/42",
+    "drummer1/session2/43",
+    "drummer1/session2/44",
+    "drummer1/session2/45",
+    "drummer1/session2/46",
+    "drummer1/session2/50",
+    "drummer1/session2/51",
+    "drummer1/session2/52",
+    "drummer1/session2/53",
+    "drummer1/session2/55",
+    "drummer1/session2/56",
+    "drummer1/session2/58",
+    "drummer1/session2/59",
+    "drummer1/session2/60",
+    "drummer1/session2/61",
+    "drummer1/session2/63",
+    "drummer1/session2/64",
+    "drummer1/session2/65",
+    "drummer1/session2/66",
+    "drummer1/session2/69",
+    "drummer1/session2/70",
+    "drummer1/session2/71",
+    "drummer1/session2/74",
+    "drummer1/session2/77",
+    "drummer1/session2/8",
+    "drummer1/session2/80",
+    "drummer1/session2/81",
+    "drummer1/session2/83",
+    "drummer1/session2/85",
+    "drummer1/session2/88",
+    "drummer1/session2/89",
+    "drummer1/session2/9",
+    "drummer1/session2/90",
+    "drummer1/session2/91",
+    "drummer1/session2/93",
+    "drummer1/session2/94",
+    "drummer1/session2/95",
+    "drummer1/session2/96",
+    "drummer1/session2/97",
+    "drummer1/session3/1",
+    "drummer1/session3/14",
+    "drummer1/session3/2",
+    "drummer1/session3/5",
+    "drummer1/session3/6",
+    "drummer1/session3/7",
+    "drummer1/session3/8",
+    "drummer1/session3/9",
+    "drummer10/session1/4",
+    "drummer10/session1/5",
+    "drummer10/session1/7",
+    "drummer10/session1/8",
+    "drummer3/session1/1",
+    "drummer3/session1/10",
+    "drummer3/session1/12",
+    "drummer3/session1/13",
+    "drummer3/session1/16",
+    "drummer3/session1/18",
+    "drummer3/session1/19",
+    "drummer3/session1/21",
+    "drummer3/session1/22",
+    "drummer3/session1/29",
+    "drummer3/session1/3",
+    "drummer3/session1/34",
+    "drummer3/session1/35",
+    "drummer3/session1/4",
+    "drummer3/session1/45",
+    "drummer3/session1/49",
+    "drummer3/session1/5",
+    "drummer3/session1/8",
+    "drummer3/session2/1",
+    "drummer3/session2/12",
+    "drummer3/session2/13",
+    "drummer3/session2/14",
+    "drummer3/session2/16",
+    "drummer3/session2/17",
+    "drummer3/session2/2",
+    "drummer3/session2/22",
+    "drummer3/session2/28",
+    "drummer3/session2/33",
+    "drummer3/session2/37",
+    "drummer3/session2/38",
+    "drummer3/session2/39",
+    "drummer3/session2/41",
+    "drummer3/session2/43",
+    "drummer3/session2/6",
+    "drummer3/session2/8",
+    "drummer4/session1/1",
+    "drummer4/session1/3",
+    "drummer4/session1/6",
+    "drummer4/session1/7",
+    "drummer4/session1/8",
+    "drummer5/session1/10",
+    "drummer5/session1/13",
+    "drummer5/session1/2",
+    "drummer5/session1/20",
+    "drummer5/session1/5",
+    "drummer5/session1/8",
+    "drummer5/session1/9",
+    "drummer5/session2/11",
+    "drummer5/session2/13",
+    "drummer5/session2/20",
+    "drummer5/session2/23",
+    "drummer5/session2/3",
+    "drummer5/session2/5",
+    "drummer5/session2/7",
+    "drummer5/session2/8",
+    "drummer6/session1/1",
+    "drummer6/session1/2",
+    "drummer6/session2/1",
+    "drummer6/session2/2",
+    "drummer7/session1/1",
+    "drummer7/session1/10",
+    "drummer7/session1/11",
+    "drummer7/session1/15",
+    "drummer7/session1/19",
+    "drummer7/session1/21",
+    "drummer7/session1/22",
+    "drummer7/session1/23",
+    "drummer7/session1/24",
+    "drummer7/session1/25",
+    "drummer7/session1/26",
+    "drummer7/session1/28",
+    "drummer7/session1/3",
+    "drummer7/session1/30",
+    "drummer7/session1/32",
+    "drummer7/session1/34",
+    "drummer7/session1/36",
+    "drummer7/session1/37",
+    "drummer7/session1/38",
+    "drummer7/session1/39",
+    "drummer7/session1/4",
+    "drummer7/session1/40",
+    "drummer7/session1/5",
+    "drummer7/session1/6",
+    "drummer7/session2/1",
+    "drummer7/session2/104",
+    "drummer7/session2/105",
+    "drummer7/session2/106",
+    "drummer7/session2/109",
+    "drummer7/session2/11",
+    "drummer7/session2/110",
+    "drummer7/session2/111",
+    "drummer7/session2/115",
+    "drummer7/session2/116",
+    "drummer7/session2/118",
+    "drummer7/session2/12",
+    "drummer7/session2/123",
+    "drummer7/session2/124",
+    "drummer7/session2/125",
+    "drummer7/session2/126",
+    "drummer7/session2/127",
+    "drummer7/session2/128",
+    "drummer7/session2/129",
+    "drummer7/session2/13",
+    "drummer7/session2/130",
+    "drummer7/session2/131",
+    "drummer7/session2/132",
+    "drummer7/session2/20",
+    "drummer7/session2/21",
+    "drummer7/session2/23",
+    "drummer7/session2/25",
+    "drummer7/session2/26",
+    "drummer7/session2/28",
+    "drummer7/session2/29",
+    "drummer7/session2/3",
+    "drummer7/session2/30",
+    "drummer7/session2/31",
+    "drummer7/session2/32",
+    "drummer7/session2/34",
+    "drummer7/session2/36",
+    "drummer7/session2/37",
+    "drummer7/session2/38",
+    "drummer7/session2/4",
+    "drummer7/session2/41",
+    "drummer7/session2/42",
+    "drummer7/session2/43",
+    "drummer7/session2/44",
+    "drummer7/session2/45",
+    "drummer7/session2/50",
+    "drummer7/session2/51",
+    "drummer7/session2/54",
+    "drummer7/session2/55",
+    "drummer7/session2/56",
+    "drummer7/session2/6",
+    "drummer7/session2/60",
+    "drummer7/session2/61",
+    "drummer7/session2/63",
+    "drummer7/session2/64",
+    "drummer7/session2/65",
+    "drummer7/session2/67",
+    "drummer7/session2/68",
+    "drummer7/session2/69",
+    "drummer7/session2/7",
+    "drummer7/session2/71",
+    "drummer7/session2/72",
+    "drummer7/session2/75",
+    "drummer7/session2/76",
+    "drummer7/session2/77",
+    "drummer7/session2/78",
+    "drummer7/session2/79",
+    "drummer7/session2/80",
+    "drummer7/session2/81",
+    "drummer7/session2/84",
+    "drummer7/session2/85",
+    "drummer7/session2/86",
+    "drummer7/session2/87",
+    "drummer7/session2/89",
+    "drummer7/session2/9",
+    "drummer7/session2/90",
+    "drummer7/session2/92",
+    "drummer7/session2/94",
+    "drummer7/session2/95",
+    "drummer7/session2/97",
+    "drummer7/session2/98",
+    "drummer7/session2/99",
+    "drummer7/session3/1",
+    "drummer7/session3/10",
+    "drummer7/session3/101",
+    "drummer7/session3/102",
+    "drummer7/session3/105",
+    "drummer7/session3/106",
+    "drummer7/session3/115",
+    "drummer7/session3/116",
+    "drummer7/session3/118",
+    "drummer7/session3/12",
+    "drummer7/session3/124",
+    "drummer7/session3/126",
+    "drummer7/session3/127",
+    "drummer7/session3/129",
+    "drummer7/session3/13",
+    "drummer7/session3/131",
+    "drummer7/session3/135",
+    "drummer7/session3/139",
+    "drummer7/session3/145",
+    "drummer7/session3/147",
+    "drummer7/session3/148",
+    "drummer7/session3/149",
+    "drummer7/session3/15",
+    "drummer7/session3/153",
+    "drummer7/session3/156",
+    "drummer7/session3/158",
+    "drummer7/session3/16",
+    "drummer7/session3/17",
+    "drummer7/session3/18",
+    "drummer7/session3/21",
+    "drummer7/session3/23",
+    "drummer7/session3/25",
+    "drummer7/session3/27",
+    "drummer7/session3/28",
+    "drummer7/session3/3",
+    "drummer7/session3/31",
+    "drummer7/session3/35",
+    "drummer7/session3/36",
+    "drummer7/session3/4",
+    "drummer7/session3/40",
+    "drummer7/session3/41",
+    "drummer7/session3/42",
+    "drummer7/session3/44",
+    "drummer7/session3/46",
+    "drummer7/session3/47",
+    "drummer7/session3/50",
+    "drummer7/session3/51",
+    "drummer7/session3/54",
+    "drummer7/session3/55",
+    "drummer7/session3/58",
+    "drummer7/session3/59",
+    "drummer7/session3/60",
+    "drummer7/session3/61",
+    "drummer7/session3/62",
+    "drummer7/session3/63",
+    "drummer7/session3/66",
+    "drummer7/session3/68",
+    "drummer7/session3/69",
+    "drummer7/session3/7",
+    "drummer7/session3/74",
+    "drummer7/session3/75",
+    "drummer7/session3/77",
+    "drummer7/session3/78",
+    "drummer7/session3/79",
+    "drummer7/session3/80",
+    "drummer7/session3/81",
+    "drummer7/session3/82",
+    "drummer7/session3/83",
+    "drummer7/session3/90",
+    "drummer7/session3/91",
+    "drummer7/session3/94",
+    "drummer7/session3/95",
+    "drummer7/session3/97",
+    "drummer8/session1/1",
+    "drummer8/session1/10",
+    "drummer8/session1/13",
+    "drummer8/session1/14",
+    "drummer8/session1/17",
+    "drummer8/session1/20",
+    "drummer8/session1/22",
+    "drummer8/session1/23",
+    "drummer8/session1/24",
+    "drummer8/session1/26",
+    "drummer8/session1/3",
+    "drummer8/session1/4",
+    "drummer8/session1/6",
+    "drummer8/session1/9",
+    "drummer9/session1/10",
+    "drummer9/session1/11",
+    "drummer9/session1/13",
+    "drummer9/session1/14",
+    "drummer9/session1/2",
+    "drummer9/session1/21",
+    "drummer9/session1/22",
+    "drummer9/session1/25",
+    "drummer9/session1/27",
+    "drummer9/session1/28",
+    "drummer9/session1/4",
+    "drummer9/session1/5",
+    "drummer9/session1/6",
+    "drummer9/session1/8",
+    "drummer9/session1/9"
+  ],
+  "policy": "Before main training: reject whole performances containing any pitch outside FIX-A EGMD_PITCH; include no alternative kit/segment of rejected performances. Do not remove individual notes or weak hits. Refill to20h by original hash order from already-audited clean performances, official train only.",
+  "official_mapping_source": "https://magenta.tensorflow.org/datasets/groove#drum-mapping",
+  "reason": "Official Roland table does not document39/54/56; do not guess GM semantics. No evaluation performance or score was inspected."
+}

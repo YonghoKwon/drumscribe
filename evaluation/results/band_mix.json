@@ -11,13 +11,15 @@
     "minimum_peak": 1e-05,
     "below_minimum": "leave_unchanged"
   },
-  "cache_directory": "var/evaluation/band_mix_fix_a/e768c3209aface24",
+  "cache_directory": "var/evaluation/band_mix_fix_a/7d6f8083ba4faab6",
   "inference": {
     "version": 2,
-    "strategy": "weak",
+    "strategy": "weak_onsets",
     "overlap_seconds": 1.28,
     "weak_compression": "signed_sqrt+original_flux_confirmation",
+    "secondary_hat_articulation": "closed_only",
     "model": "adt-str 1.0.0 setting-tau-0.8",
+    "tom_postprocess": "spectral_adaptive",
     "adtof_enabled": false,
     "adtof_thresholds": null
   },
@@ -89,8 +91,8 @@
         "recall": 0.8656716417910447,
         "f1": 0.8083623693379791
       },
-      "elapsed_seconds": 24.497083300026134,
-      "separation_seconds": 3.6524896000046283,
+      "elapsed_seconds": 24.993679000006523,
+      "separation_seconds": 3.75730359996669,
       "duration": 30.405827664399094
     },
     {
@@ -113,8 +115,8 @@
         "recall": 0.8344155844155844,
         "f1": 0.8453947368421053
       },
-      "elapsed_seconds": 37.90657120000105,
-      "separation_seconds": 4.2762345999944955,
+      "elapsed_seconds": 38.14916339999763,
+      "separation_seconds": 4.209342099959031,
       "duration": 65.8975283446712
     },
     {
@@ -137,8 +139,8 @@
         "recall": 0.9556313993174061,
         "f1": 0.9443507588532883
       },
-      "elapsed_seconds": 8.12295659998199,
-      "separation_seconds": 0.6395133000332862,
+      "elapsed_seconds": 8.153182900045067,
+      "separation_seconds": 0.6349754999973811,
       "duration": 46.16056689342403
     },
     {
@@ -161,8 +163,8 @@
         "recall": 0.7,
         "f1": 0.68762278978389
       },
-      "elapsed_seconds": 32.00620100001106,
-      "separation_seconds": 0.9046566000324674,
+      "elapsed_seconds": 32.116439900011756,
+      "separation_seconds": 0.8749902999843471,
       "duration": 62.205555555555556
     },
     {
@@ -185,8 +187,8 @@
         "recall": 0.8440860215053764,
         "f1": 0.7639902676399026
       },
-      "elapsed_seconds": 30.749773900024593,
-      "separation_seconds": 1.1134809000068344,
+      "elapsed_seconds": 30.83386309997877,
+      "separation_seconds": 1.1110910999705084,
       "duration": 80.50287981859411
     },
     {
@@ -209,8 +211,8 @@
         "recall": 0.9164785553047404,
         "f1": 0.7198581560283688
       },
-      "elapsed_seconds": 59.072368299996015,
-      "separation_seconds": 1.5793435999657959,
+      "elapsed_seconds": 59.131353400007356,
+      "separation_seconds": 1.5882991999969818,
       "duration": 113.01081632653062
     },
     {
@@ -233,8 +235,8 @@
         "recall": 0.8574074074074074,
         "f1": 0.7291338582677165
       },
-      "elapsed_seconds": 87.22876590001397,
-      "separation_seconds": 1.9202466999995522,
+      "elapsed_seconds": 87.31027560000075,
+      "separation_seconds": 1.9135438000084832,
       "duration": 136.41653061224488
     },
     {
@@ -257,8 +259,8 @@
         "recall": 0.6145552560646901,
         "f1": 0.6898638426626323
       },
-      "elapsed_seconds": 37.36648129997775,
-      "separation_seconds": 1.8217647999990731,
+      "elapsed_seconds": 37.093168599996716,
+      "separation_seconds": 1.8161375999916345,
       "duration": 131.0062811791383
     }
   ],
@@ -284,24 +286,24 @@
       "f1": 0.05232558139534884
     },
     "open_hat": {
-      "tp": 44,
-      "fp": 150,
-      "fn": 64,
+      "tp": 33,
+      "fp": 24,
+      "fn": 75,
       "reference": 108,
-      "estimated": 194,
-      "precision": 0.2268041237113402,
-      "recall": 0.4074074074074074,
-      "f1": 0.2913907284768212
+      "estimated": 57,
+      "precision": 0.5789473684210527,
+      "recall": 0.3055555555555556,
+      "f1": 0.4
     },
     "closed_hat": {
-      "tp": 708,
-      "fp": 510,
-      "fn": 361,
+      "tp": 733,
+      "fp": 632,
+      "fn": 336,
       "reference": 1069,
-      "estimated": 1218,
-      "precision": 0.5812807881773399,
-      "recall": 0.6623012160898035,
-      "f1": 0.6191517271534762
+      "estimated": 1365,
+      "precision": 0.536996336996337,
+      "recall": 0.6856875584658559,
+      "f1": 0.6023007395234182
     },
     "tom": {
       "tp": 58,
@@ -316,34 +318,34 @@
   },
   "individual_toms": {
     "high_tom": {
-      "tp": 1,
-      "fp": 1,
-      "fn": 52,
+      "tp": 15,
+      "fp": 6,
+      "fn": 38,
       "reference": 53,
-      "estimated": 2,
-      "precision": 0.5,
-      "recall": 0.018867924528301886,
-      "f1": 0.03636363636363636
+      "estimated": 21,
+      "precision": 0.7142857142857143,
+      "recall": 0.2830188679245283,
+      "f1": 0.40540540540540543
     },
     "mid_tom": {
-      "tp": 4,
-      "fp": 4,
-      "fn": 9,
+      "tp": 7,
+      "fp": 14,
+      "fn": 6,
       "reference": 13,
-      "estimated": 8,
-      "precision": 0.5,
-      "recall": 0.3076923076923077,
-      "f1": 0.38095238095238093
+      "estimated": 21,
+      "precision": 0.3333333333333333,
+      "recall": 0.5384615384615384,
+      "f1": 0.4117647058823529
     },
     "floor_tom": {
-      "tp": 32,
-      "fp": 23,
-      "fn": 20,
+      "tp": 18,
+      "fp": 5,
+      "fn": 34,
       "reference": 52,
-      "estimated": 55,
-      "precision": 0.5818181818181818,
-      "recall": 0.6153846153846154,
-      "f1": 0.5981308411214953
+      "estimated": 23,
+      "precision": 0.782608695652174,
+      "recall": 0.34615384615384615,
+      "f1": 0.48
     }
   },
   "coverage": true,
@@ -409,24 +411,24 @@
         "f1": 0.05421686746987952
       },
       "open_hat": {
-        "tp": 43,
-        "fp": 151,
-        "fn": 59,
+        "tp": 33,
+        "fp": 24,
+        "fn": 69,
         "reference": 102,
-        "estimated": 194,
-        "precision": 0.22164948453608246,
-        "recall": 0.4215686274509804,
-        "f1": 0.2905405405405405
+        "estimated": 57,
+        "precision": 0.5789473684210527,
+        "recall": 0.3235294117647059,
+        "f1": 0.41509433962264153
       },
       "closed_hat": {
-        "tp": 662,
-        "fp": 556,
-        "fn": 217,
+        "tp": 684,
+        "fp": 681,
+        "fn": 195,
         "reference": 879,
-        "estimated": 1218,
-        "precision": 0.5435139573070608,
-        "recall": 0.7531285551763367,
-        "f1": 0.631378159275155
+        "estimated": 1365,
+        "precision": 0.5010989010989011,
+        "recall": 0.7781569965870307,
+        "f1": 0.6096256684491979
       },
       "tom": {
         "tp": 58,
@@ -441,34 +443,34 @@
     },
     "individual_toms": {
       "high_tom": {
-        "tp": 1,
-        "fp": 1,
-        "fn": 49,
+        "tp": 15,
+        "fp": 6,
+        "fn": 35,
         "reference": 50,
-        "estimated": 2,
-        "precision": 0.5,
-        "recall": 0.02,
-        "f1": 0.038461538461538464
+        "estimated": 21,
+        "precision": 0.7142857142857143,
+        "recall": 0.3,
+        "f1": 0.4225352112676056
       },
       "mid_tom": {
-        "tp": 4,
-        "fp": 4,
-        "fn": 9,
+        "tp": 7,
+        "fp": 14,
+        "fn": 6,
         "reference": 13,
-        "estimated": 8,
-        "precision": 0.5,
-        "recall": 0.3076923076923077,
-        "f1": 0.38095238095238093
+        "estimated": 21,
+        "precision": 0.3333333333333333,
+        "recall": 0.5384615384615384,
+        "f1": 0.4117647058823529
       },
       "floor_tom": {
-        "tp": 32,
-        "fp": 23,
-        "fn": 17,
+        "tp": 18,
+        "fp": 5,
+        "fn": 31,
         "reference": 49,
-        "estimated": 55,
-        "precision": 0.5818181818181818,
-        "recall": 0.6530612244897959,
-        "f1": 0.6153846153846154
+        "estimated": 23,
+        "precision": 0.782608695652174,
+        "recall": 0.3673469387755102,
+        "f1": 0.5
       }
     },
     "micro": {
@@ -523,66 +525,62 @@
     },
     "detail": {
       "closed_hat": {
-        "closed_hat": 708,
-        "open_hat": 24,
+        "closed_hat": 733,
+        "open_hat": 7,
         "snare": 10,
-        "no_prediction": 316,
-        "pedal_hat": 5,
+        "no_prediction": 313,
         "kick": 3,
         "other": 3
       },
       "kick": {
         "kick": 688,
-        "no_prediction": 153,
-        "pedal_hat": 1,
-        "closed_hat": 11,
-        "open_hat": 4,
+        "no_prediction": 155,
+        "closed_hat": 14,
         "snare": 12,
         "other": 2
       },
       "no_reference": {
         "snare": 140,
-        "closed_hat": 112,
+        "closed_hat": 155,
         "kick": 62,
-        "crash": 14,
-        "other": 43,
-        "pedal_hat": 5,
-        "open_hat": 47,
+        "crash": 15,
+        "other": 42,
         "tom": 5,
+        "open_hat": 6,
         "ride": 2,
-        "side_stick": 1
+        "side_stick": 1,
+        "pedal_hat": 3
       },
       "open_hat": {
-        "open_hat": 44,
-        "no_prediction": 18,
-        "closed_hat": 31,
+        "no_prediction": 20,
+        "open_hat": 33,
+        "closed_hat": 39,
         "crash": 7,
-        "other": 6,
+        "other": 7,
         "kick": 2
       },
       "pedal_hat": {
-        "closed_hat": 148,
+        "closed_hat": 173,
         "no_prediction": 193,
-        "pedal_hat": 3,
-        "open_hat": 25,
-        "crash": 3,
+        "pedal_hat": 2,
         "snare": 21,
+        "crash": 2,
         "other": 11,
-        "kick": 2
+        "open_hat": 3,
+        "kick": 1
       },
       "side_stick": {
         "snare": 25,
         "no_prediction": 27,
         "other": 1,
         "side_stick": 2,
-        "open_hat": 3,
-        "closed_hat": 12
+        "closed_hat": 15
       },
       "snare": {
         "snare": 752,
-        "open_hat": 13,
-        "no_prediction": 296,
-        "closed_hat": 28,
+        "closed_hat": 39,
+        "open_hat": 3,
+        "no_prediction": 295,
         "kick": 2,
         "pedal_hat": 1,
         "tom": 1,
@@ -591,26 +589,24 @@
       "tom": {
         "no_prediction": 35,
         "tom": 58,
-        "closed_hat": 6,
+        "closed_hat": 7,
         "kick": 11,
-        "snare": 7,
-        "open_hat": 1
+        "snare": 7
       },
       "crash": {
         "crash": 29,
         "no_prediction": 7
       },
       "ride": {
-        "open_hat": 33,
+        "closed_hat": 190,
         "snare": 60,
-        "closed_hat": 162,
-        "kick": 4,
+        "crash": 5,
+        "open_hat": 5,
+        "kick": 5,
         "no_prediction": 372,
         "ride": 18,
-        "crash": 5,
         "other": 12,
-        "tom": 1,
-        "pedal_hat": 1
+        "tom": 1
       }
     }
   },

@@ -113,11 +113,11 @@ try:
     command('Page.enable')
     command('Emulation.setDeviceMetricsOverride',{'width':1280,'height':1000,'deviceScaleFactor':1,'mobile':False})
     wait_for("document.readyState==='complete' && !!window.opensheetmusicdisplay")
-    assert evaluate("mode()==='auto'")
+    assert evaluate("mode()==='band'")
     assert evaluate("document.querySelectorAll('input[name=mode]').length===1 && document.querySelector('input[name=mode]').type==='checkbox' && !document.querySelector('input[name=mode]').checked")
     assert evaluate("document.querySelector('.fast-option').textContent.includes('드럼만 녹음이라 빠르게 분석')")
     assert evaluate("document.querySelector('input[name=mode]').click(); mode()==='drums'")
-    assert evaluate("document.querySelector('input[name=mode]').click(); mode()==='auto'")
+    assert evaluate("document.querySelector('input[name=mode]').click(); mode()==='band'")
     assert evaluate("document.getElementById('legend').textContent.includes('스몰 탐') && document.getElementById('legend').textContent.includes('미들 탐')")
     screenshot('auto-home-desktop.png')
     command('Emulation.setDeviceMetricsOverride',{'width':375,'height':844,'deviceScaleFactor':1,'mobile':True})
@@ -148,7 +148,7 @@ try:
         before = hashlib.sha256(raw.read_bytes()).hexdigest()
         live_svg = evaluate("document.querySelectorAll('#score svg').length")
         state_before = request_json(f'{BASE}/api/jobs/{job_id}')
-        assert state_before['mode']=='auto'
+        assert state_before['mode']=='band'
         assert state_before['selected_mode']=='band'
         assert state_before['mode_decision']['policy']=='always_separate'
         system_counts=evaluate('systemMeasureCounts()')

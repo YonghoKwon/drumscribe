@@ -77,6 +77,8 @@ def main():
     from adt_transcriber import ADTTranscriber
     for mode,path in [('original',BASE),('finetuned',best)]:
         helper=initialize(cfg) if mode=='original' else ADTTranscriber.from_pretrained(str(path),device='cuda')
+        # initialize() moves the model for training; inference also uses this device.
+        helper.device=torch.device('cuda')
         weights_sha=digest(path/'model.safetensors')
         destination=ROOT/'var/models/finetune/internal'/weights_sha[:16];destination.mkdir(parents=True,exist_ok=True)
         collected=defaultdict(list)

@@ -22,6 +22,11 @@ def main():
            runtime.ROOT/'evaluation/metrics/onsets.py',runtime.ROOT/'evaluation/PROTOCOL.md',
            runtime.ROOT/'docs/ai/ROADMAP.md',
            *runtime.VAR.glob('real/shutdown/lv*.reference.json')]
+    if destination.exists():
+        # G8 explicitly permits appended reference-only data. The baseline
+        # snapshot still verifies every pre-existing protected file verbatim.
+        frozen=json.loads(destination.read_text(encoding='utf-8'))
+        files=[runtime.ROOT/p for p in frozen['files']]
     snapshot={'files':{p.relative_to(runtime.ROOT).as_posix():sha(p) for p in files},
               'originals':originals,
               'main':subprocess.check_output(['git','rev-parse','main'],text=True).strip(),

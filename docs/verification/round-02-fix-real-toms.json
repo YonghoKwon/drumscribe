@@ -1,0 +1,163 @@
+[
+  {
+    "level": 1,
+    "before": {
+      "individual": {
+        "high_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 12,
+          "reference": 12,
+          "f1": 0.0
+        },
+        "mid_tom": {
+          "tp": 2,
+          "fp": 12,
+          "fn": 1,
+          "reference": 3,
+          "f1": 0.23529411764705882
+        },
+        "floor_tom": {
+          "tp": 10,
+          "fp": 8,
+          "fn": 43,
+          "reference": 53,
+          "f1": 0.28169014084507044
+        }
+      },
+      "confusion": {
+        "floor_tom": {
+          "floor_tom": 10,
+          "tambourine": 4,
+          "hat": 5,
+          "shaker": 1,
+          "snare": 1,
+          "no_prediction": 32
+        },
+        "mid_tom": {
+          "mid_tom": 2,
+          "floor_tom": 1
+        },
+        "high_tom": {
+          "mid_tom": 8,
+          "floor_tom": 3,
+          "hat": 1
+        }
+      }
+    },
+    "after": {
+      "individual": {
+        "high_tom": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 12,
+          "reference": 12,
+          "f1": 0.0
+        },
+        "mid_tom": {
+          "tp": 3,
+          "fp": 13,
+          "fn": 0,
+          "reference": 3,
+          "f1": 0.3157894736842105
+        },
+        "floor_tom": {
+          "tp": 10,
+          "fp": 3,
+          "fn": 43,
+          "reference": 53,
+          "f1": 0.30303030303030304
+        }
+      },
+      "confusion": {
+        "floor_tom": {
+          "floor_tom": 10,
+          "tambourine": 4,
+          "hat": 5,
+          "shaker": 1,
+          "snare": 1,
+          "no_prediction": 32
+        },
+        "mid_tom": {
+          "mid_tom": 3
+        },
+        "high_tom": {
+          "mid_tom": 10,
+          "floor_tom": 1,
+          "hat": 1
+        }
+      }
+    }
+  },
+  {
+    "level": 2,
+    "before": {
+      "individual": {
+        "high_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "reference": 6,
+          "f1": 0.0
+        },
+        "mid_tom": {
+          "tp": 0,
+          "fp": 7,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "floor_tom": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 7,
+          "reference": 7,
+          "f1": 0.0
+        }
+      },
+      "confusion": {
+        "high_tom": {
+          "mid_tom": 4,
+          "floor_tom": 2
+        },
+        "floor_tom": {
+          "no_prediction": 7
+        }
+      }
+    },
+    "after": {
+      "individual": {
+        "high_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "reference": 6,
+          "f1": 0.0
+        },
+        "mid_tom": {
+          "tp": 0,
+          "fp": 6,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "floor_tom": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 7,
+          "reference": 7,
+          "f1": 0.0
+        }
+      },
+      "confusion": {
+        "high_tom": {
+          "mid_tom": 3,
+          "floor_tom": 3
+        },
+        "floor_tom": {
+          "no_prediction": 7
+        }
+      }
+    }
+  }
+]

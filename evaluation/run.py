@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import time
 from backend.app import runtime
 from backend.app.notation.instruments import G7, group
 from backend.app.pipeline.transcribe import transcribe
@@ -36,8 +37,13 @@ def evaluate(set_name, detail=False):
                 raise RuntimeError('Frozen audio hash mismatch')
             if set_name == 'band_mix':
                 from backend.app.pipeline.separate import separate
+                separation_start = time.perf_counter()
                 path = separate(path, output / track['id'])
+                separation_seconds = time.perf_counter()-separation_start
+            else:
+                separation_seconds = 0.0
             prediction = transcribe(path)
+            prediction['separation_seconds'] = separation_seconds
             prediction['audio_sha256'] = track['audio_sha256']
             cache.write_text(json.dumps(prediction, indent=2)+'\n', encoding='utf-8')
         reference = json.loads((runtime.ROOT / track['reference']).read_text(encoding='utf-8'))
@@ -54,7 +60,7 @@ def evaluate(set_name, detail=False):
         for label in ('high_tom','mid_tom','floor_tom'):
             individual_toms[label].append(counts([x['onset'] for x in reference if x['instrument']==label], [x['onset'] for x in prediction['events'] if x['instrument']==label]))
         track_score = scores(total(basic_counts))
-        tracks.append({'id': track['id'], **track_score, 'elapsed_seconds': prediction['elapsed_seconds'], 'duration': prediction['duration']})
+        tracks.append({'id': track['id'], **track_score, 'elapsed_seconds': prediction['elapsed_seconds'], 'separation_seconds': prediction.get('separation_seconds',0.0), 'duration': prediction['duration']})
         print(track['id'], f"F1={track_score['f1']:.6f}", flush=True)
     classes = {label: scores(total(items)) for label, items in by_class.items()}
     detailed_scores = {label: scores(total(items)) for label, items in detail_classes.items()}

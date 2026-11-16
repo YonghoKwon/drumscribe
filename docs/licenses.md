@@ -13,5 +13,9 @@ ROUND-01은 아래 공개 모델을 로컬에서 실행한다. 음원·가중치
 | ffmpeg (conda-forge) | 빌드 옵션에 따른 LGPL/GPL | 설치된 빌드의 `ffmpeg -L` 확인. 프로그램과 함께 재배포하지 않음 | https://ffmpeg.org/legal.html |
 | E-GMD v1.0.0 | 해당 없음 | Google LLC, CC BY 4.0. Callender, Hawthorne, Engel (2020), Improving Perceptual Quality of Drum Transcription with the Expanded Groove MIDI Dataset | https://magenta.tensorflow.org/datasets/e-gmd |
 | STAR Drums preview v1.0 | 코드 MIT, 개별 원문 확인 | 각 곡의 개별 라이선스 적용. 다운로드 안 LICENSE 파일을 보존하고 세트 manifest에 출처 기록 | https://zenodo.org/records/15690078 |
+| GeneralUser GS 2.0.3 (합성 평가 전용) | GeneralUser GS License v2.0 | 음악 제작 허용. 원문에 포함 샘플 출처 일부의 불확실성이 명시됨. 가중치·샘플 재배포 안 함. 소스 SHA는 band_mix.json 참조 | https://github.com/mrbumpy409/GeneralUser-GS |
+| FluidSynth 2.6.2 (합성 평가 전용) | LGPL-2.1 계열 및 동봉 제3자 라이선스 | 공식 Windows 포터블 배포본을 var/tools 안에서만 사용; 전역 설치 없음. 배포본의 LICENSE 파일 보존 | https://github.com/FluidSynth/fluidsynth/releases/tag/v2.6.2 |
+
+밴드 합성 평가에는 STAR preview의 non-drum stem 4개를 순서대로 사용한다. ISMIR04 stem은 CC BY-NC-SA 1.0, Music Delta MUSDB stem은 CC BY-NC-SA 4.0, Jamendo stem은 동봉 개별 표의 해당 ID 조건을 따른다. 생성 음원도 해당 조건의 영향을 받으므로 Git에 배포하지 않는다. 코드·모델 자체의 라이선스와 평가 음원의 이용 조건은 별개다. 원문 표는 evaluation/datasets/band_synthetic/licenses/에 보존한다.
 
 ADTOF PyTorch 예비안은 아직 사용하지 않았다. 사용하게 되면 CC BY-NC-SA 4.0(비상업) 제약과 G7 FAIL을 README 및 결과 파일에 즉시 기록한다.

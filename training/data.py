@@ -31,6 +31,7 @@ def midi_events(path, *, strict=True):
     return sorted(events, key=lambda e: (e['onset'], e['pitch'] or -1, e['velocity']))
 
 
+@lru_cache(maxsize=1)
 def tokenizer():
     sys.path.insert(0, str(SOURCE))
     from modules.midi_tokenizer import MidiTokenizer, MidiTokenizerConfig

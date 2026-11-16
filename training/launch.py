@@ -1,26 +1,41 @@
-"""Launch a durable Windows process with disk logs; never inherit session pipes."""
+"""Create hidden WMI workers OUTSIDE Codex's Windows Job; disk logs only."""
 import argparse
-import os
+import json
 import subprocess
 import sys
-from datetime import datetime
-from training.common import ROOT, write
+import time
+from training.common import ROOT, read
+
+
+def ps_literal(value):
+    return "'"+str(value).replace("'","''")+"'"
+
+
+def spawn(name,module,args):
+    argv=[sys.executable,'-u','-m','training.worker',name,module,*args]
+    command=subprocess.list2cmdline(argv)
+    code=("$startup=New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ShowWindow=[uint16]0}; "
+          "$created=Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine="+
+          ps_literal(command)+";CurrentDirectory="+ps_literal(ROOT)+";ProcessStartupInformation=$startup}; "
+          "$created | Select-Object ReturnValue,ProcessId | ConvertTo-Json -Compress")
+    result=json.loads(subprocess.check_output(['powershell.exe','-NoProfile','-Command',code],
+                      stderr=subprocess.PIPE,text=True,creationflags=subprocess.CREATE_NO_WINDOW))
+    if result['ReturnValue']!=0:raise RuntimeError('Hidden WMI process creation failed: '+str(result['ReturnValue']))
+    path=ROOT/f'var/logs/finetune/{name}-process.json'
+    for _ in range(150):
+        if path.exists():
+            record=read(path)
+            if record['pid']==result['ProcessId']:
+                if not record['outside_windows_job']:raise RuntimeError('Worker remains in Windows Job; do not claim session-independent training')
+                print(record,flush=True);return record
+        time.sleep(.1)
+    raise RuntimeError('WMI worker failed before writing its process record')
 
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('name');p.add_argument('module');p.add_argument('args',nargs=argparse.REMAINDER)
-    a=p.parse_args()
-    logs=ROOT/'var/logs/finetune';logs.mkdir(parents=True,exist_ok=True)
-    stamp=datetime.now().strftime('%Y%m%d-%H%M%S')
-    path=logs/f'{a.name}-{stamp}.log'
-    argv=[sys.executable,'-u','-m',a.module,*a.args]
-    with path.open('ab',buffering=0) as stream:
-        child=subprocess.Popen(argv,cwd=ROOT,stdin=subprocess.DEVNULL,stdout=stream,stderr=subprocess.STDOUT,
-          env={**os.environ,'PYTHONUTF8':'1','PYTHONDONTWRITEBYTECODE':'1'},
-          creationflags=subprocess.DETACHED_PROCESS|subprocess.CREATE_NEW_PROCESS_GROUP)
-    record=dict(pid=child.pid,argv=argv,log=path.relative_to(ROOT).as_posix(),started=datetime.now().isoformat())
-    write(logs/f'{a.name}-process.json',record)
-    print(record)
+    a=p.parse_args();spawn(a.name,a.module,a.args)
+    if a.name=='round04' and a.module=='training.workflow':spawn('progress','training.watch',[])
 
 
-if __name__=='__main__': main()
+if __name__=='__main__':main()

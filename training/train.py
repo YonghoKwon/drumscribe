@@ -58,6 +58,12 @@ def save(path, model, optimizer, state, rng):
                     cuda_rng=torch.cuda.get_rng_state_all(),config_sha256=digest(CONFIG),
                     manifest_sha256=digest(ROOT/'training/manifest.json')),temp)
     temp.replace(path)
+    write(path.with_suffix('.json'),dict(step=state['step'],total=state['total'],attempt=state['attempt'],
+          baseline_nll=state['baseline_nll'],best_nll=state['best_nll'],val_history=state['val_history'],
+          recent_loss=sum(state['losses'][-10:])/len(state['losses'][-10:]) if state['losses'] else None,
+          seconds_per_step=sum(state['seconds'][-100:])/len(state['seconds'][-100:]) if state['seconds'] else None,
+          windows_vram_samples=state.get('windows_vram_samples',[]),config_sha256=digest(CONFIG),
+          manifest_sha256=digest(ROOT/'training/manifest.json')))
 
 
 def export(model, path):
@@ -88,6 +94,7 @@ def run(smoke=False, resume=False, max_steps=None, attempt=0):
     out=ROOT/('var/models/finetune/smoke' if smoke else f'var/models/finetune/run{attempt or ""}')
     out.mkdir(parents=True,exist_ok=True)
     helper=initialize(cfg);model=helper.model
+    torch.cuda.reset_peak_memory_stats()
     optimizer=torch.optim.AdamW(model.parameters(),lr=cfg['learning_rates'][attempt],weight_decay=cfg['weight_decay'])
     rng=random.Random(cfg['seed'])
     planned=math.ceil(len(train)*cfg['epochs']/cfg['gradient_accumulation'])

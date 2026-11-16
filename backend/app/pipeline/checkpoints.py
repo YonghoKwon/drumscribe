@@ -20,10 +20,10 @@ def file_digest(path):
     return _digest(str(path),s.st_size,s.st_mtime_ns)
 
 
-def resolve(config=None):
+def resolve(config=None, *, mode=None):
     if config is None:
         config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
-    mode=os.environ.get('DRUMSCRIBE_TRANSCRIBER',config.get('transcription_checkpoint','original'))
+    mode=mode or os.environ.get('DRUMSCRIBE_TRANSCRIBER',config.get('transcription_checkpoint','original'))
     if mode not in ('original','finetuned'):raise ValueError('Unknown transcription_checkpoint')
     original=runtime.VAR/'models/adt-str/setting-tau-0.8'
     if mode=='original':return dict(path=str(original),mode='original',signature={})
@@ -40,6 +40,11 @@ def resolve(config=None):
 
 
 def effective_config(config):
+    from backend.app.pipeline.ensemble import requested
+    if requested(config):
+        # Compositions are handled before this single-model path. Missing local
+        # selection/weights always restores the original postprocessing too.
+        return config,resolve(config,mode='original')
     selected=resolve(config)
     if selected['mode']=='finetuned':
         config={**config,**config.get('finetune_postprocessing',{})}

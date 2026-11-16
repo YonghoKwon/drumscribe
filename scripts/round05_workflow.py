@@ -63,6 +63,10 @@ def stem_for(song,level):
     target=base/f'lv{level}/round05/separated/drums.wav'
     if not target.exists():
         from backend.app.pipeline.separate import separate,model
+        marker=target.parent/'started.json'
+        if song=='pichailban':
+            if marker.exists():raise RuntimeError('Interrupted confirmation separation; refuse duplicate execution')
+            write(marker,dict(started=True,source_sha256=digest(source)))
         assert_idle();started=time.perf_counter()
         separate(source,target.parent)
         write(target.parent/'timing.json',dict(seconds=time.perf_counter()-started,source_sha256=digest(source),stem_sha256=digest(target)))
@@ -205,14 +209,19 @@ def candidates():
 def public_selection():
     from scripts.round02_candidates import half
     rows=[]
-    manifest=read(ROOT/'evaluation/datasets/drums_only.json')
-    for item in manifest['tracks']:
-        if half(item)!='selection':continue
-        path=ROOT/item['audio'];dest=ROOT/'var/round05/public-selection'/item['id'];variants={}
-        if digest(path)!=item['audio_sha256']:raise RuntimeError('Audio changed')
-        for mode in ('original','finetuned'):
-            variants.update(bank(path,dest/(mode+'.json'),mode)['variants'])
-        rows.append(dict(id=item['id'],reference=read(ROOT/item['reference']),variants=variants))
+    for name in ('drums_only','band_mix'):
+        manifest=read(ROOT/f'evaluation/datasets/{name}.json')
+        for item in manifest['tracks']:
+            if half(item)!='selection':continue
+            update('B',f'E-GMD 선택용 {name}/{item["id"]} 두 모델 후처리 측정; 확인용 미열람.')
+            path=ROOT/item['audio'];dest=ROOT/'var/round05/public-selection'/name/item['id'];variants={}
+            if digest(path)!=item['audio_sha256']:raise RuntimeError('Audio changed')
+            if name=='band_mix':
+                path=ROOT/read(REPORT/'round-04-public-original.json')[name]['cache_directory']/item['id']/'drums.wav'
+                if not path.is_file():raise RuntimeError('Frozen selection stem missing')
+            for mode in ('original','finetuned'):
+                variants.update(bank(path,dest/(mode+'.json'),mode)['variants'])
+            rows.append(dict(id=item['id'],set=name,reference=read(ROOT/item['reference']),variants=variants))
     return rows
 
 
@@ -225,16 +234,16 @@ def b():
     public=public_selection();real=[]
     for song,level in TUNING:
         real.append((song,level,read(OUT/song/f'lv{level}.reference.json'),real_banks(song,level)))
-    baseline=aggregate([event_counts(r['reference'],r['variants']['finetuned-w0h0']) for r in public])['micro']['f1']
+    baseline={name:aggregate([event_counts(r['reference'],r['variants']['finetuned-w0h0']) for r in public if r['set']==name])['micro']['f1'] for name in ('drums_only','band_mix')}
     results={}
     for name,config in candidates().items():
-        egmd=aggregate([event_counts(r['reference'],compose(r['variants'],config)) for r in public])
+        egmd={name:aggregate([event_counts(r['reference'],compose(r['variants'],config)) for r in public if r['set']==name]) for name in baseline}
         songs=defaultdict(list);levels={}
         for song,level,ref,data in real:
             metric=assess(ref,dict(events=compose(data['variants'],config),duration=data['duration']))
             songs[song].append(metric['all_micro']['f1']);levels[f'{song}-lv{level}']=metric
         means={song:sum(v)/len(v) for song,v in songs.items()}
-        results[name]=dict(config=config,egmd=egmd,eligible=egmd['micro']['f1']>=baseline-.01,
+        results[name]=dict(config=config,egmd=egmd,eligible=all(egmd[s]['micro']['f1']>=baseline[s]-.01 for s in baseline),
                            song_means=means,objective=sum(means.values())/len(means),real=levels)
     eligible=[k for k,v in results.items() if v['eligible']]
     # Fixed tie break: fewer model passes, fewer weak passes, lexical key.
@@ -245,7 +254,7 @@ def b():
     selected=dict(name=choice,composition=results[choice]['config'],checkpoint=read(ROOT/'training/selection.json')['checkpoint'],
         weights_sha256=read(ROOT/'training/selection.json')['weights_sha256'],
         tom_postprocess='spectral_adaptive',ownership='exclusive family, exact duplicate keeps maximum velocity; cross-instrument chords preserved',
-        selection_rule='mean of three song means (gaehwa levels averaged within song), E-GMD drums_only selection basic micro >= finetuned alone - .01; ties fewer models, weak passes, lexical',
+        selection_rule='mean of three song means (gaehwa levels averaged within song), both E-GMD drums_only/band_mix selection basic micro >= finetuned alone - .01; ties fewer models, weak passes, lexical',
         egmd_finetuned_baseline=baseline,objective=results[choice]['objective'],
         pichailban_not_accessed=True,additional_training=False)
     write(ROOT/'training/round05-selection.json',selected)

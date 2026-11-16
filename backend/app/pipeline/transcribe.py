@@ -30,12 +30,18 @@ def _load_model(checkpoint):
 
 
 def model():
-    from backend.app.pipeline.checkpoints import resolve
-    return _load_model(resolve()['path'])
+    from backend.app.pipeline.checkpoints import effective_config
+    config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
+    return _load_model(effective_config(config)[1]['path'])
 
 
 def inference_signature(strategy=None):
     config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
+    from backend.app.pipeline.ensemble import requested,signature
+    if requested(config):
+        composition=signature(config)
+        if composition is not None:
+            return composition
     from backend.app.pipeline.checkpoints import effective_config
     config,checkpoint=effective_config(config)
     if strategy is None:
@@ -67,10 +73,15 @@ def inference_signature(strategy=None):
 
 
 def transcribe(path, *, strategy=None):
+    config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
+    from backend.app.pipeline.ensemble import requested,selected,transcribe as ensemble_transcribe
+    if requested(config) and selected(config) is not None:
+        return ensemble_transcribe(path,config)
     import soundfile as sf
     import torch
     started = time.perf_counter()
     samples, sr = sf.read(path, dtype='float32', always_2d=True)
+    # model() resolves the effective original fallback for missing compositions.
     transcriber = model()
     waveform = transcriber._prepare_waveform(torch.from_numpy(samples.mean(axis=1)), sr)
     waveform, normalization = normalize_peak(waveform)

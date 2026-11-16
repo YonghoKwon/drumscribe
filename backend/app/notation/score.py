@@ -25,9 +25,9 @@ def element(parent, tag, value=None, **attributes):
     return item
 
 
-def _durations(ticks, start=0):
+def _durations(ticks, start=0, unit=1):
     while ticks:
-        span = next(x for x in (16,8,4,2,1) if x<=ticks and start%x==0)
+        span = next(x for x in (32,16,8,4,2,1)[2-unit:] if x<=ticks and start%x==0)
         yield span
         ticks -= span
         start += span
@@ -36,16 +36,49 @@ def _durations(ticks, start=0):
 TYPES = {16:'whole',8:'half',4:'quarter',3:'eighth',2:'eighth',1:'16th'}
 
 
-def _rhythm(note, span, voice):
-    element(note,'duration',span)
-    element(note,'voice',voice)
-    element(note,'type',TYPES[span])
-    if span == 3:
+# Same table in 32nd units, used when a score contains `subtick` events.
+TYPES_32 = {32:'whole',16:'half',8:'quarter',6:'eighth',4:'eighth',3:'16th',2:'16th',1:'32nd'}
+
+
+def _subtick(event):
+    value = event.get('subtick') or 0
+    if value not in (0,1):
+        raise ValueError('subtick must be 0 or 1')
+    return int(value)
+
+
+def _type(note, span, unit):
+    """Write <type> (+<dot>) for a span counted in 16ths (unit 1) or 32nds (unit 2)."""
+    if unit == 1:
+        element(note,'type',TYPES[span])
+        dotted = span == 3
+    else:
+        element(note,'type',TYPES_32[span])
+        dotted = span in (3,6)
+    if dotted:
         element(note,'dot')
 
 
-def _beams(groups):
-    """Beam adjacent attacks within a quarter beat, with proper 16th hooks."""
+def _rhythm(note, span, voice, unit=1):
+    element(note,'duration',span)
+    element(note,'voice',voice)
+    _type(note,span,unit)
+
+
+def _note_span(available, position, unit):
+    """Longest single note value that fits; any remainder is written as rests."""
+    if unit == 1:
+        return available
+    if position % 2:
+        return 1
+    return max(x for x in (8,6,4,3,2,1) if x<=available)
+
+
+def _beams(groups, unit=1):
+    """Beam adjacent attacks within a quarter beat, with proper 16th/32nd hooks."""
+    def level(span):
+        k = span*2//unit
+        return 1 if k>=4 else 2 if k>=2 else 3
     def add(note,value,number):
         beam=element(note,'beam',value,number=number)
         notations=note.find('notations')
@@ -57,12 +90,11 @@ def _beams(groups):
             continue
         for i,(note,tick,span) in enumerate(members):
             add(note,'begin' if i==0 else 'end' if i==len(members)-1 else 'continue','1')
-            if span != 1:
-                continue
-            prev = i>0 and members[i-1][2]==1
-            after = i+1<len(members) and members[i+1][2]==1
-            value = 'continue' if prev and after else 'end' if prev else 'begin' if after else 'backward hook' if i else 'forward hook'
-            add(note,value,'2')
+            for number in range(2,level(span)+1):
+                prev = i>0 and level(members[i-1][2])>=number
+                after = i+1<len(members) and level(members[i+1][2])>=number
+                value = 'continue' if prev and after else 'end' if prev else 'begin' if after else 'backward hook' if i else 'forward hook'
+                add(note,value,str(number))
 
 
 def write_score(events, duration, bpm, first_beat, path):
@@ -70,7 +102,11 @@ def write_score(events, duration, bpm, first_beat, path):
     supported = [x for x in quantized if x['instrument'] in INSTRUMENTS]
     omitted = len(events)-len(supported)
     omitted_by_instrument = dict(Counter(e['instrument'] for e in events if e['instrument'] not in INSTRUMENTS))
-    merged = len(supported)-len({(x['grid_tick'],x['instrument']) for x in supported})
+    # 32nd notes exist only when an event asks for one; otherwise the 16th grid
+    # (divisions 4) is written exactly as before.
+    unit = 2 if any(_subtick(x) for x in supported) else 1
+    bar,quarter = 16*unit,4*unit
+    merged = len(supported)-len({(x['grid_tick'],_subtick(x),x['instrument']) for x in supported})
     root = ET.Element('score-partwise',version='4.0')
     element(element(root,'work'),'work-title','Drum transcription')
     element(element(root,'identification'),'creator','drumscribe',type='composer')
@@ -109,7 +145,7 @@ def write_score(events, duration, bpm, first_beat, path):
             element(measure,'print',**{'new-system':'yes'})
         if index == 0:
             attrs = element(measure,'attributes')
-            element(attrs,'divisions',4)
+            element(attrs,'divisions',quarter)
             time = element(attrs,'time')
             element(time,'beats',4)
             element(time,'beat-type',4)
@@ -126,24 +162,40 @@ def write_score(events, duration, bpm, first_beat, path):
         slots = {1:{},2:{}}
         for event in by_measure.get(index,[]):
             voice = 2 if event['instrument'] in ('kick','pedal_hat') else 1
-            slots[voice].setdefault(event['grid_tick']%16,{})[event['instrument']] = event
+            slots[voice].setdefault(event['grid_tick']%16*unit+_subtick(event),{})[event['instrument']] = event
         for voice in (1,2):
             if voice == 2:
-                element(element(measure,'backup'),'duration',16)
+                element(element(measure,'backup'),'duration',bar)
             tick = 0
             beam_groups = {}
-            while tick < 16:
+            while tick < bar:
                 if tick not in slots[voice]:
-                    end = next((x for x in range(tick+1,16) if x in slots[voice]),16)
-                    for span in _durations(end-tick,tick):
+                    end = next((x for x in range(tick+1,bar) if x in slots[voice]),bar)
+                    for span in _durations(end-tick,tick,unit):
                         n = element(measure,'note')
                         element(n,'rest')
-                        _rhythm(n,span,voice)
+                        _rhythm(n,span,voice,unit)
                         tick += span
                     continue
-                next_attack = next((t for t in range(tick+1,16) if t in slots[voice]),16)
-                end = min(next_attack, (tick//4+1)*4)
-                span = end-tick
+                next_attack = next((t for t in range(tick+1,bar) if t in slots[voice]),bar)
+                end = min(next_attack, (tick//quarter+1)*quarter)
+                span = _note_span(end-tick,tick,unit)
+                # Flam: one slashed grace note per flagged instrument, before the main note.
+                flams = [name for name,event in slots[voice][tick].items() if event.get('flam')]
+                for grace_index,name in enumerate(flams):
+                    spec = INSTRUMENTS[name]
+                    n = element(measure,'note')
+                    element(n,'grace',slash='yes')
+                    if grace_index:
+                        element(n,'chord')
+                    pitch = element(n,'unpitched')
+                    element(pitch,'display-step',spec.step)
+                    element(pitch,'display-octave',spec.octave)
+                    element(n,'instrument',id='I_'+name)
+                    element(n,'voice',voice)
+                    element(n,'type','eighth')
+                    element(n,'stem','up' if voice==1 else 'down')
+                    element(n,'notehead',spec.head)
                 for chord_index,(name,event) in enumerate(slots[voice][tick].items()):
                     spec = INSTRUMENTS[name]
                     n = element(measure,'note')
@@ -157,17 +209,22 @@ def write_score(events, duration, bpm, first_beat, path):
                     element(n,'duration',span)
                     element(n,'instrument',id='I_'+name)
                     element(n,'voice',voice)
-                    element(n,'type',TYPES[span])
-                    if span == 3:
-                        element(n,'dot')
+                    _type(n,span,unit)
                     element(n,'stem','up' if voice==1 else 'down')
-                    element(n,'notehead',spec.head)
-                    if name == 'open_hat':
-                        element(element(element(n,'notations'),'technical'),'open-string')
-                    if chord_index == 0 and span < 4:
-                        beam_groups.setdefault(tick//4,[]).append((n,tick,span))
+                    if event.get('ghost'):
+                        element(n,'notehead',spec.head,parentheses='yes')
+                    else:
+                        element(n,'notehead',spec.head)
+                    if name == 'open_hat' or event.get('accent'):
+                        notations = element(n,'notations')
+                        if name == 'open_hat':
+                            element(element(notations,'technical'),'open-string')
+                        if event.get('accent'):
+                            element(element(notations,'articulations'),'accent')
+                    if chord_index == 0 and span < quarter:
+                        beam_groups.setdefault(tick//quarter,[]).append((n,tick,span))
                 tick += span
-            _beams(beam_groups)
+            _beams(beam_groups,unit)
         if index == measures-1:
             element(element(measure,'barline',location='right'),'bar-style','light-heavy')
     path = Path(path)

@@ -13,6 +13,9 @@ from evaluation.metrics.onsets import counts, scores, total, TOLERANCE
 from evaluation.metrics.diagnostics import confusion
 
 PROTOCOL = json.loads((ROOT/'docs/verification/review-b-protocol.json').read_text())
+SUPPLEMENT = json.loads((ROOT/'docs/verification/review-b-normalization-protocol.json').read_text())
+PROTOCOL['candidates'].append(SUPPLEMENT['candidate'])
+PROTOCOL['normalization_supplement'] = SUPPLEMENT
 OUT = runtime.VAR/'review-b'
 FIVE = {instrument: family for family, names in PROTOCOL['five_classes'].items() for instrument in names}
 
@@ -79,7 +82,8 @@ def main():
         report['candidates'][candidate] = {}
         for name in PROTOCOL['sets']:
             manifest = load(ROOT/f'evaluation/datasets/{name}.json')
-            items, exact, diffs, chunk_stats, prepared_diffs = [], 0, [], [], []
+            items, exact, diffs, chunk_stats, prepared_diffs, integration_tracks = [], 0, [], [], [], []
+            sampling = []
             matrices = defaultdict(Counter)
             bins = defaultdict(lambda: Counter({'reference':0, 'tp':0}))
             for track in manifest['tracks']:
@@ -93,6 +97,7 @@ def main():
                     prediction = load(OUT/candidate/name/(track['id']+'.json'))
                 reference = load(ROOT/track['reference'])
                 events = prediction['events']
+                sampling.extend(prediction.get('diagnostics', {}).get('chunks', []))
                 item = {'id': track['id'], 'half': half(track), 'set': name,
                         'elapsed_seconds': prediction['elapsed_seconds'],
                         'basic': measure(reference, events, lambda e: group(e['instrument']), ('kick','snare','hat')),
@@ -108,6 +113,11 @@ def main():
                     diag = prediction['diagnostics']
                     chunk_stats.extend(diag['chunks'])
                     prepared_diffs.append(diag['prepared_max_abs_difference'])
+                    fingerprint = lambda es: hashlib.sha256(json.dumps(comparable(es), separators=(',', ':')).encode()).hexdigest()
+                    integration_tracks.append({'id':track['id'], 'audio_sha256':track['audio_sha256'], 'model_input_sha256':prediction['input_sha256'],
+                        'exact_raw_events':same,'public_events_sha256':fingerprint(events),'cached_events_sha256':fingerprint(baseline['events']),
+                        'chunks':len(diag['chunks']), 'capped_chunk_indices':[i for i,c in enumerate(diag['chunks']) if c['hit_limit_without_eos']],
+                        **{k:v for k,v in diag.items() if k != 'chunks'}})
                 if candidate == 'baseline':
                     matrix = confusion(reference, events, detail=True)
                     for row, columns in matrix.items():
@@ -128,6 +138,13 @@ def main():
             result = {'all': summarize(items), 'tracks': items}
             thresholds = (.85,.75,.80) if name == 'drums_only' else (.75,.65,.70)
             actual = result['all']
+            if sampling:
+                result['sampling'] = {'chunks':len(sampling), 'capped_without_eos':sum(c['hit_limit_without_eos'] for c in sampling),
+                    'max_tokens':max(c['length'] for c in sampling),
+                    'capped_decoded_notes':sum(c['notes'] for c in sampling if c['hit_limit_without_eos']),
+                    'capped_unique_decoded_notes':sum(c.get('unique_decoded_notes',0) for c in sampling if c['hit_limit_without_eos']) if all('unique_decoded_notes' in c for c in sampling) else None,
+                    'capped_last_onset_mean':sum(c['last_onset'] or 0 for c in sampling if c['hit_limit_without_eos'])/max(1,sum(c['hit_limit_without_eos'] for c in sampling)),
+                    'capped_examples':[c for c in sampling if c['hit_limit_without_eos']][:5]}
             actual['gate3'] = 'PASS' if (actual['micro3']['f1'] >= thresholds[0] and all(v['f1'] >= thresholds[1] for v in actual['basic'].values()) and actual['mean3'] >= thresholds[2]) else 'FAIL'
             actual['G7'] = ('PASS' if all(v['reference'] >= 30 and v['f1'] >= .60 for v in actual['detail'].values()) else 'FAIL') if candidate != 'adtof' else 'UNSUPPORTED_FAIL'
             if candidate == 'baseline':
@@ -143,7 +160,7 @@ def main():
                 report['integration'][name] = {'exact_tracks':exact,'total_tracks':len(items),'differences':diffs,
                     'chunks':len(chunk_stats), 'limit_without_eos':sum(c['hit_limit_without_eos'] for c in chunk_stats),
                     'max_observed_token_length':max(c['length'] for c in chunk_stats),
-                    'max_prepared_waveform_difference':max(prepared_diffs)}
+                    'max_prepared_waveform_difference':max(prepared_diffs), 'tracks':integration_tracks}
             if candidate == 'baseline':
                 report['diagnostics'][name] = {'confusion_detail':{r:dict(c) for r,c in matrices.items()},
                     'recall_bins':{k:{**v,'recall':v['tp']/v['reference'] if v['reference'] else 0} for k,v in bins.items()}}

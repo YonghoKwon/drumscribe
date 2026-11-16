@@ -30,6 +30,10 @@ def frozen():
     subprocess.run(['git', 'ls-files', '--error-unmatch', str(path)], check=True, stdout=subprocess.DEVNULL)
     subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', str(path)], check=True)
     protocol = json.loads(path.read_text())
+    supplement = ROOT/'docs/verification/review-b-normalization-protocol.json'
+    subprocess.run(['git', 'ls-files', '--error-unmatch', str(supplement)], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', str(supplement)], check=True)
+    protocol['candidates'].append(json.loads(supplement.read_text())['candidate'])
     for name, expected in protocol['sets'].items():
         assert digest(ROOT/f'evaluation/datasets/{name}.json') == expected
     for item in protocol['files']:
@@ -107,8 +111,16 @@ def main(candidate):
                 stats.clear()
                 captured.clear()
                 # Execute the documented public PATH API, including its own audio loader.
-                midi = transcriber.transcribe(source, output_dir=directory,
-                                               max_length=config['max_length'], batch_size=config['batch_size'])
+                normalized_peak = None
+                if candidate == 'peak08':
+                    prepared = transcriber._load_audio(source)
+                    normalized_peak = float(prepared.abs().max())
+                    prepared = prepared / (normalized_peak or 1.0)
+                    midi = transcriber.transcribe(prepared.squeeze(0), sample_rate=transcriber.sample_rate, output_dir=directory,
+                                                   max_length=config['max_length'], batch_size=config['batch_size'])
+                else:
+                    midi = transcriber.transcribe(source, output_dir=directory,
+                                                   max_length=config['max_length'], batch_size=config['batch_size'])
                 audio, sr = sf.read(source, dtype='float32', always_2d=True)
                 duration = len(audio)/sr
                 events = [{'onset': float(onset), 'instrument': ADT_PITCH.get(int(pitch), 'unsupported'),
@@ -119,7 +131,9 @@ def main(candidate):
                 production = transcriber._prepare_waveform(torch.from_numpy(audio.mean(axis=1)), sr)
                 diagnostics = {'chunks': list(stats), 'sample_rate_in': sr, 'channels': audio.shape[1],
                                'sample_rate_model': transcriber.sample_rate, 'chunk_seconds': transcriber.input_sec,
-                               'normalization': 'none', 'input_peak': float(np.abs(audio).max(initial=0)),
+                               'normalization': 'full-clip upstream eval peak normalization' if candidate == 'peak08' else 'none',
+                               'normalization_gain': 1/(normalized_peak or 1.0) if candidate == 'peak08' else 1.0,
+                               'input_peak': float(np.abs(audio).max(initial=0)),
                                'input_rms': float(np.sqrt(np.mean(audio**2))),
                                'prepared_max_abs_difference': float((official-production).abs().max()),
                                'public_midi_note_count': sum(len(inst.notes) for inst in pretty_midi.PrettyMIDI(str(midi)).instruments),
@@ -135,5 +149,5 @@ def main(candidate):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('candidate', choices=['public08','length1024','batch1','tau04','tau06','adtof'])
+    parser.add_argument('candidate', choices=['public08','length1024','batch1','tau04','tau06','adtof','peak08'])
     main(parser.parse_args().candidate)

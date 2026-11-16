@@ -1,0 +1,41 @@
+# Local runtime data, models, uploads and generated jobs
+/var/
+# Downloaded evaluation assets (manifests and source code remain versioned)
+/evaluation/datasets/**/audio/
+/evaluation/datasets/**/midi/
+/evaluation/datasets/**/downloads/
+/evaluation/datasets/**/stems/
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.aac
+*.mid
+*.midi
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+# Python and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+.conda/
+# Secrets and private certificates
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+# Editor and OS state
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,61 @@
+{
+  "excerpts_per_song_per_level": 2,
+  "rows": [
+    {
+      "song": "cheongrok",
+      "level": 1,
+      "kind": "ordinary",
+      "bar": 3,
+      "path": "var/real/cheongrok/compare/round03-lv1-ordinary-bar3.png"
+    },
+    {
+      "song": "cheongrok",
+      "level": 1,
+      "kind": "fill",
+      "bar": 10,
+      "path": "var/real/cheongrok/compare/round03-lv1-fill-bar10.png"
+    },
+    {
+      "song": "cheongrok",
+      "level": 2,
+      "kind": "ordinary",
+      "bar": 3,
+      "path": "var/real/cheongrok/compare/round03-lv2-ordinary-bar3.png"
+    },
+    {
+      "song": "cheongrok",
+      "level": 2,
+      "kind": "fill",
+      "bar": 10,
+      "path": "var/real/cheongrok/compare/round03-lv2-fill-bar10.png"
+    },
+    {
+      "song": "shutdown",
+      "level": 1,
+      "kind": "ordinary",
+      "bar": 2,
+      "path": "var/real/shutdown/compare/round03-lv1-ordinary-bar2.png"
+    },
+    {
+      "song": "shutdown",
+      "level": 1,
+      "kind": "fill",
+      "bar": 37,
+      "path": "var/real/shutdown/compare/round03-lv1-fill-bar37.png"
+    },
+    {
+      "song": "shutdown",
+      "level": 2,
+      "kind": "ordinary",
+      "bar": 2,
+      "path": "var/real/shutdown/compare/round03-lv2-ordinary-bar2.png"
+    },
+    {
+      "song": "shutdown",
+      "level": 2,
+      "kind": "fill",
+      "bar": 37,
+      "path": "var/real/shutdown/compare/round03-lv2-fill-bar37.png"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 """Verify the initial protection anchors without modifying protected files."""
 import json,subprocess,sys
+from datetime import datetime
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from evaluation.real import ROOT,read,write,digest
@@ -19,10 +20,14 @@ diff=subprocess.check_output(['git','diff','64c90fc','--','docs/ai/instructions/
 import httpx
 health=httpx.get('http://127.0.0.1:8000/health',trust_env=False).status_code
 pid=int(subprocess.check_output(['powershell','-NoProfile','-Command','(Get-NetTCPConnection -LocalPort 8000 -State Listen).OwningProcess'],text=True).strip())
+started=datetime.fromisoformat(subprocess.check_output(['git','show','-s','--format=%cI','64c90fc'],text=True).strip())
+user_states=[read(path) for path in (ROOT/'var/jobs').glob('*/state.json')]
 report=dict(protected_files=len(snapshot['tracked']),references=len(snapshot['references']),
             changed=changed,source_files_checked=len(sources)+len(old_sources),source_changes=source_changes,
             main=main,instructions_diff_empty=not diff,frontend_diff_empty=not subprocess.check_output(['git','diff','2fe58a5','--','frontend/']),
             port8000_before=snapshot['port8000_pid'],port8000_after=pid,port8000_health=health,
+            user_jobs_created_during_round=sum(datetime.fromisoformat(s['created_at'])>=started for s in user_states),
+            user_jobs_active=sum(s['status'] in ('uploading','queued','running') for s in user_states),
             tracked_var=subprocess.check_output(['git','ls-files','var/'],text=True).splitlines())
 report['PASS']=not changed and not source_changes and not diff and main.startswith('2fe58a5') and pid==snapshot['port8000_pid'] and health==200 and not report['tracked_var']
 write(ROOT/'docs/verification/round-03-protections.json',report)

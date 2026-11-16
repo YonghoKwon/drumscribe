@@ -43,19 +43,20 @@ def main():
     r2=all(abs(r['after']['measure_delta'])<=2 and r['after']['first_downbeat_error_seconds']<=r['after']['sixteenth_seconds'] for r in real)
     r3=all(all(r['after']['grid_f1'][k]['f1']>=threshold for k,threshold in [('kick',.8),('snare',.8),('hat',.65)]) for r in real if r['level']==2)
     blue=next(r for r in real if r['song']=='cheongrok' and r['level']==2)
+    fill_diagnostic=read('docs/verification/round-03-fill-diagnostic.json')
     eligible={k:v for k,v in blue['after']['grid_f1'].items() if k in ('open_hat','crash','ride','tom') and v['reference']>=10}
     r6=all(v['f1']>=.5 for v in eligible.values()) and blue['after']['partitions']['fill']['micro']['f1']>=.5
     gates.update(R1=dict(gate='PASS' if r1 else 'FAIL'),R2=dict(gate='PASS' if r2 else 'FAIL'),
                  R3=dict(gate='PASS' if r3 else 'FAIL'),R6=dict(gate='PASS' if r6 else 'FAIL',eligible=eligible,fill=blue['after']['partitions']['fill']))
     write('docs/verification/round-03-final.json',dict(gates=gates,real=real,product=public,g8=g8,
           selection=s['selected'],confirmation=h['selected'],candidate_product_exact_matches=parity['matches'],
-          no_confirmation_reselection=True,all_velocities=True,protections=protections))
+          no_confirmation_reselection=True,all_velocities=True,protections=protections,fill_diagnostic=fill_diagnostic))
     lines=['## C: 선택용으로 고정한 변경', '',
       '- 8개 햇 후보→4개 탐 후보를 사전 커밋한 순서와 규칙으로 비교했다. 선택용 E-GMD/밴드 분할과 Shut down Lv1·청록 Lv1의 각 보호 항목이 하나라도 낮아지면 기각했다. 확인용 후보 수치를 보기 전에 `3defc4b`로 선택을 고정하고 `e308759`로 제품에 연결했다.',
       '- 채택은 `hat_postprocess=sustain050`, 탐은 기존 `spectral_adaptive`다. 고역3kHz 이상에서 초기5~45ms 대비65~125ms의 배경 차감 에너지가0.50 이상이고 고역/전체 비율0.20 이상이며 인접 심벌 오염 조건을 통과한 closed HH만 open HH로 보정한다. 타격 수·시각·velocity·model_pitch는 보존한다. tau-0.8·약한 타격 경로·ADTOF 기본 꺼짐은 유지했다.',
       '- 원 추론의 햇/심벌 라벨을 복원하는 후보는 기본3종 또는 세부 지표가 떨어져 기각했다. 탐 clean_peak는 G8 선택용 일부를 개선했지만 Shut down Lv1 미들/플로어 F1이0.030075/0.021780 하락해 기각했다. 확인용으로 재선택하지 않았다.',
       '- `evaluation/real.py`로 곡 이름을 받는 원본 준비·정답 격자 평가·필인/일반 오류 집계를 일반화했다. 비교 이미지·실제HTTP·보호·독립 재조합 검사도 재현 스크립트로 남겼다. 참고 정답/음원/이미지는 모두 `var/real/`에만 있다.',
-      '- 자체 diff 리뷰에서 ROUND-02의 가족 단위 `hat` 정답을 세부 라벨과 직접 비교하던 새 도구의 전체 micro 표시를 고쳤다. 기존 ROUND-02 가족 매칭을 보존하는 보고 수정이며, 선택에 쓰인 모든 지원 클래스 수치·벡터·목표·후보 선택은 정확히 동일함을 재검증했다. [리뷰 보정](../../verification/round-03-selection.json).', '',
+      '- 자체 diff 리뷰에서 ROUND-02의 하이햇 묶음 `hat` 정답을 세부 라벨과 직접 비교하던 새 도구의 전체 micro 표시를 고쳤다. 기존 ROUND-02 하이햇 묶음 매칭을 보존하는 보고 수정이며, 선택에 쓰인 모든 지원 클래스 수치·벡터·목표·후보 선택은 정확히 동일함을 재검증했다. [리뷰 보정](../../verification/round-03-selection.json).', '',
       '## D: 최종 게이트와 고정 분할 전후', '',
       '전=ROUND-02 최종 제품(청록은 B의 처음 보는 곡 기준선). 조정/확인은 고정 SHA256(performance) 분할 및 두 곡의 Lv1/Lv2다. G7 순서는 crash/ride/openHH/closedHH/tom, G8은 스몰/미들/플로어다. 구조 게이트에는 분할이 적용되지 않는다. 절대 목표와 ROUND-02 비회귀를 따로 검사하며, 비회귀를 통과해도 절대 목표 미달은 FAIL이다.', '',
       '| 게이트 | 전체 전→후 | 조정용 전→후 | 확인용 전→후 | 판정 |', '|---|---|---|---|---|',
@@ -72,6 +73,7 @@ def main():
       '| R3 | 아래 K/S/H | 조정용도 수치 보고 | Shut down 킥0.731293, 청록은통과 | '+gates['R3']['gate']+': 확인용 K≥.80/S≥.80/H≥.65 |',
       '| R6 | 청록Lv2 open/crash/필인 '+f(blue['before']['grid_f1']['open_hat']['f1'])+'/'+f(blue['before']['grid_f1']['crash']['f1'])+'/'+f(blue['before']['partitions']['fill']['micro']['f1'])+' → '+f(blue['after']['grid_f1']['open_hat']['f1'])+'/'+f(blue['after']['grid_f1']['crash']['f1'])+'/'+f(blue['after']['partitions']['fill']['micro']['f1'])+' | 해당 없음 | open n356/crash n18;ride n0/tom n4 | '+gates['R6']['gate']+': n≥10 항목 각각.50/필인전체.50 |', '',
       'G3/G4/G7/G8 전 항목에서 ROUND-02 최종값 아래로 내려간 항목은 없다. 목표·허용오차·원시 매칭·동결 목록/정답·테스트 기대값을 낮추지 않았다. G3/G4/G7/G8 CLI 실제 종료코드는 각각1이다. [명령·시간](../../verification/round-03-commands.json), [실제제품 전체](../../verification/round-03-final.json).', '',
+      '필인 정의의 한계: A에서 동결한 Lv2 15마디는 고유 필인/브레이크7마디 외에 구간 종료의 정규 패턴8마디도 포함한다. 이 표시·정답·게이트 집계는 나중에 바꾸지 않았다. 자체 리뷰에서 식별한 고유 변형7마디만의 보조 micro-F1도 '+f(fill_diagnostic['before']['f1'])+'→'+f(fill_diagnostic['after']['f1'])+'로0.50 이상이다. 이는 사후 진단이며 선택/게이트 재정의에 쓰지 않았다. [별도 진단](../../verification/round-03-fill-diagnostic.json).', '',
       '| 곡·레벨·분할 | BPM 오차% 전→후 | 기보 마디(정답) 전→후 | 첫 강박 오차s 전→후 | K/S/H 격자 F1 전→후 |', '|---|---|---|---|---|']
     for row in real:
         a,b=row['before'],row['after']
@@ -100,13 +102,14 @@ def main():
       '- **향상 가설(미검증)**: 기본 micro +0.02~0.05, 취약 세부 F1 +0.05~0.15 정도를 연구 목표로 잡을 수 있다. 근거는 현 후처리만으로 openHH가0.566820→0.588235까지 오른 반면 라이드0.279755·스몰탐0.173333·약한 타격은 그대로라는 오류 분해와 실제 음색에 대한 학습 필요성이다. 이 수치는 예측 보장이나 논문에서 입증한 이 프로젝트의 향상량이 아니며,0 또는 음수일 수 있다. 독립 학습 검증으로 고른 체크포인트 한 번만 고정 확인 세트에 평가하고 미달을 그대로 보고해야 한다.', '',
       '### 남은 우려·사용자 결정', '',
       '- G3/G4/G7/G8와 Shut down Lv2 킥R3는 FAIL이다. 개선된 초안으로 계속 쓸지, 별도 미세조정 실험 예산/데이터 준비를 승인할지는 사용자 결정이다. 이번 결과로 목표를 낮추거나 FAIL을 PASS로 바꾸지 않았다.',
+      '- 사용자 업로드로 확인한 청록 Lv1의 기본·세부 격자 F1은 이번 햇 보정에서 그대로다. Lv1에는 closed→pedal 오분류20건과 여분 타격이 남는다. 개선은 주로 Lv2 오픈 햇 구분이며, 사용자 파일의 체감 불일치 전체를 해결했다고 주장하지 않는다.',
       '- Lv1/Lv2는 같은 곡의 레벨 차이여서 완전한 독립 확인이 아니다. 수기 정답도 독립 재검수되지 않았다. 청록은 모든88마디/모든필인을 포함했지만, Shut down은 ROUND-02에서 동결한 애매한 마디·비정량 꾸밈음 제외를 그대로 물려받는다. 새 곡으로 다시 확인할 필요가 있다.',
       '- 청록 라이드 n0/탐 n4는 R6의10타격 조건을 충족하지 않는다. 오픈햇·크래시·필인 통과가 탐·라이드 해결을 뜻하지 않는다. 고역 잔향 규칙도 새로운 키트·심벌 동시타격에서 오분류할 수 있다. 긴 쉼·템포 변화와 기존 가장 긴 연주 구간 휴리스틱 한계도 남는다.',
       '- 8000번 서버는 재시작하지 않았다. 새 Python 변경을 적용할 재시작 시점과 iPhone/iPad Safari·실제 인쇄 확인은 사용자 몫이다. 프런트 디자인은 그대로다. PR·merge 없음.', '',
       '### push한 커밋', '', '아래는 최종 보고 커밋 직전 목록이다. 최종 문서/수치 커밋은 마지막 응답에 별도로 적는다.', '', '```text',
       subprocess.check_output(['git','log','--reverse','--format=%h %s','2fe58a5..HEAD'],text=True).strip(), '```', '']
     path=ROOT/'docs/ai/results/ROUND-03.md'
-    previous=path.read_text(encoding='utf-8').split('## C·D')[0]
+    previous=path.read_text(encoding='utf-8').split('## C:')[0].split('## C·D')[0].rstrip()+'\n'
     previous=previous.replace(previous.splitlines()[0],f'즉시 보고: A→B→C→D 완료. G1 {passed}/G2 200/G5 오류0/G6 4/4/R1/R2/R6 PASS; G3/G4/G7/G8/R3 FAIL. 확인용 재선택 없음, 8000·보호 파일 보존.')
     path.write_text(previous+'\n'+'\n'.join(lines),encoding='utf-8')
     print({k:v['gate'] for k,v in gates.items()})

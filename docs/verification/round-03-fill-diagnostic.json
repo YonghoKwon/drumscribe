@@ -1,0 +1,43 @@
+{
+  "policy": "Post-choice self-review diagnostic only. Frozen15 fill/cadence bars remain unchanged; these7 have unique written fill/break shapes. No threshold, reference, evaluation selection or product setting changed.",
+  "unique_variation_bars": [
+    9,
+    10,
+    33,
+    34,
+    46,
+    61,
+    62
+  ],
+  "frozen_fill_measures": [
+    9,
+    10,
+    18,
+    26,
+    33,
+    34,
+    42,
+    46,
+    54,
+    61,
+    62,
+    70,
+    78,
+    86,
+    88
+  ],
+  "before": {
+    "tp": 70,
+    "fp": 24,
+    "fn": 10,
+    "reference": 80,
+    "f1": 0.8045977011494253
+  },
+  "after": {
+    "tp": 70,
+    "fp": 24,
+    "fn": 10,
+    "reference": 80,
+    "f1": 0.8045977011494253
+  }
+}

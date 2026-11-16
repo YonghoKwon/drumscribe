@@ -1,0 +1,50 @@
+{
+  "rows": [
+    {
+      "mode": "drums",
+      "width": 1280,
+      "system_measure_counts": [
+        4,
+        4,
+        4,
+        1
+      ],
+      "zoom": 0.75
+    },
+    {
+      "mode": "drums",
+      "width": 375,
+      "system_measure_counts": [
+        4,
+        4,
+        4,
+        1
+      ],
+      "zoom": 0.5
+    },
+    {
+      "mode": "band",
+      "width": 1280,
+      "system_measure_counts": [
+        4,
+        4,
+        4,
+        1
+      ],
+      "zoom": 0.8
+    },
+    {
+      "mode": "band",
+      "width": 375,
+      "system_measure_counts": [
+        4,
+        4,
+        4,
+        1
+      ],
+      "zoom": 0.55
+    }
+  ],
+  "javascript_exceptions": [],
+  "reused_completed_jobs": true
+}

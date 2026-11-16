@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let selectedFile, recorder, chunks = [], stream, currentJob, renderer, recTimer;
+let scoreLoaded = false, scoreResizeTimer;
 
 const MAX_BYTES = 128 * 1024 * 1024;
 // Server stage -> step shown in the progress list.
@@ -124,17 +125,37 @@ async function draw(state) {
   const response = await fetch(`${state.result.musicxml}?v=${state.revision}`, {cache: 'no-store'});
   if (!response.ok) throw new Error('악보 파일을 불러오지 못했습니다. 다시 시도해 주세요.');
   if (!window.opensheetmusicdisplay) throw new Error('악보를 그리는 도구를 불러오지 못했습니다. 서버를 다시 실행해 주세요.');
-  if (!renderer) renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay($('score'), {autoResize: true, backend: 'svg', newSystemFromXML: true, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false, drawCredits: false, drawPartNames: false, drawMetronomeMarks: false});
+  if (!renderer) renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay($('score'), {autoResize: false, backend: 'svg', newSystemFromXML: true, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false, drawCredits: false, drawPartNames: false, drawMetronomeMarks: false});
   // The sheet has its own reading guide, so drop the text legend embedded in the file (the download keeps it).
   const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
   for (const words of [...xml.querySelectorAll('direction words')]) words.closest('direction').remove();
-  await renderer.load(xml); renderer.render();
+  scoreLoaded = false;
+  await renderer.load(xml); scoreLoaded = true; renderFourBarSystems();
   $('print').disabled = false;
   const notes = [`${state.measure_count}마디`, `${Number(state.bpm.toFixed(2))} BPM`];
   if (state.omitted_events) notes.push(`악보에 넣지 못한 타격 ${state.omitted_events}개`);
   if (state.mode === 'auto' && state.selected_mode) notes.push(state.selected_mode === 'band' ? '반주에서 드럼을 골랐습니다' : '드럼 녹음으로 분석했습니다');
   $('scoreInfo').textContent = notes.join(', ');
 }
+function systemMeasureCounts() {
+  return (renderer?.GraphicSheet?.MusicPages || []).flatMap(page => page.MusicSystems)
+    .map(system => system.StaffLines[0].Measures.length);
+}
+function renderFourBarSystems() {
+  if (!scoreLoaded) return;
+  renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem = 4;
+  // XML breaks alone allow an earlier break when the rhythmic cells are wide.
+  // Fit the four bars within the existing scrollable sheet, including on mobile.
+  for (const zoom of [1, .9, .8, .75, .7, .65, .6, .55, .5]) {
+    renderer.Zoom = zoom; renderer.render();
+    const counts = systemMeasureCounts();
+    if (counts.length && counts.slice(0, -1).every(count => count === 4) && counts.at(-1) <= 4) break;
+  }
+}
+window.addEventListener('resize', () => {
+  clearTimeout(scoreResizeTimer);
+  scoreResizeTimer = setTimeout(renderFourBarSystems, 100);
+});
 function links(state) {
   $('xmlLink').href = state.result.musicxml; $('jsonLink').href = state.result.events;
   for (const id of ['xmlLink', 'jsonLink']) { $(id).hidden = false; $(id).setAttribute('download', ''); }

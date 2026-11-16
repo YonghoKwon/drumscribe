@@ -80,6 +80,7 @@ def edit(score_id,patch):
         if patch.time_signature is not None:
             for b in data['bars']:b['time_signature']=patch.time_signature
         if patch.operation=='add':
+            if len(data['bars'])>=10000:raise ValueError('마디는 10000개까지 저장할 수 있어요')
             index=patch.measure
             if not 0<=index<=len(data['bars']):raise ValueError('마디 번호를 확인해 주세요')
             signature=patch.time_signature or data['time_signature']

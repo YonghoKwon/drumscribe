@@ -54,6 +54,19 @@ def vector_pdf(path, measures=4):
     return path
 
 
+def audio_fixture(path,measures=4):
+    import numpy as np
+    import soundfile as sf
+    sr=44100;times=[.5+i*.25 for i in range(measures*8)];rng=np.random.default_rng(707)
+    pcm=np.zeros(int((times[-1]+.5)*sr),dtype=np.float32)
+    for i,time in enumerate(times):
+        t=np.arange(int(.12*sr))/sr;noise=rng.normal(0,.12,len(t));sound=np.concatenate(([0],np.diff(noise)))*np.exp(-t*90)
+        if i%4==0:sound+=.8*np.sin(2*np.pi*70*t)*np.exp(-t*50)
+        if i%4==2:sound+=(rng.normal(0,.3,len(t))+.3*np.sin(2*np.pi*190*t))*np.exp(-t*60)
+        start=int(time*sr);pcm[start:start+len(t)]+=sound
+    sf.write(path,pcm,sr,subtype='PCM_16');return times
+
+
 if __name__=='__main__':
     import sys
     vector_pdf(sys.argv[1])

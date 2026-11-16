@@ -5,7 +5,7 @@ import subprocess,sys,time
 import httpx
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from backend.app import runtime
-from scripts.round07_fixture import vector_pdf
+from scripts.round07_fixture import vector_pdf,audio_fixture
 from scripts import round06_browser_smoke as browser_lib
 
 OUT=runtime.VAR/'qa/round07/browser';BASE='http://127.0.0.1:8767'
@@ -51,6 +51,30 @@ def main():
         browser.command('Emulation.setDeviceMetricsOverride',dict(width=390,height=844,deviceScaleFactor=1,mobile=True))
         browser.js('pdfRenderer.render();true');report['checks']['mobile_stacks']=browser.js("getComputedStyle(document.querySelector('.pdf-comparison')).gridTemplateColumns.split(' ').length===1 && document.documentElement.scrollWidth<=390")
         browser.screen('pdf-mobile.png')
+        browser.command('Emulation.setDeviceMetricsOverride',dict(width=1280,height=1000,deviceScaleFactor=1,mobile=False))
+        browser.command('Page.navigate',dict(url=BASE+f'/live.html?job={jid}'))
+        browser.wait("!!window.liveTest && !document.getElementById('liveControls').hidden",60)
+        audio=OUT/'self-made.wav';times=audio_fixture(audio)
+        browser.upload('#liveFile',audio)
+        browser.js("document.getElementById('liveDetailed').checked=false;document.getElementById('livePlay').click();true")
+        browser.wait('window.liveTest.running',30)
+        browser.wait('window.liveTelemetry.paintEvents.length>=8',30)
+        report['checks']['audio_worklet_svg_live']=browser.js("document.querySelectorAll('#liveMarks g').length>0 && Number(document.getElementById('liveBpm').textContent)>0")
+        browser.screen('live-desktop.png')
+        browser.wait('window.liveTelemetry.finished',30)
+        telemetry=browser.js('window.liveTelemetry');latencies=[];seen=set()
+        for mark in telemetry['paintEvents']:
+            nearest=min(times,key=lambda t:abs(telemetry['audioStarted']+t-mark['onsetTime']))
+            if abs(telemetry['audioStarted']+nearest-mark['onsetTime'])<=.050 and nearest not in seen:
+                seen.add(nearest);latencies.append((mark['paintedAt']-telemetry['audioStarted']-nearest)*1000)
+        import numpy as np
+        report['latency']=dict(n=len(latencies),p50_ms=float(np.percentile(latencies,50)) if latencies else None,p95_ms=float(np.percentile(latencies,95)) if latencies else None,
+            max_ms=max(latencies) if latencies else None,method='known WAV attack to SVG update then following requestAnimationFrame, AudioContext clock, real-speed AudioWorklet')
+        report['checks']['L1']=len(latencies)>=10 and report['latency']['p95_ms']<=250
+        browser.command('Emulation.setDeviceMetricsOverride',dict(width=390,height=844,deviceScaleFactor=1,mobile=True));browser.js('window.dispatchEvent(new Event("resize"));true')
+        report['checks']['live_mobile']=browser.js('document.documentElement.scrollWidth<=390')
+        browser.screen('live-mobile.png')
+        report['telemetry']=telemetry
         report['exceptions']=browser.exceptions
         assert all(report['checks'].values()),report
         assert not browser.exceptions,browser.exceptions
@@ -58,7 +82,7 @@ def main():
         if browser:browser.close()
         server.terminate();server.wait(timeout=30);log.close()
         (OUT/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-        print(json.dumps(report,ensure_ascii=False),flush=True)
+        print(json.dumps({k:v for k,v in report.items() if k!='telemetry'},ensure_ascii=False),flush=True)
 
 
 if __name__=='__main__':main()

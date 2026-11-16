@@ -6,6 +6,11 @@ from backend.app.api.limits import RequestLimits
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+import mimetypes
+
+# Windows' registry can label .mjs as text/plain. ES modules and Worklets
+# require a JavaScript MIME type. This changes this Python process only.
+mimetypes.add_type('text/javascript','.mjs')
 
 
 @asynccontextmanager

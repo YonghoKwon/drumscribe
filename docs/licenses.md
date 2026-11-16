@@ -32,3 +32,5 @@ ROUND-02의 로컬 참고 PDF 판독 도구 PyMuPDF 1.26.7은 전용 conda 환�
 PyMuPDF는 AGPL-3.0/상용 이중 라이선스이므로 ROUND-07 구현은 사용하지 않는다. 기존 고정 파일의 항목은 과거 도구 재현용으로 유지한다. 이번 의존성은 pdfplumber 0.11.8(MIT), pdfminer.six 20251107(MIT), pypdfium2 5.14.0(Apache-2.0 또는 BSD-3-Clause; PDFium BSD 및 번들 제3자 고지 포함), pypdf 6.12.0(BSD-3-Clause), cryptography 50.0.2(Apache-2.0 또는 BSD-3-Clause)다.
 출처: [pdfplumber](https://github.com/jsvine/pdfplumber), [pdfminer.six](https://github.com/pdfminer/pdfminer.six), [pypdfium2 라이선스와 의존성 고지](https://pypdfium2-team.github.io/pypdfium2/readme.html#licensing), [pypdf](https://github.com/py-pdf/pypdf), [cryptography](https://github.com/pyca/cryptography).
 PDF 글리프 이름은 [W3C SMuFL 메타데이터](https://github.com/w3c/smufl/blob/gh-pages/metadata/glyphnames.json)의 공개 codepoint 정의를 참고했다. 실제 글꼴·사용자 PDF 글리프·음원은 저장소에 넣지 않는다. 테스트 PDF와 Type3 글리프 도형은 scripts/round07_fixture.py에서 직접 만든다. 외부 글꼴 파일을 포함하지 않는다.
+
+ROUND-07에서 기존 conda FFmpeg 9.0.2의 `-L` 출력을 확인했다. `--enable-gpl --enable-version3` 빌드로 GPL-3.0-or-later다. 정밀 점검·기존 E2E 실행 전에 즉시 보고했다. 실행 파일은 새로 설치하거나 재배포하지 않았다. 실시간 브라우저 엔진은 자체 JavaScript(Web Audio API)이며 외부 런타임 패키지를 추가하지 않는다. Node.js v22.15.0은 기존 설치를 테스트 실행에 사용한다(MIT 및 내장 제3자 고지).

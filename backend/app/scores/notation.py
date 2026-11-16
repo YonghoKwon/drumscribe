@@ -39,7 +39,9 @@ def write_score(score,path):
             time=element(attrs,'time');element(time,'beats',n);element(time,'beat-type',d)
             element(element(attrs,'clef'),'sign','percussion');previous=bar['time_signature']
         if index==0:
-            direction=element(measure,'direction');element(direction,'sound',tempo=str(score['bpm']))
+            direction=element(measure,'direction')
+            metronome=element(element(direction,'direction-type'),'metronome');element(metronome,'beat-unit','quarter');element(metronome,'per-minute',score['bpm'])
+            element(direction,'sound',tempo=str(score['bpm']))
         for voice in (1,2):
             if voice==2:element(element(measure,'backup'),'duration',int(length*DIVISIONS))
             slots={}
@@ -66,7 +68,9 @@ def write_score(score,path):
                     note=element(measure,'note')
                     if chord:element(note,'chord')
                     pitch=element(note,'unpitched');element(pitch,'display-step',spec.step);element(pitch,'display-octave',spec.octave)
-                    element(note,'instrument',id='I_'+h['instrument']);_rhythm(note,duration,voice)
+                    _rhythm(note,duration,voice)
+                    instrument=element(note,'instrument',id='I_'+h['instrument'])
+                    note.remove(instrument);note.insert(list(note).index(note.find('duration'))+1,instrument)
                     element(note,'stem','up' if voice==1 else 'down')
                     element(note,'notehead',spec.head,**({'parentheses':'yes'} if h.get('ghost') else {}))
                     if h.get('accent'):element(element(element(note,'notations'),'articulations'),'accent')

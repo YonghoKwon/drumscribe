@@ -1,0 +1,8 @@
+.live-readout { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 28px; margin: 16px 0; padding: 12px 16px; background: var(--floor); border-bottom: 1px solid var(--line); }
+.live-readout strong { font-size: 32px; font-weight: 700; }
+.live-readout p { color: var(--ink-soft); }
+#livePosition[data-lost=true] { color: var(--alert); }
+#liveScore { position: relative; }
+#liveScore .live-current { stroke: var(--brass-deep); stroke-width: 2; }
+#liveStatus { margin: 12px 0; }
+#liveFinal { margin: 16px 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); }

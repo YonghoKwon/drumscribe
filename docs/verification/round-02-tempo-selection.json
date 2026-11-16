@@ -1,0 +1,138 @@
+{
+  "selection_only": true,
+  "rows": [
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+      "reference_bpm": 138,
+      "librosa": 135.99917763157896,
+      "drum_grid": 137.9911736090646,
+      "drum_refine": 137.9911780599099
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__98_neworleans-funk_84_fill_4-4_1",
+      "reference_bpm": 84,
+      "librosa": 69.83741554054055,
+      "drum_grid": 49.81608962814025,
+      "drum_refine": 68.3806751625651
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__167_afrocuban-rhumba_110_fill_4-4_21",
+      "reference_bpm": 110,
+      "librosa": 147.65625,
+      "drum_grid": 226.6412133701068,
+      "drum_refine": 144.6431323568595
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__eval_session__8_rock-groove8_65_beat_4-4_1",
+      "reference_bpm": 65,
+      "librosa": 132.51201923076923,
+      "drum_grid": 64.94856524048326,
+      "drum_refine": 129.8733356772335
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__83_country_78_fill_4-4_36",
+      "reference_bpm": 78,
+      "librosa": 151.99908088235293,
+      "drum_grid": 151.99908088235293,
+      "drum_refine": 151.99908088235293
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__4_jazz-funk_116_beat_4-4_1",
+      "reference_bpm": 116,
+      "librosa": 114.84375,
+      "drum_grid": 232.0095961562568,
+      "drum_refine": 116.02601831753273
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__132_soul_105_beat_4-4_21",
+      "reference_bpm": 105,
+      "librosa": 105.46875,
+      "drum_grid": 209.9550458050203,
+      "drum_refine": 104.98903117812058
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__2_funk-groove2_105_beat_4-4_16",
+      "reference_bpm": 105,
+      "librosa": 105.46875,
+      "drum_grid": 210.12088381024702,
+      "drum_refine": 105.04017236352651
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__40_rock_112_fill_4-4_35",
+      "reference_bpm": 112,
+      "librosa": 75.99954044117646,
+      "drum_grid": 75.99954044117646,
+      "drum_refine": 75.99954044117646
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__session1__8_funk_96_beat_4-4_21",
+      "reference_bpm": 96,
+      "librosa": 95.703125,
+      "drum_grid": 96.0000369480339,
+      "drum_refine": 96.00003576933246
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__9_soul-groove9_105_beat_4-4_16",
+      "reference_bpm": 105,
+      "librosa": 105.46875,
+      "drum_grid": 210.12230456326898,
+      "drum_refine": 105.07089102930948
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-01",
+      "reference_bpm": 138,
+      "librosa": 68.90625,
+      "drum_grid": 138.002752761143,
+      "drum_refine": 68.98085194120469
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-05",
+      "reference_bpm": 65,
+      "librosa": 129.19921875,
+      "drum_grid": 64.9504638525278,
+      "drum_refine": 129.86403108753055
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-06",
+      "reference_bpm": 116,
+      "librosa": 114.84375,
+      "drum_grid": 231.99950662181595,
+      "drum_refine": 115.9953704915576
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-08",
+      "reference_bpm": 105,
+      "librosa": 206.71875,
+      "drum_grid": 104.99255516629137,
+      "drum_refine": 209.94553901080954
+    },
+    {
+      "set": "real_lv1",
+      "reference_bpm": 89.0,
+      "librosa": 89.10290948275862,
+      "drum_grid": 89.00033094057025,
+      "drum_refine": 89.0003296096466
+    }
+  ],
+  "mean_absolute_relative_error": {
+    "librosa": 0.33305639476299176,
+    "drum_grid": 0.483821471842484,
+    "drum_refine": 0.3292559210479999
+  },
+  "chosen": "drum_refine"
+}

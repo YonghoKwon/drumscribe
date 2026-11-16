@@ -6,7 +6,7 @@
   "hybrid": "Replace kick/snare/hat onsets with fixed upstream ADTOF default peaks, nearest ADT subclass within50ms else snare/closed_hat. Keep ADT tom/cymbal. Exact same policy as REVIEW-B, using peak-normalized current baseline.",
   "adtof_thresholds": [0.22, 0.24, 0.32, 0.22, 0.30],
   "auto": "Fixed non-drum stem energy / sum of stem energies >0.20 -> band, otherwise drums. All sources from one deterministic htdemucs separation. Threshold frozen before measurements; never lower/tune on holdout.",
-  "beat_candidates": ["beat-this final0 dbn=False retry", "librosa", "drum event autocorrelation and backbeat phase"],
+  "beat_candidates": ["beat-this final0 dbn=False retry", "librosa", "drum event autocorrelation and backbeat phase", "drum-refine: same phase fit but keep librosa octave; added after selection-only octave failures, before any holdout"],
   "tempo_selection": "Compare absolute BPM error on selection half plus Lv1, choose lowest mean relative error without half/double forgiveness. Lv2 and parity holdout tested after freeze.",
   "threshold_policy": "Do not lower any existing detection threshold, matching tolerance or gate. Weak hits included. No training, manifest changes, or reference edits."
 }

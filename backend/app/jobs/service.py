@@ -105,8 +105,16 @@ def notation(job_id, bpm, first_beat):
     with LOCK:
         target = folder(job_id)
         raw = json.loads((target/'raw.json').read_text(encoding='utf-8'))
+        state = read(job_id)
+        window = state.get('notation_window')
+        events = raw['events']
+        duration = raw['duration']
+        if window:
+            events = [e for e in events if window['start'] <= e['onset'] < window['end']]
+            duration = window['end']
         temporary = target/'score-next.musicxml'
-        grid = write_score(raw['events'],raw['duration'],bpm,first_beat,temporary)
+        grid = write_score(events,duration,bpm,first_beat,temporary)
+        grid['outside_playing_passage_events'] = len(raw['events'])-len(events)
         temporary.replace(target/'score.musicxml')
         write_json(target/'events.json',{'analysis':{k:v for k,v in raw.items() if k!='events'},
                                         'events':grid.pop('events'),'notation':grid})
@@ -141,9 +149,12 @@ def process(job_id, source):
         raw['analysis_completed_at'] = now()
         write_json(target/'raw.json',raw)
         update(job_id,stage='tracking_beats',progress=80)
-        beat = track(decoded)
+        beat = track(audio,raw['events'])
         update(job_id,stage='notating',progress=90,beat_tracker=beat['tracker'],
-               manual_first_beat=beat['manual_first_beat'],duration=raw['duration'])
+               manual_first_beat=beat['manual_first_beat'],duration=raw['duration'],
+               beat_analysis=beat,
+               notation_window=({'start':beat['performance_start'], 'end':beat['performance_end']}
+                                if 'performance_start' in beat else None))
         notation(job_id,beat['bpm'],beat['first_beat'])
         update(job_id,status='done',stage='done',progress=100,elapsed_seconds=time.perf_counter()-started,
                result={'musicxml':f'/api/jobs/{job_id}/score.musicxml','events':f'/api/jobs/{job_id}/events.json'})

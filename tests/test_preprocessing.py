@@ -55,7 +55,7 @@ def test_transcription_applies_normalization_to_model_input(tmp_path, monkeypatc
     monkeypatch.setattr(module, 'model', Model)
     source = tmp_path / 'stem.wav'
     sf.write(source, np.array([[-.25, -.25], [.125, .125]]), 24000, subtype='FLOAT')
-    result = module.transcribe(source)
+    result = module.transcribe(source,strategy='peak08')
     torch.testing.assert_close(seen[0], torch.tensor([[-1., .5]]))
     assert result['preprocessing'] == PREPROCESSING
     assert result['normalization']['gain'] == 4.

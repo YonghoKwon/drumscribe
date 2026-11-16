@@ -1,0 +1,9 @@
+{
+  "split": "Unchanged REVIEW-B SHA256(performance) parity; Lv1 development, Lv2 confirmation",
+  "candidates": ["peak08", "overlap", "weak", "kit_primary", "restored"],
+  "kit_primary": "Keep weak kick/snare/hat, restore original-pass nonbasic events",
+  "restored": "kit_primary plus nearest original-pass hat articulation within50ms; no new attacks, time/velocity/model pitch preserved",
+  "selection": "Require pooled selection 3-class micro-F1 >= weak; maximize pooled selection open_hat+tom F1; tie uses listed order. Freeze before holdout and Lv2",
+  "real_error_policy": "Existing frozen selected bars, exact reference alignment; reserve correct cells, one-cell family shifts, then cross-class same cell; report residual misses and false positives. Diagnostic only; scored matching unchanged",
+  "thresholds": "All detection, G3/G4/G7/R gates and raw onset matching unchanged"
+}

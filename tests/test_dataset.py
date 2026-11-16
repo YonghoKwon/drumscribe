@@ -3,6 +3,7 @@ import hashlib
 import json
 from backend.app import runtime
 from backend.app.notation.instruments import G7, group
+from evaluation.integrity import reference_hash_matches
 
 
 def test_frozen_reference_manifest_and_assets_agree():
@@ -19,7 +20,7 @@ def test_frozen_reference_manifest_and_assets_agree():
             assert path.is_relative_to(runtime.ROOT)
             assert hashlib.sha256(path.read_bytes()).hexdigest() == track[key+'_sha256']
         refs = json.loads((runtime.ROOT / track['reference']).read_text(encoding='utf-8'))
-        assert hashlib.sha256((runtime.ROOT / track['reference']).read_bytes()).hexdigest() == track['reference_sha256']
+        assert reference_hash_matches(runtime.ROOT / track['reference'],track['reference_sha256'])
         reference_counts.update(group(x['instrument'], True) for x in refs)
     assert {x: reference_counts[x] for x in G7} == manifest['g7_reference_counts']
     assert all(reference_counts[x] >= 30 for x in G7)

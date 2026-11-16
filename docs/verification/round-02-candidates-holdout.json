@@ -1,0 +1,1657 @@
+{
+  "half": "holdout",
+  "summary": {
+    "peak08": {
+      "tp": 2088,
+      "fp": 497,
+      "fn": 1501,
+      "reference": 3589,
+      "estimated": 2585,
+      "precision": 0.8077369439071567,
+      "recall": 0.5817776539426024,
+      "f1": 0.6763848396501457
+    },
+    "overlap": {
+      "tp": 2012,
+      "fp": 433,
+      "fn": 1577,
+      "reference": 3589,
+      "estimated": 2445,
+      "precision": 0.8229038854805726,
+      "recall": 0.5606018389523544,
+      "f1": 0.6668876367252238
+    },
+    "weak": {
+      "tp": 2589,
+      "fp": 786,
+      "fn": 1000,
+      "reference": 3589,
+      "estimated": 3375,
+      "precision": 0.7671111111111111,
+      "recall": 0.7213708553914739,
+      "f1": 0.7435381964388282
+    },
+    "hybrid": {
+      "tp": 2498,
+      "fp": 438,
+      "fn": 1091,
+      "reference": 3589,
+      "estimated": 2936,
+      "precision": 0.8508174386920981,
+      "recall": 0.6960156032320981,
+      "f1": 0.7656704980842912
+    },
+    "overlap_hybrid": {
+      "tp": 2498,
+      "fp": 438,
+      "fn": 1091,
+      "reference": 3589,
+      "estimated": 2936,
+      "precision": 0.8508174386920981,
+      "recall": 0.6960156032320981,
+      "f1": 0.7656704980842912
+    }
+  },
+  "rows": [
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__6_hiphop-groove6_87_beat_4-4_36",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 105,
+            "fp": 4,
+            "fn": 0,
+            "reference": 105,
+            "estimated": 109
+          },
+          "snare": {
+            "tp": 28,
+            "fp": 1,
+            "fn": 5,
+            "reference": 33,
+            "estimated": 29
+          },
+          "hat": {
+            "tp": 101,
+            "fp": 3,
+            "fn": 125,
+            "reference": 226,
+            "estimated": 104
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 105,
+            "fp": 1,
+            "fn": 0,
+            "reference": 105,
+            "estimated": 106
+          },
+          "snare": {
+            "tp": 28,
+            "fp": 1,
+            "fn": 5,
+            "reference": 33,
+            "estimated": 29
+          },
+          "hat": {
+            "tp": 107,
+            "fp": 1,
+            "fn": 119,
+            "reference": 226,
+            "estimated": 108
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 105,
+            "fp": 4,
+            "fn": 0,
+            "reference": 105,
+            "estimated": 109
+          },
+          "snare": {
+            "tp": 28,
+            "fp": 2,
+            "fn": 5,
+            "reference": 33,
+            "estimated": 30
+          },
+          "hat": {
+            "tp": 142,
+            "fp": 3,
+            "fn": 84,
+            "reference": 226,
+            "estimated": 145
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 100,
+            "fp": 2,
+            "fn": 5,
+            "reference": 105,
+            "estimated": 102
+          },
+          "snare": {
+            "tp": 29,
+            "fp": 0,
+            "fn": 4,
+            "reference": 33,
+            "estimated": 29
+          },
+          "hat": {
+            "tp": 164,
+            "fp": 31,
+            "fn": 62,
+            "reference": 226,
+            "estimated": 195
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 100,
+            "fp": 2,
+            "fn": 5,
+            "reference": 105,
+            "estimated": 102
+          },
+          "snare": {
+            "tp": 29,
+            "fp": 0,
+            "fn": 4,
+            "reference": 33,
+            "estimated": 29
+          },
+          "hat": {
+            "tp": 164,
+            "fp": 31,
+            "fn": 62,
+            "reference": 226,
+            "estimated": 195
+          }
+        }
+      },
+      "seconds": 16.661263999994844
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer3__session1__26_rock_120_beat_4-4_36",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "reference": 1,
+            "estimated": 1
+          },
+          "snare": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "reference": 5,
+            "estimated": 5
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "reference": 1,
+            "estimated": 1
+          },
+          "snare": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "reference": 5,
+            "estimated": 5
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "reference": 1,
+            "estimated": 1
+          },
+          "snare": {
+            "tp": 5,
+            "fp": 4,
+            "fn": 0,
+            "reference": 5,
+            "estimated": 9
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 3,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 3
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "reference": 1,
+            "estimated": 0
+          },
+          "snare": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 2,
+            "reference": 5,
+            "estimated": 3
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "reference": 1,
+            "estimated": 0
+          },
+          "snare": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 2,
+            "reference": 5,
+            "estimated": 3
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        }
+      },
+      "seconds": 0.268603999982588
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__eval_session__6_hiphop-groove6_87_beat_4-4_1",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 95,
+            "fp": 6,
+            "fn": 14,
+            "reference": 109,
+            "estimated": 101
+          },
+          "snare": {
+            "tp": 21,
+            "fp": 4,
+            "fn": 10,
+            "reference": 31,
+            "estimated": 25
+          },
+          "hat": {
+            "tp": 126,
+            "fp": 0,
+            "fn": 44,
+            "reference": 170,
+            "estimated": 126
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 100,
+            "fp": 2,
+            "fn": 9,
+            "reference": 109,
+            "estimated": 102
+          },
+          "snare": {
+            "tp": 22,
+            "fp": 4,
+            "fn": 9,
+            "reference": 31,
+            "estimated": 26
+          },
+          "hat": {
+            "tp": 137,
+            "fp": 1,
+            "fn": 33,
+            "reference": 170,
+            "estimated": 138
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 104,
+            "fp": 3,
+            "fn": 5,
+            "reference": 109,
+            "estimated": 107
+          },
+          "snare": {
+            "tp": 24,
+            "fp": 5,
+            "fn": 7,
+            "reference": 31,
+            "estimated": 29
+          },
+          "hat": {
+            "tp": 151,
+            "fp": 1,
+            "fn": 19,
+            "reference": 170,
+            "estimated": 152
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 85,
+            "fp": 1,
+            "fn": 24,
+            "reference": 109,
+            "estimated": 86
+          },
+          "snare": {
+            "tp": 24,
+            "fp": 0,
+            "fn": 7,
+            "reference": 31,
+            "estimated": 24
+          },
+          "hat": {
+            "tp": 165,
+            "fp": 31,
+            "fn": 5,
+            "reference": 170,
+            "estimated": 196
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 85,
+            "fp": 1,
+            "fn": 24,
+            "reference": 109,
+            "estimated": 86
+          },
+          "snare": {
+            "tp": 24,
+            "fp": 0,
+            "fn": 7,
+            "reference": 31,
+            "estimated": 24
+          },
+          "hat": {
+            "tp": 165,
+            "fp": 31,
+            "fn": 5,
+            "reference": 170,
+            "estimated": 196
+          }
+        }
+      },
+      "seconds": 1.662102699978277
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__1_funk-groove1_138_beat_4-4_36",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 50,
+            "fp": 4,
+            "fn": 4,
+            "reference": 54,
+            "estimated": 54
+          },
+          "snare": {
+            "tp": 59,
+            "fp": 4,
+            "fn": 42,
+            "reference": 101,
+            "estimated": 63
+          },
+          "hat": {
+            "tp": 103,
+            "fp": 26,
+            "fn": 20,
+            "reference": 123,
+            "estimated": 129
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 50,
+            "fp": 4,
+            "fn": 4,
+            "reference": 54,
+            "estimated": 54
+          },
+          "snare": {
+            "tp": 60,
+            "fp": 1,
+            "fn": 41,
+            "reference": 101,
+            "estimated": 61
+          },
+          "hat": {
+            "tp": 102,
+            "fp": 26,
+            "fn": 21,
+            "reference": 123,
+            "estimated": 128
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 54,
+            "fp": 4,
+            "fn": 0,
+            "reference": 54,
+            "estimated": 58
+          },
+          "snare": {
+            "tp": 76,
+            "fp": 1,
+            "fn": 25,
+            "reference": 101,
+            "estimated": 77
+          },
+          "hat": {
+            "tp": 104,
+            "fp": 30,
+            "fn": 19,
+            "reference": 123,
+            "estimated": 134
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 50,
+            "fp": 1,
+            "fn": 4,
+            "reference": 54,
+            "estimated": 51
+          },
+          "snare": {
+            "tp": 68,
+            "fp": 7,
+            "fn": 33,
+            "reference": 101,
+            "estimated": 75
+          },
+          "hat": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 122,
+            "reference": 123,
+            "estimated": 1
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 50,
+            "fp": 1,
+            "fn": 4,
+            "reference": 54,
+            "estimated": 51
+          },
+          "snare": {
+            "tp": 68,
+            "fp": 7,
+            "fn": 33,
+            "reference": 101,
+            "estimated": 75
+          },
+          "hat": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 122,
+            "reference": 123,
+            "estimated": 1
+          }
+        }
+      },
+      "seconds": 9.544518999988213
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__110_rock-prog_190_beat_4-4_35",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 102,
+            "fp": 13,
+            "fn": 41,
+            "reference": 143,
+            "estimated": 115
+          },
+          "snare": {
+            "tp": 131,
+            "fp": 23,
+            "fn": 143,
+            "reference": 274,
+            "estimated": 154
+          },
+          "hat": {
+            "tp": 189,
+            "fp": 66,
+            "fn": 64,
+            "reference": 253,
+            "estimated": 255
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 88,
+            "fp": 6,
+            "fn": 55,
+            "reference": 143,
+            "estimated": 94
+          },
+          "snare": {
+            "tp": 108,
+            "fp": 21,
+            "fn": 166,
+            "reference": 274,
+            "estimated": 129
+          },
+          "hat": {
+            "tp": 172,
+            "fp": 61,
+            "fn": 81,
+            "reference": 253,
+            "estimated": 233
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 123,
+            "fp": 14,
+            "fn": 20,
+            "reference": 143,
+            "estimated": 137
+          },
+          "snare": {
+            "tp": 166,
+            "fp": 30,
+            "fn": 108,
+            "reference": 274,
+            "estimated": 196
+          },
+          "hat": {
+            "tp": 215,
+            "fp": 107,
+            "fn": 38,
+            "reference": 253,
+            "estimated": 322
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 115,
+            "fp": 17,
+            "fn": 28,
+            "reference": 143,
+            "estimated": 132
+          },
+          "snare": {
+            "tp": 150,
+            "fp": 2,
+            "fn": 124,
+            "reference": 274,
+            "estimated": 152
+          },
+          "hat": {
+            "tp": 223,
+            "fp": 25,
+            "fn": 30,
+            "reference": 253,
+            "estimated": 248
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 115,
+            "fp": 17,
+            "fn": 28,
+            "reference": 143,
+            "estimated": 132
+          },
+          "snare": {
+            "tp": 150,
+            "fp": 2,
+            "fn": 124,
+            "reference": 274,
+            "estimated": 152
+          },
+          "hat": {
+            "tp": 223,
+            "fp": 25,
+            "fn": 30,
+            "reference": 253,
+            "estimated": 248
+          }
+        }
+      },
+      "seconds": 54.86169220000738
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__85_neworleans-funk_93_fill_4-4_21",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "reference": 1,
+            "estimated": 1
+          },
+          "snare": {
+            "tp": 19,
+            "fp": 0,
+            "fn": 29,
+            "reference": 48,
+            "estimated": 19
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "reference": 1,
+            "estimated": 1
+          },
+          "snare": {
+            "tp": 18,
+            "fp": 0,
+            "fn": 30,
+            "reference": 48,
+            "estimated": 18
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "reference": 1,
+            "estimated": 1
+          },
+          "snare": {
+            "tp": 20,
+            "fp": 0,
+            "fn": 28,
+            "reference": 48,
+            "estimated": 20
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "reference": 1,
+            "estimated": 1
+          },
+          "snare": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 35,
+            "reference": 48,
+            "estimated": 13
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "reference": 1,
+            "estimated": 1
+          },
+          "snare": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 35,
+            "reference": 48,
+            "estimated": 13
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        }
+      },
+      "seconds": 0.4162106000003405
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__122_jazz-fusion_96_fill_4-4_35",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 2,
+            "fp": 2,
+            "fn": 1,
+            "reference": 3,
+            "estimated": 4
+          },
+          "snare": {
+            "tp": 14,
+            "fp": 3,
+            "fn": 0,
+            "reference": 14,
+            "estimated": 17
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 2,
+            "fp": 2,
+            "fn": 1,
+            "reference": 3,
+            "estimated": 4
+          },
+          "snare": {
+            "tp": 14,
+            "fp": 2,
+            "fn": 0,
+            "reference": 14,
+            "estimated": 16
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 2,
+            "fp": 4,
+            "fn": 1,
+            "reference": 3,
+            "estimated": 6
+          },
+          "snare": {
+            "tp": 14,
+            "fp": 4,
+            "fn": 0,
+            "reference": 14,
+            "estimated": 18
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "reference": 3,
+            "estimated": 2
+          },
+          "snare": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 2,
+            "reference": 14,
+            "estimated": 12
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "reference": 3,
+            "estimated": 2
+          },
+          "snare": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 2,
+            "reference": 14,
+            "estimated": 12
+          },
+          "hat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          }
+        }
+      },
+      "seconds": 2.388089299958665
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__8_rock-groove8_65_beat_4-4_16",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 2,
+            "fp": 49,
+            "fn": 85,
+            "reference": 87,
+            "estimated": 51
+          },
+          "snare": {
+            "tp": 2,
+            "fp": 41,
+            "fn": 49,
+            "reference": 51,
+            "estimated": 43
+          },
+          "hat": {
+            "tp": 3,
+            "fp": 93,
+            "fn": 125,
+            "reference": 128,
+            "estimated": 96
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 1,
+            "fp": 46,
+            "fn": 86,
+            "reference": 87,
+            "estimated": 47
+          },
+          "snare": {
+            "tp": 0,
+            "fp": 40,
+            "fn": 51,
+            "reference": 51,
+            "estimated": 40
+          },
+          "hat": {
+            "tp": 1,
+            "fp": 94,
+            "fn": 127,
+            "reference": 128,
+            "estimated": 95
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 1,
+            "fp": 58,
+            "fn": 86,
+            "reference": 87,
+            "estimated": 59
+          },
+          "snare": {
+            "tp": 2,
+            "fp": 44,
+            "fn": 49,
+            "reference": 51,
+            "estimated": 46
+          },
+          "hat": {
+            "tp": 1,
+            "fp": 117,
+            "fn": 127,
+            "reference": 128,
+            "estimated": 118
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 0,
+            "fp": 34,
+            "fn": 87,
+            "reference": 87,
+            "estimated": 34
+          },
+          "snare": {
+            "tp": 0,
+            "fp": 39,
+            "fn": 51,
+            "reference": 51,
+            "estimated": 39
+          },
+          "hat": {
+            "tp": 2,
+            "fp": 110,
+            "fn": 126,
+            "reference": 128,
+            "estimated": 112
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 0,
+            "fp": 34,
+            "fn": 87,
+            "reference": 87,
+            "estimated": 34
+          },
+          "snare": {
+            "tp": 0,
+            "fp": 39,
+            "fn": 51,
+            "reference": 51,
+            "estimated": 39
+          },
+          "hat": {
+            "tp": 2,
+            "fp": 110,
+            "fn": 126,
+            "reference": 128,
+            "estimated": 112
+          }
+        }
+      },
+      "seconds": 17.277180399978533
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__116_afrocuban-bembe_122_fill_4-4_35",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          },
+          "snare": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "reference": 3,
+            "estimated": 3
+          },
+          "hat": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "reference": 4,
+            "estimated": 3
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          },
+          "snare": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "reference": 3,
+            "estimated": 3
+          },
+          "hat": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "reference": 4,
+            "estimated": 3
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 0
+          },
+          "snare": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "reference": 3,
+            "estimated": 3
+          },
+          "hat": {
+            "tp": 4,
+            "fp": 2,
+            "fn": 0,
+            "reference": 4,
+            "estimated": 6
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 1
+          },
+          "snare": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "reference": 3,
+            "estimated": 3
+          },
+          "hat": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 3,
+            "reference": 4,
+            "estimated": 1
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "reference": 0,
+            "estimated": 1
+          },
+          "snare": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "reference": 3,
+            "estimated": 3
+          },
+          "hat": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 3,
+            "reference": 4,
+            "estimated": 1
+          }
+        }
+      },
+      "seconds": 0.22145810001529753
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-02",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 101,
+            "fp": 6,
+            "fn": 4,
+            "reference": 105,
+            "estimated": 107
+          },
+          "snare": {
+            "tp": 28,
+            "fp": 9,
+            "fn": 5,
+            "reference": 33,
+            "estimated": 37
+          },
+          "hat": {
+            "tp": 86,
+            "fp": 1,
+            "fn": 140,
+            "reference": 226,
+            "estimated": 87
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 94,
+            "fp": 2,
+            "fn": 11,
+            "reference": 105,
+            "estimated": 96
+          },
+          "snare": {
+            "tp": 27,
+            "fp": 6,
+            "fn": 6,
+            "reference": 33,
+            "estimated": 33
+          },
+          "hat": {
+            "tp": 82,
+            "fp": 0,
+            "fn": 144,
+            "reference": 226,
+            "estimated": 82
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 105,
+            "fp": 9,
+            "fn": 0,
+            "reference": 105,
+            "estimated": 114
+          },
+          "snare": {
+            "tp": 29,
+            "fp": 12,
+            "fn": 4,
+            "reference": 33,
+            "estimated": 41
+          },
+          "hat": {
+            "tp": 140,
+            "fp": 5,
+            "fn": 86,
+            "reference": 226,
+            "estimated": 145
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 99,
+            "fp": 0,
+            "fn": 6,
+            "reference": 105,
+            "estimated": 99
+          },
+          "snare": {
+            "tp": 29,
+            "fp": 0,
+            "fn": 4,
+            "reference": 33,
+            "estimated": 29
+          },
+          "hat": {
+            "tp": 201,
+            "fp": 7,
+            "fn": 25,
+            "reference": 226,
+            "estimated": 208
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 99,
+            "fp": 0,
+            "fn": 6,
+            "reference": 105,
+            "estimated": 99
+          },
+          "snare": {
+            "tp": 29,
+            "fp": 0,
+            "fn": 4,
+            "reference": 33,
+            "estimated": 29
+          },
+          "hat": {
+            "tp": 201,
+            "fp": 7,
+            "fn": 25,
+            "reference": 226,
+            "estimated": 208
+          }
+        }
+      },
+      "seconds": 20.779023399984
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-03",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 97,
+            "fp": 4,
+            "fn": 12,
+            "reference": 109,
+            "estimated": 101
+          },
+          "snare": {
+            "tp": 23,
+            "fp": 7,
+            "fn": 8,
+            "reference": 31,
+            "estimated": 30
+          },
+          "hat": {
+            "tp": 117,
+            "fp": 1,
+            "fn": 53,
+            "reference": 170,
+            "estimated": 118
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 100,
+            "fp": 0,
+            "fn": 9,
+            "reference": 109,
+            "estimated": 100
+          },
+          "snare": {
+            "tp": 23,
+            "fp": 4,
+            "fn": 8,
+            "reference": 31,
+            "estimated": 27
+          },
+          "hat": {
+            "tp": 134,
+            "fp": 3,
+            "fn": 36,
+            "reference": 170,
+            "estimated": 137
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 104,
+            "fp": 4,
+            "fn": 5,
+            "reference": 109,
+            "estimated": 108
+          },
+          "snare": {
+            "tp": 24,
+            "fp": 10,
+            "fn": 7,
+            "reference": 31,
+            "estimated": 34
+          },
+          "hat": {
+            "tp": 152,
+            "fp": 6,
+            "fn": 18,
+            "reference": 170,
+            "estimated": 158
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 77,
+            "fp": 0,
+            "fn": 32,
+            "reference": 109,
+            "estimated": 77
+          },
+          "snare": {
+            "tp": 24,
+            "fp": 0,
+            "fn": 7,
+            "reference": 31,
+            "estimated": 24
+          },
+          "hat": {
+            "tp": 159,
+            "fp": 26,
+            "fn": 11,
+            "reference": 170,
+            "estimated": 185
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 77,
+            "fp": 0,
+            "fn": 32,
+            "reference": 109,
+            "estimated": 77
+          },
+          "snare": {
+            "tp": 24,
+            "fp": 0,
+            "fn": 7,
+            "reference": 31,
+            "estimated": 24
+          },
+          "hat": {
+            "tp": 159,
+            "fp": 26,
+            "fn": 11,
+            "reference": 170,
+            "estimated": 185
+          }
+        }
+      },
+      "seconds": 1.7213732000091113
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-04",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 49,
+            "fp": 5,
+            "fn": 5,
+            "reference": 54,
+            "estimated": 54
+          },
+          "snare": {
+            "tp": 57,
+            "fp": 9,
+            "fn": 44,
+            "reference": 101,
+            "estimated": 66
+          },
+          "hat": {
+            "tp": 41,
+            "fp": 6,
+            "fn": 82,
+            "reference": 123,
+            "estimated": 47
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 42,
+            "fp": 5,
+            "fn": 12,
+            "reference": 54,
+            "estimated": 47
+          },
+          "snare": {
+            "tp": 49,
+            "fp": 8,
+            "fn": 52,
+            "reference": 101,
+            "estimated": 57
+          },
+          "hat": {
+            "tp": 35,
+            "fp": 4,
+            "fn": 88,
+            "reference": 123,
+            "estimated": 39
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 51,
+            "fp": 18,
+            "fn": 3,
+            "reference": 54,
+            "estimated": 69
+          },
+          "snare": {
+            "tp": 63,
+            "fp": 40,
+            "fn": 38,
+            "reference": 101,
+            "estimated": 103
+          },
+          "hat": {
+            "tp": 68,
+            "fp": 19,
+            "fn": 55,
+            "reference": 123,
+            "estimated": 87
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 50,
+            "fp": 0,
+            "fn": 4,
+            "reference": 54,
+            "estimated": 50
+          },
+          "snare": {
+            "tp": 64,
+            "fp": 0,
+            "fn": 37,
+            "reference": 101,
+            "estimated": 64
+          },
+          "hat": {
+            "tp": 87,
+            "fp": 6,
+            "fn": 36,
+            "reference": 123,
+            "estimated": 93
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 50,
+            "fp": 0,
+            "fn": 4,
+            "reference": 54,
+            "estimated": 50
+          },
+          "snare": {
+            "tp": 64,
+            "fp": 0,
+            "fn": 37,
+            "reference": 101,
+            "estimated": 64
+          },
+          "hat": {
+            "tp": 87,
+            "fp": 6,
+            "fn": 36,
+            "reference": 123,
+            "estimated": 93
+          }
+        }
+      },
+      "seconds": 25.439746299991384
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-07",
+      "half": "holdout",
+      "counts": {
+        "peak08": {
+          "kick": {
+            "tp": 100,
+            "fp": 23,
+            "fn": 43,
+            "reference": 143,
+            "estimated": 123
+          },
+          "snare": {
+            "tp": 129,
+            "fp": 20,
+            "fn": 145,
+            "reference": 274,
+            "estimated": 149
+          },
+          "hat": {
+            "tp": 95,
+            "fp": 64,
+            "fn": 158,
+            "reference": 253,
+            "estimated": 159
+          }
+        },
+        "overlap": {
+          "kick": {
+            "tp": 89,
+            "fp": 16,
+            "fn": 54,
+            "reference": 143,
+            "estimated": 105
+          },
+          "snare": {
+            "tp": 118,
+            "fp": 21,
+            "fn": 156,
+            "reference": 274,
+            "estimated": 139
+          },
+          "hat": {
+            "tp": 91,
+            "fp": 51,
+            "fn": 162,
+            "reference": 253,
+            "estimated": 142
+          }
+        },
+        "weak": {
+          "kick": {
+            "tp": 130,
+            "fp": 27,
+            "fn": 13,
+            "reference": 143,
+            "estimated": 157
+          },
+          "snare": {
+            "tp": 187,
+            "fp": 56,
+            "fn": 87,
+            "reference": 274,
+            "estimated": 243
+          },
+          "hat": {
+            "tp": 190,
+            "fp": 140,
+            "fn": 63,
+            "reference": 253,
+            "estimated": 330
+          }
+        },
+        "hybrid": {
+          "kick": {
+            "tp": 116,
+            "fp": 3,
+            "fn": 27,
+            "reference": 143,
+            "estimated": 119
+          },
+          "snare": {
+            "tp": 160,
+            "fp": 0,
+            "fn": 114,
+            "reference": 274,
+            "estimated": 160
+          },
+          "hat": {
+            "tp": 221,
+            "fp": 95,
+            "fn": 32,
+            "reference": 253,
+            "estimated": 316
+          }
+        },
+        "overlap_hybrid": {
+          "kick": {
+            "tp": 116,
+            "fp": 3,
+            "fn": 27,
+            "reference": 143,
+            "estimated": 119
+          },
+          "snare": {
+            "tp": 160,
+            "fp": 0,
+            "fn": 114,
+            "reference": 274,
+            "estimated": 160
+          },
+          "hat": {
+            "tp": 221,
+            "fp": 95,
+            "fn": 32,
+            "reference": 253,
+            "estimated": 316
+          }
+        }
+      },
+      "seconds": 57.96670749998884
+    }
+  ],
+  "chosen": "hybrid"
+}

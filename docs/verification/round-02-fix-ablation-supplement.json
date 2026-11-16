@@ -1,0 +1,6 @@
+{
+  "phase": "After selection-only initial ablation, before holdout/Lv2",
+  "finding": "Selection openHH F1 overlap0.575139 -> weak0.462351 while tom unchanged0.743455: compression additions harm hat articulation, not overlap",
+  "candidate": "weak_onsets: use compression only to add basic attacks; new secondary-only hats default closed, primary overlap articulation retained. No new detections and all existing detection thresholds unchanged",
+  "selection": "Same previously frozen objective and basic micro guard; no holdout-driven reselection"
+}

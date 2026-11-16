@@ -108,7 +108,7 @@ body[data-view="working"] #restart { display: none; }
 
 .segment {
   margin: 0; padding: 4px; border: 0; border-radius: 12px; background: #dfe3e8;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
 }
 .segment label { cursor: pointer; }
 .segment input { position: absolute; opacity: 0; }
@@ -120,6 +120,8 @@ body[data-view="working"] #restart { display: none; }
 .segment input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* Working */
+.fast-option { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 4px 12px; border-radius: 12px; background: #dfe3e8; font-weight: 600; cursor: pointer; }
+.fast-option input { accent-color: var(--ink); }
 .working h2 { font-size: 26px; letter-spacing: -.02em; }
 .status { margin-top: 6px; color: var(--ink-soft); }
 progress {

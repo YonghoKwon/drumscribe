@@ -25,7 +25,7 @@ def wait_for_job(client, job_id):
     pytest.fail('Real-model API job did not finish within 240 seconds')
 
 
-@pytest.mark.parametrize('set_name,mode', [('drums_only','drums'),('band_mix','band')])
+@pytest.mark.parametrize('set_name,mode', [('drums_only','drums'),('band_mix','band'),('band_mix','auto'),('drums_only','auto')])
 def test_real_upload_to_musicxml_and_rescore_without_retranscription(client,tmp_path,set_name,mode):
     manifest = json.loads((runtime.ROOT/f'evaluation/datasets/{set_name}.json').read_text(encoding='utf-8'))
     item = next(x for x in manifest['tracks'] if x.get('duration_metadata',x.get('duration',0))>=10)
@@ -40,6 +40,15 @@ def test_real_upload_to_musicxml_and_rescore_without_retranscription(client,tmp_
     job_id = response.json()['id']
     state,stages = wait_for_job(client,job_id)
     assert state['status']=='done',state
+    if mode == 'auto':
+        assert state['selected_mode'] == 'band'
+        assert state['mode_decision']['policy'] == 'always_separate'
+        assert 'separating' in stages
+        if set_name=='drums_only':
+            assert state['mode_decision']['diagnostic_mode']=='drums'
+    elif mode=='drums':
+        assert state['selected_mode']=='drums'
+        assert 'separating' not in stages
     assert state['progress']==100
     raw_path = service.folder(job_id)/'raw.json'
     raw_hash = hashlib.sha256(raw_path.read_bytes()).hexdigest()
@@ -47,7 +56,9 @@ def test_real_upload_to_musicxml_and_rescore_without_retranscription(client,tmp_
     assert result.status_code==200
     assert ET.fromstring(result.content).tag=='score-partwise'
     assert not measure_errors(service.folder(job_id)/'score.musicxml')
-    old_events = client.get(state['result']['events']).json()['events']
+    payload = client.get(state['result']['events']).json()
+    assert payload['raw_events']==json.loads(raw_path.read_text(encoding='utf-8'))['events']
+    old_events = payload['events']
     corrected = client.post(f'/api/jobs/{job_id}/notation',json={'bpm':111.0,'first_beat':.2})
     assert corrected.status_code==200,corrected.text
     assert corrected.json()['revision']==state['revision']+1
@@ -59,7 +70,7 @@ def test_real_upload_to_musicxml_and_rescore_without_retranscription(client,tmp_
     assert client.post(f'/api/jobs/{job_id}/notation',json={'bpm':120,'first_beat':state['duration']+1}).status_code==422
     proof_path = runtime.VAR/'e2e-proof.json'
     proof = json.loads(proof_path.read_text(encoding='utf-8')) if proof_path.exists() else {}
-    proof[mode] = {'source_track':item['id'],'job_id':job_id,'input_format':source.suffix,
+    proof['auto_drums' if mode=='auto' and set_name=='drums_only' else mode] = {'source_track':item['id'],'job_id':job_id,'input_format':source.suffix,
                    'device':json.loads(raw_path.read_text(encoding='utf-8'))['device'],
                    'elapsed_seconds':state['elapsed_seconds'],'stages_observed':stages,
                    'notes':len(old_events),'measures':state['measure_count'],'status':'PASS',

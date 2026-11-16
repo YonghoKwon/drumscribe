@@ -105,14 +105,24 @@ def notation(job_id, bpm, first_beat):
     with LOCK:
         target = folder(job_id)
         raw = json.loads((target/'raw.json').read_text(encoding='utf-8'))
+        state = read(job_id)
+        window = state.get('notation_window')
+        events = raw['events']
+        duration = raw['duration']
+        if window:
+            events = [e for e in events if window['start'] <= e['onset'] < window['end']]
+            duration = window['end']
         temporary = target/'score-next.musicxml'
-        grid = write_score(raw['events'],raw['duration'],bpm,first_beat,temporary)
+        grid = write_score(events,duration,bpm,first_beat,temporary)
+        grid['outside_playing_passage_events'] = len(raw['events'])-len(events)
         temporary.replace(target/'score.musicxml')
         write_json(target/'events.json',{'analysis':{k:v for k,v in raw.items() if k!='events'},
+                                        'raw_events':raw['events'],
                                         'events':grid.pop('events'),'notation':grid})
         state = read(job_id)
         return update(job_id,bpm=bpm,first_beat=first_beat,revision=state['revision']+1,
                       measure_count=grid['measure_count'],omitted_events=grid['omitted_events'],
+                      omitted_by_instrument=grid['omitted_by_instrument'],
                       merged_events=grid['merged_events'])
 
 
@@ -126,18 +136,32 @@ def process(job_id, source):
         update(job_id,status='running',stage='decoding',progress=10)
         decoded = decode(source,target/'decoded.wav')
         audio = decoded
-        if read(job_id)['mode']=='band':
+        mode = read(job_id)['mode']
+        if mode in ('auto', 'band'):
             from backend.app.pipeline.separate import separate
             update(job_id,stage='separating',progress=25)
-            audio = separate(decoded,target/'separated')
+            stem, decision = separate(decoded,target/'separated',return_evidence=True)
+            # FIX-B(a): the safe default always uses the separated drums.
+            # Retain the former classifier only as diagnostic evidence.
+            decision = {**decision, 'diagnostic_mode': decision['selected_mode'],
+                        'selected_mode': 'band', 'policy': 'always_separate',
+                        'reason': 'Default separation; drum-only fast path requires explicit opt-in'}
+            selected = 'band'
+            update(job_id,selected_mode=selected,mode_decision=decision)
+            audio = stem if selected == 'band' else decoded
+        else:
+            update(job_id,selected_mode='drums',mode_decision={'reason':'manual override'})
         update(job_id,stage='transcribing',progress=50)
         raw = transcribe(audio)
         raw['analysis_completed_at'] = now()
         write_json(target/'raw.json',raw)
         update(job_id,stage='tracking_beats',progress=80)
-        beat = track(decoded)
+        beat = track(audio,raw['events'])
         update(job_id,stage='notating',progress=90,beat_tracker=beat['tracker'],
-               manual_first_beat=beat['manual_first_beat'],duration=raw['duration'])
+               manual_first_beat=beat['manual_first_beat'],duration=raw['duration'],
+               beat_analysis=beat,
+               notation_window=({'start':beat['performance_start'], 'end':beat['performance_end']}
+                                if 'performance_start' in beat else None))
         notation(job_id,beat['bpm'],beat['first_beat'])
         update(job_id,status='done',stage='done',progress=100,elapsed_seconds=time.perf_counter()-started,
                result={'musicxml':f'/api/jobs/{job_id}/score.musicxml','events':f'/api/jobs/{job_id}/events.json'})

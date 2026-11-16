@@ -1,14 +1,16 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let selectedFile, recorder, chunks = [], stream, currentJob, renderer, recTimer;
+let scoreLoaded = false, scoreResizeTimer;
 
 const MAX_BYTES = 128 * 1024 * 1024;
 // Server stage -> step shown in the progress list.
 const STEP_OF = {uploading: 'read', queued: 'read', decoding: 'read', separating: 'separate', transcribing: 'transcribe', tracking_beats: 'beats', notating: 'notate', done: 'notate'};
 const STAGE_TEXT = {uploading: '파일을 올리고 있습니다', queued: '앞선 분석이 끝나기를 기다리고 있습니다', decoding: '음원을 읽고 있습니다', separating: '밴드 음원에서 드럼 소리를 분리하고 있습니다', transcribing: '어떤 북과 심벌을 쳤는지 찾고 있습니다', tracking_beats: '박자를 찾고 있습니다', notating: '악보를 그리고 있습니다', done: '악보가 준비되었습니다'};
-const MODE_HINT = {drums: '드럼 소리만 들어 있는 녹음에 맞습니다.', band: '다른 악기와 노래가 섞인 음원입니다. 드럼 소리를 먼저 분리하므로 시간이 더 걸립니다.'};
+const MODE_HINT = {band: '드럼 소리를 골라 채보합니다.', drums: '드럼 소리만 들어 있는 녹음에 맞습니다.'};
 
-const mode = () => document.querySelector('input[name="mode"]:checked').value;
+// Explicit band also keeps the safe default on an older running backend.
+const mode = () => document.querySelector('input[name="mode"]:checked') ? 'drums' : 'band';
 function setView(view) { document.body.dataset.view = view; window.scrollTo(0, 0); }
 function showError(message) { $('error').textContent = message; $('error').hidden = false; }
 function clearError() { $('error').hidden = true; }
@@ -54,7 +56,7 @@ drawGroove();
 
 // Reading guide printed on the sheet: where each drum sits on the staff.
 function drawLegend() {
-  const items = [['킥', 45, 'dot'], ['스네어', 25, 'dot'], ['플로어 탐', 35, 'dot'], ['미드 탐', 20, 'dot'], ['하이 탐', 15, 'dot'], ['하이햇', 5, 'x'], ['오픈 하이햇', 5, 'open'], ['페달 하이햇', 55, 'x'], ['라이드', 10, 'x'], ['크래시', 0, 'x']];
+  const items = [['킥', 45, 'dot'], ['스네어', 25, 'dot'], ['플로어 탐', 35, 'dot'], ['미들 탐', 20, 'dot'], ['스몰 탐', 15, 'dot'], ['하이햇', 5, 'x'], ['오픈 하이햇', 5, 'open'], ['페달 하이햇', 55, 'x'], ['라이드', 10, 'x'], ['크래시', 0, 'x']];
   const parts = [];
   for (let y = 10; y <= 50; y += 10) parts.push(`<path d="M0 ${y}H676" stroke="currentColor" stroke-width="1" opacity=".3"/>`);
   items.forEach(([name, y, kind], i) => {
@@ -115,7 +117,7 @@ function showSteps(stage) {
   const now = order.indexOf(STEP_OF[stage] || 'read');
   for (const item of $('steps').children) {
     const index = order.indexOf(item.dataset.step);
-    item.hidden = item.dataset.step === 'separate' && mode() !== 'band';
+    item.hidden = item.dataset.step === 'separate' && mode() === 'drums';
     item.classList.toggle('done', index < now || stage === 'done');
     item.classList.toggle('now', index === now && stage !== 'done');
   }
@@ -124,16 +126,37 @@ async function draw(state) {
   const response = await fetch(`${state.result.musicxml}?v=${state.revision}`, {cache: 'no-store'});
   if (!response.ok) throw new Error('악보 파일을 불러오지 못했습니다. 다시 시도해 주세요.');
   if (!window.opensheetmusicdisplay) throw new Error('악보를 그리는 도구를 불러오지 못했습니다. 서버를 다시 실행해 주세요.');
-  if (!renderer) renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay($('score'), {autoResize: true, backend: 'svg', drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false, drawCredits: false, drawPartNames: false, drawMetronomeMarks: false});
+  if (!renderer) renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay($('score'), {autoResize: false, backend: 'svg', newSystemFromXML: true, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false, drawCredits: false, drawPartNames: false, drawMetronomeMarks: false});
   // The sheet has its own reading guide, so drop the text legend embedded in the file (the download keeps it).
   const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
   for (const words of [...xml.querySelectorAll('direction words')]) words.closest('direction').remove();
-  await renderer.load(xml); renderer.render();
+  scoreLoaded = false;
+  await renderer.load(xml); scoreLoaded = true; renderFourBarSystems();
   $('print').disabled = false;
   const notes = [`${state.measure_count}마디`, `${Number(state.bpm.toFixed(2))} BPM`];
   if (state.omitted_events) notes.push(`악보에 넣지 못한 타격 ${state.omitted_events}개`);
+  if (state.mode === 'auto' && state.selected_mode) notes.push(state.selected_mode === 'band' ? '반주에서 드럼을 골랐습니다' : '드럼 녹음으로 분석했습니다');
   $('scoreInfo').textContent = notes.join(', ');
 }
+function systemMeasureCounts() {
+  return (renderer?.GraphicSheet?.MusicPages || []).flatMap(page => page.MusicSystems)
+    .map(system => system.StaffLines[0].Measures.length);
+}
+function renderFourBarSystems() {
+  if (!scoreLoaded) return;
+  renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem = 4;
+  // XML breaks alone allow an earlier break when the rhythmic cells are wide.
+  // Fit the four bars within the existing scrollable sheet, including on mobile.
+  for (const zoom of [1, .9, .8, .75, .7, .65, .6, .55, .5]) {
+    renderer.Zoom = zoom; renderer.render();
+    const counts = systemMeasureCounts();
+    if (counts.length && counts.slice(0, -1).every(count => count === 4) && counts.at(-1) <= 4) break;
+  }
+}
+window.addEventListener('resize', () => {
+  clearTimeout(scoreResizeTimer);
+  scoreResizeTimer = setTimeout(renderFourBarSystems, 100);
+});
 function links(state) {
   $('xmlLink').href = state.result.musicxml; $('jsonLink').href = state.result.events;
   for (const id of ['xmlLink', 'jsonLink']) { $(id).hidden = false; $(id).setAttribute('download', ''); }

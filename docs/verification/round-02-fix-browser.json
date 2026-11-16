@@ -1,0 +1,122 @@
+{
+  "health_http": 200,
+  "base_url": "http://127.0.0.1:2686",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/157.0.8103.78",
+    "revision": "@4b3d0dabb8250b6f152d2d85d79e7706e309d087",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+    "jsVersion": "15.7.112.43"
+  },
+  "real_wav_upload": true,
+  "real_band_mp3_upload": true,
+  "uploads": [
+    {
+      "mode": "drums",
+      "actual_mode": "band",
+      "selected_mode": "band",
+      "source_track": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+      "input_format": ".wav",
+      "job_id": "6fab059cc37449cd902ff5db957947ee",
+      "live_score_svg_pages": 1,
+      "raw_sha256": "25a50bdf322c5e4b0c044ebbe739d744f1ad9912d4053a2be045b95639c8abf2",
+      "preprocessing": {
+        "version": 1,
+        "mono": "channel_mean",
+        "resample": "adt_prepare_waveform",
+        "normalization": "full_clip_absolute_peak",
+        "target_peak": 1.0,
+        "minimum_peak": 1e-05,
+        "below_minimum": "leave_unchanged"
+      },
+      "desktop_system_measure_counts": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "mobile_system_measure_counts": [
+        4,
+        4,
+        4,
+        1
+      ],
+      "revision_before": 1,
+      "revision_after": 2,
+      "rescore_bpm": 98,
+      "rescore_first_beat": 0.25,
+      "rescore_raw_sha256_unchanged": true,
+      "print_button_wiring": true,
+      "print_css": true,
+      "mobile_viewport": 375,
+      "body_horizontal_overflow": false,
+      "score_horizontal_scroll_works": true
+    },
+    {
+      "mode": "band",
+      "actual_mode": "band",
+      "selected_mode": "band",
+      "source_track": "synthetic-01",
+      "input_format": ".mp3",
+      "job_id": "7ae8fb213b844709968d50e919311554",
+      "live_score_svg_pages": 1,
+      "raw_sha256": "87e740c6acdeeb5f3621cf47ec4fc380ab39ddcc4c1fe93df22adab292d324a6",
+      "preprocessing": {
+        "version": 1,
+        "mono": "channel_mean",
+        "resample": "adt_prepare_waveform",
+        "normalization": "full_clip_absolute_peak",
+        "target_peak": 1.0,
+        "minimum_peak": 1e-05,
+        "below_minimum": "leave_unchanged"
+      },
+      "desktop_system_measure_counts": [
+        4,
+        4
+      ],
+      "mobile_system_measure_counts": [
+        4,
+        4,
+        4,
+        1
+      ],
+      "revision_before": 1,
+      "revision_after": 2,
+      "rescore_bpm": 98,
+      "rescore_first_beat": 0.25,
+      "rescore_raw_sha256_unchanged": true,
+      "print_button_wiring": true,
+      "print_css": true,
+      "mobile_viewport": 375,
+      "body_horizontal_overflow": false,
+      "score_horizontal_scroll_works": true
+    }
+  ],
+  "job_id": "7ae8fb213b844709968d50e919311554",
+  "live_score_svg_pages": 1,
+  "rescore_bpm": 98,
+  "rescore_raw_sha256_unchanged": true,
+  "score_horizontal_scroll_works": true,
+  "synthetic_instrument_fixture": 14,
+  "mobile_viewport": 375,
+  "body_horizontal_overflow": false,
+  "print_button_wiring": true,
+  "print_css": true,
+  "physical_printer": "not tested",
+  "ios_safari": "not tested",
+  "javascript_exceptions": [],
+  "screenshots": [
+    "docs/ai/results/screens/round02-fix-all-instruments-desktop.png",
+    "docs/ai/results/screens/round02-fix-auto-home-desktop.png",
+    "docs/ai/results/screens/round02-fix-auto-home-mobile-375.png",
+    "docs/ai/results/screens/round02-fix-band-desktop.png",
+    "docs/ai/results/screens/round02-fix-band-mobile-375.png",
+    "docs/ai/results/screens/round02-fix-band-print.png",
+    "docs/ai/results/screens/round02-fix-drums-desktop.png",
+    "docs/ai/results/screens/round02-fix-drums-mobile-375.png",
+    "docs/ai/results/screens/round02-fix-drums-print.png",
+    "docs/ai/results/screens/round02-fix-mobile-375.png",
+    "docs/ai/results/screens/round02-fix-mobile-scroll-right.png",
+    "docs/ai/results/screens/round02-fix-print-css.png"
+  ]
+}

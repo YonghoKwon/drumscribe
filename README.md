@@ -1,8 +1,8 @@
 # drumscribe
 
-파일 업로드 또는 브라우저 녹음 → 드럼 분리(밴드만) → 세부 악기 채보 → 4/4·16분 격자 → MusicXML 악보를 만드는 로컬 웹앱입니다. Python 3.12 전용 conda 환경을 사용하고, Node/npm 및 유료 AI API는 사용하지 않습니다.
+파일 업로드 또는 브라우저 녹음 → 드럼 분리(기본 적용) → 세부 악기 채보 → 4/4·16분 격자 → MusicXML 악보를 만드는 로컬 웹앱입니다. Python 3.12 전용 conda 환경을 사용하고, Node/npm 및 유료 AI API는 사용하지 않습니다.
 
-**자동 채보는 연주와 비교해 고쳐 쓰는 초안입니다.** 음량 정규화를 적용한 현재 정확도는 드럼 전용 20곡 micro-F1 **0.694426**, 합성 밴드 8곡 **0.650034**입니다. G3·G4·G7 기준에는 못 미치며, 특히 **라이드와 약한 타격 검출이 약합니다**. 약한 타격도 평가에 포함했습니다. 사용자는 2026-11-16 이 수준을 초안으로 수용했고, 다음 회차에서 정확도를 반드시 개선합니다. [FIX-C 전체 결과](docs/ai/results/ROUND-01.md#fix-c), [평가 프로토콜](evaluation/PROTOCOL.md)을 확인하세요.
+**자동 채보는 연주와 비교해 고쳐 쓰는 초안입니다.** 고정 드럼 전용20곡 micro-F1은 **0.754614**, 합성 밴드8곡은 **0.737640**입니다. G3·G4·G7·G8 목표에는 못 미칩니다. 라이드·약한 타격·개별 탐과 실제 곡 킥이 취약하며, 탐 후처리에서 악화된 악기도 있습니다. 약한 타격도 모두 평가했습니다. [ROUND-02 및 FIX 결과](docs/ai/results/ROUND-02.md), [평가 프로토콜](evaluation/PROTOCOL.md)을 확인하세요.
 
 ## 지금 이 PC에서 실행
 
@@ -15,7 +15,7 @@ python -m backend.app
 
 서버 실행은 위 `python -m backend.app` 한 줄입니다. PC에서 <http://127.0.0.1:8000>에 접속합니다. 첫 분석은 모델 로딩으로 시간이 더 걸립니다. GPU 작업 큐는 한 번에 하나만 실행합니다. 종료는 Ctrl+C입니다.
 
-1. 드럼 WAV 또는 밴드 MP3/M4A 파일을 고르고 음원 종류를 선택합니다.
+1. 드럼 WAV 또는 밴드 MP3/M4A 파일을 고릅니다. 기본으로 드럼을 분리하며, 반주 없는 녹음은 **드럼만 녹음이라 빠르게 분석**을 선택할 수 있습니다.
 2. **악보 만들기**를 누르면 디코딩·분리·채보·박자·기보 진행 상태가 나옵니다. 실패 이유도 화면에 표시됩니다.
 3. BPM과 **첫 마디 첫 박의 초 단위 시각**을 보정합니다. 음원을 다시 분석하지 않고 저장된 이벤트로 악보만 다시 만듭니다. 박자 예비안은 마디 첫 박을 자동 판별하지 못하므로 직접 확인해야 합니다.
 4. MusicXML·원시 onset을 포함한 이벤트 JSON을 다운로드하거나 **인쇄**합니다.
@@ -49,12 +49,12 @@ ADT_STR은 pip 배포본 대신 버전 1.0.0의 소스 번들을 고정 SHA에�
 ## 모델·표기와 이번 예비안
 
 - 채보: **adt-str 1.0.0 / setting-tau-0.8**, 26개 reduced pitch 출력. ADTOF는 주력 파이프라인에 사용하지 않습니다. REVIEW-B 조사 비교에서는 ADTOF PyTorch 포트를 측정하며, 해당 코드·가중치는 CC BY-NC-SA 4.0 비상업 조건으로 취급합니다.
-- 분리: **demucs 4.1.0 / htdemucs**, shifts=0. 밴드 음원에만 적용합니다.
-- 박자: beat-this 1.1.0 `final0` 공식 서버 HTTP 500으로 **librosa + 수동 첫 박**을 사용합니다.
+- 분리: **demucs 4.1.0 / htdemucs**, shifts=0. 기본 경로에 적용합니다. 드럼 전용 빠른 분석을 직접 선택하면 건너뜁니다.
+- 박자: beat-this 1.1.0 `final0` 공식 서버 HTTP 500으로 **librosa 템포 범위 + 드럼 타격 기반 정밀화**를 사용합니다. 추정이 불가능하면 수동 첫 박을 안내합니다.
 - 기보: music21 10.5.2의 타악기 MIDI 정의 병합 문제로 **xml.etree MusicXML 직접 생성** 예비안을 사용합니다. 표시는 로컬 **OpenSheetMusicDisplay 2.3.0**입니다.
 - 밴드 평가: STAR preview에 실제 mix가 4곡뿐이어서, **공개 샘플로 MIDI 렌더링 + 공개 반주 stem 고정 gain 합성 세트 8곡**으로 대체했습니다. 원 preview 8곡의 결과로 주장하지 않습니다.
 
-킥, 스네어, 림, 클로즈/오픈/페달 하이햇, 하이/미드/플로어 탐, 크래시, 라이드, 차이나, 스플래시를 표기합니다. **라이드 벨은 모델에서 라이드에 병합되어 개별 구분 미지원**입니다. [26종 대응표](backend/app/notation/MAPPING.md)에 좌표·notehead·미지원 항목을 기록했습니다. 범례는 악보 첫머리에 표시합니다.
+킥, 스네어, 림, 클로즈/오픈/페달 하이햇, 스몰/미들/플로어 탐, 크래시, 라이드, 차이나, 스플래시를 표기합니다. **라이드 벨은 모델에서 라이드에 병합되어 개별 구분 미지원**입니다. [26종 대응표](backend/app/notation/MAPPING.md)에 좌표·notehead·미지원 항목을 기록했습니다. 범례는 악보 첫머리에 표시합니다.
 
 원시 onset은 JSON에 그대로 보존합니다. 16분 격자에서 같은 악기·같은 칸에 겹치는 타격은 악보에서 합치고 합친 개수를 표시합니다. 첫 박 앞의 이벤트는 앞쪽 마디를 채워 보존합니다. 표기 집합 밖의 타악기는 JSON에 남기고 악보 생략 개수를 표시합니다. 셋잇단·스윙·고스트 노트·플램의 세부 표기와 실시간 채보는 지원하지 않습니다.
 
@@ -76,6 +76,8 @@ FluidSynth는 conda-forge Windows 패키지가 없어 공식 2.6.2 포터블 배
 python -m evaluation.run --set drums_only
 python -m evaluation.run --set band_mix
 python -m evaluation.run --set drums_only --detail
+python scripts/restore_egmd.py --include-g8
+python -m evaluation.g8
 python scripts/render_evaluation.py drums_only
 python scripts/render_evaluation.py band_mix
 pytest -q
@@ -96,14 +98,26 @@ velocity ≥32 참고 열은 해당 세기 이상의 정답만 세고 예측은 
 | 경로 | 동작 |
 |---|---|
 | `GET /health` | 서버 상태, HTTP 200 |
-| `POST /api/jobs` | multipart `file`, `mode=drums` 또는 `band`; 202 및 작업 ID |
+| `POST /api/jobs` | multipart `file`, `mode=auto`(기본), `drums`, `band`; 202 및 작업 ID |
 | `GET /api/jobs/{id}` | 상태·단계·진행률·실패 이유·결과 URL |
 | `GET /api/jobs/{id}/score.musicxml` | 악보 다운로드 |
-| `GET /api/jobs/{id}/events.json` | 원시 onset·표기 격자 이벤트 다운로드 |
+| `GET /api/jobs/{id}/events.json` | `raw_events`: 전체 원시 타격, `events`: 기보 구간의 격자 이벤트 |
 | `POST /api/jobs/{id}/notation` | JSON `bpm`, `first_beat`; 재채보 없이 표기만 보정 |
 
 모델은 `var/models`, 업로드는 `var/uploads`, 작업·원시 이벤트·악보는 `var/jobs`에 남습니다. 서버 재시작 시 완료되지 않은 작업은 실패로 표시하고 다시 업로드하도록 안내합니다. 동시에 업로드·대기·분석 중인 작업은 합계 4개까지이며 초과 요청은 HTTP 429로 거부합니다. 전체 요청 본문은 128 MiB + multipart 여유 64 KiB까지, 파일 자체는 128 MiB까지 허용합니다. 청크 전송에도 제한을 적용합니다. localhost 또는 사설 IP로 접속하며, 브라우저의 다른 출처에서 보내는 POST는 거부합니다. ffmpeg가 파일 내부의 외부 URL을 열 수 없도록 프로토콜·컨테이너를 제한합니다. 작업 파일의 자동 삭제 기능은 없습니다. 필요하면 서버를 끈 뒤 사용자가 정리하세요. `var/`, 음원, MIDI, 모델 가중치, 개인키·비밀정보는 커밋하지 않습니다.
 
 [코드·모델·평가 음원 라이선스](docs/licenses.md)를 확인하세요. 채보 모델은 CC BY-SA 4.0이며, 합성 밴드 평가에 사용한 STAR 반주는 개별 비상업·동일조건 공유 라이선스의 적용을 받습니다.
 
-`main`의 초기 커밋 이후 구현은 `feat/round-01-pipeline`에서 진행합니다. ROUND-01의 7단계 첫 리뷰는 REVIEW-B에서 수행했습니다. PR 생성·병합은 하지 않습니다.
+ROUND-02는 최신 main에서 만든 `feat/round-02-real-songs`에서 진행합니다. PR 생성·병합은 하지 않습니다.
+
+## ROUND-02 분석 설정
+
+FIX-B의 선택 규칙에 따라 기본 경로는 **항상 드럼을 분리**합니다. 분리 전용20곡 micro-F1은0.754614→0.755010으로, 하락0.02 이내 조건을 충족했습니다. 화면에는 **드럼만 녹음이라 빠르게 분석** 옵션 하나가 있고, 이를 선택해야 분리를 건너뜁니다. 화면 기본 요청은 기존 실행 중 서버와도 호환되도록 명시적 `band`를 보냅니다. 새 API는 생략된 `auto`도 항상 분리합니다. 과거 에너지 판정은 `diagnostic_mode`에 진단용으로만 남기며, 실제 경로는 `mode_decision.policy=always_separate`입니다. 이 정책의 분리 적용률과 원 R5 종류 정확도는 별개이며 원 R5는PASS로 주장하지 않습니다.
+
+`docs/runtime-config.json`의 `transcription_strategy`는 기존 서버도 읽을 수 있는 `weak`이며, 새 코드가 `secondary_hat_policy=onsets_only`를 해석해 `weak_onsets`를 사용합니다. 전체 peak 정규화 ADT와1.28초 겹침 추론에 같은 tau-0.8 모델의 진폭 압축2차 검출을 더합니다. 원파형 onset으로 확인한 새 햇은closed로 처리하고 원파형에서 검출한 개방 분류는 유지합니다. 기존 문턱값·게이트·±50ms 매칭은 유지합니다. `tom_postprocess=spectral_adaptive`는 곡 안의 음높이 순서로 기존 탐 라벨만 보정하며, 실제 G8에는미달합니다. `peak08`은 단일 추론이고 `tom_postprocess=identity`는 원래 탐 라벨을 유지합니다. 모델·전처리·후처리 구성별 캐시를 분리합니다.
+
+ADTOF 결합은 기본 **꺼짐**입니다. `transcription_strategy=hybrid` 또는 `overlap_hybrid`, `adtof_enabled=true`를 함께 지정해야 사용합니다. 끄면 각각 `peak08`/`overlap` 경로로 돌아갑니다. 고정 소스와 가중치가 `var/models/adtof-pytorch`에 필요하며 없거나 SHA256이 다르면 명시적으로 실패합니다. ADTOF의 **CC BY-NC-SA 4.0 비상업 조건**과 포트 자체의 별도 이용허락 미확인 문제가 적용됩니다. 상업 배포에 사용하지 마세요. 라이선스 상세는 `docs/licenses.md`를 확인하세요. 기본 ADT 경로에는 ADTOF를 섞지 않습니다.
+
+beat-this final0는 공식 서버 HTTP 500이 재현되어 타격 기반 예비안을 사용합니다. 선택 분할에서 librosa의 템포 범위를 정밀화하고 드럼 백비트·크래시로 첫 강박을 추정하는 `drum-refine`을 골랐습니다. 가장 긴 연주 구간을 기보에 쓰고 원시 이벤트는 보존합니다. 긴 쉼·약한 연주·박자 변화·꾸밈음에는 수동 확인이 필요합니다. 기보는 박 단위 빔, 손/발 2성부, 4마디씩 줄바꿈을 지정합니다. 키트 밖 출력은 그리지 않고 개수를 보고합니다.
+
+사용자 서버와 작업 큐를 보존하는 확인 명령은 `python scripts/round02_browser_smoke.py`입니다. 빈 포트와 별도 `var/qa/round02-fix` 작업 폴더를 사용합니다. 사용자 제공 저작물의 원본은 읽기만 하며 사본·파생물·비교 이미지는 `var/real/`에만 보관합니다. 이미 실행 중인 서버는 새 Python 코드를 자동으로 다시 읽지 않으므로, 사용자가 편한 시점에 재시작해야 전체 수정이 적용됩니다.

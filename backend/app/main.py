@@ -20,7 +20,9 @@ app.add_middleware(RequestLimits)
 
 @app.get('/health')
 def health():
-    return {'status':'ok','transcriber':'adt-str tau-0.8','beat_tracker':'librosa','notation':'xml.etree'}
+    import json
+    config = json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
+    return {'status':'ok','transcriber':config['transcriber'],'beat_tracker':config['beat_tracker'],'notation':'xml.etree'}
 
 
 app.include_router(router)

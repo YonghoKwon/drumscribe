@@ -1,0 +1,134 @@
+[
+  {
+    "level": 1,
+    "stage": "mixed_peak08",
+    "errors": {
+      "kick": {
+        "reference": 319,
+        "correct": 234,
+        "one_cell_shift": 0,
+        "other_instrument": 48,
+        "missed": 37,
+        "false_positive": 47
+      },
+      "hat": {
+        "reference": 519,
+        "correct": 156,
+        "one_cell_shift": 7,
+        "other_instrument": 251,
+        "missed": 105,
+        "false_positive": 70
+      }
+    }
+  },
+  {
+    "level": 1,
+    "stage": "separated_peak08",
+    "errors": {
+      "kick": {
+        "reference": 319,
+        "correct": 250,
+        "one_cell_shift": 0,
+        "other_instrument": 23,
+        "missed": 46,
+        "false_positive": 48
+      },
+      "hat": {
+        "reference": 519,
+        "correct": 276,
+        "one_cell_shift": 6,
+        "other_instrument": 135,
+        "missed": 102,
+        "false_positive": 28
+      }
+    }
+  },
+  {
+    "level": 1,
+    "stage": "separated_weak",
+    "errors": {
+      "kick": {
+        "reference": 319,
+        "correct": 256,
+        "one_cell_shift": 0,
+        "other_instrument": 22,
+        "missed": 41,
+        "false_positive": 49
+      },
+      "hat": {
+        "reference": 519,
+        "correct": 378,
+        "one_cell_shift": 11,
+        "other_instrument": 68,
+        "missed": 62,
+        "false_positive": 57
+      }
+    }
+  },
+  {
+    "level": 2,
+    "stage": "mixed_peak08",
+    "errors": {
+      "kick": {
+        "reference": 303,
+        "correct": 194,
+        "one_cell_shift": 11,
+        "other_instrument": 47,
+        "missed": 51,
+        "false_positive": 60
+      },
+      "hat": {
+        "reference": 556,
+        "correct": 177,
+        "one_cell_shift": 14,
+        "other_instrument": 237,
+        "missed": 128,
+        "false_positive": 38
+      }
+    }
+  },
+  {
+    "level": 2,
+    "stage": "separated_peak08",
+    "errors": {
+      "kick": {
+        "reference": 303,
+        "correct": 213,
+        "one_cell_shift": 8,
+        "other_instrument": 24,
+        "missed": 58,
+        "false_positive": 60
+      },
+      "hat": {
+        "reference": 556,
+        "correct": 284,
+        "one_cell_shift": 12,
+        "other_instrument": 141,
+        "missed": 119,
+        "false_positive": 33
+      }
+    }
+  },
+  {
+    "level": 2,
+    "stage": "separated_weak",
+    "errors": {
+      "kick": {
+        "reference": 303,
+        "correct": 215,
+        "one_cell_shift": 7,
+        "other_instrument": 27,
+        "missed": 54,
+        "false_positive": 63
+      },
+      "hat": {
+        "reference": 556,
+        "correct": 405,
+        "one_cell_shift": 15,
+        "other_instrument": 61,
+        "missed": 75,
+        "false_positive": 71
+      }
+    }
+  }
+]

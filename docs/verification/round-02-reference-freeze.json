@@ -1,0 +1,15 @@
+{
+  "baseline_commit": "2e22b6b",
+  "instruction_commit": "6caf9f8",
+  "instruction_sha256": "d249286a90b0f9e1461010a54e1d0a2ead4e124e310b2b10b663c3260eac9003",
+  "model_predictions_seen_before_freeze": false,
+  "references": [
+    {"level": 1, "selected_measures": 88, "sha256": "20610f43b75e12c751cae5b07fa6907dd258cd45e075055672c137d5efe95ecb"},
+    {"level": 2, "selected_measures": 82, "sha256": "8398ed256de8b7a10bb81d273dada7964d28f935ba49d8da16fec6ff3bd5c7a0"}
+  ],
+  "reference_storage": "var/real/shutdown/lv{1,2}.reference.json (ignored, local only)",
+  "selection": "All structural sections covered before inference; ambiguous unique fills excluded explicitly in local references. No subsequent reselection.",
+  "matching": "Exact aligned bar/sixteenth grid/family intersection; G3/G4/G7 unchanged raw onset same-class one-to-one 50ms",
+  "split": "Unchanged REVIEW-B SHA256(performance) parity selection/holdout; Lv1 selection, Lv2 confirmation",
+  "copyright": "Only the three named PDFs and two named videos accessed; all score/audio/image derivatives under var/real only. Reports contain numbers only."
+}

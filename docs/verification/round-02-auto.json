@@ -1,0 +1,548 @@
+{
+  "threshold": 0.2,
+  "correct": 28,
+  "total": 30,
+  "rows": [
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.00017817801749944588,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.00016410504758823663,
+        "bass": 1.173488084482699e-09,
+        "other": 2.7678915159867756e-08,
+        "vocals": 3.9271963458986647e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__98_neworleans-funk_84_fill_4-4_1",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 2.9370028260457585e-05,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.00016213793423958123,
+        "bass": 6.072270464230201e-10,
+        "other": 4.1027585773179e-09,
+        "vocals": 5.2149951024205166e-11
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__6_hiphop-groove6_87_beat_4-4_36",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.00048571646268359654,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0002209701924584806,
+        "bass": 7.405606083921157e-08,
+        "other": 3.221141753328993e-08,
+        "vocals": 1.1135385946658971e-09
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer3__session1__26_rock_120_beat_4-4_36",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 6.213754267336716e-05,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0005111644859425724,
+        "bass": 1.905381630251668e-09,
+        "other": 2.9409848778527703e-08,
+        "vocals": 4.492484162454957e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__167_afrocuban-rhumba_110_fill_4-4_21",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.06598523438240249,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.00028567147091962397,
+        "bass": 2.012719960475806e-05,
+        "other": 5.3854726900226524e-08,
+        "vocals": 7.454202255452458e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__eval_session__6_hiphop-groove6_87_beat_4-4_1",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 2.0224208941713613e-05,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0009280032245442271,
+        "bass": 3.838648510168241e-09,
+        "other": 1.4480137089378786e-08,
+        "vocals": 4.4972509050111853e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__1_funk-groove1_138_beat_4-4_36",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.00018357964469309496,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.00015337442164309323,
+        "bass": 2.799555698373979e-09,
+        "other": 2.3594319387143514e-08,
+        "vocals": 1.7677166397334076e-09
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__eval_session__8_rock-groove8_65_beat_4-4_1",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.00016360771027735507,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 7.814456330379471e-05,
+        "bass": 5.268183667084259e-10,
+        "other": 1.2021789785876535e-08,
+        "vocals": 2.385369957114136e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__83_country_78_fill_4-4_36",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.00034577150081351754,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 6.660394865320995e-05,
+        "bass": 7.680976965573905e-10,
+        "other": 2.1048869314199692e-08,
+        "vocals": 1.2207460597934983e-09
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__4_jazz-funk_116_beat_4-4_1",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.00025442106295731884,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.00011960515257669613,
+        "bass": 9.094442976476103e-10,
+        "other": 2.9099387788278364e-08,
+        "vocals": 4.289819888203539e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__110_rock-prog_190_beat_4-4_35",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.0001623752576468496,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0002213585248682648,
+        "bass": 1.4191313679745576e-09,
+        "other": 3.409662241438127e-08,
+        "vocals": 4.3323095111347243e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__85_neworleans-funk_93_fill_4-4_21",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.01399566908861597,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0008916723309084773,
+        "bass": 1.2130912182328757e-05,
+        "other": 5.247632088867249e-07,
+        "vocals": 1.0143287321184857e-09
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__132_soul_105_beat_4-4_21",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.0002400938520187238,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0002930529590230435,
+        "bass": 2.9336715279271175e-09,
+        "other": 6.704148347580485e-08,
+        "vocals": 4.019558852430549e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__2_funk-groove2_105_beat_4-4_16",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 6.223510814412848e-05,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.00040347842150367796,
+        "bass": 2.6112265683053693e-09,
+        "other": 2.2176987357624967e-08,
+        "vocals": 3.2387212356432826e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__40_rock_112_fill_4-4_35",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.00025220479799092227,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0005379376816563308,
+        "bass": 5.8359905352745045e-08,
+        "other": 7.665980916726767e-08,
+        "vocals": 6.849751876814025e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__122_jazz-fusion_96_fill_4-4_35",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.0001469569190288052,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0004770388186443597,
+        "bass": 3.028540973559757e-09,
+        "other": 6.636975058427197e-08,
+        "vocals": 7.161672921363049e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__8_rock-groove8_65_beat_4-4_16",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.000303142489942908,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 6.209290586411953e-05,
+        "bass": 9.372093101589485e-10,
+        "other": 1.724721698792564e-08,
+        "vocals": 6.442795741357088e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__session1__8_funk_96_beat_4-4_21",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.00016005977030938512,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.00026634419918991625,
+        "bass": 2.471591376007609e-09,
+        "other": 3.981071472480835e-08,
+        "vocals": 3.555098437857396e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__9_soul-groove9_105_beat_4-4_16",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.00013747705678440836,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 7.454009028151631e-05,
+        "bass": 5.024550775445391e-10,
+        "other": 9.63640456319581e-09,
+        "vocals": 1.101015806304062e-10
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__116_afrocuban-bembe_122_fill_4-4_35",
+      "expected": "drums",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.0003052970234363261,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.000424984231358394,
+        "bass": 5.4634750057402925e-09,
+        "other": 1.2052575470988813e-07,
+        "vocals": 3.7968144184219454e-09
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-01",
+      "expected": "band",
+      "selected_mode": "band",
+      "non_drum_energy_ratio": 0.7144185045396558,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0020391889847815037,
+        "bass": 0.0014813551679253578,
+        "other": 0.0008399001089856029,
+        "vocals": 0.002780035836622119
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-02",
+      "expected": "band",
+      "selected_mode": "band",
+      "non_drum_energy_ratio": 0.7206357235903557,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0013224623398855329,
+        "bass": 0.0009558415622450411,
+        "other": 0.001650418620556593,
+        "vocals": 0.0008051051408983767
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-03",
+      "expected": "band",
+      "selected_mode": "band",
+      "non_drum_energy_ratio": 0.5879777090580672,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.006337893661111593,
+        "bass": 0.0029536080546677113,
+        "other": 0.004908796399831772,
+        "vocals": 0.0011821066727861762
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-04",
+      "expected": "band",
+      "selected_mode": "band",
+      "non_drum_energy_ratio": 0.902347301253513,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0012547075748443604,
+        "bass": 0.007680576294660568,
+        "other": 0.0013268772745504975,
+        "vocals": 0.0025865116622298956
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-05",
+      "expected": "band",
+      "selected_mode": "band",
+      "non_drum_energy_ratio": 0.8924254645185014,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0006251164595596492,
+        "bass": 0.0014698626473546028,
+        "other": 0.0008629759540781379,
+        "vocals": 0.0028530526906251907
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-06",
+      "expected": "band",
+      "selected_mode": "band",
+      "non_drum_energy_ratio": 0.7498555891100056,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0011430855374783278,
+        "bass": 0.0009592455462552607,
+        "other": 0.0016637485241517425,
+        "vocals": 0.0008036228828132153
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-07",
+      "expected": "band",
+      "selected_mode": "band",
+      "non_drum_energy_ratio": 0.7990983740643692,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0022679560352116823,
+        "bass": 0.0028704176656901836,
+        "other": 0.00513753155246377,
+        "vocals": 0.0010129831498488784
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-08",
+      "expected": "band",
+      "selected_mode": "band",
+      "non_drum_energy_ratio": 0.8438998543141631,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.0021377592347562313,
+        "bass": 0.007785003632307053,
+        "other": 0.0012273729080334306,
+        "vocals": 0.0025446575600653887
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": true
+    },
+    {
+      "set": "real",
+      "id": "lv1",
+      "expected": "band",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.1695724010799471,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.05252181738615036,
+        "bass": 0.002337345154955983,
+        "other": 0.004105310421437025,
+        "vocals": 0.004282241687178612
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": false
+    },
+    {
+      "set": "real",
+      "id": "lv2",
+      "expected": "band",
+      "selected_mode": "drums",
+      "non_drum_energy_ratio": 0.16180050735228615,
+      "threshold": 0.2,
+      "stem_energies": {
+        "drums": 0.054149698466062546,
+        "bass": 0.0022994421888142824,
+        "other": 0.003934843931347132,
+        "vocals": 0.004218414891511202
+      },
+      "reason": "non-drum stem energy / sum of stem energies",
+      "separator": "htdemucs",
+      "shifts": 0,
+      "correct": false
+    }
+  ],
+  "gate": "FAIL"
+}

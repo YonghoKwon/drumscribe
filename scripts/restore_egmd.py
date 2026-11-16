@@ -9,8 +9,9 @@ from remote_zip import RemoteZipFile
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--include-v1', action='store_true', help='Also restore archived MIDI/audio for mapping regression tests')
+parser.add_argument('--include-g8', action='store_true', help='Also restore frozen reference-count-only G8 supplement')
 args = parser.parse_args()
-names = ['drums_only'] + (['drums_only_v1'] if args.include_v1 else [])
+names = ['drums_only'] + (['drums_only_v1'] if args.include_v1 else []) + (['drums_only_g8'] if args.include_g8 else [])
 tracks = [track for name in names for track in json.loads(
     (root / f'evaluation/datasets/{name}.json').read_text(encoding='utf-8'))['tracks']]
 remote = RemoteZipFile('https://storage.googleapis.com/magentadata/datasets/e-gmd/v1.0.0/e-gmd-v1.0.0.zip')

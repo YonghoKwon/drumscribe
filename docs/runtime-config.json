@@ -1,9 +1,14 @@
 {
   "transcriber": "adt-str",
   "variant": "setting-tau-0.8",
+  "transcription_strategy": "weak",
+  "secondary_hat_policy": "onsets_only",
+  "tom_postprocess": "spectral_adaptive",
+  "adtof_enabled": false,
   "separator": "htdemucs",
-  "beat_tracker": "librosa",
-  "beat_fallback_reason": "beat-this 1.1.0 final0 official checkpoint HTTP 500 on 2026-11-16",
+  "default_routing": "always_separate",
+  "beat_tracker": "drum-refine",
+  "beat_fallback_reason": "beat-this 1.1.0 final0 retried ROUND-02: official checkpoint HTTP 500. Selection chose librosa octave + raw drum attack phase/refinement over unrestricted half/double candidates.",
   "dbn": false,
   "notation": "xml.etree",
   "notation_fallback_reason": "music21 10.5.2 collapsed 14 percussion MIDI definitions to one; direct MusicXML preserves all instrument IDs"

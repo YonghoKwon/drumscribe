@@ -1,0 +1,133 @@
+{
+  "baseline_commit": "2e22b6b",
+  "metrics": [
+    {
+      "level": 1,
+      "tempo": 89.10290948275862,
+      "reference_tempo": 89.0,
+      "tempo_error_percent": 0.11562863231304732,
+      "measure_count": 106,
+      "reference_full_measures": 105,
+      "full_measure_delta": 1,
+      "performance_estimated_measures": 102,
+      "first_downbeat": 0.0,
+      "first_downbeat_error_seconds": 6.65,
+      "sixteenth_seconds": 0.16853932584269662,
+      "grid_f1": {
+        "kick": {
+          "tp": 250,
+          "fp": 48,
+          "fn": 69,
+          "reference": 319,
+          "f1": 0.8103727714748784
+        },
+        "snare": {
+          "tp": 165,
+          "fp": 7,
+          "fn": 10,
+          "reference": 175,
+          "f1": 0.9510086455331412
+        },
+        "hat": {
+          "tp": 276,
+          "fp": 34,
+          "fn": 243,
+          "reference": 519,
+          "f1": 0.6658624849215923
+        },
+        "crash": {
+          "tp": 17,
+          "fp": 17,
+          "fn": 0,
+          "reference": 17,
+          "f1": 0.6666666666666666
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 114,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "tom": {
+          "tp": 27,
+          "fp": 10,
+          "fn": 41,
+          "reference": 68,
+          "f1": 0.5142857142857142
+        }
+      },
+      "selected_measures": 88,
+      "events": 1284,
+      "omitted_events": 44
+    },
+    {
+      "level": 2,
+      "tempo": 89.10290948275862,
+      "reference_tempo": 89.0,
+      "tempo_error_percent": 0.11562863231304732,
+      "measure_count": 106,
+      "reference_full_measures": 105,
+      "full_measure_delta": 1,
+      "performance_estimated_measures": 102,
+      "first_downbeat": 0.0,
+      "first_downbeat_error_seconds": 6.65,
+      "sixteenth_seconds": 0.16853932584269662,
+      "grid_f1": {
+        "kick": {
+          "tp": 213,
+          "fp": 68,
+          "fn": 90,
+          "reference": 303,
+          "f1": 0.7294520547945206
+        },
+        "snare": {
+          "tp": 165,
+          "fp": 7,
+          "fn": 6,
+          "reference": 171,
+          "f1": 0.9620991253644315
+        },
+        "hat": {
+          "tp": 284,
+          "fp": 45,
+          "fn": 272,
+          "reference": 556,
+          "f1": 0.6418079096045197
+        },
+        "crash": {
+          "tp": 24,
+          "fp": 53,
+          "fn": 0,
+          "reference": 24,
+          "f1": 0.4752475247524752
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 89,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "tom": {
+          "tp": 7,
+          "fp": 4,
+          "fn": 6,
+          "reference": 13,
+          "f1": 0.5833333333333334
+        }
+      },
+      "selected_measures": 82,
+      "events": 1383,
+      "omitted_events": 54
+    }
+  ],
+  "diagnosis": {
+    "tempo": "Both +0.116%, no half/double error",
+    "downbeat": "Always 0 from librosa fallback, includes channel stinger and count-in",
+    "separation": "Paired same-model mixture vs separated comparison stored locally; mixed recording is not a clean drum ground truth, so residual separation loss is not causally identifiable",
+    "transcription": "Missing hats and false rides even after independent alignment; Lv2 kick below 0.8",
+    "quantization": "16th swing annotations in source; strict 16th grid retained and ambiguous grace onsets flagged before inference",
+    "notation": "No beams; all note attacks are single sixteenths; two voice durations already valid"
+  }
+}

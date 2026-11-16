@@ -9,8 +9,9 @@ import subprocess
 import time
 from backend.app import runtime
 from backend.app.notation.instruments import G7, group
-from backend.app.pipeline.transcribe import transcribe, PREPROCESSING
+from backend.app.pipeline.transcribe import transcribe, PREPROCESSING, inference_signature
 from evaluation.cache import cache_directory
+from evaluation.integrity import reference_hash_matches
 from evaluation.metrics.onsets import counts, scores, total
 from evaluation.metrics.diagnostics import confusion
 from evaluation.metrics.summary import event_counts, aggregate
@@ -39,6 +40,9 @@ def evaluate(set_name, detail=False, cache_only=False):
     velocity_tracks = []
     matrices = {key: defaultdict(Counter) for key in ('basic', 'detail')}
     for track in manifest['tracks']:
+        path = runtime.ROOT / track['audio']
+        if hashlib.sha256(path.read_bytes()).hexdigest() != track['audio_sha256']:
+            raise RuntimeError('Frozen audio hash mismatch')
         cache = output / (track['id'] + '.json')
         if cache.exists():
             prediction = json.loads(cache.read_text(encoding='utf-8'))
@@ -48,12 +52,11 @@ def evaluate(set_name, detail=False, cache_only=False):
                 raise RuntimeError('Cached predictions belong to a different transcription model')
             if prediction.get('preprocessing') != PREPROCESSING:
                 raise RuntimeError('Cached predictions belong to a different preprocessing configuration')
+            if prediction.get('inference') != inference_signature():
+                raise RuntimeError('Cached predictions belong to a different inference strategy')
         else:
             if cache_only:
                 raise RuntimeError('Cache-only comparison is missing frozen original predictions: ' + track['id'])
-            path = runtime.ROOT / track['audio']
-            if hashlib.sha256(path.read_bytes()).hexdigest() != track['audio_sha256']:
-                raise RuntimeError('Frozen audio hash mismatch')
             if not is_drums:
                 from backend.app.pipeline.separate import separate
                 separation_start = time.perf_counter()
@@ -66,7 +69,7 @@ def evaluate(set_name, detail=False, cache_only=False):
             prediction['audio_sha256'] = track['audio_sha256']
             cache.write_text(json.dumps(prediction, indent=2)+'\n', encoding='utf-8')
         reference = json.loads((runtime.ROOT / track['reference']).read_text(encoding='utf-8'))
-        if track.get('reference_sha256') and hashlib.sha256((runtime.ROOT / track['reference']).read_bytes()).hexdigest() != track['reference_sha256']:
+        if track.get('reference_sha256') and not reference_hash_matches(runtime.ROOT / track['reference'],track['reference_sha256']):
             raise RuntimeError('Frozen reference hash mismatch')
         velocity_counts = event_counts([e for e in reference if e['velocity'] >= 32], prediction['events'])
         velocity_tracks.append(velocity_counts)
@@ -104,6 +107,7 @@ def evaluate(set_name, detail=False, cache_only=False):
     g7 = coverage and all(x['reference']>=30 and x['f1']>=.60 for x in detailed_scores.values())
     report = {'set': set_name, 'model': 'adt-str 1.0.0 tau-0.8', 'device': runtime.device(),
               'preprocessing': dict(PREPROCESSING), 'cache_directory': output.relative_to(runtime.ROOT).as_posix(),
+              'inference':inference_signature(),
               'manifest_sha256': hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
               'tolerance_seconds': .050, 'quantized': False, 'track_count': len(tracks),
               'micro': micro, 'per_class': classes, 'track_mean_f1': mean, 'tracks': tracks,

@@ -6,6 +6,7 @@
     "http_range": true,
     "playback_and_playhead": true,
     "real_practice_upload_to_result": true,
+    "manual_score_start_ui_raw_preserved": true,
     "marks_render_loaded": true
   },
   "job": "df1c0c1187184b43b74b99f10d4ee145",
@@ -44,8 +45,8 @@
       "hidden": false
     },
     "after": {
-      "time": 8.583617,
-      "position": "translate(260.245px, 95.5px)",
+      "time": 8.584524,
+      "position": "translate(260.385px, 95.5px)",
       "hidden": false
     },
     "seek": {

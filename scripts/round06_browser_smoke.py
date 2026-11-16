@@ -193,7 +193,7 @@ def main():
         state = dict(id=fixture,status='done',bpm=120.,first_beat=0.,duration=2.,revision=1,measure_count=1,
                      selected_mode='drums',result=dict(musicxml=f'/api/jobs/{fixture}/score.musicxml',events=f'/api/jobs/{fixture}/events.json'))
         service.write_json(target/'state.json',state)
-        browser.js(f'(async()=>{{currentJob={json.dumps(fixture)}; await draw({json.dumps(state)}); return true}})()')
+        browser.js(f'(async()=>{{resetPlayer(); resetPractice(); currentJob={json.dumps(fixture)}; await draw({json.dumps(state)}); document.getElementById("bpm").value=120; document.getElementById("firstBeat").value=0; document.getElementById("notationStart").value=0; return true}})()')
         browser.js('window.scrollTo(0,0); true')
         notation_checks = browser.js("""(()=>{
           const notes=renderer.GraphicSheet.MeasureList.flat(2).flatMap(m=>m.staffEntries.flatMap(e=>e.graphicalVoiceEntries.flatMap(v=>v.notes)));

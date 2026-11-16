@@ -1,0 +1,94 @@
+{
+  "unchanged": {
+    "docs/ai/instructions": true,
+    "evaluation/real.py": true,
+    "evaluation/metrics": true,
+    "evaluation/datasets": true,
+    "training/manifest.json": true,
+    "training/selection.json": true,
+    "training/round05-selection.json": true,
+    "docs/runtime-config.json": true,
+    "backend/app/notation/score.py": true,
+    "frontend/style.css": true,
+    "existing_test_expectations": true
+  },
+  "references": [
+    {
+      "song": "shutdown",
+      "level": 1,
+      "sha256": "20610f43b75e12c751cae5b07fa6907dd258cd45e075055672c137d5efe95ecb",
+      "unchanged": true
+    },
+    {
+      "song": "shutdown",
+      "level": 2,
+      "sha256": "8398ed256de8b7a10bb81d273dada7964d28f935ba49d8da16fec6ff3bd5c7a0",
+      "unchanged": true
+    },
+    {
+      "song": "cheongrok",
+      "level": 1,
+      "sha256": "d6bca1abc5a0ed7390404558f494ad34914636bd55d83afb67c2746c8f4adbe9",
+      "unchanged": true
+    },
+    {
+      "song": "cheongrok",
+      "level": 2,
+      "sha256": "f88eabf4771d5e2454ed3bc355618e2c9579373bd707367a5409c089a322a8fe",
+      "unchanged": true
+    },
+    {
+      "song": "gaehwa",
+      "level": 1,
+      "sha256": "319e08d24095707f11380e3e3cf46b19e5521fd03f66624e038aad219cbc6fb4",
+      "unchanged": true
+    },
+    {
+      "song": "gaehwa",
+      "level": 2,
+      "sha256": "8a335fa98fc1db8a48699c43b067f29dc892cdadc133f15cd694f4746b013c0b",
+      "unchanged": true
+    },
+    {
+      "song": "gaehwa",
+      "level": 3,
+      "sha256": "9e54eae0c10423e0d2fc33901101fc9fb4916e1c14fadb3ea8f00ab9b8a41769",
+      "unchanged": true
+    },
+    {
+      "song": "pichailban",
+      "level": 1,
+      "sha256": "0f58138d5ff60e0cd0ddaacbea9c0cf512a2a4d64de619adfe24b7dee5015ea7",
+      "unchanged": true
+    },
+    {
+      "song": "pichailban",
+      "level": 2,
+      "sha256": "db7b928ef383811e549c04e6f3c80e804d49e8f09ecd0647c3a897bea7758c9f",
+      "unchanged": true
+    },
+    {
+      "song": "pichailban",
+      "level": 3,
+      "sha256": "de80ab26ad88d540c1b957fc8d54985634d85ff1e46dbcbffe7ecc10d0050bb9",
+      "unchanged": true
+    }
+  ],
+  "forbidden_files": [],
+  "tracked_var": [],
+  "branch": "feat/round-06-integration",
+  "main": "6368efc14283864c36cbfb8328d0f6ad63ad53bb",
+  "user8000": {
+    "pid": "25300",
+    "preserved": true,
+    "health": 200
+  },
+  "utf8_files_checked": 33,
+  "configuration_reselected": false,
+  "reference_notes_edited": false,
+  "desktop_automation_used": false,
+  "other_worktrees_accessed": false,
+  "system_settings_changed": false,
+  "scope": "Git comparisons and reference hashes; process identity/health. No OS-wide external-process audit.",
+  "gate": "PASS"
+}

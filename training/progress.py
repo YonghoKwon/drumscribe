@@ -13,7 +13,9 @@ def update(stage, note, immediate='', step=0, total=0, loss=None, validation=Non
         check=read(replay)
         if check.get('resumed') and not check.get('PASS'):
             delta=max(abs(v['after']-v['before']) for v in check['mismatches'].values())
-            immediate=f'추가 재개 손실 비트일치 FAIL: {len(check["mismatches"])}/{check["compared_steps"]} 불일치, maxΔ={delta:.6f}. 상태 복원 후 학습 계속; 최종 F2 평가 재현은 별도 미검증. '+immediate
+            reproduction=ROOT/'docs/verification/round-04-reproduction.json'
+            evaluation='별도 미검증' if not reproduction.exists() else read(reproduction)['gate']
+            immediate=f'추가 재개 손실 비트일치 FAIL: {len(check["mismatches"])}/{check["compared_steps"]} 불일치, maxΔ={delta:.6f}. 최종 F2 평가 재현={evaluation}. '+immediate
     marker=ROOT/'var/logs/finetune/session-handoff.json'
     if marker.exists():
         from training.common import read

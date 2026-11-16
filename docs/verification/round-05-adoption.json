@@ -1,0 +1,67 @@
+{
+  "adopted": false,
+  "default": "original",
+  "deltas": {
+    "drums_only": 0.08445816141347617,
+    "band_mix": 0.08081651600217721,
+    "G7.crash": 0.0,
+    "G7.ride": 0.6480020527654016,
+    "G7.open_hat": 0.14677437706223684,
+    "G7.closed_hat": 0.12650630385381778,
+    "G7.tom": 0.27163395709721594,
+    "G8.high_tom": 0.2561145194274029,
+    "G8.mid_tom": 0.012764260071798927,
+    "G8.floor_tom": 0.22490124660134403,
+    "shutdown.kick": 0.01482147263050293,
+    "shutdown.snare": -0.02169701666020929,
+    "shutdown.hat": -0.11819564637138658,
+    "shutdown.all_micro": -0.0638105061613361,
+    "cheongrok.kick": 0.01501501501501501,
+    "cheongrok.snare": -0.005606673588485878,
+    "cheongrok.hat": -0.09058013912483587,
+    "cheongrok.all_micro": 0.072246834944109,
+    "pichailban.kick": -0.08488007433648881,
+    "pichailban.snare": -0.03442947510744121,
+    "pichailban.hat": 0.043232446007162695,
+    "pichailban.all_micro": -0.0009934697779642176
+  },
+  "violations": [
+    {
+      "item": "shutdown.snare",
+      "delta": -0.02169701666020929,
+      "rule": "no decrease >.02 with n>=30"
+    },
+    {
+      "item": "shutdown.hat",
+      "delta": -0.11819564637138658,
+      "rule": "no decrease >.02 with n>=30"
+    },
+    {
+      "item": "shutdown.all_micro",
+      "delta": -0.0638105061613361,
+      "rule": "no detail micro decrease"
+    },
+    {
+      "item": "cheongrok.hat",
+      "delta": -0.09058013912483587,
+      "rule": "no decrease >.02 with n>=30"
+    },
+    {
+      "item": "pichailban.kick",
+      "delta": -0.08488007433648881,
+      "rule": "no decrease >.02 with n>=30"
+    },
+    {
+      "item": "pichailban.snare",
+      "delta": -0.03442947510744121,
+      "rule": "no decrease >.02 with n>=30"
+    },
+    {
+      "item": "pichailban.all_micro",
+      "delta": -0.0009934697779642176,
+      "rule": "no detail micro decrease"
+    }
+  ],
+  "rule": "ROUND-05 section C unchanged; one micro per song by pooling levels TP/FP/FN, same as selection; n<30 report only; all level metrics also reported",
+  "configuration_reselected": false
+}

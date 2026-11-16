@@ -1,0 +1,12 @@
+{
+  "gate": "PASS",
+  "health": 200,
+  "port": 2712,
+  "duration": 240,
+  "wall_seconds": 89.29237219999777,
+  "pipeline_seconds": 89.03677100001369,
+  "port8000_pid_before": "25300",
+  "port8000_pid_after": "25300",
+  "source": "gaehwa Lv2 first240seconds; fresh decode+separation+all selected models+beats+MusicXML; cold isolated server",
+  "job": "5435edc24863485a9d8dc749eb081be7"
+}

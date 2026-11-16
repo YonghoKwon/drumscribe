@@ -1,0 +1,27 @@
+[
+  {
+    "name": "benchmark",
+    "exit_code": 0,
+    "seconds": 93.20278409996536
+  },
+  {
+    "name": "public",
+    "exit_code": 0,
+    "seconds": 762.6358555000043
+  },
+  {
+    "name": "real",
+    "exit_code": 0,
+    "seconds": 379.1595585999894
+  },
+  {
+    "name": "adoption",
+    "exit_code": 0,
+    "seconds": 0.14668999996501952
+  },
+  {
+    "name": "product",
+    "exit_code": 0,
+    "seconds": 235.3159842999885
+  }
+]

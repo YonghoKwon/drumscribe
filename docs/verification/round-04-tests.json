@@ -1,0 +1,15 @@
+{
+  "gate": "PASS",
+  "tests": 71,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "command": [
+    "-m",
+    "pytest",
+    "-q",
+    "--basetemp=var/tmp/round04-pytest",
+    "--junitxml=var/logs/finetune/pytest.xml"
+  ],
+  "exit_code": 0
+}

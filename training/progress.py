@@ -23,6 +23,7 @@ def update(stage, note, immediate='', step=0, total=0, loss=None, validation=Non
         if handoff.get('session_ended'):
             prefix_note='Codex 세션은 종료됨. 분리된 본 학습 상태는 아래 표와 프로세스 로그로 확인; C는 본 학습 완료 후 다음 세션에서 이어받아야 함.' if stage=='B' else 'Codex 세션 종료 후 본 학습 단계가 끝남. C 최종평가·적용은 다음 세션에서 이어받아야 함.'
             immediate=prefix_note+(' '+immediate if immediate else '')
+    immediate=immediate.strip()
     prefix=f'즉시 보고: {immediate}\n\n' if immediate else ''
     prefix+=f'{now:%Y-%m-%d %H:%M} KST | 작업명: ROUND-04 | 모델: GPT-6 Codex | 다음 보고 시각: {now+timedelta(minutes=30):%H:%M KST}\n\n'
     prefix+='| 단계 | 상태 | 진행률 | 예상 완료 시각(KST) | 비고 |\n|---|---|---:|---|---|\n'

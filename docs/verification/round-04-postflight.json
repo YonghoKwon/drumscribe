@@ -1,0 +1,37 @@
+[
+  {
+    "name": "pytest",
+    "exit_code": 0,
+    "log": "var/logs/finetune/postflight-pytest.log"
+  },
+  {
+    "name": "reproduction",
+    "exit_code": 0,
+    "log": "var/logs/finetune/postflight-reproduction.log"
+  },
+  {
+    "name": "restore-original",
+    "exit_code": 0,
+    "log": "var/logs/finetune/postflight-restore-original.log"
+  },
+  {
+    "name": "restore-missing",
+    "exit_code": 0,
+    "log": "var/logs/finetune/postflight-restore-missing.log"
+  },
+  {
+    "name": "health",
+    "exit_code": 0,
+    "log": "var/logs/finetune/postflight-health.log"
+  },
+  {
+    "name": "leakage",
+    "exit_code": 0,
+    "log": "var/logs/finetune/postflight-leakage.log"
+  },
+  {
+    "name": "protections",
+    "exit_code": 0,
+    "log": "var/logs/finetune/postflight-protections.log"
+  }
+]

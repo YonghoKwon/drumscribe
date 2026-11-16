@@ -30,7 +30,7 @@ C 이어가기(본 학습 완료 후에만, GPU순차):
 & C:/Users/ho270/anaconda3/envs/drumscribe/python.exe -m training.launch final training.final
 ```
 
-`training.final`은 원본/미세조정 고정 공개세트, 실제4곡 HTTP, G5 및 적용 규칙 판정까지만 한다. 이후 G1 전체테스트/G2 별도포트/G6/F2 신선한 재현/F3 실제모델 되돌리기/보호검사/최종결과 문서를 반드시 마쳐야 한다. 원본 실제곡은 ROUND-03의 동결 원본 결과를 비교 기준으로 재사용한다고 명시한다. C 도구는 아직 실제 평가에 실행하지 않았다. 설정으로 원본 강제는 `DRUMSCRIBE_TRANSCRIBER=original`(프로세스 환경) 또는 runtime-config의 `transcription_checkpoint=original`; 가중치가 없으면 자동 원본이다. `finetuned`를 명시하면 미세조정을 선택한다.
+`training.final`은 원본/미세조정 고정 공개세트, 실제4곡 HTTP, G5 및 적용 규칙 판정까지만 한다. 이후 G1 전체테스트/G2 별도포트/G6/F2 신선한 재현/F3 실제모델 되돌리기/보호검사/최종결과 문서를 반드시 마쳐야 한다. 원본 실제곡은 ROUND-03의 동결 원본 결과를 비교 기준으로 재사용한다고 명시한다. ROUND-04의 C와 후속 검사는 완료했으며 [최종 결과](../docs/ai/results/ROUND-04.md)에 판정을 기록했다. 기존 ledger/선택을 보존하고 이미 본 평가 결과로 새 선택을 하지 않는다. 설정으로 원본 강제는 `DRUMSCRIBE_TRANSCRIBER=original`(프로세스 환경) 또는 runtime-config의 `transcription_checkpoint=original`; 가중치가 없으면 자동 원본이다. `finetuned`를 명시하면 미세조정을 선택한다.
 
 학습 재개는 위 단일명령이 CPU 전용 `training.watch`도 띄워 진행표를 유지한다. `last.json`은 다음 체크포인트부터 스텝/NLL/속도/VRAM 표본을 가볍게 확인할 수 있는 메타데이터다. `session-handoff.json`이 있으면 감시 프로세스가 세션 종료·C 대기 문구를 유지한다. 본 학습 종료 후 watcher도 끝난다. 재개 준비의 MIDI→token 인덱스 생성은 CPU에서 수분 걸릴 수 있으며, 이때 초기 로그가 잠시 비어 있을 수 있다. 중복 GPU 프로세스를 띄우지 않는다.
 

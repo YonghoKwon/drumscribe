@@ -1,0 +1,120 @@
+{
+  "classification_commit": "398309c",
+  "inference_started": false,
+  "preservation": {
+    "evaluation/datasets/drums_only_v1.json": {
+      "worktree_sha256": "7aa72c8f8d08a0c536a147f75626f0d5201a6f566b5398a7196d88dfb0f7f16f",
+      "git_blob_sha256": "8d10acfbaaab4b4b476f993c46f22df8eec044305f7bb56b91b8f79723c30fc0",
+      "contents_equal_normalizing_CRLF": true
+    },
+    "evaluation/results/drums_only_v1.json": {
+      "worktree_sha256": "e94c03c0d283fb74cb4f6617eef9f1049d4cf6000b68cb0d41b2fcd65dc8b19d",
+      "git_blob_sha256": "ff5e815ced57292dd35498e6c78ededbd73d142c3453bf2181b3248f0ecfb697",
+      "contents_equal_normalizing_CRLF": true
+    },
+    "evaluation/results/drums_only_v1.md": {
+      "worktree_sha256": "9163f1b6226106a02caca94d6e5c943497f817a525cdfd3a2780e09c7916e44b",
+      "git_blob_sha256": "fc7d019cc244b65d7bbd784fcf4b9b9615d79939291635e109c30c3834313612",
+      "contents_equal_normalizing_CRLF": true
+    },
+    "evaluation/results/drums_only_v1-notation.json": {
+      "worktree_sha256": "a716005288b585f285cc02438302e6254c12185b59aa59897fa6042f45418d6c",
+      "git_blob_sha256": "a39099dfbe8a1e4ac0acada074b5e76c57cce2d1c772f79c0f46239231d82912",
+      "contents_equal_normalizing_CRLF": true
+    },
+    "evaluation/datasets/band_mix_v1.json": {
+      "worktree_sha256": "686a0c847e66bdaab6f7361d9efaf5287cadf782f200533fe04c3cd795ea1949",
+      "git_blob_sha256": "0832838df6eff42aaae0ff72089a4ff1da2432ac440b5b4215e7f47144130bd6",
+      "contents_equal_normalizing_CRLF": true
+    },
+    "evaluation/results/band_mix_v1.json": {
+      "worktree_sha256": "4f0dae228b9996f7c8e5b0a5607fab850b9db0a67e185e370f363e9070a096d9",
+      "git_blob_sha256": "8faeeff035eb7e0bc334d0979c4c3d86275320339ee097900951b4632f35b921",
+      "contents_equal_normalizing_CRLF": true
+    },
+    "evaluation/results/band_mix_v1.md": {
+      "worktree_sha256": "d4cad3bd21d1ff11192f4531bfa1ffbafbcd6eae9435c1583c417c64ef548a26",
+      "git_blob_sha256": "03a7bded993bd2026ac868f99b42ab78e442267ba14d4be852ea52f58dfb683f",
+      "contents_equal_normalizing_CRLF": true
+    },
+    "evaluation/results/band_mix_v1-notation.json": {
+      "worktree_sha256": "61d9dbc6878da1f8f0f8dcdac61b79eb705814ad1ca4bfc2a223f6dfe772810d",
+      "git_blob_sha256": "d84791fc5a5f55d923e1910f8e34a5747413b92775ca7f44a2c52057415b1f11",
+      "contents_equal_normalizing_CRLF": true
+    }
+  },
+  "sets": {
+    "drums_only": {
+      "manifest_sha256": "8f1c18372d51bea5edb045a79199cc88814b1d0ffbb8111a0983d92838f17aa5",
+      "tracks": 20,
+      "kits": {
+        "Modern Funk": 4,
+        "Acoustic Kit": 4,
+        "West Coast (FUNK)": 4,
+        "Pop-Rock (Studio)": 4,
+        "Rockin Gate (80s)": 4
+      },
+      "g7_reference_counts": {
+        "crash": 46,
+        "ride": 686,
+        "open_hat": 238,
+        "closed_hat": 1550,
+        "tom": 165
+      }
+    },
+    "band_mix": {
+      "manifest_sha256": "31eee6fba9dde9b4bed28ebabdac5c531b3b98da19df8aa74b1add4a03fda12d",
+      "tracks": 8,
+      "kits": {
+        "GeneralUser program 0": 3,
+        "GeneralUser program 8": 3,
+        "GeneralUser program 16": 2
+      },
+      "g7_reference_counts": null
+    }
+  },
+  "synthetic_checks": [
+    {
+      "id": "synthetic-01",
+      "drum_peak": 0.65185546875,
+      "clipping_samples": 0
+    },
+    {
+      "id": "synthetic-02",
+      "drum_peak": 0.62750244140625,
+      "clipping_samples": 0
+    },
+    {
+      "id": "synthetic-03",
+      "drum_peak": 0.747283935546875,
+      "clipping_samples": 0
+    },
+    {
+      "id": "synthetic-04",
+      "drum_peak": 0.514007568359375,
+      "clipping_samples": 0
+    },
+    {
+      "id": "synthetic-05",
+      "drum_peak": 0.339324951171875,
+      "clipping_samples": 0
+    },
+    {
+      "id": "synthetic-06",
+      "drum_peak": 0.717864990234375,
+      "clipping_samples": 0
+    },
+    {
+      "id": "synthetic-07",
+      "drum_peak": 0.94195556640625,
+      "clipping_samples": 0
+    },
+    {
+      "id": "synthetic-08",
+      "drum_peak": 0.592315673828125,
+      "clipping_samples": 0
+    }
+  ],
+  "ROUND-01.md": "e767d8b356b8661244c85f04c4ed18fa17e76d209202f5e5a2e34ca74e5c034a",
+  "ROUND-01-FIX-A.md": "14c3343757ee999de708f958b367ae6d7454f0ed6e5ef8fd4406c41b1cc058e5"
+}

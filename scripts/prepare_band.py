@@ -9,12 +9,13 @@ from urllib.request import urlopen
 from zipfile import ZipFile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from backend.app import runtime
+from backend.app.notation.instruments import EGMD_PITCH, INSTRUMENTS
 import numpy as np
 import pretty_midi
 import soundfile as sf
 import scipy.signal
 
-base = runtime.ROOT / 'evaluation/datasets/band_synthetic'
+base = runtime.ROOT / 'evaluation/datasets/band_synthetic_fix_a'
 base.mkdir(parents=True,exist_ok=True)
 manifest_path = runtime.ROOT / 'evaluation/datasets/band_mix.json'
 frozen = json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path.exists() else None
@@ -86,6 +87,10 @@ with ZipFile(archive_path) as archive:
         program = (0,8,16)[index%3]
         for inst in midi.instruments:
             inst.program = program
+            # FluidSynth accepts GM, while the original E-GMD MIDI is Roland.
+            # Keep original MIDI, velocities and onsets; translate the render copy.
+            for note in inst.notes:
+                note.pitch = INSTRUMENTS[EGMD_PITCH[note.pitch]].gm
         drums = render(midi,name)[leading_samples:]
         source_name = non_drums[index % len(non_drums)]
         accompaniment_path = base / 'stems' / Path(source_name).name
@@ -124,12 +129,15 @@ with ZipFile(archive_path) as archive:
                        'audio': audio_path.relative_to(runtime.ROOT).as_posix(),
                        'audio_sha256': hashlib.sha256(audio_path.read_bytes()).hexdigest(),
                        'midi': item['midi'], 'reference': item['reference'],
+                       'midi_sha256': item['midi_sha256'], 'reference_sha256': item['reference_sha256'],
                        'source_egmd_track': item['id'], 'accompaniment_member': source_name,
                        'accompaniment_sha256': hashlib.sha256(accompaniment_path.read_bytes()).hexdigest(),
                        'duration': len(mixed)/rate, 'common_scale': .95/peak,
                        'wav_peak_timestamp':peak_timestamp})
         print(name,item['id'],program,len(mixed)/rate,flush=True)
 manifest = {'dataset':'Approved synthetic band fallback',
+            'cache_set':'band_mix_fix_a', 'reference_mapping':'EGMD_PITCH',
+            'render_mapping':'EGMD_PITCH -> INSTRUMENTS.gm (Roland to General MIDI)',
             'fallback_reason':f'Official STAR Drums preview contains {len(mixes)} mixes, below the required 8',
             'selection':'First 8 unique performances >=10s in frozen drums_only manifest; no predictions used',
             'source':'https://zenodo.org/records/15690078', 'star_md5':'1feacdce05f963db0e6ce1d3a5aa35fc',

@@ -83,3 +83,5 @@ STAR preview의 공개 non-drum stem 4개를 경로 정렬 후 순환 배정한�
 기존 manifest·정답·평가 결과는 `drums_only_v1`, `band_mix_v1`로 보존한다. 기존 정답 매핑만 수정한 동일 음원 비교는 `drums_only_v1_remapped`, `band_mix_v1_remapped`로 별도 보존한다. 새 `drums_only`, `band_mix` manifest 및 정답을 커밋하기 전에는 새 세트 추론을 하지 않는다. 밴드 세트는 새 frozen drums_only 목록에서 10초 이상 첫 8개 고유 연주로 재생성한다. 합성 gain·renderer·지연 보정은 기존과 동일하다.
 
 velocity ≥32 참고 수치는 정답만 해당 세기로 필터하고 **예측은 모두 유지**해 동일 1:1·±50ms로 별도 집계한다. 약한 타격과 일치하는 예측도 참고 집계에서는 FP가 될 수 있다. 이 수치는 게이트/곡 선택/임계값에 영향을 주지 않는다. 게이트는 모든 정답 타격으로 판정한다.
+
+새 FIX-A 합성 렌더는 원본 Roland MIDI의 pitch만 `EGMD_PITCH -> INSTRUMENTS.gm`으로 변환한 복사본을 사용한다. 정답은 원본 MIDI에서 EGMD_PITCH로 만들고 onset·velocity는 보존한다. v1 원음은 그대로 남긴다.

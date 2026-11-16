@@ -1,0 +1,50 @@
+[
+  {
+    "id": "synthetic-01",
+    "measure_count": 23,
+    "bpm": 109.95678191489361,
+    "duration_errors": 0
+  },
+  {
+    "id": "synthetic-02",
+    "measure_count": 32,
+    "bpm": 123.046875,
+    "duration_errors": 0
+  },
+  {
+    "id": "synthetic-03",
+    "measure_count": 26,
+    "bpm": 103.359375,
+    "duration_errors": 0
+  },
+  {
+    "id": "synthetic-04",
+    "measure_count": 46,
+    "bpm": 132.51201923076923,
+    "duration_errors": 0
+  },
+  {
+    "id": "synthetic-05",
+    "measure_count": 146,
+    "bpm": 109.95678191489361,
+    "duration_errors": 0
+  },
+  {
+    "id": "synthetic-06",
+    "measure_count": 141,
+    "bpm": 129.19921875,
+    "duration_errors": 0
+  },
+  {
+    "id": "synthetic-07",
+    "measure_count": 22,
+    "bpm": 67.99958881578948,
+    "duration_errors": 0
+  },
+  {
+    "id": "synthetic-08",
+    "measure_count": 9,
+    "bpm": 52.734375,
+    "duration_errors": 0
+  }
+]

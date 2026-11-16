@@ -47,6 +47,15 @@ GM_PITCH = {
     49: 'crash', 57: 'crash', 51: 'ride', 59: 'ride',
     53: 'ride_bell', 52: 'china', 55: 'splash',
 }
+# E-GMD replays the original GMD Roland notes, not General MIDI notes.
+EGMD_PITCH = {
+    36: 'kick', 37: 'side_stick', 38: 'snare', 40: 'snare',
+    48: 'high_tom', 50: 'high_tom', 45: 'mid_tom', 47: 'mid_tom',
+    43: 'floor_tom', 58: 'floor_tom',
+    22: 'closed_hat', 42: 'closed_hat', 26: 'open_hat', 46: 'open_hat',
+    44: 'pedal_hat', 49: 'crash', 55: 'crash', 57: 'crash', 52: 'crash',
+    51: 'ride', 59: 'ride', 53: 'ride_bell',
+}
 BASIC = {**{x: 'hat' for x in ('closed_hat', 'open_hat', 'pedal_hat')},
          'kick': 'kick', 'snare': 'snare', 'side_stick': 'snare'}
 DETAIL = {**{x: x for x in INSTRUMENTS}, 'ride_bell': 'ride'}

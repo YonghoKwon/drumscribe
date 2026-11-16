@@ -27,4 +27,5 @@ def scores(c):
 
 
 def total(items):
+    items = tuple(items)
     return {key: sum(item[key] for item in items) for key in ('tp','fp','fn','reference','estimated')}

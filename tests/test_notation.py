@@ -42,7 +42,7 @@ def test_all_evaluation_songs_have_complete_measures():
         assert manifest_path.exists(), f'Required frozen evaluation set missing: {set_name}'
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
         for track in manifest['tracks']:
-            path = runtime.VAR / f'evaluation/{set_name}' / (track['id']+'.musicxml')
+            path = runtime.VAR / 'evaluation' / manifest.get('cache_set', set_name) / (track['id']+'.musicxml')
             assert path.exists(), f'Missing score: {track["id"]}'
             assert not measure_errors(path), track['id']
             checked += 1

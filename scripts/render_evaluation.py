@@ -10,7 +10,7 @@ set_name = sys.argv[1] if len(sys.argv)>1 else 'drums_only'
 manifest = json.loads((runtime.ROOT / f'evaluation/datasets/{set_name}.json').read_text(encoding='utf-8'))
 report = []
 for item in manifest['tracks']:
-    folder = runtime.VAR / 'evaluation' / set_name
+    folder = runtime.VAR / 'evaluation' / manifest.get('cache_set', set_name)
     prediction = json.loads((folder / (item['id']+'.json')).read_text(encoding='utf-8'))
     audio = runtime.ROOT / item['audio']
     beats = track(audio)

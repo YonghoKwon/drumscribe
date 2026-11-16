@@ -10,7 +10,11 @@ HAT_METHODS = ('identity', 'primary_articulation', 'primary_cymbals', 'primary_m
 def hat_features(path, events):
     import soundfile as sf
     from scipy.signal import butter, sosfiltfilt
+    if not any(e['instrument'] in HATS for e in events):
+        return [None] * len(events)
     wave, sr = sf.read(path, dtype='float32', always_2d=True)
+    if sr <= 6000:
+        return [None] * len(events)
     wave = wave.mean(axis=1)
     high = sosfiltfilt(butter(3, 3000, btype='highpass', fs=sr, output='sos'), wave) if len(wave) > 32 else np.zeros_like(wave)
     def power(w, a, b):

@@ -1,5 +1,7 @@
 """Selection then one frozen confirmation; only aggregates are committed."""
 import argparse
+import hashlib
+import json
 from collections import defaultdict
 from pathlib import Path
 import sys
@@ -14,6 +16,14 @@ from scripts.round02_candidates import half
 
 TOM_METHODS=('spectral_adaptive','identity','clean_centroid','clean_peak')
 
+def baseline_directory(manifest,set_name):
+    from backend.app.pipeline.transcribe import inference_signature,PREPROCESSING
+    signature=inference_signature()
+    signature.pop('hat_postprocess',None)
+    key=dict(model='adt-str 1.0.0',variant='setting-tau-0.8',preprocessing=PREPROCESSING,inference=signature)
+    fingerprint=hashlib.sha256(json.dumps(key,sort_keys=True).encode()).hexdigest()[:16]
+    return ROOT/'var/evaluation'/manifest.get('cache_set',set_name)/fingerprint
+
 def original_toms(events):
     return [{**e,'instrument':ADT_PITCH[e['model_pitch']]} if e['instrument'] in TOMS else dict(e) for e in events]
 
@@ -27,7 +37,7 @@ def inputs(side):
             if half(item)!=side:continue
             m=manifest if index<len(manifest['tracks']) else extended
             cset=name if index<len(manifest['tracks']) else 'drums_only_g8'
-            path=cache_directory(m,cset)/(item['id']+'.json')
+            path=baseline_directory(m,cset)/(item['id']+'.json')
             data=read(path)
             assert data['audio_sha256']==item['audio_sha256']
             source=ROOT/item['audio']

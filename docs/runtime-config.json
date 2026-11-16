@@ -4,6 +4,7 @@
   "transcription_strategy": "weak",
   "secondary_hat_policy": "onsets_only",
   "tom_postprocess": "spectral_adaptive",
+  "hat_postprocess": "sustain050",
   "adtof_enabled": false,
   "separator": "htdemucs",
   "default_routing": "always_separate",

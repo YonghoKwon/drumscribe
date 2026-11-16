@@ -42,7 +42,7 @@ def inference_signature(strategy=None):
     enabled=bool(config.get('adtof_enabled',False))
     if 'hybrid' in strategy and not enabled:
         strategy='overlap' if strategy=='overlap_hybrid' else 'peak08'
-    return {'version':2,'strategy':strategy,
+    signature = {'version':2,'strategy':strategy,
             'overlap_seconds':1.28 if strategy in ('overlap','weak','weak_onsets','overlap_hybrid') else 0.,
             'weak_compression':'signed_sqrt+original_flux_confirmation' if strategy in ('weak','weak_onsets') else None,
             'secondary_hat_articulation':'closed_only' if strategy=='weak_onsets' else None,
@@ -50,6 +50,12 @@ def inference_signature(strategy=None):
             'tom_postprocess':config.get('tom_postprocess','identity'),
             'adtof_enabled':enabled and 'hybrid' in strategy,
             'adtof_thresholds':[.22,.24,.32,.22,.30] if enabled and 'hybrid' in strategy else None}
+    detail = config.get('hat_postprocess', 'identity')
+    if detail not in ('identity', 'sustain050'):
+        raise ValueError('Unknown hat_postprocess')
+    if detail != 'identity':
+        signature['hat_postprocess'] = detail
+    return signature
 
 
 def transcribe(path, *, strategy=None):
@@ -88,6 +94,9 @@ def transcribe(path, *, strategy=None):
         from backend.app.pipeline.toms import TOMS, centroids, reassign
         if any(e['instrument'] in TOMS for e in events):
             events=reassign(events,centroids(path,events),signature['tom_postprocess'])
+    if signature.get('hat_postprocess', 'identity') != 'identity':
+        from backend.app.pipeline.details import hat_features, reclassify_hats
+        events = reclassify_hats(events, signature['hat_postprocess'], features=hat_features(path, events))
     return {'model': 'adt-str 1.0.0', 'variant': 'setting-tau-0.8',
             'inference':signature,
             'preprocessing': dict(PREPROCESSING), 'normalization': normalization,

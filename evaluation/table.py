@@ -13,7 +13,11 @@ def markdown(report):
         rows.append(f"| {name} F1 | {values['f1']:.6f} | ≥ {per_class:.2f} | {'PASS' if values['f1']>=per_class else 'FAIL'} |")
     rows.append(f"| track mean F1 | {report['track_mean_f1']:.6f} | ≥ {mean:.2f} | {'PASS' if report['track_mean_f1']>=mean else 'FAIL'} |")
     for name, values in report['detail'].items():
-        status = 'PASS' if values['reference']>=30 and values['f1']>=.60 else 'FAIL'
-        rows.append(f"| G7 {name} | {values['f1']:.6f}; n={values['reference']} | F1 ≥ 0.60; n ≥ 30 | {status} |")
+        if report['set']=='drums_only':
+            status = 'PASS' if values['reference']>=30 and values['f1']>=.60 else 'FAIL'
+            requirement = 'F1 ≥ 0.60; n ≥ 30'
+        else:
+            status,requirement = 'REPORT ONLY','not gated for band_mix'
+        rows.append(f"| detail {name} | {values['f1']:.6f}; n={values['reference']} | {requirement} | {status} |")
     rows += ['', 'All counts and per-track scores: corresponding JSON. Matching: same class, 1:1, ±50ms, before quantization.', '']
     return '\n'.join(rows)

@@ -26,7 +26,8 @@
       "accompaniment_member": "star_drums_preview/data/test/audio/non_drum/Music_Delta__Rock_non_drum.flac",
       "accompaniment_sha256": "e89b24145c5119df388362a2e631a75aec42c02fd71f1b4d67a63ac7edefb61b",
       "duration": 48.25036281179138,
-      "common_scale": 0.95
+      "common_scale": 0.95,
+      "wav_peak_timestamp": 1794801802
     },
     {
       "id": "synthetic-02",
@@ -40,7 +41,8 @@
       "accompaniment_member": "star_drums_preview/data/training/ismir04/audio/non_drum/ismir_0443_non_drum.flac",
       "accompaniment_sha256": "11092dae90eeaacfb27833e491399a68c196da299d2f6c08773d5a0f0f7748d1",
       "duration": 60.673038548752835,
-      "common_scale": 0.95
+      "common_scale": 0.95,
+      "wav_peak_timestamp": 1794801802
     },
     {
       "id": "synthetic-03",
@@ -54,7 +56,8 @@
       "accompaniment_member": "star_drums_preview/data/training/ismir04/audio/non_drum/ismir_0445_non_drum.flac",
       "accompaniment_sha256": "7184d036eec337bd51d8ef84da6108f059d9f35a67b9620ff779fee681383afe",
       "duration": 59.16374149659864,
-      "common_scale": 0.9082302816761757
+      "common_scale": 0.9082302816761757,
+      "wav_peak_timestamp": 1794801802
     },
     {
       "id": "synthetic-04",
@@ -68,7 +71,8 @@
       "accompaniment_member": "star_drums_preview/data/training/mtg-jamendo/audio/non_drum/1327741_non_drum.flac",
       "accompaniment_sha256": "7d626c0ec4e4b93984322af3448e29e3054c1ad17c59c00498da68f865bca23f",
       "duration": 82.00056689342404,
-      "common_scale": 0.95
+      "common_scale": 0.95,
+      "wav_peak_timestamp": 1794801803
     },
     {
       "id": "synthetic-05",
@@ -82,7 +86,8 @@
       "accompaniment_member": "star_drums_preview/data/test/audio/non_drum/Music_Delta__Rock_non_drum.flac",
       "accompaniment_sha256": "e89b24145c5119df388362a2e631a75aec42c02fd71f1b4d67a63ac7edefb61b",
       "duration": 317.00972789115644,
-      "common_scale": 0.95
+      "common_scale": 0.95,
+      "wav_peak_timestamp": 1794801805
     },
     {
       "id": "synthetic-06",
@@ -96,7 +101,8 @@
       "accompaniment_member": "star_drums_preview/data/training/ismir04/audio/non_drum/ismir_0443_non_drum.flac",
       "accompaniment_sha256": "11092dae90eeaacfb27833e491399a68c196da299d2f6c08773d5a0f0f7748d1",
       "duration": 261.64174603174604,
-      "common_scale": 0.95
+      "common_scale": 0.95,
+      "wav_peak_timestamp": 1794801807
     },
     {
       "id": "synthetic-07",
@@ -110,7 +116,8 @@
       "accompaniment_member": "star_drums_preview/data/training/ismir04/audio/non_drum/ismir_0445_non_drum.flac",
       "accompaniment_sha256": "7184d036eec337bd51d8ef84da6108f059d9f35a67b9620ff779fee681383afe",
       "duration": 74.58179138321995,
-      "common_scale": 0.95
+      "common_scale": 0.95,
+      "wav_peak_timestamp": 1794801808
     },
     {
       "id": "synthetic-08",
@@ -124,7 +131,8 @@
       "accompaniment_member": "star_drums_preview/data/training/mtg-jamendo/audio/non_drum/1327741_non_drum.flac",
       "accompaniment_sha256": "7d626c0ec4e4b93984322af3448e29e3054c1ad17c59c00498da68f865bca23f",
       "duration": 38.579251700680274,
-      "common_scale": 0.95
+      "common_scale": 0.95,
+      "wav_peak_timestamp": 1794801808
     }
   ]
 }

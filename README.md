@@ -1,5 +1,107 @@
 # drumscribe
 
-녹음 파일을 드럼 악보로 변환하는 프로젝트입니다.
+파일 업로드 또는 브라우저 녹음 → 드럼 분리(밴드만) → 세부 악기 채보 → 4/4·16분 격자 → MusicXML 악보를 만드는 로컬 웹앱입니다. Python 3.12 전용 conda 환경을 사용하고, Node/npm 및 유료 AI API는 사용하지 않습니다.
 
-ROUND-01 구현 및 검증은 feat/round-01-pipeline 브랜치에서 진행합니다.
+**ROUND-01 정확도는 기준 미달입니다.** E-GMD 20곡 G3 micro-F1 **0.543470**, 합성 밴드 8곡 G4 micro-F1 **0.561123**, G7 세부 구분 FAIL입니다. 자동 악보는 검토할 초안으로 사용하세요. 수용 여부는 사용자 결정 사항입니다. [전체 측정 결과](docs/ai/results/ROUND-01.md), [평가 프로토콜](evaluation/PROTOCOL.md)을 확인하세요.
+
+## 지금 이 PC에서 실행
+
+Anaconda Prompt에서 저장소로 이동한 후 실행합니다.
+
+```bat
+conda activate drumscribe
+python -m backend.app
+```
+
+서버 실행은 위 `python -m backend.app` 한 줄입니다. PC에서 <http://127.0.0.1:8000>에 접속합니다. 첫 분석은 모델 로딩으로 시간이 더 걸립니다. GPU 작업 큐는 한 번에 하나만 실행합니다. 종료는 Ctrl+C입니다.
+
+1. 드럼 WAV 또는 밴드 MP3/M4A 파일을 고르고 음원 종류를 선택합니다.
+2. **악보 만들기**를 누르면 디코딩·분리·채보·박자·기보 진행 상태가 나옵니다. 실패 이유도 화면에 표시됩니다.
+3. BPM과 **첫 마디 첫 박의 초 단위 시각**을 보정합니다. 음원을 다시 분석하지 않고 저장된 이벤트로 악보만 다시 만듭니다. 박자 예비안은 마디 첫 박을 자동 판별하지 못하므로 직접 확인해야 합니다.
+4. MusicXML·원시 onset을 포함한 이벤트 JSON을 다운로드하거나 **인쇄**합니다.
+
+지원 입력: WAV/MP3/M4A/MP4/FLAC/OGG/AAC/WebM, 최대 128 MiB·10분. 브라우저 녹음은 마이크 권한과 보안 컨텍스트가 필요합니다. 실제 iPhone/iPad Safari 녹음·업로드·표시는 사용자 실기기 확인이 남아 있습니다. [아이폰 접속 안내](docs/setup-iphone.md)를 따르세요.
+
+## 새 환경 복원
+
+Windows x64의 **Anaconda Prompt(cmd)** 에서 아래 명령을 실행합니다. 이미 `drumscribe`가 있으면 새 환경 생성 명령은 실행하지 않습니다. 다른 환경이나 시스템 전역 패키지를 바꾸지 않습니다. 캐시·임시 경로는 현재 프로세스에서만 저장소 안으로 지정합니다.
+
+```bat
+cd /d C:\Project\drumscribe
+mkdir var\tmp var\cache\conda var\cache\pip
+set CONDA_PKGS_DIRS=%CD%\var\cache\conda
+set PIP_CACHE_DIR=%CD%\var\cache\pip
+set TEMP=%CD%\var\tmp
+set TMP=%TEMP%
+set PYTHONUTF8=1
+conda create -n drumscribe --file conda-win-64.lock.txt -y
+conda activate drumscribe
+python -m pip install -r requirements-lock.txt
+python scripts/fetch_models.py
+python scripts/fetch_vendor.py
+python -m backend.app
+```
+
+`conda-win-64.lock.txt`는 Python **3.12.16**, ffmpeg **9.0.2**와 conda 빌드를 고정합니다. `requirements-lock.txt`는 CUDA PyTorch **2.8.0+cu128** 등 설치 버전을 고정합니다. NVIDIA 드라이버 설치·변경은 이 프로젝트가 하지 않습니다. CUDA를 사용할 수 없으면 CPU를 선택하고 작업 JSON에 장치와 실제 처리 시간을 기록합니다.
+
+ADT_STR은 pip 배포본 대신 버전 1.0.0의 소스 번들을 고정 SHA에서 가져와 로드합니다. `docs/model-lock.json`의 Hugging Face revision 및 가중치 SHA256을 검증하며 모델·캐시는 `var/models/`에만 둡니다. 기존 모델 파일의 해시가 다르면 자동 교체하지 않고 오류로 중단합니다. 서버는 런타임 경로만 설정하며 전역 PATH를 변경하지 않습니다.
+
+## 모델·표기와 이번 예비안
+
+- 채보: **adt-str 1.0.0 / setting-tau-0.8**, 26개 reduced pitch 출력. ADTOF는 사용하지 않았습니다.
+- 분리: **demucs 4.1.0 / htdemucs**, shifts=0. 밴드 음원에만 적용합니다.
+- 박자: beat-this 1.1.0 `final0` 공식 서버 HTTP 500으로 **librosa + 수동 첫 박**을 사용합니다.
+- 기보: music21 10.5.2의 타악기 MIDI 정의 병합 문제로 **xml.etree MusicXML 직접 생성** 예비안을 사용합니다. 표시는 로컬 **OpenSheetMusicDisplay 2.3.0**입니다.
+- 밴드 평가: STAR preview에 실제 mix가 4곡뿐이어서, **공개 샘플로 MIDI 렌더링 + 공개 반주 stem 고정 gain 합성 세트 8곡**으로 대체했습니다. 원 preview 8곡의 결과로 주장하지 않습니다.
+
+킥, 스네어, 림, 클로즈/오픈/페달 하이햇, 하이/미드/플로어 탐, 크래시, 라이드, 차이나, 스플래시를 표기합니다. **라이드 벨은 모델에서 라이드에 병합되어 개별 구분 미지원**입니다. [26종 대응표](backend/app/notation/MAPPING.md)에 좌표·notehead·미지원 항목을 기록했습니다. 범례는 악보 첫머리에 표시합니다.
+
+원시 onset은 JSON에 그대로 보존합니다. 16분 격자에서 같은 악기·같은 칸에 겹치는 타격은 악보에서 합치고 합친 개수를 표시합니다. 첫 박 앞의 이벤트는 앞쪽 마디를 채워 보존합니다. 표기 집합 밖의 타악기는 JSON에 남기고 악보 생략 개수를 표시합니다. 셋잇단·스윙·고스트 노트·플램의 세부 표기와 실시간 채보는 지원하지 않습니다.
+
+## 평가와 자체 점검
+
+평가 중에는 서버에서 분석 작업을 실행하지 않습니다. GPU 추론·평가와 전체 테스트를 동시에 돌리지 마세요. 고정 곡 목록은 [drums_only.json](evaluation/datasets/drums_only.json), [band_mix.json](evaluation/datasets/band_mix.json)입니다. 추론 전에 커밋했으며 결과에 맞춰 곡을 바꾸지 않았습니다.
+
+새 체크아웃에서 평가 자산을 복원하는 명령입니다. 음원·MIDI·사운드폰트·렌더러는 Git 제외이며 모두 저장소 안에 내려받습니다.
+
+```bat
+python scripts/restore_egmd.py
+python scripts/fetch_renderer.py
+python scripts/prepare_band.py
+```
+
+FluidSynth는 conda-forge Windows 패키지가 없어 공식 2.6.2 포터블 배포본을 `var/tools/`에서만 실행합니다. GeneralUser GS 2.0.3을 사용하며, 합성의 고정 gain과 선행 지연 31 samples 보정 방법은 평가 프로토콜에 적었습니다.
+
+```bat
+python -m evaluation.run --set drums_only
+python -m evaluation.run --set band_mix
+python -m evaluation.run --set drums_only --detail
+python scripts/render_evaluation.py drums_only
+python scripts/render_evaluation.py band_mix
+pytest -q
+pytest -q tests/test_notation.py
+pytest -q tests/test_e2e.py
+```
+
+평가 명령은 게이트 표를 출력하며 FAIL일 때 종료 코드 1을 반환합니다. 캐시가 없으면 실제 모델 추론을 실행하고, 있으면 음원 SHA와 모델 버전을 확인해 원시 예측을 재집계합니다. 원시 캐시는 `var/evaluation/`, 버전 관리 집계는 `evaluation/results/`입니다. 새 추론이 필요하면 서버를 끈 상태에서 해당 `var/evaluation/<set>/` 캐시를 별도로 보관하거나 제거한 뒤 실행하세요. 매칭은 클래스 일치·±50ms·일대일이며 양자화 전 이벤트를 평가합니다.
+
+`tests/test_e2e.py`는 모델을 mock하지 않고 실제 WAV 및 밴드 MP3를 업로드합니다. 테스트 작업은 저장소 안의 임시 폴더에 격리되며 일반 업로드 작업을 수정하지 않습니다.
+
+이 PC의 Chrome에서는 `python scripts/browser_smoke.py`로 실제 HTTP 업로드·OSMD 렌더링·보정·390px 화면·인쇄 CSS를 점검할 수 있습니다. 테스트 프로필과 스크린샷은 `var/qa/`에만 기록하고 테스트 서버는 종료합니다. 실제 iOS Safari나 프린터를 검증하는 명령은 아닙니다. Python websocket-client를 사용하며 Node/npm은 실행하지 않습니다.
+
+## API와 저장 파일
+
+| 경로 | 동작 |
+|---|---|
+| `GET /health` | 서버 상태, HTTP 200 |
+| `POST /api/jobs` | multipart `file`, `mode=drums` 또는 `band`; 202 및 작업 ID |
+| `GET /api/jobs/{id}` | 상태·단계·진행률·실패 이유·결과 URL |
+| `GET /api/jobs/{id}/score.musicxml` | 악보 다운로드 |
+| `GET /api/jobs/{id}/events.json` | 원시 onset·표기 격자 이벤트 다운로드 |
+| `POST /api/jobs/{id}/notation` | JSON `bpm`, `first_beat`; 재채보 없이 표기만 보정 |
+
+모델은 `var/models`, 업로드는 `var/uploads`, 작업·원시 이벤트·악보는 `var/jobs`에 남습니다. 서버 재시작 시 완료되지 않은 작업은 실패로 표시하고 다시 업로드하도록 안내합니다. 작업 파일의 자동 삭제 기능은 없습니다. 필요하면 서버를 끈 뒤 사용자가 정리하세요. `var/`, 음원, MIDI, 모델 가중치, 개인키·비밀정보는 커밋하지 않습니다.
+
+[코드·모델·평가 음원 라이선스](docs/licenses.md)를 확인하세요. 채보 모델은 CC BY-SA 4.0이며, 합성 밴드 평가에 사용한 STAR 반주는 개별 비상업·동일조건 공유 라이선스의 적용을 받습니다.
+
+`main`의 초기 커밋 이후 구현은 `feat/round-01-pipeline`에서 진행합니다. ROUND-01의 7단계 첫 리뷰, PR 생성, 병합은 이번 실행 범위 밖입니다.

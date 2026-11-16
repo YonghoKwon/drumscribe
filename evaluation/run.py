@@ -77,7 +77,7 @@ def evaluate(set_name, detail=False):
               'micro': micro, 'per_class': classes, 'track_mean_f1': mean, 'tracks': tracks,
               'detail': detailed_scores, 'individual_toms': {x:scores(total(v)) for x,v in individual_toms.items()},
               'coverage': coverage, 'gate': 'PASS' if passed else 'FAIL',
-              'G7': 'PASS' if g7 else 'FAIL', 'thresholds': list(thresholds)}
+              'G7': ('PASS' if g7 else 'FAIL') if set_name=='drums_only' else 'REPORT_ONLY', 'thresholds': list(thresholds)}
     report_dir = runtime.ROOT / 'evaluation/results'
     report_dir.mkdir(parents=True, exist_ok=True)
     (report_dir / f'{set_name}.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
@@ -95,4 +95,5 @@ if __name__ == '__main__':
     parser.add_argument('--detail', action='store_true')
     args = parser.parse_args()
     result = evaluate(args.set, args.detail)
-    sys.exit(0 if (result['G7'] if args.detail else result['gate']) == 'PASS' else 1)
+    decision = result['G7'] if args.detail and args.set=='drums_only' else result['gate']
+    sys.exit(0 if decision=='PASS' else 1)

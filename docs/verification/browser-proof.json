@@ -1,0 +1,30 @@
+{
+  "health_http": 200,
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/157.0.8103.78",
+    "revision": "@4b3d0dabb8250b6f152d2d85d79e7706e309d087",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+    "jsVersion": "15.7.112.43"
+  },
+  "real_wav_upload": true,
+  "job_id": "1daa06e177934b20846f70270ebf8896",
+  "live_score_svg_pages": 1,
+  "rescore_bpm": 98,
+  "rescore_raw_sha256_unchanged": true,
+  "score_horizontal_scroll_works": true,
+  "synthetic_instrument_fixture": 14,
+  "mobile_viewport": 390,
+  "body_horizontal_overflow": false,
+  "print_button_wiring": true,
+  "print_css": true,
+  "physical_printer": "not tested",
+  "ios_safari": "not tested",
+  "javascript_exceptions": [],
+  "screenshots": [
+    "var/qa/live-score-desktop.png",
+    "var/qa/all-instruments-desktop.png",
+    "var/qa/print-css.png",
+    "var/qa/mobile-390.png"
+  ]
+}

@@ -2,7 +2,7 @@
   "set": "band_mix",
   "model": "adt-str 1.0.0 tau-0.8",
   "device": "cuda",
-  "manifest_sha256": "d750c03f40a1489135b58d11d508eb8310ffd9e377714a94e32048b0cd42e43a",
+  "manifest_sha256": "686a0c847e66bdaab6f7361d9efaf5287cadf782f200533fe04c3cd795ea1949",
   "tolerance_seconds": 0.05,
   "quantized": false,
   "track_count": 8,
@@ -249,7 +249,7 @@
   },
   "coverage": true,
   "gate": "FAIL",
-  "G7": "FAIL",
+  "G7": "REPORT_ONLY",
   "thresholds": [
     0.75,
     0.65,

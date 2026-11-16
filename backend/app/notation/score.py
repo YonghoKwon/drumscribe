@@ -67,9 +67,10 @@ def write_score(events, duration, bpm, first_beat, path):
             element(time,'beats',4)
             element(time,'beat-type',4)
             element(element(attrs,'clef'),'sign','percussion')
-            for row,text in enumerate(legend):
-                direction = element(measure,'direction',placement='above')
-                element(element(direction,'direction-type'),'words',text,**{'default-y':str(100-row*15),'font-size':'8'})
+            # OSMD concatenates separate words at one beat; one multiline label wraps correctly.
+            direction = element(measure,'direction',placement='above')
+            element(element(direction,'direction-type'),'words','\n'.join(legend),
+                    **{'font-size':'8','{http://www.w3.org/XML/1998/namespace}space':'preserve'})
             direction = element(measure,'direction',placement='above')
             metronome = element(element(direction,'direction-type'),'metronome')
             element(metronome,'beat-unit','quarter')

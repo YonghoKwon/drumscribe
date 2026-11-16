@@ -1,0 +1,15 @@
+{
+  "real_weights_strict_load": true,
+  "source_id": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+  "actual_event_count": 131,
+  "matches_frozen_review_b": true,
+  "upstream_thresholds": [
+    0.22,
+    0.24,
+    0.32,
+    0.22,
+    0.3
+  ],
+  "disabled_hybrid_returns_peak08": true,
+  "disabled_overlap_hybrid_returns_overlap": true
+}

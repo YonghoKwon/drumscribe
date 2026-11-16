@@ -1,0 +1,96 @@
+[
+  {
+    "name": "R5",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/round02_auto_check.py"
+    ],
+    "seconds": 25.052727499976754,
+    "exit_code": 1,
+    "log": "var\\logs\\round02\\R5.log"
+  },
+  {
+    "name": "real-band-fallback",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "var/real/acceptance.py",
+      "band"
+    ],
+    "seconds": 140.38799240003573,
+    "exit_code": 0,
+    "log": "var\\real\\shutdown\\real-band-fallback.log"
+  },
+  {
+    "name": "real-auto-metrics",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "var/real/measure.py",
+      "final"
+    ],
+    "seconds": 0.1464034000528045,
+    "exit_code": 0,
+    "log": "var\\real\\shutdown\\real-auto-metrics.log"
+  },
+  {
+    "name": "real-band-metrics",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "var/real/measure.py",
+      "band-fallback"
+    ],
+    "seconds": 0.14666299999225885,
+    "exit_code": 0,
+    "log": "var\\real\\shutdown\\real-band-metrics.log"
+  },
+  {
+    "name": "G2-browser",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/round02_browser_smoke.py"
+    ],
+    "seconds": 59.56472159997793,
+    "exit_code": 0,
+    "log": "var\\logs\\round02\\G2-browser.log"
+  },
+  {
+    "name": "real-compare-auto",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "var/real/compare.py"
+    ],
+    "seconds": 2.421713899995666,
+    "exit_code": 0,
+    "log": "var\\real\\shutdown\\real-compare-auto.log"
+  },
+  {
+    "name": "real-compare-band",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "var/real/compare.py",
+      "band-fallback"
+    ],
+    "seconds": 2.3543953000335023,
+    "exit_code": 0,
+    "log": "var\\real\\shutdown\\real-compare-band.log"
+  },
+  {
+    "name": "protections",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "var/real/protect.py"
+    ],
+    "seconds": 0.35221939999610186,
+    "exit_code": 0,
+    "log": "var\\real\\shutdown\\protections.log"
+  },
+  {
+    "name": "numeric-report",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/round02_summarize.py"
+    ],
+    "seconds": 0.7209513999987394,
+    "exit_code": 0,
+    "log": "var\\logs\\round02\\numeric-report.log"
+  }
+]

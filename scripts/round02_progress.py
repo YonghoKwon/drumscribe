@@ -12,8 +12,9 @@ now = datetime.now()
 path = Path('docs/ai/progress/ROUND-02.md')
 previous = path.read_text(encoding='utf-8') if path.exists() else ''
 immediate = a.immediate or (previous.splitlines()[0][7:] if previous.startswith('즉시 보고: ') else '')
+due='없음(완료)' if a.step=='done' else f'{now + timedelta(hours=1):%H:%M} KST'
 lines = [f'즉시 보고: {immediate}', '',
-         f'{now:%Y-%m-%d %H:%M} KST | 작업명: ROUND-02 | 모델: gpt-6.1-sol high | 다음 보고 시각: {(now + timedelta(hours=1)):%H:%M} KST', '',
+         f'{now:%Y-%m-%d %H:%M} KST | 작업명: ROUND-02 | 모델: gpt-6.1-sol high | 다음 보고 시각: {due}', '',
          '| 단계 | 상태 | 진행률 | 예상 완료 시각(KST) | 비고 |',
          '|---|---|---:|---|---|']
 steps = ['A', 'B', 'C', 'D']
@@ -23,7 +24,7 @@ for i, (step, name) in enumerate(zip(steps, names)):
     state = '완료' if i < idx else ('진행' if i == idx else '대기')
     if a.step == 'blocked' and i == idx:
         state = '차단'
-    lines.append(f'| {step} {name} | {state} | {100 if i < idx else 0}% | 실측 후 갱신 | {a.note if i == idx else "순서 A→B→C→D 준수"} |')
+    lines.append(f'| {step} {name} | {state} | {100 if i < idx else 0}% | {"완료" if i < idx else "미정"} | {a.note if i == idx else "순서 A→B→C→D 준수"} |')
 lines += [f'| 차단/결정 필요 | 보고 | 해당 없음 | 해당 없음 | {immediate or "없음"} |',
           f'| 전체 | {"완료" if a.step == "done" else "진행"} | {idx*25}% | 실측 후 갱신 | {a.note}; PR·merge 없음 |']
 path.parent.mkdir(parents=True, exist_ok=True)

@@ -21,3 +21,4 @@ for level in (1,2):
 result={'threshold':.20,'correct':sum(r['correct'] for r in rows),'total':len(rows),'rows':rows,'gate':'PASS' if all(r['correct'] for r in rows) else 'FAIL'}
 (runtime.ROOT/'docs/verification/round-02-auto.json').write_text(json.dumps(result,indent=2)+'\n')
 print(json.dumps(result),flush=True)
+sys.exit(0 if result['gate']=='PASS' else 1)

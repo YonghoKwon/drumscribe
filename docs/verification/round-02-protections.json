@@ -1,0 +1,63 @@
+{
+  "originals": [
+    {
+      "kind": "pdf",
+      "level": 1,
+      "before_sha256": "b4825e30633cb4525aca7de5d143a305d4f6803d892932636531ea1dc7d68c4f",
+      "after_sha256": "b4825e30633cb4525aca7de5d143a305d4f6803d892932636531ea1dc7d68c4f",
+      "unchanged": true
+    },
+    {
+      "kind": "pdf",
+      "level": 2,
+      "before_sha256": "ffa14b3e81591692e301aecd5b5f7903cb8fb568a58b5672a84c622ef2550886",
+      "after_sha256": "ffa14b3e81591692e301aecd5b5f7903cb8fb568a58b5672a84c622ef2550886",
+      "unchanged": true
+    },
+    {
+      "kind": "pdf",
+      "level": 3,
+      "before_sha256": "e1183c4d44bf3c9bf38ef45c3caf4087b5b29d3d741d5296f0a313b55a9447b1",
+      "after_sha256": "e1183c4d44bf3c9bf38ef45c3caf4087b5b29d3d741d5296f0a313b55a9447b1",
+      "unchanged": true
+    },
+    {
+      "kind": "video",
+      "level": 1,
+      "before_sha256": "c5bd60ccd0d534e5570feb40245c128a856e1637618088489967e661862a4d39",
+      "after_sha256": "c5bd60ccd0d534e5570feb40245c128a856e1637618088489967e661862a4d39",
+      "unchanged": true
+    },
+    {
+      "kind": "video",
+      "level": 2,
+      "before_sha256": "12ac274c32cdb64e5d189ca484f8b9f571ca4b2f0fce706e2edf4091a5100e09",
+      "after_sha256": "12ac274c32cdb64e5d189ca484f8b9f571ca4b2f0fce706e2edf4091a5100e09",
+      "unchanged": true
+    }
+  ],
+  "originals_unchanged": true,
+  "reference_hashes_frozen": true,
+  "protected_paths_unchanged": [
+    "evaluation/datasets",
+    "evaluation/PROTOCOL.md",
+    "evaluation/metrics/onsets.py",
+    "docs/ai/ROADMAP.md"
+  ],
+  "instruction_sha256": "d249286a90b0f9e1461010a54e1d0a2ead4e124e310b2b10b663c3260eac9003",
+  "instruction_diff": "A\tdocs/ai/instructions/ROUND-02.md\n",
+  "main_sha": "2e22b6b51bfb3080904e2f7c0ec82615fad0d15b",
+  "copyright_derivatives_committed": false,
+  "matching_thresholds_lowered": false,
+  "user_server_health": {
+    "status": "ok",
+    "transcriber": "adt-str tau-0.8",
+    "beat_tracker": "librosa",
+    "notation": "xml.etree"
+  },
+  "user_server_pid_before": 63968,
+  "user_server_pids_after": [
+    63968
+  ],
+  "same_user_server_pid": true
+}

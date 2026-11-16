@@ -21,8 +21,8 @@ output.mkdir(parents=True,exist_ok=True)
 profile = output/('chrome-'+uuid.uuid4().hex)
 profile.mkdir()
 chrome = Path('C:/Program Files/Google/Chrome/Application/chrome.exe')
-server_log = (runtime.VAR/'logs/browser-server.log').open('wb')
-chrome_log = (runtime.VAR/'logs/browser-chrome.log').open('wb')
+server_log = (runtime.VAR/'logs/round02-browser-server.log').open('wb')
+chrome_log = (runtime.VAR/'logs/round02-browser-chrome.log').open('wb')
 flags = subprocess.CREATE_NO_WINDOW if sys.platform=='win32' else 0
 with socket.socket() as probe:
     probe.bind(('127.0.0.1', 0))

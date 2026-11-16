@@ -44,10 +44,12 @@ def main():
     assert passed and suite['exit_code']==0,output[-2000:]
     real_before=load(runtime.VAR/'real/shutdown/baseline-metrics.json')
     real_after=load(runtime.VAR/'real/shutdown/final-metrics.json')
+    real_band=load(runtime.VAR/'real/shutdown/band-fallback-metrics.json')
     readability=[]
     for level in (1,2):
         base=runtime.VAR/f'real/shutdown/lv{level}'
-        readability.append({'level':level,'before':xml_metrics(base/'baseline/score.musicxml'),'after':xml_metrics(base/'final/score.musicxml')})
+        readability.append({'level':level,'before':xml_metrics(base/'baseline/score.musicxml'),'after':xml_metrics(base/'final/score.musicxml'),
+                            'manual_band':xml_metrics(base/'band-fallback/score.musicxml')})
     auto=load(ROOT/'docs/verification/round-02-auto.json')
     browser=load(ROOT/'docs/verification/round-02-browser.json')
     velocity={}
@@ -72,6 +74,7 @@ def main():
                 parity.append({'id':item['id'],'exact_events':core(selected)==core(new['events'])})
         velocity[name]={key:{band:{'tp':value[band+'_tp'],'reference':value[band+'_reference'],'recall':value[band+'_tp']/value[band+'_reference']} for band in ('0~31','32~63','64~95','96~127')} for key,value in bins.items()}
     splits={side:{key:scores(total(values)) for key,values in pair.items()} for side,pair in splits.items()}
+    assert all(p['exact_events'] for p in parity), 'Selected candidate and production inference disagree'
     g5=[load(ROOT/f'evaluation/results/{name}-notation.json') for name in reports]
     real_gate={
         'R1':'PASS' if all(abs(r['tempo_error_percent'])<=2 for r in real_after) else 'FAIL',
@@ -80,12 +83,14 @@ def main():
         'R4':'PASS' if all(r['after']['beams']>0 and r['after']['two_voices'] and r['after']['rest_problem_percent']<=5 for r in readability) else 'FAIL',
         'R5':auto['gate']}
     data={'inference':inference_signature(),'G1':{'gate':'PASS','passed':int(passed[1]),'seconds':float(passed[2])},
+          'four_bar_layout':load(ROOT/'docs/verification/round-02-four-bar-layout.json'),
+          'optional_adtof_probe':load(ROOT/'docs/verification/round-02-adtof-probe.json'),
           'G2':{'gate':'PASS' if browser['health_http']==200 else 'FAIL','http':browser['health_http']},
           'G3':{'before':before['drums_only'],'after':reports['drums_only']},
           'G4':{'before':before['band_mix'],'after':reports['band_mix']},
           'G5':{'gate':'PASS' if all(r['duration_errors']==0 for records in g5 for r in records) else 'FAIL','tracks':sum(map(len,g5)),'measures':sum(r['measure_count'] for records in g5 for r in records),'errors':sum(r['duration_errors'] for records in g5 for r in records)},
           'G6':load(runtime.VAR/'e2e-proof.json'),'G7':{'before':before['drums_only']['detail'],'after':reports['drums_only']['detail'],'gate':reports['drums_only']['G7']},
-          'real_before':real_before,'real_after':real_after,'real_gates':real_gate,'readability':readability,
+          'real_before':real_before,'real_after':real_after,'real_band_fallback':real_band,'real_gates':real_gate,'readability':readability,
           'auto':auto,'velocity':velocity,'splits':splits,'candidate_production_parity':parity,
           'non_regression':{name:reports[name]['micro']['f1']>=before[name]['micro']['f1'] for name in reports}}
     assert all(data['non_regression'].values()),'Validation rejected strategy: frozen-set regression; do not tune on holdout'

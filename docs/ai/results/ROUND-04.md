@@ -1,6 +1,6 @@
 # ROUND-04 진행 결과 / 다음 세션 인계
 
-기록 2026-11-16 21:10 KST. **A 완료, B 학습 진행 중, C 미실행.** 분리된 학습 프로세스 실행 중.
+기록 2026-11-16 21:11 KST. **A 완료, B 학습 진행 중, C 미실행.** 현재 Codex 세션은 종료하지만 분리된 학습 프로세스는 계속 실행한다.
 
 - 브랜치 `feat/round-04-finetune`, 기준 main `6368efc`. 지시문 원본 첫 커밋 `7e5e381`, SHA256 `87dd83dbd82c562eeae62d4c0ad4b6ba3d054c5e602c42fa63967fb360a0bd28`. PR/merge 없음.
 - 공식 train만 사용, 평가31개 performance ID 및 모든 다른키트·조각 제외. 내부 검증은 drummer3 전체 분리: 연주/세션/드러머 겹침0. 사용자 악보·영상·파생물은 학습/내부 검증 미사용.
@@ -9,7 +9,7 @@
 - 원음+고정htdemucs 쌍186개(train소스2.037326h/validation0.059246h). 학습용반주1049744/780388/897307과 내부검증1420697은 서로 다르며 평가4곡과 겹침0. pair를 가진 녹음은 원음/stem을50:50 선택한다.
 - 보관된 E-GMD 원본9,716,464,568bytes(품질 실험 중 받은 미사용 원본 포함), 성공Range응답7,046,823,337bytes + MIDIzip107,076,192bytes + STAR32,290,936bytes. 중단된 Range 탐색 전송량은 이 성공자산 집계에 포함하지 않는다. 내려받기 전 디스크 여유705,397,665,792bytes,150GB 초과 다운로드 없음.
 - smoke100 optimizer steps: batch1/누적4/BF16/LR1e-5. 초기10 제외0.109478527초/step, PyTorch reserved1,621,098,496/allocated1,418,029,056bytes; 평균손실2.585306→1.561493, smoke부분집합 NLL2.075927→1.399188. 본 학습과 구분한다. smoke부분집합 성공응답24,279,341bytes; 당시 병행CPU다운로드 전체전송량은 미측정.
-- 본 학습: 원본 tau-0.8에서 시작, LR1e-5/BF16/batch1·누적4, 가중 복원 표본19883steps(3epoch상당), norm1, patience3. 현재 로그step3690/19883, 안전저장step3500; 최근100step평균0.211682초/step. optimizer학습시간 환산약1.17h+검증·저장·사용자작업 양보. 진행표 ETA는 추정이며 중단/양보 시 늘어난다.
+- 본 학습: 원본 tau-0.8에서 시작, LR1e-5/BF16/batch1·누적4, 가중 복원 표본19883steps(3epoch상당), norm1, patience3. 현재 로그step4000/19883, 안전저장step3750; 최근100step평균0.222452초/step. optimizer학습시간 환산약1.23h+검증·저장·사용자작업 양보. 진행표 ETA는 추정이며 중단/양보 시 늘어난다.
 - 본 내부검증 NLL **2.409422→0.851698**(최신검증step3500, 최종 선택 전). 사전해시순128개 허용구간으로 NLL 측정, stem 구간은 원음/stem 평균. C의 후처리 F1 비교는 아직 하지 않았다.
 - 메모리: 본 학습 Windows 전용VRAM 최대표본1,882,443,776bytes, 현재 프로세스 PyTorch 최대reserved1,633,681,408/allocated1,418,962,944bytes. 앞선 stem준비 최대reserved4,766,826,496bytes/Windows 최대관측5,000,933,376bytes. allocator상한7.5GiB+9GB 초과검사. 모두9GB 이내 관측. WDDM nvidia-smi per-process VRAM은N/A여서 Windows카운터와 PyTorch를 구분한다.
 - 실제 재개:750step에서 모델/AdamW/스텝/Python·표본추출·PyTorch·CUDA RNG를 복원해 계속 실행했다. 추가 손실 비트일치 검사는 **FAIL:7/7 불일치,max절대차0.002026960**. 원인 미확정, 기준 완화 없음. 최종 선택 체크포인트의 평가재현 F2는 별도 미검증이다. 비트단위 학습 재현을 보장하지 않는다.
@@ -56,4 +56,5 @@ ca9262f docs: freeze quality-filtered training scale and document per-song licen
 bb9540c feat: prepare internal-only policy comparison and reversible checkpoint selection
 4647700 fix: audit all 43 train kit variants before admitting any performance
 25cb644 fix: freeze complete supervised windows with undocumented-note contamination guards
+d9d215d feat: detach training outside Windows Job and preserve resumable handoff evidence
 ```

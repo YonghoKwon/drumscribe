@@ -1,5 +1,5 @@
 {
-  "time": "2026-11-16T21:10:27.446315",
+  "time": "2026-11-16T21:11:40.584873",
   "training_process": {
     "pid": 53328,
     "argv": [
@@ -15,15 +15,15 @@
     "launcher": "hidden Win32_Process.Create; no system settings changed"
   },
   "latest_log": {
-    "step": 3690,
+    "step": 4000,
     "total": 19883,
-    "loss": 1.1691050082445145,
-    "seconds": 0.19362139998702332,
+    "loss": 1.210982784628868,
+    "seconds": 0.18554810003843158,
     "max_reserved_bytes": 1633681408,
     "max_allocated_bytes": 1418962944
   },
   "checkpoint": {
-    "step": 3500,
+    "step": 3750,
     "total": 19883,
     "attempt": 0,
     "baseline_nll": 2.4094221708364785,
@@ -58,8 +58,8 @@
         "nll": 0.8516983013723802
       }
     ],
-    "recent_loss": 1.4086388289928435,
-    "seconds_per_step": 0.21168157000036444,
+    "recent_loss": 1.3207483187317848,
+    "seconds_per_step": 0.22245178099547047,
     "windows_vram_samples": [
       {
         "step": 1,
@@ -119,6 +119,10 @@
       },
       {
         "step": 3500,
+        "dedicated_bytes": 1880346624
+      },
+      {
+        "step": 3750,
         "dedicated_bytes": 1880346624
       }
     ],
@@ -391,7 +395,7 @@
       }
     }
   },
-  "session_ended_training_continues": false,
+  "session_ended_training_continues": true,
   "frozen_evaluation_run": false,
   "real_songs_run": false,
   "default_model": "original",

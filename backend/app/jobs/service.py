@@ -55,7 +55,7 @@ def update(job_id, **values):
 def start():
     global EXECUTOR
     # Interrupted work is never presented as still running after a restart.
-    for state_path in JOBS.glob('*/state.json'):
+    for state_path in [*JOBS.glob('*/state.json'), *JOBS.glob('*/practice/*/state.json')]:
         state = json.loads(state_path.read_text(encoding='utf-8'))
         if state['status'] in ('uploading','queued','running'):
             state.update(status='failed',error='Server restarted before this job finished. Upload again.',updated_at=now())

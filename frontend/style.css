@@ -9,6 +9,9 @@
   --brass-deep: #b98722;
   --alert: #b3261e;
   --alert-wash: #fbeceb;
+  --on-time: #2f7d5c;
+  --early: #c2700f;
+  --late: #2c6db0;
   --radius: 10px;
   --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", sans-serif;
 }
@@ -270,6 +273,42 @@ progress::-moz-progress-bar { background: var(--ink); }
   .rec-dot, .steps li.now::before { animation: none; }
   progress::-webkit-progress-value { transition: none; }
 }
+
+/* Practice check */
+.practice { margin-bottom: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 12px; }
+.practice-head h2 { font-size: 17px; letter-spacing: -.01em; }
+.practice-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.practice-actions[hidden], .practice-result[hidden] { display: none; }
+.btn.disabled { opacity: .45; pointer-events: none; }
+.practice .status { margin: 0; }
+.practice-result { display: grid; gap: 14px; }
+.practice-summary { display: grid; gap: 2px; max-width: 46em; }
+.practice-summary span:first-child { font-weight: 600; }
+.practice-detail { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 16px 28px; align-items: start; }
+.practice-table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.practice-table th, .practice-table td { padding: 6px 12px 6px 0; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.practice-table th:first-child { text-align: left; }
+.practice-table thead th { font-weight: 500; color: var(--ink-soft); font-size: 13px; }
+.practice-table tbody th { font-weight: 600; }
+.tempo { margin: 0; min-width: 0; }
+.tempo figcaption { font-size: 13px; color: var(--ink-soft); margin-bottom: 4px; }
+.tempo-chart { display: block; width: 100%; height: 120px; }
+.t-line { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
+.t-base { stroke: var(--ink-soft); stroke-width: 1; stroke-dasharray: 4 4; }
+.t-label { font: 11px var(--font); fill: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.practice-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.mark-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; }
+.mark-key li { display: inline-flex; align-items: center; gap: 6px; }
+.mark-key svg { width: 16px; height: 16px; }
+.practice-foot .btn { min-height: 38px; padding: 0 14px; }
+.marks { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.marks g { pointer-events: auto; }
+.m-ok { fill: var(--on-time); }
+.m-early { fill: var(--early); }
+.m-late { fill: var(--late); }
+.m-missed { fill: none; stroke: var(--alert); stroke-width: 1.5; }
+.m-extra { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; stroke-linecap: round; }
+@media (max-width: 720px) { .practice-detail { grid-template-columns: minmax(0, 1fr); } }
 
 @media print {
   .no-print { display: none !important; }

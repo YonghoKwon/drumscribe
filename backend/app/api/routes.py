@@ -3,6 +3,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, ConfigDict
 from backend.app.jobs import service
+from backend.app.practice import service as practice
 
 router = APIRouter(prefix='/api')
 MAX_BYTES = 128*1024*1024
@@ -81,6 +82,52 @@ def audio(job_id: str, which: str):
         raise HTTPException(500,str(exc))
     # FileResponse answers Range requests, which Safari requires for seeking.
     return FileResponse(path,media_type='audio/mp4',headers={'Cache-Control':'private, max-age=3600'})
+
+
+@router.post('/jobs/{job_id}/practice',status_code=202)
+async def practice_upload(job_id: str, file: UploadFile=File(...)):
+    try:
+        state = state_or_404(job_id)
+        if state['status']!='done':
+            raise HTTPException(409,'Job is not complete')
+        extension = Path(file.filename or '').suffix.lower()
+        if extension not in EXTENSIONS:
+            raise HTTPException(415,'Unsupported audio extension')
+        try:
+            practice_id, destination = practice.create(job_id,extension)
+        except service.QueueFull as exc:
+            raise HTTPException(429, str(exc), headers={'Retry-After': '10'})
+    except BaseException:
+        await file.close()
+        raise
+    try:
+        length = 0
+        with destination.open('wb') as output:
+            while data := await file.read(1024*1024):
+                length += len(data)
+                if length > MAX_BYTES:
+                    raise HTTPException(413,'File must be at most 128 MiB')
+                output.write(data)
+        if length==0:
+            raise HTTPException(422,'File is empty')
+        practice.submit(job_id,practice_id,destination)
+        return {'id':practice_id,'status_url':f'/api/jobs/{job_id}/practice/{practice_id}'}
+    except BaseException:
+        destination.unlink(missing_ok=True)
+        practice.update(job_id,practice_id,status='failed',error='Upload was not accepted')
+        service.release(practice_id)
+        raise
+    finally:
+        await file.close()
+
+
+@router.get('/jobs/{job_id}/practice/{practice_id}')
+def practice_status(job_id: str, practice_id: str):
+    state_or_404(job_id)
+    try:
+        return practice.read(job_id,practice_id)
+    except (FileNotFoundError,ValueError):
+        raise HTTPException(404,'Practice not found')
 
 
 class Grid(BaseModel):

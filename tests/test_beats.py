@@ -1,4 +1,5 @@
 from backend.app.pipeline.beats import drum_grid, performance_window
+import pytest
 
 
 def test_pickup_backbeat_and_logo_are_separated_without_editing_raw_attacks():
@@ -22,3 +23,12 @@ def test_pickup_backbeat_and_logo_are_separated_without_editing_raw_attacks():
 def test_empty_and_very_short_passage_require_manual_review():
     assert performance_window([], 2.) == (0., 2.)
     assert drum_grid([], 2., 120.)['manual_first_beat']
+
+
+@pytest.mark.parametrize('seed',[30.,300.])
+def test_refinement_seed_outside_search_range_requests_manual_grid(seed):
+    events=[{'onset':i*.25,'instrument':'kick' if i%2==0 else 'snare'} for i in range(16)]
+    result=drum_grid(events,4.,seed,allow_octaves=False)
+    assert result['bpm']==seed
+    assert result['manual_first_beat']
+    assert result['warning']

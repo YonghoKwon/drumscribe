@@ -117,6 +117,7 @@ def notation(job_id, bpm, first_beat):
         grid['outside_playing_passage_events'] = len(raw['events'])-len(events)
         temporary.replace(target/'score.musicxml')
         write_json(target/'events.json',{'analysis':{k:v for k,v in raw.items() if k!='events'},
+                                        'raw_events':raw['events'],
                                         'events':grid.pop('events'),'notation':grid})
         state = read(job_id)
         return update(job_id,bpm=bpm,first_beat=first_beat,revision=state['revision']+1,

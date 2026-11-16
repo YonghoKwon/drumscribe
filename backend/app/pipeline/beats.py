@@ -118,6 +118,10 @@ def drum_grid(events, duration, seed_bpm, *, audio=None, sr=None, allow_octaves=
         phase = max(phases, key=backbeat)
         quality = .55*alignment(bpm) + .45*backbeat(phase)
         candidates.append({'bpm': bpm, 'phase': float(phase), 'score': float(quality)})
+    if not candidates:
+        return {'bpm':seed_bpm, 'first_beat':0., 'beats':[],
+                'tracker':'drum-grid-outside-search', 'manual_first_beat':True,
+                'warning':'Tempo seed is outside the refinement search; set the grid manually'}
     best = max(candidates, key=lambda c:c['score'])
     bpm, phase = best['bpm'], best['phase']
     period, bar = 60/bpm, 240/bpm

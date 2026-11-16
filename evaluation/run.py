@@ -40,6 +40,9 @@ def evaluate(set_name, detail=False, cache_only=False):
     velocity_tracks = []
     matrices = {key: defaultdict(Counter) for key in ('basic', 'detail')}
     for track in manifest['tracks']:
+        path = runtime.ROOT / track['audio']
+        if hashlib.sha256(path.read_bytes()).hexdigest() != track['audio_sha256']:
+            raise RuntimeError('Frozen audio hash mismatch')
         cache = output / (track['id'] + '.json')
         if cache.exists():
             prediction = json.loads(cache.read_text(encoding='utf-8'))
@@ -54,9 +57,6 @@ def evaluate(set_name, detail=False, cache_only=False):
         else:
             if cache_only:
                 raise RuntimeError('Cache-only comparison is missing frozen original predictions: ' + track['id'])
-            path = runtime.ROOT / track['audio']
-            if hashlib.sha256(path.read_bytes()).hexdigest() != track['audio_sha256']:
-                raise RuntimeError('Frozen audio hash mismatch')
             if not is_drums:
                 from backend.app.pipeline.separate import separate
                 separation_start = time.perf_counter()

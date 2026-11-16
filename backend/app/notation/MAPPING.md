@@ -90,3 +90,16 @@
 | 58 | Claves | claves | 일치 |
 | 59 | Cuica | cuica | 일치 |
 | 60 | Triangle | triangle | 일치 |
+
+## ROUND-06: 선택 표기 필드 (ghost / accent / flam / 32분음표)
+
+`write_score`는 이벤트에 아래 선택 필드가 있을 때만 해당 기호를 쓴다. 필드가 없거나 거짓이면 출력은 이전과 바이트 단위로 동일하다(`<divisions>` 4 유지). 필드는 반환되는 `events`에 그대로 전달된다. 오디오에서 언제 표시할지 결정하는 단계는 아직 없다.
+
+| 필드 | MusicXML | 비고 |
+|---|---|---|
+| `ghost: true` | `<notehead parentheses="yes">` | 악기의 원래 음표머리 모양 유지. **OSMD 2.3.0은 타악기 음표머리 괄호를 그리지 않는다**(탭 악보에서만 읽음). XML은 표준대로 쓴다 |
+| `accent: true` | `<notations><articulations><accent/></articulations></notations>` | 오픈 하이햇의 `<technical>`과 같은 `<notations>` 안에 병합. `<beam>`은 항상 `<notations>` 앞 |
+| `flam: true` | 본 음표 바로 앞, 같은 성부의 `<grace slash="yes"/>` 8분 꾸밈음 | duration 없음. 마디 길이 검사에서 제외 |
+| `subtick: 1` | 해당 16분 칸의 두 번째 32분 위치 | 0 또는 1만 허용. 지원 악기에 `subtick: 1`이 하나라도 있으면 악보 전체가 `<divisions>` 8(마디 = 32)로 쓰이고 32분음표는 3단 빔. 한 음표로 쓸 수 없는 길이는 음표 + 쉼표로 채운다 |
+
+`backend/app/notation/marks.py`의 `derive_marks(events, ghost_below=None, accent_above=None)`는 velocity로 스네어 ghost와 모든 악기 accent를 붙인 사본을 돌려준다. 임계값 기본값은 None(표시 안 함)이며 측정 데이터로 정한 뒤에만 파이프라인에 연결한다. 현재 기본 파이프라인에서는 호출하지 않는다.

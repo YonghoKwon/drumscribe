@@ -18,9 +18,11 @@ ROUND-01은 아래 공개 모델을 로컬에서 실행한다. 음원·가중치
 
 밴드 합성 평가에는 STAR preview의 non-drum stem 4개를 순서대로 사용한다. ISMIR04 stem은 CC BY-NC-SA 1.0, Music Delta MUSDB stem은 CC BY-NC-SA 4.0, Jamendo stem은 동봉 개별 표의 해당 ID 조건을 따른다. 생성 음원도 해당 조건의 영향을 받으므로 Git에 배포하지 않는다. 코드·모델 자체의 라이선스와 평가 음원의 이용 조건은 별개다. 원문 표는 evaluation/datasets/band_synthetic/licenses/에 보존한다. FIX-A 세트에도 같은 조건을 적용하고 원문을 evaluation/datasets/band_synthetic_fix_a/licenses/에 함께 보존했다.
 
-ADTOF PyTorch 예비안은 주력 파이프라인에 채택하지 않았다. REVIEW-B 측정 비교에만 사용하며 CC BY-NC-SA 4.0(비상업) 제약과 G7 미지원 FAIL을 README 및 결과 파일에 기록한다.
+ADTOF PyTorch는 기본 파이프라인에서 꺼져 있다. ROUND-02는 설정으로 켤 수 있는 선택 결합 경로를 구현하고 비교했다. CC BY-NC-SA 4.0(비상업) 제약과 포트 코드의 이용허락 불확실성을 README 및 결과 파일에 기록한다.
 
 
 ### REVIEW-B 측정 전용 ADTOF
 
-[ADTOF 원 프로젝트](https://github.com/MZehren/ADTOF)는 CC BY-NC-SA 4.0이며 [PyTorch 포트](https://github.com/xavriley/ADTOF-pytorch/tree/85c192e78f716ea0b111cc8a5ee4a8f6a3a4f8a9)의 번들 변환 가중치에도 비상업 제약을 적용한다. 포트 자체에 별도 LICENSE 파일이 없어 독립적인 더 넓은 코드 이용허락은 확인되지 않았다. 원저자 Zehren et al. 및 포트 작성자 xavriley를 표시하며, 이번에는 저장소 var/models 아래 측정에만 사용한다. 코드/가중치를 제품에 채택하거나 재배포하지 않는다. 소스 SHA·가중치 SHA256은 docs/verification/review-b-protocol.json에 고정한다. tau 0.4/0.6도 기존 ADT_STR과 같은 CC BY-SA 4.0, 기존 Hugging Face revision을 사용한다.
+[ADTOF 원 프로젝트](https://github.com/MZehren/ADTOF)는 CC BY-NC-SA 4.0이며 [PyTorch 포트](https://github.com/xavriley/ADTOF-pytorch/tree/85c192e78f716ea0b111cc8a5ee4a8f6a3a4f8a9)의 번들 변환 가중치에도 비상업 제약을 적용한다. 포트 자체에 별도 LICENSE 파일이 없어 독립적인 더 넓은 코드 이용허락은 확인되지 않았다. 원저자 Zehren et al. 및 포트 작성자 xavriley를 표시한다. ROUND-02의 기본 경로는 ADTOF를 사용하지 않으며 명시적으로 켠 비상업 로컬 결합에만 사용한다. 코드/가중치는 재배포하지 않는다. 소스 SHA·가중치 SHA256은 docs/verification/review-b-protocol.json에 고정한다. tau 0.4/0.6도 기존 ADT_STR과 같은 CC BY-SA 4.0, 기존 Hugging Face revision을 사용한다.
+
+ROUND-02의 로컬 참고 PDF 판독 도구 PyMuPDF 1.26.7은 전용 conda 환경의 고정 의존성에 기록했다. 참고 악보·영상과 모든 파생물은 로컬 `var/real/`에만 두며 배포·커밋하지 않는다.

@@ -14,7 +14,10 @@ for item in manifest['tracks']:
     folder = cache_directory(manifest, set_name)
     prediction = json.loads((folder / (item['id']+'.json')).read_text(encoding='utf-8'))
     audio = runtime.ROOT / item['audio']
-    beats = track(audio)
+    if set_name.startswith('band_mix'):
+        stem = folder/item['id']/'drums.wav'
+        if stem.exists(): audio = stem
+    beats = track(audio,prediction['events'])
     result = write_score(prediction['events'], prediction['duration'], beats['bpm'], beats['first_beat'], folder / (item['id']+'.musicxml'))
     report.append({'id': item['id'], 'measure_count': result['measure_count'], 'bpm': beats['bpm'], 'duration_errors': 0})
     print(item['id'], result['measure_count'], 'measures', flush=True)

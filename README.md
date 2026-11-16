@@ -96,7 +96,7 @@ velocity ≥32 참고 열은 해당 세기 이상의 정답만 세고 예측은 
 | 경로 | 동작 |
 |---|---|
 | `GET /health` | 서버 상태, HTTP 200 |
-| `POST /api/jobs` | multipart `file`, `mode=drums` 또는 `band`; 202 및 작업 ID |
+| `POST /api/jobs` | multipart `file`, `mode=auto`(기본), `drums`, `band`; 202 및 작업 ID |
 | `GET /api/jobs/{id}` | 상태·단계·진행률·실패 이유·결과 URL |
 | `GET /api/jobs/{id}/score.musicxml` | 악보 다운로드 |
 | `GET /api/jobs/{id}/events.json` | 원시 onset·표기 격자 이벤트 다운로드 |
@@ -106,4 +106,16 @@ velocity ≥32 참고 열은 해당 세기 이상의 정답만 세고 예측은 
 
 [코드·모델·평가 음원 라이선스](docs/licenses.md)를 확인하세요. 채보 모델은 CC BY-SA 4.0이며, 합성 밴드 평가에 사용한 STAR 반주는 개별 비상업·동일조건 공유 라이선스의 적용을 받습니다.
 
-`main`의 초기 커밋 이후 구현은 `feat/round-01-pipeline`에서 진행합니다. ROUND-01의 7단계 첫 리뷰는 REVIEW-B에서 수행했습니다. PR 생성·병합은 하지 않습니다.
+ROUND-02는 최신 main에서 만든 `feat/round-02-real-songs`에서 진행합니다. PR 생성·병합은 하지 않습니다.
+
+## ROUND-02 분석 설정
+
+기본 `자동`은 한 번의 htdemucs 분리에서 드럼 외 stem 에너지/전체 stem 에너지가 0.20을 넘으면 밴드 경로를 선택합니다. 판단값·stem별 에너지·선택 경로는 작업 상태의 `mode_decision`에 남습니다. 수동 모드도 유지합니다. 자동 판단이 완벽하다는 보장은 없으며 실측은 ROUND-02 결과 파일을 확인하세요.
+
+`docs/runtime-config.json`의 `transcription_strategy`는 기본 `weak`입니다. 전체 peak 정규화 ADT와 1.28초 겹침 추론에, 같은 tau-0.8 모델의 진폭 압축 2차 검출을 더합니다. 2차 타격은 원파형의 onset 변화로 확인하며 기존 문턱값·게이트·±50ms 매칭은 바꾸지 않습니다. `peak08`로 바꾸면 기존 FIX-C 단일 추론으로 돌아갑니다. 모델과 전처리·추론 구성별로 캐시를 분리해 이전 예측을 덮어쓰지 않습니다.
+
+ADTOF 결합은 기본 **꺼짐**입니다. `transcription_strategy=hybrid` 또는 `overlap_hybrid`, `adtof_enabled=true`를 함께 지정해야 사용합니다. 끄면 각각 `peak08`/`overlap` 경로로 돌아갑니다. 고정 소스와 가중치가 `var/models/adtof-pytorch`에 필요하며 없거나 SHA256이 다르면 명시적으로 실패합니다. ADTOF의 **CC BY-NC-SA 4.0 비상업 조건**과 포트 자체의 별도 이용허락 미확인 문제가 적용됩니다. 상업 배포에 사용하지 마세요. 라이선스 상세는 `docs/licenses.md`를 확인하세요. 기본 ADT 경로에는 ADTOF를 섞지 않습니다.
+
+beat-this final0는 공식 서버 HTTP 500이 재현되어 타격 기반 예비안을 사용합니다. 선택 분할에서 librosa의 템포 범위를 정밀화하고 드럼 백비트·크래시로 첫 강박을 추정하는 `drum-refine`을 골랐습니다. 가장 긴 연주 구간을 기보에 쓰고 원시 이벤트는 보존합니다. 긴 쉼·약한 연주·박자 변화·꾸밈음에는 수동 확인이 필요합니다. 기보는 박 단위 빔, 손/발 2성부, 4마디씩 줄바꿈을 지정합니다. 키트 밖 출력은 그리지 않고 개수를 보고합니다.
+
+사용자 서버와 작업 큐를 보존하는 확인 명령은 `python scripts/round02_browser_smoke.py`입니다. 빈 포트와 별도 `var/qa/round02` 작업 폴더를 사용합니다. 사용자 제공 저작물의 원본은 읽기만 하며 사본·파생물·비교 이미지는 `var/real/`에만 보관합니다.

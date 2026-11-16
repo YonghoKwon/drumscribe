@@ -1,0 +1,107 @@
+"""Fixed-threshold ROUND-02 inference candidates; no training or reference access."""
+from functools import lru_cache
+from pathlib import Path
+import hashlib
+import sys
+from backend.app import runtime
+from backend.app.notation.instruments import ADT_PITCH, BASIC
+
+ADTOF_THRESHOLDS = [.22, .24, .32, .22, .30]
+ADTOF_WEIGHTS_SHA256 = '1bc986e596ec47ba0b44916f87cd4a39f0b2bec23596df3fb5d0e87749217320'
+
+
+def prepared(path):
+    import soundfile as sf
+    import torch
+    from backend.app.pipeline.transcribe import model, normalize_peak
+    samples,sr=sf.read(path,dtype='float32',always_2d=True)
+    transcriber=model()
+    wave=transcriber._prepare_waveform(torch.from_numpy(samples.mean(1)),sr)
+    return transcriber, normalize_peak(wave)[0], len(samples)/sr
+
+
+def decoded(transcriber, wave, duration, shift=0.):
+    rows=transcriber._transcribe_waveform(wave).cpu().tolist()
+    return [{'onset':float(onset+shift),'offset':float(offset+shift),
+             'instrument':ADT_PITCH.get(int(pitch),'unsupported'),
+             'model_pitch':int(pitch),'velocity':int(velocity)}
+            for onset,offset,pitch,velocity in rows if 0 <= onset+shift < duration]
+
+
+def overlap_events(transcriber, wave, duration, baseline):
+    shift=transcriber.input_sec/2
+    if duration <= shift:
+        return list(baseline)
+    shifted=decoded(transcriber,wave[:,int(shift*transcriber.sample_rate):],duration,shift)
+    quarter=transcriber.input_sec/4
+    def owns_original(t):
+        return t < shift or quarter <= t%transcriber.input_sec < 3*quarter
+    return sorted([e for e in baseline if owns_original(e['onset'])]+
+                  [e for e in shifted if not owns_original(e['onset'])],key=lambda e:(e['onset'],e['instrument']))
+
+
+def weak_events(transcriber, wave, duration, primary):
+    import numpy as np
+    import torch
+    from scipy.signal import find_peaks
+    from backend.app.pipeline.transcribe import PREPROCESSING
+    if not wave.numel() or float(wave.abs().max()) < PREPROCESSING['minimum_peak']:
+        return list(primary)
+    # Compression is a separate candidate. Model and all detector thresholds
+    # stay fixed, and original onset/velocity data is never filtered for gates.
+    compressed=wave.sign()*wave.abs().sqrt()
+    secondary=decoded(transcriber,compressed,duration)
+    hop=max(1,int(transcriber.sample_rate/100))
+    mono=wave.detach().cpu().numpy().reshape(-1)
+    frames=np.pad(mono,(0,(-len(mono))%hop)).reshape(-1,hop)
+    envelope=np.sqrt(np.mean(frames**2,axis=1))
+    flux=np.maximum(0,np.diff(envelope,prepend=0))
+    positive=flux[flux>0]
+    peaks=find_peaks(flux,distance=2,prominence=float(np.median(positive)*.5) if len(positive) else 1.)[0]/100
+    result=list(primary)
+    for e in secondary:
+        family=BASIC.get(e['instrument'])
+        if family not in ('kick','snare','hat'):
+            continue
+        if not len(peaks) or float(np.min(abs(peaks-e['onset']))) > .03:
+            continue
+        if any(BASIC.get(p['instrument'])==family and abs(p['onset']-e['onset']) <= .05 for p in result):
+            continue
+        result.append(e)
+    return sorted(result,key=lambda e:(e['onset'],e['instrument']))
+
+
+@lru_cache(maxsize=1)
+def adtof_model():
+    source=runtime.VAR/'models/adtof-pytorch/src'
+    weights=source/'adtof_pytorch/data/adtof_frame_rnn_pytorch_weights.pth'
+    if not weights.is_file() or hashlib.sha256(weights.read_bytes()).hexdigest()!=ADTOF_WEIGHTS_SHA256:
+        raise RuntimeError('Pinned ADTOF weights missing or hash mismatch; disable adtof_enabled to use ADT only')
+    sys.path.insert(0,str(source))
+    from adtof_pytorch import create_frame_rnn_model, calculate_n_bins, load_pytorch_weights
+    model=create_frame_rnn_model(calculate_n_bins())
+    return load_pytorch_weights(model,str(weights),strict=True).to(runtime.device()).eval()
+
+
+def adtof_events(path):
+    import torch
+    model=adtof_model()
+    from adtof_pytorch import load_audio_for_model, PeakPicker, LABELS_5
+    with torch.inference_mode():
+        activation=model(load_audio_for_model(str(path)).to(runtime.device())).cpu().numpy()
+    peaks=PeakPicker(thresholds=ADTOF_THRESHOLDS,fps=100).pick(activation,labels=LABELS_5)[0]
+    mapping={35:'kick',38:'snare',47:'mid_tom',42:'closed_hat',49:'crash'}
+    return [{'onset':float(t),'instrument':mapping[p],'velocity':100,'model_pitch':p}
+            for p,times in peaks.items() for t in times]
+
+
+def hybrid_events(primary, adtof):
+    result=[e for e in primary if e['instrument'] not in BASIC]
+    for e in adtof:
+        family=BASIC.get(e['instrument'])
+        if family not in ('kick','snare','hat'):
+            continue
+        options=[p for p in primary if BASIC.get(p['instrument'])==family and abs(p['onset']-e['onset']) <= .05]
+        nearest=min(options,key=lambda p:abs(p['onset']-e['onset'])) if options else None
+        result.append({**e,'instrument':nearest['instrument'] if nearest else {'kick':'kick','snare':'snare','hat':'closed_hat'}[family]})
+    return sorted(result,key=lambda e:(e['onset'],e['instrument']))

@@ -99,6 +99,10 @@ def main():
                 events = prediction['events']
                 sampling.extend(prediction.get('diagnostics', {}).get('chunks', []))
                 item = {'id': track['id'], 'half': half(track), 'set': name,
+                        'audio_sha256':track['audio_sha256'],
+                        'reference_sha256':hashlib.sha256((ROOT/track['reference']).read_bytes()).hexdigest(),
+                        'raw_event_fingerprint':hashlib.sha256(json.dumps(events,sort_keys=True,separators=(',',':')).encode()).hexdigest(),
+                        'raw_event_count':len(events),
                         'elapsed_seconds': prediction['elapsed_seconds'],
                         'basic': measure(reference, events, lambda e: group(e['instrument']), ('kick','snare','hat')),
                         'five': measure(reference, events, lambda e: FIVE.get(e['instrument']), tuple(PROTOCOL['five_classes'])),

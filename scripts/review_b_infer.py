@@ -96,6 +96,7 @@ def main(candidate):
             target = directory/(track['id']+'.json')
             if target.exists():
                 record = json.loads(target.read_text())
+                assert record['candidate'] == candidate and record['config'] == config
                 assert record['audio_sha256'] == track['audio_sha256'] and record['input_sha256'] == digest(source)
                 continue
             print(candidate, name, index+1, track['id'], flush=True)

@@ -1,0 +1,87 @@
+{
+  "checks": [
+    {
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "drums_only",
+        "--cache-only"
+      ],
+      "exit_code": 1,
+      "seconds": 2.36913570004981,
+      "log": "var/logs/review-b-final-0.log"
+    },
+    {
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "band_mix",
+        "--cache-only"
+      ],
+      "exit_code": 1,
+      "seconds": 2.194376200030092,
+      "log": "var/logs/review-b-final-1.log"
+    },
+    {
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "evaluation.run",
+        "--set",
+        "drums_only",
+        "--detail",
+        "--cache-only"
+      ],
+      "exit_code": 1,
+      "seconds": 2.2669170000008307,
+      "log": "var/logs/review-b-final-2.log"
+    },
+    {
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_metrics.py",
+        "tests/test_mapping.py",
+        "tests/test_dataset.py",
+        "tests/test_notation.py",
+        "--basetemp=var/tmp/pytest-review-b-final"
+      ],
+      "exit_code": 0,
+      "seconds": 1.7558926999918185,
+      "log": "var/logs/review-b-final-3.log"
+    },
+    {
+      "argv": [
+        "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+        "scripts/review_b_report.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.2215871999505907,
+      "log": "var/logs/review-b-final-4.log"
+    }
+  ],
+  "instructions_sha256": {
+    "ROUND-01-FIX-A.md": "14c3343757ee999de708f958b367ae6d7454f0ed6e5ef8fd4406c41b1cc058e5",
+    "ROUND-01-REVIEW-B.md": "c67df4b0829d69bb35cb0af478273389410e5c2e3f32c34ac9c1844a9c4062aa",
+    "ROUND-01.md": "e767d8b356b8661244c85f04c4ed18fa17e76d209202f5e5a2e34ca74e5c034a"
+  },
+  "unchanged": [
+    "instruction files after e0ae2f0",
+    "frozen datasets",
+    "original protocol",
+    "matching metrics",
+    "production transcriber",
+    "runtime/model configs"
+  ],
+  "syntax": "PASS",
+  "artifact_and_secret_scan": "PASS",
+  "diff_check": "PASS",
+  "adtof_strict_cpu_weight_load": "PASS",
+  "GPU_policy": "Serial subprocess comparisons; full suite only in A before B inference. Final selected regression tests run after B inference."
+}

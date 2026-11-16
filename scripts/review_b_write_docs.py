@@ -38,6 +38,7 @@ text = text.replace('ROUND-01의 7단계 첫 리뷰, PR 생성, 병합은 이번
 readme.write_text(text, encoding='utf-8')
 licenses = ROOT/'docs/licenses.md'
 text = licenses.read_text(encoding='utf-8').split('\n\n### REVIEW-B')[0]
+text = text.replace('ADTOF PyTorch 예비안은 아직 사용하지 않았다. 사용하게 되면 CC BY-NC-SA 4.0(비상업) 제약과 G7 FAIL을 README 및 결과 파일에 즉시 기록한다.', 'ADTOF PyTorch 예비안은 주력 파이프라인에 채택하지 않았다. REVIEW-B 측정 비교에만 사용하며 CC BY-NC-SA 4.0(비상업) 제약과 G7 미지원 FAIL을 README 및 결과 파일에 기록한다.')
 text += '''
 
 ### REVIEW-B 측정 전용 ADTOF

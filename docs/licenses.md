@@ -18,7 +18,7 @@ ROUND-01은 아래 공개 모델을 로컬에서 실행한다. 음원·가중치
 
 밴드 합성 평가에는 STAR preview의 non-drum stem 4개를 순서대로 사용한다. ISMIR04 stem은 CC BY-NC-SA 1.0, Music Delta MUSDB stem은 CC BY-NC-SA 4.0, Jamendo stem은 동봉 개별 표의 해당 ID 조건을 따른다. 생성 음원도 해당 조건의 영향을 받으므로 Git에 배포하지 않는다. 코드·모델 자체의 라이선스와 평가 음원의 이용 조건은 별개다. 원문 표는 evaluation/datasets/band_synthetic/licenses/에 보존한다. FIX-A 세트에도 같은 조건을 적용하고 원문을 evaluation/datasets/band_synthetic_fix_a/licenses/에 함께 보존했다.
 
-ADTOF PyTorch 예비안은 아직 사용하지 않았다. 사용하게 되면 CC BY-NC-SA 4.0(비상업) 제약과 G7 FAIL을 README 및 결과 파일에 즉시 기록한다.
+ADTOF PyTorch 예비안은 주력 파이프라인에 채택하지 않았다. REVIEW-B 측정 비교에만 사용하며 CC BY-NC-SA 4.0(비상업) 제약과 G7 미지원 FAIL을 README 및 결과 파일에 기록한다.
 
 
 ### REVIEW-B 측정 전용 ADTOF

@@ -32,6 +32,17 @@ def main():
     assert subprocess.check_output(['git','branch','--show-current'],cwd=ROOT,text=True).strip() == 'feat/round-01-pipeline'
     subprocess.run(['git','diff','--quiet','e0ae2f0','--','docs/ai/instructions/'],cwd=ROOT,check=True)
     subprocess.run(['git','diff','--quiet','e74326d','--','evaluation/datasets/','evaluation/PROTOCOL.md','evaluation/metrics/','backend/app/pipeline/transcribe.py','docs/runtime-config.json','docs/model-lock.json'],cwd=ROOT,check=True)
+    lock = json.loads((ROOT/'docs/model-lock.json').read_text())
+    for item in lock['files']:
+        assert hashlib.sha256((runtime.VAR/'models/adt-str'/item['file']).read_bytes()).hexdigest() == item['sha256']
+    assert subprocess.check_output(['git','-C',str(runtime.VAR/'models/adt-str-source'),'rev-parse','HEAD'],text=True).strip() == lock['source_revision']
+    expected_instructions = {'ROUND-01.md':'e767d8b356b8661244c85f04c4ed18fa17e76d209202f5e5a2e34ca74e5c034a',
+                             'ROUND-01-FIX-A.md':'14c3343757ee999de708f958b367ae6d7454f0ed6e5ef8fd4406c41b1cc058e5'}
+    for name, expected in expected_instructions.items():
+        assert hashlib.sha256((ROOT/'docs/ai/instructions'/name).read_bytes()).hexdigest() == expected
+    sys.path.insert(0,str(runtime.VAR/'models/adtof-pytorch/src'))
+    from adtof_pytorch import create_frame_rnn_model, calculate_n_bins, get_default_weights_path, load_pytorch_weights
+    load_pytorch_weights(create_frame_rnn_model(calculate_n_bins()), get_default_weights_path(), strict=True)
     for path in ('backend','evaluation','scripts','tests'):
         for source in (ROOT/path).rglob('*.py'):
             ast.parse(source.read_text(encoding='utf-8-sig'))
@@ -47,7 +58,8 @@ def main():
     subprocess.run(['git','diff','--check'],cwd=ROOT,check=True)
     proof = {'checks':records, 'instructions_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'docs/ai/instructions').glob('*.md')},
              'unchanged': ['instruction files after e0ae2f0','frozen datasets','original protocol','matching metrics','production transcriber','runtime/model configs'],
-             'syntax':'PASS','artifact_and_secret_scan':'PASS','diff_check':'PASS','GPU_policy':'Serial subprocess comparisons; full suite only in A before B inference. Final selected regression tests run after B inference.'}
+             'syntax':'PASS','artifact_and_secret_scan':'PASS','diff_check':'PASS','adtof_strict_cpu_weight_load':'PASS',
+             'GPU_policy':'Serial subprocess comparisons; full suite only in A before B inference. Final selected regression tests run after B inference.'}
     (ROOT/'docs/verification/review-b-final.json').write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8')
     print('Final REVIEW-B verification completed')
 

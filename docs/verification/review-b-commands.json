@@ -1,0 +1,79 @@
+[
+  {
+    "candidate": "public08",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/review_b_infer.py",
+      "public08"
+    ],
+    "exit_code": 0,
+    "seconds": 8.436251500039361,
+    "log": "var/logs/review-b-public08.log"
+  },
+  {
+    "candidate": "length1024",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/review_b_infer.py",
+      "length1024"
+    ],
+    "exit_code": 0,
+    "seconds": 1033.5878058000235,
+    "log": "var/logs/review-b-length1024.log"
+  },
+  {
+    "candidate": "batch1",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/review_b_infer.py",
+      "batch1"
+    ],
+    "exit_code": 0,
+    "seconds": 333.7662389000179,
+    "log": "var/logs/review-b-batch1.log"
+  },
+  {
+    "candidate": "tau04",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/review_b_infer.py",
+      "tau04"
+    ],
+    "exit_code": 0,
+    "seconds": 238.96417099999962,
+    "log": "var/logs/review-b-tau04.log"
+  },
+  {
+    "candidate": "tau06",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/review_b_infer.py",
+      "tau06"
+    ],
+    "exit_code": 0,
+    "seconds": 140.65276490000542,
+    "log": "var/logs/review-b-tau06.log"
+  },
+  {
+    "candidate": "adtof",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/review_b_infer.py",
+      "adtof"
+    ],
+    "exit_code": 0,
+    "seconds": 7.966985700011719,
+    "log": "var/logs/review-b-adtof.log"
+  },
+  {
+    "candidate": "peak08",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/review_b_infer.py",
+      "peak08"
+    ],
+    "exit_code": 0,
+    "seconds": 248.8257350999629,
+    "log": "var/logs/review-b-peak08.log"
+  }
+]

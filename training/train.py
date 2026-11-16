@@ -56,7 +56,8 @@ def save(path, model, optimizer, state, rng):
     torch.save(dict(model=model.state_dict(),optimizer=optimizer.state_dict(),state=state,
                     python_rng=random.getstate(),sampler_rng=rng.getstate(),torch_rng=torch.get_rng_state(),
                     cuda_rng=torch.cuda.get_rng_state_all(),config_sha256=digest(CONFIG),
-                    manifest_sha256=digest(ROOT/'training/manifest.json')),temp)
+                    manifest_sha256=digest(ROOT/'training/manifest.json'),
+                    prepared_sha256=state['prepared_sha256']),temp)
     temp.replace(path)
     write(path.with_suffix('.json'),dict(step=state['step'],total=state['total'],attempt=state['attempt'],
           baseline_nll=state['baseline_nll'],best_nll=state['best_nll'],val_history=state['val_history'],
@@ -82,6 +83,9 @@ def run(smoke=False, resume=False, max_steps=None, attempt=0):
     if not smoke:
         from training.common import DATA
         manifest=read(DATA/'downloads/prepared.json')
+    from training.input_guard import validate_inputs
+    validate_inputs(manifest)
+    prepared_sha = digest(ROOT/'training/manifest.json' if smoke else DATA/'downloads/prepared.json')
     if smoke:
         manifest={**manifest,'tracks':[t for s in ('train','validation') for t in [r for r in manifest['tracks'] if r['partition']==s][:8]]}
     for t in manifest['tracks']:
@@ -100,10 +104,11 @@ def run(smoke=False, resume=False, max_steps=None, attempt=0):
     planned=math.ceil(len(train)*cfg['epochs']/cfg['gradient_accumulation'])
     steps=cfg['smoke_steps'] if smoke else min(max_steps or planned,planned)
     state=dict(step=0,total=steps,attempt=attempt,best_nll=None,baseline_nll=None,stale=0,losses=[],seconds=[],val_history=[],windows_vram_samples=[])
+    state['prepared_sha256'] = prepared_sha
     path=out/'last.pt'
     if resume and path.exists():
         ck=torch.load(path,map_location='cpu',weights_only=False)
-        if ck['config_sha256']!=digest(CONFIG) or ck['manifest_sha256']!=digest(ROOT/'training/manifest.json'):
+        if ck['config_sha256']!=digest(CONFIG) or ck['manifest_sha256']!=digest(ROOT/'training/manifest.json') or ck.get('prepared_sha256')!=prepared_sha:
             raise RuntimeError('Resume configuration or manifest changed')
         model.load_state_dict(ck['model']);optimizer.load_state_dict(ck['optimizer']);state=ck['state']
         random.setstate(ck['python_rng']);rng.setstate(ck['sampler_rng']);torch.set_rng_state(ck['torch_rng'])

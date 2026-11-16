@@ -57,7 +57,7 @@ def transcribe(path,config):
     import soundfile as sf
     import torch
     from backend.app.pipeline.transcribe import _load_model,normalize_peak,PREPROCESSING
-    from backend.app.pipeline.checkpoints import resolve
+    from backend.app.pipeline.checkpoints import resolve, file_digest
     from backend.app.pipeline.candidates import decoded,overlap_events,weak_events,weak_onsets_only
     from backend.app.pipeline.toms import centroids,reassign
     from backend.app.pipeline.details import hat_features,reclassify_hats
@@ -66,7 +66,9 @@ def transcribe(path,config):
     composition=item['choice']['composition'];needed=set(composition.values());variants={}
     samples,sr=sf.read(path,dtype='float32',always_2d=True);duration=len(samples)/sr
     for mode in sorted({policy.split('-')[0] for policy in needed}):
-        helper=_load_model(resolve(config,mode=mode)['path'])
+        checkpoint=resolve(config,mode=mode)['path']
+        identity=tuple(file_digest(runtime.ROOT/checkpoint/name) for name in ('model.safetensors','config.json','adt_config.yaml'))
+        helper=_load_model(checkpoint, identity)
         wave=helper._prepare_waveform(torch.from_numpy(samples.mean(axis=1).copy()),sr)
         wave,normalization=normalize_peak(wave)
         overlap=overlap_events(helper,wave,duration,decoded(helper,wave,duration))

@@ -21,7 +21,7 @@ def normalize_peak(waveform):
 
 
 @lru_cache(maxsize=1)
-def _load_model(checkpoint):
+def _load_model(checkpoint, identity=None):
     import torch
     torch.manual_seed(0)
     sys.path.insert(0, str(runtime.VAR / 'models/adt-str-source'))
@@ -32,7 +32,10 @@ def _load_model(checkpoint):
 def model():
     from backend.app.pipeline.checkpoints import effective_config
     config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
-    return _load_model(effective_config(config)[1]['path'])
+    from backend.app.pipeline.checkpoints import file_digest
+    selected = effective_config(config)[1]
+    identity = tuple(file_digest(runtime.ROOT / selected['path'] / name) for name in ('model.safetensors','config.json','adt_config.yaml'))
+    return _load_model(selected['path'], identity)
 
 
 def inference_signature(strategy=None):

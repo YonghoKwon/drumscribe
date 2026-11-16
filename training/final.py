@@ -46,8 +46,7 @@ def adoption():
             details['R6-fill']=row['after']['partitions']['fill']['micro']['f1']-row['before']['partitions']['fill']['micro']['f1']
     rules=dict(both_basic_non_decrease=all(v>=0 for v in deltas.values()),at_least_one_basic_plus_01=any(v>=.01 for v in deltas.values()),
                no_detail_drop_over_01=all(v>=-.01 for v in details.values()))
-    apply=all(rules.values());config=read(ROOT/'docs/runtime-config.json')
-    config['transcription_checkpoint']='finetuned' if apply else 'original';write(ROOT/'docs/runtime-config.json',config)
+    apply=all(rules.values())
     result=dict(adopted=apply,rules=rules,basic_deltas=deltas,protected_item_deltas=details,policy='ROUND-04 preregistered rule, no threshold or matching changes')
     write(ROOT/'docs/verification/round-04-adoption.json',result)
     print('Default adoption decision',result,flush=True)

@@ -1,0 +1,366 @@
+[
+  {
+    "set": "drums_only",
+    "id": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+    "raw_sha256": "fa4c4c4b6a027dae173fba2db7cee39a10cbb9fbb336f2fadb54d99ccd11f8d3",
+    "before": {
+      "measures": 16,
+      "errors": []
+    },
+    "after": {
+      "measures": 16,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer1__session1__98_neworleans-funk_84_fill_4-4_1",
+    "raw_sha256": "6783742d1425cb619011553ff0845244285db9aadf5b3c0e4d53442da2f88952",
+    "before": {
+      "measures": 1,
+      "errors": []
+    },
+    "after": {
+      "measures": 2,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer1__eval_session__6_hiphop-groove6_87_beat_4-4_36",
+    "raw_sha256": "a41b69e06a88dc8fe0f7969fae49bf0a3b2c5e6871c37823d72d8e84be74aef0",
+    "before": {
+      "measures": 33,
+      "errors": []
+    },
+    "after": {
+      "measures": 33,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer3__session1__26_rock_120_beat_4-4_36",
+    "raw_sha256": "ff7a86e4c5c01f0de4bfcbc1815fdb9343c2b5f427be842e454e913c60555167",
+    "before": {
+      "measures": 2,
+      "errors": []
+    },
+    "after": {
+      "measures": 2,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer1__session2__167_afrocuban-rhumba_110_fill_4-4_21",
+    "raw_sha256": "fd15fe22ac7480a977ce54d3f970358d857482dfe21c50397192ac4ee356b5bb",
+    "before": {
+      "measures": 2,
+      "errors": []
+    },
+    "after": {
+      "measures": 2,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer8__eval_session__6_hiphop-groove6_87_beat_4-4_1",
+    "raw_sha256": "a73d7727bf9b49b8a6403e82ae3732b78fa8f5ccbdf73998d56773c6554e2596",
+    "before": {
+      "measures": 32,
+      "errors": []
+    },
+    "after": {
+      "measures": 33,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer1__eval_session__1_funk-groove1_138_beat_4-4_36",
+    "raw_sha256": "0a3675b3810db383ed0290960d183acbb861901227dbe5c8bec0d997f06834d8",
+    "before": {
+      "measures": 16,
+      "errors": []
+    },
+    "after": {
+      "measures": 17,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer7__eval_session__8_rock-groove8_65_beat_4-4_1",
+    "raw_sha256": "0e4ffea5e29e39d27e0a941d85ce90b345d9dbfe45f81740be78eee789d43082",
+    "before": {
+      "measures": 32,
+      "errors": []
+    },
+    "after": {
+      "measures": 32,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer7__session2__83_country_78_fill_4-4_36",
+    "raw_sha256": "110a48c6bf277203a69785fd9fb4a550caba346474b7c2c4a9d215d3de95edea",
+    "before": {
+      "measures": 2,
+      "errors": []
+    },
+    "after": {
+      "measures": 2,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer1__session1__4_jazz-funk_116_beat_4-4_1",
+    "raw_sha256": "392f7cd3c3b4f9b0902819ecc83442b7f6cdbcf692bdd0610fca23f7ae3c0aa5",
+    "before": {
+      "measures": 37,
+      "errors": []
+    },
+    "after": {
+      "measures": 37,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer1__session2__110_rock-prog_190_beat_4-4_35",
+    "raw_sha256": "764f56de8c5a70f52805de893311a9a9a93442667a0aa55b2f6204aac058e1f0",
+    "before": {
+      "measures": 62,
+      "errors": []
+    },
+    "after": {
+      "measures": 62,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer7__session3__85_neworleans-funk_93_fill_4-4_21",
+    "raw_sha256": "5f70f1baaa9681900ec07f9dbfb52bc0fc1b1dd8451bbaa3d4671d6a6e327f2c",
+    "before": {
+      "measures": 3,
+      "errors": []
+    },
+    "after": {
+      "measures": 4,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer7__session3__132_soul_105_beat_4-4_21",
+    "raw_sha256": "d86a7ce76d3a331e9116535f42a9aaf8d01ee611db2ca1e12cbbe9b209a75f27",
+    "before": {
+      "measures": 48,
+      "errors": []
+    },
+    "after": {
+      "measures": 48,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer1__eval_session__2_funk-groove2_105_beat_4-4_16",
+    "raw_sha256": "7d99b1036878d51b73ac149ded358e7f6f92f01d65b84d80350c543a2d0553cc",
+    "before": {
+      "measures": 16,
+      "errors": []
+    },
+    "after": {
+      "measures": 17,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer7__session2__40_rock_112_fill_4-4_35",
+    "raw_sha256": "e5694e0692ada27f9c3869cdc42a75ad9d4dfb2e98c9dd70a57d2b5a67e71f5c",
+    "before": {
+      "measures": 2,
+      "errors": []
+    },
+    "after": {
+      "measures": 3,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer7__session2__122_jazz-fusion_96_fill_4-4_35",
+    "raw_sha256": "3f97ea91db63aea048385c13eec861d85a96f9634f2aad60532759c2bed4711b",
+    "before": {
+      "measures": 4,
+      "errors": []
+    },
+    "after": {
+      "measures": 5,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer5__eval_session__8_rock-groove8_65_beat_4-4_16",
+    "raw_sha256": "5988029bf79d2e3a339119770aa1d0180393ec9a018f905d41ce637b38d7653d",
+    "before": {
+      "measures": 32,
+      "errors": []
+    },
+    "after": {
+      "measures": 32,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer8__session1__8_funk_96_beat_4-4_21",
+    "raw_sha256": "cba562dee4dffb45853831762891c631b1e8b1fa2b30c505ad77986622a32c7e",
+    "before": {
+      "measures": 64,
+      "errors": []
+    },
+    "after": {
+      "measures": 65,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer5__eval_session__9_soul-groove9_105_beat_4-4_16",
+    "raw_sha256": "1339fd9ea085c752d3fc0082b0116a8abc058bc946297179ff9c6ac56e99bcf8",
+    "before": {
+      "measures": 17,
+      "errors": []
+    },
+    "after": {
+      "measures": 17,
+      "errors": []
+    }
+  },
+  {
+    "set": "drums_only",
+    "id": "drummer1__session2__116_afrocuban-bembe_122_fill_4-4_35",
+    "raw_sha256": "e2d54319a75036e5c171fdbbf4454d441dc7107950e96d96e65e334699e794e1",
+    "before": {
+      "measures": 2,
+      "errors": []
+    },
+    "after": {
+      "measures": 2,
+      "errors": []
+    }
+  },
+  {
+    "set": "band_mix",
+    "id": "synthetic-01",
+    "raw_sha256": "1c28b302993d0db32b811626b28ec21ef5432a1650785903c816d57b13e1c80f",
+    "before": {
+      "measures": 9,
+      "errors": []
+    },
+    "after": {
+      "measures": 9,
+      "errors": []
+    }
+  },
+  {
+    "set": "band_mix",
+    "id": "synthetic-02",
+    "raw_sha256": "3ad62ee07c179f01ecd72af93931d17c27d80d6c8f0b321f33539765c3fb974a",
+    "before": {
+      "measures": 34,
+      "errors": []
+    },
+    "after": {
+      "measures": 35,
+      "errors": []
+    }
+  },
+  {
+    "set": "band_mix",
+    "id": "synthetic-03",
+    "raw_sha256": "31c0c3ccb1cd0eb4e0e59f8a1fa0a0a75df3507224281f39bac6e757c292e5ce",
+    "before": {
+      "measures": 32,
+      "errors": []
+    },
+    "after": {
+      "measures": 33,
+      "errors": []
+    }
+  },
+  {
+    "set": "band_mix",
+    "id": "synthetic-04",
+    "raw_sha256": "cc7dd30a46a4347d6244bd51d8fbbeff2619b69132c2025e9ee769d59aeba4fa",
+    "before": {
+      "measures": 18,
+      "errors": []
+    },
+    "after": {
+      "measures": 19,
+      "errors": []
+    }
+  },
+  {
+    "set": "band_mix",
+    "id": "synthetic-05",
+    "raw_sha256": "b60ed2e2b60f6713de49e2a5d1b755b5076cbff34a51331a3d5e0b0679d43b68",
+    "before": {
+      "measures": 34,
+      "errors": []
+    },
+    "after": {
+      "measures": 34,
+      "errors": []
+    }
+  },
+  {
+    "set": "band_mix",
+    "id": "synthetic-06",
+    "raw_sha256": "7adb5731e929938c21fbb8dfa4648393024dfc766fe6adbca7d1a670bd719011",
+    "before": {
+      "measures": 38,
+      "errors": []
+    },
+    "after": {
+      "measures": 38,
+      "errors": []
+    }
+  },
+  {
+    "set": "band_mix",
+    "id": "synthetic-07",
+    "raw_sha256": "5b2ca262493dd6464dcaebaee2b399652c1d1b41128d8402899f4e47fbc67905",
+    "before": {
+      "measures": 63,
+      "errors": []
+    },
+    "after": {
+      "measures": 64,
+      "errors": []
+    }
+  },
+  {
+    "set": "band_mix",
+    "id": "synthetic-08",
+    "raw_sha256": "ca842b1f64507c96ed5745c69a831f2064687802ab6648d306e0ca5d552de399",
+    "before": {
+      "measures": 96,
+      "errors": []
+    },
+    "after": {
+      "measures": 96,
+      "errors": []
+    }
+  }
+]

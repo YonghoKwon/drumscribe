@@ -1,0 +1,122 @@
+[
+  {
+    "onset": 0.0,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 62
+  },
+  {
+    "onset": 0.18601171874999997,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 100
+  },
+  {
+    "onset": 0.24851165624999996,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 30
+  },
+  {
+    "onset": 0.32291634374999995,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 34
+  },
+  {
+    "onset": 0.38690437499999997,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 40
+  },
+  {
+    "onset": 0.47023762499999994,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 50
+  },
+  {
+    "onset": 0.5252970937499999,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 50
+  },
+  {
+    "onset": 0.6741064687499999,
+    "instrument": "floor_tom",
+    "gm_pitch": 43,
+    "velocity": 104
+  },
+  {
+    "onset": 1.0282727812499999,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 85
+  },
+  {
+    "onset": 1.2633915937499998,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 95
+  },
+  {
+    "onset": 1.3541653125,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 33
+  },
+  {
+    "onset": 1.4270819062499998,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 31
+  },
+  {
+    "onset": 1.4836294687499998,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 37
+  },
+  {
+    "onset": 1.5580341562499997,
+    "instrument": "snare",
+    "gm_pitch": 38,
+    "velocity": 60
+  },
+  {
+    "onset": 1.6235102812499997,
+    "instrument": "kick",
+    "gm_pitch": 36,
+    "velocity": 55
+  },
+  {
+    "onset": 1.7559506249999999,
+    "instrument": "floor_tom",
+    "gm_pitch": 43,
+    "velocity": 89
+  },
+  {
+    "onset": 2.1160693124999996,
+    "instrument": "pedal_hat",
+    "gm_pitch": 44,
+    "velocity": 70
+  },
+  {
+    "onset": 2.1339264374999996,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 115
+  },
+  {
+    "onset": 2.32291434375,
+    "instrument": "mid_tom",
+    "gm_pitch": 48,
+    "velocity": 113
+  },
+  {
+    "onset": 2.3377952812499996,
+    "instrument": "closed_hat",
+    "gm_pitch": 42,
+    "velocity": 15
+  }
+]

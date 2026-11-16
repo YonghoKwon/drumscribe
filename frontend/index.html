@@ -70,7 +70,7 @@
   <section id="result" class="result" aria-label="드럼 악보">
     <div class="result-head no-print">
       <p id="scoreInfo" class="score-info"></p>
-      <p class="hint">자동으로 만든 초안입니다. 연주와 비교하며 확인해 주세요.</p>
+      <p class="hint">자동으로 만든 초안입니다. 아래에서 재생해 연주와 비교해 보세요. 악보를 누르면 그 자리부터 들립니다.</p>
     </div>
     <div class="score-scroll"><div class="sheet">
       <h2 id="sheetTitle" class="sheet-title"></h2>
@@ -80,7 +80,29 @@
   </section>
 </main>
 
-<footer id="toolbar" class="toolbar no-print">
+<div id="dock" class="dock no-print">
+<div id="player" class="player">
+  <button id="play" type="button" class="play" aria-label="재생" disabled>
+    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="icon-play" d="M6 3.5v13l11-6.5z"/><path class="icon-pause" d="M5 3.5h3.6v13H5zM11.4 3.5H15v13h-3.6z"/></svg>
+  </button>
+  <span id="playTime" class="num play-time">0:00</span>
+  <input id="seek" class="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="재생 위치" disabled>
+  <span id="playTotal" class="num play-time">0:00</span>
+  <div class="listen">
+    <div id="sources" class="chips" role="group" aria-label="들을 음원">
+      <button type="button" data-source="original" aria-pressed="true">원곡</button>
+      <button type="button" data-source="drums" aria-pressed="false">드럼만</button>
+      <button type="button" data-source="off" aria-pressed="false">끔</button>
+    </div>
+    <div class="chips">
+      <button id="overlay" type="button" aria-pressed="true">악보 소리</button>
+    </div>
+    <div class="chips">
+      <button id="speed" type="button" class="num" aria-label="재생 속도 바꾸기">1×</button>
+    </div>
+  </div>
+</div>
+<footer id="toolbar" class="toolbar">
   <form id="gridForm" class="grid-form">
     <div class="field">
       <label for="bpm">빠르기 (BPM)</label>
@@ -111,6 +133,8 @@
     <button id="print" type="button" class="btn primary" disabled>인쇄</button>
   </div>
 </footer>
+</div>
+<audio id="audio" preload="none"></audio>
 
 </body>
 </html>

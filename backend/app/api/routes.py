@@ -68,6 +68,21 @@ def artifact(job_id: str, artifact: str):
                         filename=f'drumscribe-{job_id}-{artifact}',headers={'Cache-Control':'no-store'})
 
 
+@router.get('/jobs/{job_id}/audio/{which}')
+def audio(job_id: str, which: str):
+    state = state_or_404(job_id)
+    if state['status']!='done':
+        raise HTTPException(409,'Job is not complete')
+    try:
+        path = service.listen(job_id,which)
+    except FileNotFoundError:
+        raise HTTPException(404,'Audio not found')
+    except ValueError as exc:
+        raise HTTPException(500,str(exc))
+    # FileResponse answers Range requests, which Safari requires for seeking.
+    return FileResponse(path,media_type='audio/mp4',headers={'Cache-Control':'private, max-age=3600'})
+
+
 class Grid(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     bpm: float = Field(ge=20,le=400)

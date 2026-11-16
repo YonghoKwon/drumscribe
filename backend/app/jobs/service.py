@@ -126,6 +126,35 @@ def notation(job_id, bpm, first_beat):
                       merged_events=grid['merged_events'])
 
 
+LISTEN_LOCK = threading.Lock()
+LISTEN_SOURCES = {'original': 'decoded.wav', 'drums': 'separated/drums.wav'}
+
+
+def listen(job_id, which):
+    """Return a compact playback copy, made on first request and then reused."""
+    import subprocess
+    if which not in LISTEN_SOURCES:
+        raise FileNotFoundError('Audio not found')
+    target = folder(job_id)
+    source = target / LISTEN_SOURCES[which]
+    output = target / f'listen-{which}.m4a'
+    with LISTEN_LOCK:
+        if output.exists():
+            return output
+        if not source.exists():
+            raise FileNotFoundError('Audio not found')
+        temporary = target / f'listen-{which}.tmp.m4a'
+        command = [str(runtime.BIN / 'ffmpeg.exe'),'-nostdin','-hide_banner','-loglevel','error','-y',
+                   '-protocol_whitelist','file,pipe','-i',str(source),'-vn','-c:a','aac','-b:a','128k',
+                   '-movflags','+faststart',str(temporary)]
+        result = subprocess.run(command,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=120)
+        if result.returncode:
+            temporary.unlink(missing_ok=True)
+            raise ValueError('Playback audio could not be prepared')
+        temporary.replace(output)
+        return output
+
+
 def process(job_id, source):
     started = time.perf_counter()
     try:

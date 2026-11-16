@@ -126,7 +126,7 @@ async function draw(state) {
   const response = await fetch(`${state.result.musicxml}?v=${state.revision}`, {cache: 'no-store'});
   if (!response.ok) throw new Error('악보 파일을 불러오지 못했습니다. 다시 시도해 주세요.');
   if (!window.opensheetmusicdisplay) throw new Error('악보를 그리는 도구를 불러오지 못했습니다. 서버를 다시 실행해 주세요.');
-  if (!renderer) renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay($('score'), {autoResize: false, backend: 'svg', newSystemFromXML: true, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false, drawCredits: false, drawPartNames: false, drawMetronomeMarks: false});
+  if (!renderer) renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay($('score'), {autoResize: false, backend: 'svg', newSystemFromXML: true, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false, drawCredits: false, drawPartNames: false, drawMetronomeMarks: false, followCursor: false});
   // The sheet has its own reading guide, so drop the text legend embedded in the file (the download keeps it).
   const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
   for (const words of [...xml.querySelectorAll('direction words')]) words.closest('direction').remove();
@@ -137,6 +137,7 @@ async function draw(state) {
   if (state.omitted_events) notes.push(`악보에 넣지 못한 타격 ${state.omitted_events}개`);
   if (state.mode === 'auto' && state.selected_mode) notes.push(state.selected_mode === 'band' ? '반주에서 드럼을 골랐습니다' : '드럼 녹음으로 분석했습니다');
   $('scoreInfo').textContent = notes.join(', ');
+  await loadListening(state);
 }
 function systemMeasureCounts() {
   return (renderer?.GraphicSheet?.MusicPages || []).flatMap(page => page.MusicSystems)
@@ -152,6 +153,7 @@ function renderFourBarSystems() {
     const counts = systemMeasureCounts();
     if (counts.length && counts.slice(0, -1).every(count => count === 4) && counts.at(-1) <= 4) break;
   }
+  mapScore();
 }
 window.addEventListener('resize', () => {
   clearTimeout(scoreResizeTimer);
@@ -186,7 +188,7 @@ $('uploadForm').addEventListener('submit', async event => {
   try {
     const data = new FormData(); data.append('file', selectedFile); data.append('mode', mode());
     const job = await jsonRequest('/api/jobs', {method: 'POST', body: data});
-    currentJob = job.id; await poll(job.id);
+    currentJob = job.id; resetPlayer(); await poll(job.id);
   } catch (error) {
     if (document.body.dataset.view !== 'result') setView('home');
     showError(error.message);
@@ -210,5 +212,206 @@ $('gridForm').addEventListener('submit', async event => {
 });
 $('print').addEventListener('click', () => window.print());
 $('restart').addEventListener('click', () => {
-  currentJob = undefined; clearError(); $('audioFile').value = ''; chooseFile(undefined); setView('home');
+  currentJob = undefined; clearError(); resetPlayer(); $('audioFile').value = ''; chooseFile(undefined); setView('home');
 });
+
+// ---- Listening along: the recording plays while a playhead crosses the sheet,
+// and the notes on the sheet can be heard on top of it. ----
+const audio = $('audio');
+const SPEEDS = [1, .75, .5];
+let steps = [], timing = null, hits = [], hitIndex = 0, head;
+let audioKind = null, pendingTime = null, source = 'original', overlay = true, rate = 1;
+let audioCtx, master, noise, tickTimer, lastRow = null, dragging = false;
+const clockText = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+const playTime = () => pendingTime ?? audio.currentTime ?? 0;
+
+// Walk the renderer's cursor once to learn where every beat position sits on the page.
+function mapScore() {
+  steps = [];
+  const cursor = renderer?.cursor;
+  if (!scoreLoaded || !cursor) return;
+  const box = $('score').getBoundingClientRect();
+  try {
+    cursor.show(); cursor.reset();
+    for (let guard = 0; guard < 40000 && !cursor.iterator.EndReached; guard++) {
+      const rect = cursor.cursorElement.getBoundingClientRect();
+      steps.push({w: cursor.iterator.currentTimeStamp.RealValue, x: rect.left - box.left + rect.width / 2, y: rect.top - box.top, h: rect.height});
+      cursor.next();
+    }
+  } catch (error) { steps = []; }
+  try { cursor.hide(); } catch (error) { /* the sheet still works without a playhead */ }
+  if (!head) { head = document.createElement('div'); head.className = 'playhead no-print'; head.hidden = true; }
+  if (head.parentNode !== $('score')) $('score').appendChild(head);
+  lastRow = null; paint();
+}
+function locate(time) {
+  if (!steps.length || !timing) return null;
+  const whole = (time - timing.start) / timing.whole;
+  let low = 0, high = steps.length - 1;
+  while (low < high) { const middle = (low + high + 1) >> 1; if (steps[middle].w <= whole) low = middle; else high = middle - 1; }
+  const here = steps[low], next = steps[low + 1];
+  let x = here.x;
+  if (next && next.y === here.y && next.w > here.w) x += (next.x - here.x) * Math.max(0, Math.min(1, (whole - here.w) / (next.w - here.w)));
+  return {x, y: here.y, h: here.h};
+}
+function keepVisible() {
+  const rect = head.getBoundingClientRect(), limit = $('player').getBoundingClientRect().top;
+  if (rect.top < 56 || rect.bottom > limit - 16) window.scrollBy({top: rect.top - Math.max(72, limit * .3), behavior: 'smooth'});
+}
+function paint() {
+  const time = playTime();
+  if (!dragging) $('seek').value = time;
+  $('playTime').textContent = clockText(time);
+  const spot = head && locate(time);
+  if (spot) {
+    head.style.transform = `translate(${spot.x}px, ${spot.y}px)`; head.style.height = `${spot.h}px`; head.hidden = false;
+    if (!audio.paused) {
+      if (spot.y !== lastRow) { lastRow = spot.y; keepVisible(); }
+      const scroller = document.querySelector('.score-scroll'), view = scroller.getBoundingClientRect(), rect = head.getBoundingClientRect();
+      if (rect.left < view.left + 8 || rect.right > view.right - 24) scroller.scrollLeft += rect.left - view.left - 48;
+    }
+  } else if (head) head.hidden = true;
+  if (!audio.paused) requestAnimationFrame(paint);
+}
+
+// Small synthesized kit, so the transcription can be heard against the recording.
+function ensureSound() {
+  if (!audioCtx) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    audioCtx = new Context();
+    master = audioCtx.createGain(); master.gain.value = .7; master.connect(audioCtx.destination);
+    noise = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function envelope(when, length, level) {
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(Math.max(.001, level), when);
+  gain.gain.exponentialRampToValueAtTime(.001, when + length);
+  gain.connect(master); return gain;
+}
+function tone(when, from, to, length, level, type = 'sine') {
+  const osc = audioCtx.createOscillator(); osc.type = type;
+  osc.frequency.setValueAtTime(from, when); osc.frequency.exponentialRampToValueAtTime(to, when + length);
+  osc.connect(envelope(when, length, level)); osc.start(when); osc.stop(when + length + .02);
+}
+function hiss(when, kind, frequency, length, level) {
+  const node = audioCtx.createBufferSource(); node.buffer = noise;
+  const filter = audioCtx.createBiquadFilter(); filter.type = kind; filter.frequency.value = frequency;
+  node.connect(filter); filter.connect(envelope(when, length, level)); node.start(when); node.stop(when + length + .02);
+}
+const VOICE = {
+  kick: (w, v) => tone(w, 150, 45, .16, v),
+  snare: (w, v) => { hiss(w, 'highpass', 1800, .14, v * .8); tone(w, 200, 150, .08, v * .5, 'triangle'); },
+  side_stick: (w, v) => hiss(w, 'bandpass', 2200, .04, v),
+  high_tom: (w, v) => tone(w, 230, 150, .2, v * .9),
+  mid_tom: (w, v) => tone(w, 170, 110, .22, v * .9),
+  floor_tom: (w, v) => tone(w, 115, 75, .26, v * .9),
+  closed_hat: (w, v) => hiss(w, 'highpass', 7500, .04, v * .5),
+  pedal_hat: (w, v) => hiss(w, 'highpass', 7500, .03, v * .35),
+  open_hat: (w, v) => hiss(w, 'highpass', 7000, .26, v * .5),
+  crash: (w, v) => hiss(w, 'highpass', 4500, .9, v * .6),
+  ride: (w, v) => hiss(w, 'bandpass', 6500, .3, v * .4),
+};
+function resync() {
+  const time = playTime();
+  hitIndex = hits.findIndex(hit => hit.t >= time - .01);
+  if (hitIndex < 0) hitIndex = hits.length;
+}
+function schedule() {
+  if (!overlay || !audioCtx || audio.paused) return;
+  const now = audio.currentTime, until = now + .15 * rate;
+  while (hitIndex < hits.length && hits[hitIndex].t < until) {
+    const hit = hits[hitIndex++];
+    if (hit.t >= now - .03) VOICE[hit.i]?.(audioCtx.currentTime + Math.max(0, (hit.t - now) / rate), hit.v);
+  }
+}
+
+function setSource(kind) {
+  if (audioKind === kind || !currentJob) return;
+  pendingTime = playTime(); audioKind = kind;
+  audio.src = `/api/jobs/${currentJob}/audio/${kind}`;
+  audio.defaultPlaybackRate = rate; audio.playbackRate = rate;
+  syncPlay();
+}
+function seekTo(time) {
+  time = Math.max(0, Math.min(Number($('seek').max) || 0, time));
+  if (audio.readyState >= 1) audio.currentTime = time;
+  else { pendingTime = time; if (!audioKind) { setSource(source === 'off' ? 'original' : source); audio.load(); } }
+  resync(); paint();
+}
+function resetPlayer() {
+  audio.pause(); audioKind = null; pendingTime = null;
+  audio.removeAttribute('src'); audio.load();
+  steps = []; hits = []; timing = null;
+  $('play').disabled = true; $('seek').disabled = true; $('seek').value = 0; $('playTime').textContent = '0:00';
+  if (head) head.hidden = true;
+}
+async function loadListening(state) {
+  const response = await fetch(`${state.result.events}?v=${state.revision}`, {cache: 'no-store'});
+  if (!response.ok) return;
+  const data = await response.json(), sixteenth = 15 / state.bpm;
+  timing = {start: state.first_beat + (data.notation.lead_in_origin_tick || 0) * sixteenth, whole: 240 / state.bpm};
+  hits = data.events.filter(event => VOICE[event.instrument])
+    .map(event => ({t: timing.start + event.grid_tick * sixteenth, i: event.instrument, v: Math.max(.25, Math.min(1, (event.velocity || 90) / 127))}))
+    .sort((a, b) => a.t - b.t);
+  $('seek').max = state.duration; $('playTotal').textContent = clockText(state.duration);
+  $('play').disabled = false; $('seek').disabled = false;
+  const stem = state.selected_mode === 'band';
+  document.querySelector('#sources [data-source="drums"]').disabled = !stem;
+  if (!stem && source === 'drums') chooseSource('original');
+  resync(); paint();
+}
+function chooseSource(kind) {
+  source = kind;
+  for (const button of $('sources').children) button.setAttribute('aria-pressed', String(button.dataset.source === kind));
+  audio.muted = kind === 'off';
+  if (kind !== 'off' && audioKind && audioKind !== kind) {
+    const playing = !audio.paused;
+    setSource(kind);
+    if (playing) audio.play().catch(() => {}); else audio.load();
+  }
+}
+
+$('play').addEventListener('click', () => {
+  clearError(); ensureSound();
+  if (!audioKind) setSource(source === 'off' ? 'original' : source);
+  if (audio.paused) audio.play().catch(() => showError('음원을 재생하지 못했습니다. 다시 눌러 주세요.'));
+  else audio.pause();
+});
+for (const button of $('sources').children) button.addEventListener('click', () => chooseSource(button.dataset.source));
+$('overlay').addEventListener('click', () => {
+  overlay = !overlay; $('overlay').setAttribute('aria-pressed', String(overlay));
+  if (overlay) { ensureSound(); resync(); }
+});
+$('speed').addEventListener('click', () => {
+  rate = SPEEDS[(SPEEDS.indexOf(rate) + 1) % SPEEDS.length];
+  audio.defaultPlaybackRate = rate; audio.playbackRate = rate;
+  $('speed').textContent = `${rate}×`; resync();
+});
+$('seek').addEventListener('input', () => { dragging = true; $('playTime').textContent = clockText(Number($('seek').value)); });
+$('seek').addEventListener('change', () => { dragging = false; seekTo(Number($('seek').value)); });
+$('score').addEventListener('click', event => {
+  if (!steps.length || !timing) return;
+  const box = $('score').getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
+  let found;
+  for (const step of steps) if (y >= step.y - 12 && y <= step.y + step.h + 12 && step.x <= x + 6) found = step;
+  if (found) seekTo(timing.start + found.w * timing.whole);
+});
+audio.addEventListener('loadedmetadata', () => {
+  if (pendingTime != null) { audio.currentTime = pendingTime; pendingTime = null; }
+  audio.playbackRate = rate;
+});
+// Changing the source can swallow the pause event, so the button always mirrors the element itself.
+function syncPlay() {
+  const playing = !audio.paused;
+  $('play').classList.toggle('playing', playing); $('play').setAttribute('aria-label', playing ? '일시정지' : '재생');
+  clearInterval(tickTimer);
+  if (playing) { resync(); tickTimer = setInterval(schedule, 25); lastRow = null; requestAnimationFrame(paint); }
+}
+for (const type of ['play', 'pause', 'ended', 'emptied']) audio.addEventListener(type, syncPlay);
+audio.addEventListener('seeked', () => { resync(); paint(); });
+audio.addEventListener('error', () => { if (audioKind) { audioKind = null; showError('음원을 불러오지 못했습니다. 잠시 뒤 다시 재생해 주세요.'); } });

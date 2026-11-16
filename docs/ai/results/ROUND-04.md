@@ -1,0 +1,25 @@
+# ROUND-04 미세조정 실험 (진행 중)
+
+최종 결과가 아니다. A 시험 학습 완료, B 데이터 준비/본 학습 진행, C 동결 평가·실제 곡 비교·적용은 아직 미실행이다. 기본 모델은 원본 tau-0.8이다. 브랜치 `feat/round-04-finetune`, main 기준 `6368efc`, PR/merge 없음.
+
+- 누출 차단: 기존/과거 manifest7개에 포함된31개 performance ID를 제외한다. 모든 키트 렌더링·조각에 동일한 performance ID 제외를 적용한다. 공식 train만 사용하며 내부 검증은 drummer3 전체 분리. train1833 recordings/20.006247h, validation63/0.505187h; 연주·세션·드러머 겹침0. 사용자 PDF/영상/파생물 미사용. 목록·정책은 학습 전 `8f25449`로 고정·푸시했다.
+- E-GMD 압축 source 예정4,441,763,145bytes, 다운로드 경로 `evaluation/datasets/finetune/`만 사용한다. 시작 C: 여유705,397,665,792bytes. 다운로드 무결성 SHA/ZIP CRC는 로컬 integrity.json에 기록한다. 반주는 기존 STAR preview의 평가4곡을 모두 제외하고 같은 공개 STAR 전체 출처의 별도 곡을 range 방식으로 준비 중이다. 181GB 전체 아카이브는 받지 않는다.
+- 공식 학습 코드와 pinned checkpoint(`docs/model-lock.json`)를 확인했다. 원래 Linux/Lakh 경로 대신 E-GMD loader와 명시적 Roland→26 reduced-pitch 토큰 변환을 쓴다. ride bell은 모델의 별도 출력 미지원이어서 ride로 병합하고 그 한계를 유지한다. 세기1을 포함한 모든 타격·velocity 보존과 MIDI→평가label→학습token→decode 왕복을 검증했다: 새 테스트3 passed.
+- 100 optimizer-step smoke(batch1, gradient accumulation4, BF16, LR1e-5): 처음10 제외 평균0.109478527초/step; PyTorch 최대reserved1,621,098,496bytes / allocated1,418,029,056bytes. 평균손실2.585306→1.561493; 시험부분집합 내부 NLL2.075927→1.399188. 첫8개 train/validation 녹음만 사용한 실행성 측정이며 본 학습 결과가 아니다. WDDM 프로세스별 VRAM은 nvidia-smi에서 N/A, PyTorch 실측을 총 VRAM으로 주장하지 않는다.
+- 계획: 학습28,885개2.56초 chunks, weighted replacement21,664 optimizer steps(누적4, 3epoch상당), 약한 타격/ride/openHH/탐 포함 시 표본 가중. smoke 속도 기준 optimizer0.658817h; source I/O·전체 내부 검증·stem 준비는 별도. 본 데이터100steps에서 다시 예측하고24h 초과면 승인 규칙대로 축소·즉시 보고한다. 원본에서 시작하며 smoke 가중치는 재사용하지 않는다.
+- 분리 프로세스·로그·원자적250step checkpoints·RNG/optimizer 재개·15분 자동 진행표 갱신을 구현했다. 재개 명령과 C의 순서·고정 장벽은 [training/README.md](../../../training/README.md)에 있다.
+- 라이선스: [E-GMD 공식](https://magenta.tensorflow.org/datasets/e-gmd) Google LLC CC BY4.0; [ADT_STR 공식](https://github.com/pier-maker92/ADT_STR) CC BY-SA4.0, 미세조정 파생 가중치도 동일조건. [STAR 원문](https://zenodo.org/records/15690078) 개별 반주곡 라이선스는 로컬에 보존하고 준비 결과에 명시한다.
+
+| 항목 | 원본 | 미세조정 | 상태 |
+|---|---|---|---|
+| 내부 검증 전체 | 미측정 | 학습 대기 | smoke부분집합과 구분 |
+| G1/G2/G5/G6 | ROUND-03 결과 유지, 이번 검증 전 | 미검증 | N/A |
+| G3/G4/G7/G8 | 이번 원본 재측정 전 | 미측정 | C에서 마지막1회, 아직 열지 않음 |
+| 실제4곡 R1/R2/R3/R6 | 이번 원본 재측정 전 | 미측정 | C에서 마지막1회, 아직 열지 않음 |
+| 세기구간별 재현율 | 미측정 | 미측정 | 약한 타격 제외 없음 |
+| F1 누출 | 목록검사 overlap0 | 실행 데이터 최종 검사 전 | 준비 검사PASS, 최종 게이트미검증 |
+| F2 재현 | 설정·seed·목록커밋 | 체크포인트선정 전 | 미검증 |
+| F3 되돌리기 | 기본 원본 유지 | 선택설정 구현 전 | 미검증 |
+| 기본 적용 | 원본 | 적용 안 함 | C의 사전 고정 규칙 판정 전 |
+
+남은 일: B 완료→내부 검증8후처리 조합 비교→checkpoint1개/SHA/설정 커밋고정→C 최종평가1회→제품 선택/fallback/cache 및 전체검증→최종수치 보고. 사용자 결정은 학습과 최종 게이트 결과가 나온 뒤 기록한다. 평가 수치로 재선택하거나 기준을 낮추지 않는다.

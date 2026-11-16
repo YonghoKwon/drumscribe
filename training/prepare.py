@@ -107,12 +107,13 @@ def download(limit=None):
         selected=manifest['tracks']
         if limit:
             # Include BOTH train and validation in the smoke subset.
-            selected=[r for s in ('train','validation') for r in selected if r['partition']==s][:0] + \
-                     [r for s in ('train','validation') for r in [t for t in manifest['tracks'] if t['partition']==s][:limit]]
+            selected=[r for s in ('train','validation') for r in [t for t in manifest['tracks'] if t['partition']==s][:limit]]
         total=sum(archive.getinfo('e-gmd-v1.0.0/'+r[k+'_member']).compress_size for r in manifest['tracks'] for k in ('audio','midi'))
         if total>150_000_000_000: raise RuntimeError('Download >150GB: immediate report required before downloading')
         print(f'Planned compressed source bytes={total}',flush=True)
-        for i,row in enumerate(selected):
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        def fetch_row(row):
+            updated={}
             for kind in ('midi','audio'):
                 path=ROOT/row[kind]
                 key=str(path.relative_to(ROOT))
@@ -121,9 +122,18 @@ def download(limit=None):
                 data,network=fetch_member(remote,info)
                 path.parent.mkdir(parents=True,exist_ok=True)
                 tmp=path.with_suffix('.partial');tmp.write_bytes(data);tmp.replace(path)
-                records[key]=dict(sha256=digest(path),bytes=len(data),network_bytes=network)
+                updated[key]=dict(sha256=digest(path),bytes=len(data),network_bytes=network)
+            return row,updated
+        if (DATA/'downloads/stop-request').exists():
+            print('Graceful download stop requested',flush=True)
+            return
+        # Network/CPU only; no GPU parallelism. Coordinator writes integrity atomically.
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            futures=[pool.submit(fetch_row,row) for row in selected]
+            for i,future in enumerate(as_completed(futures)):
+                row,updated=future.result();records.update(updated)
                 write(DATA/'downloads/integrity.json',records)
-            print(f'download {i+1}/{len(selected)} {row["performance"]}',flush=True)
+                print(f'download {i+1}/{len(selected)} {row["performance"]}',flush=True)
     write(DATA/'downloads/summary.json',dict(planned_compressed_bytes=total, downloaded_bytes=sum(v['network_bytes'] for v in records.values()),
           disk_bytes=sum(v['bytes'] for v in records.values()),files=len(records),complete=not limit))
 

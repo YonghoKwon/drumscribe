@@ -1,0 +1,38 @@
+{
+  "smoke": {
+    "step": 100,
+    "total": 100,
+    "attempt": 0,
+    "best_nll": 1.3991879165865655,
+    "baseline_nll": 2.0759274376886063,
+    "stale": 0,
+    "val_history": [
+      {
+        "step": 100,
+        "nll": 1.3991879165865655
+      }
+    ],
+    "seconds_per_step": 0.10947852666657935,
+    "max_reserved_bytes": 1621098496,
+    "max_allocated_bytes": 1418029056,
+    "elapsed_this_process": 12.961568200029433,
+    "first10_loss": 2.5853062957525252,
+    "last10_loss": 1.561493108049035,
+    "train_chunks": 98,
+    "validation_chunks": 43,
+    "full_plan_steps": 74,
+    "model_sha256": "5e34473fef39d6a85e892878e721baed2ff1d2a483c94852fbcc08ef03b031ae"
+  },
+  "train_chunks": 28885,
+  "planned_steps": 21664,
+  "optimizer_hours": 0.6588174449179931,
+  "download_at_smoke": {
+    "planned_compressed_bytes": 4441763145,
+    "downloaded_bytes": 24279341,
+    "disk_bytes": 30264944,
+    "files": 32,
+    "complete": false
+  },
+  "memory_note": "PyTorch allocated/reserved peaks, not total Windows dedicated process VRAM; WDDM nvidia-smi per-process memory unavailable",
+  "limitation": "Smoke uses first 8 frozen train/validation recordings; not full-data timing or final validation"
+}

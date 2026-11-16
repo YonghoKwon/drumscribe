@@ -71,6 +71,9 @@ def run(smoke=False, resume=False, max_steps=None, attempt=0):
     import torch
     from training.common import order
     cfg=read(CONFIG);manifest=read(ROOT/'training/manifest.json')
+    if not smoke:
+        from training.common import DATA
+        manifest=read(DATA/'downloads/prepared.json')
     if smoke:
         manifest={**manifest,'tracks':[t for s in ('train','validation') for t in [r for r in manifest['tracks'] if r['partition']==s][:8]]}
     for t in manifest['tracks']:
@@ -101,9 +104,11 @@ def run(smoke=False, resume=False, max_steps=None, attempt=0):
         state['baseline_nll']=state['best_nll']=validate(model,val)
         print('Original internal validation NLL',state['baseline_nll'],flush=True)
         save(path,model,optimizer,state,rng)
-    weights=[.5/len(train)+.5*r['weight']/sum(x['weight'] for x in train) for r in train]
+    total_weight=sum(x['weight'] for x in train)
+    weights=[.5/len(train)+.5*r['weight']/total_weight for r in train]
     next_report=time.monotonic();started=time.perf_counter()
     for step in range(state['step']+1,state['total']+1):
+        if step>state['total']:break
         assert_idle();begin=time.perf_counter();model.train();optimizer.zero_grad(set_to_none=True)
         records=rng.choices(train,weights=weights,k=cfg['gradient_accumulation'])
         values=[]
@@ -137,6 +142,14 @@ def run(smoke=False, resume=False, max_steps=None, attempt=0):
             update('A' if smoke else 'B',f'{"100-step smoke" if smoke else "Detached BF16 training"}; attempt={attempt}; latest checkpoint `{path.relative_to(ROOT).as_posix()}`',
                    step=step,total=state['total'],loss=state['losses'][-1],validation=state['best_nll'],eta=eta.strftime('%Y-%m-%d %H:%M KST'))
             next_report=time.monotonic()+900
+        # Re-estimate on representative full data, reserving 25% for validation.
+        if not smoke and step==100:
+            mean=sum(state['seconds'])/len(state['seconds'])
+            hours=state['total']*mean/3600/0.75
+            if hours>cfg['max_gpu_hours']:
+                original_total=state['total'];state['total']=max(step,int(cfg['max_gpu_hours']*3600*.75/mean))
+                update('B',f'본 데이터 속도 {mean:.4f}s/step, 원래 {original_total}steps/{hours:.2f}h; 축소 {state["total"]}steps/24h 이내로 진행.',
+                       immediate='실측 본 학습 예상이24h 초과하여 사전 승인 규칙대로 규모 축소. 기준·정답·게이트 변경 없음.',step=step,total=state['total'])
         if not smoke and due and state['stale']>=cfg['early_stopping_patience']:break
     seconds=state['seconds'];losses=state['losses'];trim=seconds[10:] or seconds
     result={**state,'seconds_per_step':sum(trim)/len(trim),'max_reserved_bytes':torch.cuda.max_memory_reserved(),

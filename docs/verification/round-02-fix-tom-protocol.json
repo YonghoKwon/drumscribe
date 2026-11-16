@@ -1,0 +1,11 @@
+{
+  "selection": "REVIEW-B unchanged SHA256(performance) parity; select maximum mean individual-tom F1 on selection, require grouped-tom F1 >= identity; ties identity,spectral3,spectral_adaptive,primary. Freeze before holdout/Lv2; no reselection",
+  "candidates": ["identity", "spectral3", "spectral_adaptive", "primary"],
+  "features": "Per existing tom attack, power-weighted spectral centroid in60..1000Hz,20..160ms after onset, log Hz, deterministic 1D kmeans",
+  "spectral3": "Three clusters high-to-low -> small/middle/floor; fewer than6 usable attacks keeps model labels",
+  "spectral_adaptive": "Start3, merge to2/1 when any cluster has<2 attacks or adjacent center ratio<1.12; for2 retain two most common model tom classes and order by centroid; for1 keep original labels",
+  "primary": "Restore original-pass tom events only, preserving weak_onsets other instruments; diagnose overlap regression",
+  "G8": "Dedicated augmented22-track manifest; original20 untouched, two appended by reference-count-only frozen rule before inference; each tom F1>=0.60 and reference>=30; unchanged raw same-class +/-50ms one-to-one",
+  "mapping": "EGMD48/50 small,45/47 middle,43/58 floor; ADT reduced47 small,45 middle,41 floor. Recheck pinned upstream and official GMD table; no speculative mapping permutation",
+  "threshold_policy": "No existing detection, matching or gate threshold changes; no new attacks or timing shifts from clustering"
+}

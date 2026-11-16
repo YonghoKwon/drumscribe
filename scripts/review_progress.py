@@ -6,7 +6,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def update(stage, note, immediate=''):
+def update(stage, note, immediate='', percent=0):
     now = datetime.now().astimezone()
     names = ['지시서 선커밋', 'A 리뷰·수정', 'A 재검증', 'B 통합 경로·라이드', 'B 모델·설정·결합 측정', '결과·보호 검사·push']
     lines = ([f'즉시 보고: {immediate}', ''] if immediate else [])
@@ -14,7 +14,7 @@ def update(stage, note, immediate=''):
               '| 단계 | 상태 | 진행률 | 예상 완료 시각(KST) | 비고 |', '|---|---|---:|---|---|']
     for i, name in enumerate(names):
         state = '완료' if i < stage else '진행' if i == stage else '대기'
-        lines.append(f'| {name} | {state} | {100 if i < stage else 0}% | {"완료" if i < stage else "측정 진행에 따름"} | {note if i == stage else "상세 증거는 결과 파일 참조"} |')
+        lines.append(f'| {name} | {state} | {100 if i < stage else percent if i == stage else 0}% | {"완료" if i < stage else "측정 진행에 따름"} | {note if i == stage else "상세 증거는 결과 파일 참조"} |')
     lines.append('| 사용자 결정 | 보고 | 해당 없음 | 사용자 일정 | 정확도 수용·향후 구성, iOS 실기기·방화벽·인증서 확인. PR/병합 없음. |')
     (ROOT/'docs/ai/progress/ROUND-01.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
 

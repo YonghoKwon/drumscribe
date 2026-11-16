@@ -143,8 +143,11 @@ def main(candidate):
                       'elapsed_seconds': time.perf_counter()-started, 'events': sorted(events, key=lambda e:(e['onset'],e['model_pitch'])),
                       'diagnostics': diagnostics}
             target.write_text(json.dumps(record, indent=2)+'\n', encoding='utf-8')
-            update(3 if candidate == 'public08' else 4, f'{candidate}: {name} {index+1}; GPU serial; frozen tracks/settings.',
-                   'G3/G4/G7 FAIL 유지. ADTOF는 조사에만 사용하며 비상업 CC BY-NC-SA 4.0; 주력 구성 변경 없음.' if candidate == 'adtof' else '')
+            stage = 3 if candidate == 'public08' else 4
+            done = sum(len(list((OUT/c/name).glob('*.json'))) for c in ([candidate] if stage == 3 else ['length1024','batch1','tau04','tau06','adtof','peak08']) for name in protocol['sets'])
+            update(stage, f'{candidate}: {name} {index+1}; GPU serial; frozen tracks/settings.',
+                   'G3/G4/G7 FAIL 유지. ADTOF는 조사에만 사용하며 비상업 CC BY-NC-SA 4.0; 주력 구성 변경 없음.' if candidate == 'adtof' else '',
+                   percent=round(100*done/(28 if stage == 3 else 168)))
 
 
 if __name__ == '__main__':

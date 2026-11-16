@@ -121,6 +121,7 @@ def notation(job_id, bpm, first_beat):
         state = read(job_id)
         return update(job_id,bpm=bpm,first_beat=first_beat,revision=state['revision']+1,
                       measure_count=grid['measure_count'],omitted_events=grid['omitted_events'],
+                      omitted_by_instrument=grid['omitted_by_instrument'],
                       merged_events=grid['merged_events'])
 
 

@@ -10,6 +10,25 @@ ADTOF_THRESHOLDS = [.22, .24, .32, .22, .30]
 ADTOF_WEIGHTS_SHA256 = '1bc986e596ec47ba0b44916f87cd4a39f0b2bec23596df3fb5d0e87749217320'
 
 
+def restore_details(primary, weak, *, hats=True):
+    """Keep weak basic detections, use the original pass for kit details.
+
+    This restores detail evidence lost by chunk ownership without inventing
+    attacks. Nearby original hat articulation wins; new weak hits keep theirs.
+    """
+    result=[dict(e) for e in primary if e['instrument'] not in BASIC]
+    for e in weak:
+        family=BASIC.get(e['instrument'])
+        if family is None: continue
+        item=dict(e)
+        if hats and family=='hat':
+            nearby=[p for p in primary if BASIC.get(p['instrument'])=='hat' and abs(p['onset']-e['onset'])<=.05]
+            if nearby:
+                item['instrument']=min(nearby,key=lambda p:abs(p['onset']-e['onset']))['instrument']
+        result.append(item)
+    return sorted(result,key=lambda e:(e['onset'],e['instrument']))
+
+
 def prepared(path):
     import soundfile as sf
     import torch

@@ -28,6 +28,8 @@ def evaluate(set_name, detail=False):
             prediction = json.loads(cache.read_text(encoding='utf-8'))
             if prediction.get('audio_sha256') != track['audio_sha256']:
                 raise RuntimeError('Cached predictions belong to a different audio file')
+            if prediction.get('model') != 'adt-str 1.0.0' or prediction.get('variant') != 'setting-tau-0.8':
+                raise RuntimeError('Cached predictions belong to a different transcription model')
         else:
             path = runtime.ROOT / track['audio']
             if hashlib.sha256(path.read_bytes()).hexdigest() != track['audio_sha256']:
@@ -73,7 +75,11 @@ def evaluate(set_name, detail=False):
     report_dir = runtime.ROOT / 'evaluation/results'
     report_dir.mkdir(parents=True, exist_ok=True)
     (report_dir / f'{set_name}.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
+    from evaluation.table import markdown
+    rendered = markdown(report)
+    (report_dir / f'{set_name}.md').write_text(rendered, encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items() if k!='tracks'}, indent=2), flush=True)
+    print(rendered, flush=True)
     return report
 
 

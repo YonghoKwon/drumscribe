@@ -1,0 +1,21 @@
+from collections import Counter
+import hashlib
+import json
+from backend.app import runtime
+from backend.app.notation.instruments import G7, group
+
+
+def test_frozen_reference_manifest_and_assets_agree():
+    manifest = json.loads((runtime.ROOT / 'evaluation/datasets/drums_only.json').read_text(encoding='utf-8'))
+    assert len({x['id'] for x in manifest['tracks']}) == len(manifest['tracks'])
+    assert len(manifest['tracks']) >= 10
+    assert len({x['kit'] for x in manifest['tracks']}) >= 3
+    reference_counts = Counter()
+    for track in manifest['tracks']:
+        for key in ('audio', 'midi'):
+            path = (runtime.ROOT / track[key]).resolve()
+            assert path.is_relative_to(runtime.ROOT)
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == track[key+'_sha256']
+        refs = json.loads((runtime.ROOT / track['reference']).read_text(encoding='utf-8'))
+        reference_counts.update(group(x['instrument'], True) for x in refs)
+    assert {x: reference_counts[x] for x in G7} == manifest['g7_reference_counts']

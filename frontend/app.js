@@ -55,7 +55,7 @@ drawGroove();
 
 // Reading guide printed on the sheet: where each drum sits on the staff.
 function drawLegend() {
-  const items = [['킥', 45, 'dot'], ['스네어', 25, 'dot'], ['플로어 탐', 35, 'dot'], ['미드 탐', 20, 'dot'], ['하이 탐', 15, 'dot'], ['하이햇', 5, 'x'], ['오픈 하이햇', 5, 'open'], ['페달 하이햇', 55, 'x'], ['라이드', 10, 'x'], ['크래시', 0, 'x']];
+  const items = [['킥', 45, 'dot'], ['스네어', 25, 'dot'], ['플로어 탐', 35, 'dot'], ['미들 탐', 20, 'dot'], ['스몰 탐', 15, 'dot'], ['하이햇', 5, 'x'], ['오픈 하이햇', 5, 'open'], ['페달 하이햇', 55, 'x'], ['라이드', 10, 'x'], ['크래시', 0, 'x']];
   const parts = [];
   for (let y = 10; y <= 50; y += 10) parts.push(`<path d="M0 ${y}H676" stroke="currentColor" stroke-width="1" opacity=".3"/>`);
   items.forEach(([name, y, kind], i) => {

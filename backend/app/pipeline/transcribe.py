@@ -42,6 +42,7 @@ def inference_signature(strategy=None):
             'weak_compression':'signed_sqrt+original_flux_confirmation' if strategy in ('weak','weak_onsets') else None,
             'secondary_hat_articulation':'closed_only' if strategy=='weak_onsets' else None,
             'model':'adt-str 1.0.0 setting-tau-0.8',
+            'tom_postprocess':config.get('tom_postprocess','identity'),
             'adtof_enabled':enabled and 'hybrid' in strategy,
             'adtof_thresholds':[.22,.24,.32,.22,.30] if enabled and 'hybrid' in strategy else None}
 
@@ -78,6 +79,10 @@ def transcribe(path, *, strategy=None):
         if selected in ('hybrid','overlap_hybrid'):
             events=hybrid_events(events,adtof_events(path))
         events=[e for e in events if 0 <= e['onset'] < duration]
+    if signature['tom_postprocess'] != 'identity':
+        from backend.app.pipeline.toms import TOMS, centroids, reassign
+        if any(e['instrument'] in TOMS for e in events):
+            events=reassign(events,centroids(path,events),signature['tom_postprocess'])
     return {'model': 'adt-str 1.0.0', 'variant': 'setting-tau-0.8',
             'inference':signature,
             'preprocessing': dict(PREPROCESSING), 'normalization': normalization,

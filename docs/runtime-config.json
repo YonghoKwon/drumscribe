@@ -2,6 +2,7 @@
   "transcriber": "adt-str",
   "variant": "setting-tau-0.8",
   "transcription_strategy": "weak_onsets",
+  "tom_postprocess": "spectral_adaptive",
   "adtof_enabled": false,
   "separator": "htdemucs",
   "default_routing": "always_separate",

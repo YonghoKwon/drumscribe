@@ -12,9 +12,9 @@
 | 42 | Closed hi-hat | 클로즈 하이햇, G5, x |
 | 43 | Pedal hi-hat | 페달 하이햇, D4, x |
 | 44 | Open hi-hat | 오픈 하이햇, G5, circle-x 및 o |
-| 45 | Mid tom | 미드 탐, D5, 보통 |
+| 45 | Mid tom | 미들 탐, D5, 보통 |
 | 46 | Crash | 크래시, A5, x |
-| 47 | High tom | 하이 탐, E5, 보통 |
+| 47 | High tom | 스몰 탐, E5, 보통 |
 | 48 | Ride | 라이드, F5, x |
 | 49 | China | 차이나, B5, x |
 | 50 | Tambourine | 표기 집합 밖, JSON 보존 |

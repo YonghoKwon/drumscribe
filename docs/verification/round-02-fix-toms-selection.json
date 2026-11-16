@@ -1,0 +1,364 @@
+{
+  "half": "selection",
+  "chosen": "spectral_adaptive",
+  "candidates": {
+    "identity": {
+      "individual": {
+        "high_tom": {
+          "tp": 4,
+          "fp": 2,
+          "fn": 25,
+          "reference": 29,
+          "estimated": 6,
+          "precision": 0.6666666666666666,
+          "recall": 0.13793103448275862,
+          "f1": 0.22857142857142856
+        },
+        "mid_tom": {
+          "tp": 10,
+          "fp": 8,
+          "fn": 17,
+          "reference": 27,
+          "estimated": 18,
+          "precision": 0.5555555555555556,
+          "recall": 0.37037037037037035,
+          "f1": 0.4444444444444444
+        },
+        "floor_tom": {
+          "tp": 29,
+          "fp": 36,
+          "fn": 17,
+          "reference": 46,
+          "estimated": 65,
+          "precision": 0.4461538461538462,
+          "recall": 0.6304347826086957,
+          "f1": 0.5225225225225225
+        }
+      },
+      "grouped": {
+        "tp": 71,
+        "fp": 18,
+        "fn": 31,
+        "reference": 102,
+        "estimated": 89,
+        "precision": 0.797752808988764,
+        "recall": 0.696078431372549,
+        "f1": 0.743455497382199
+      },
+      "mean_f1": 0.3985127985127985,
+      "confusion": {
+        "floor_tom": {
+          "floor_tom": 29,
+          "no_prediction": 11,
+          "closed_hat": 2,
+          "kick": 4
+        },
+        "high_tom": {
+          "mid_tom": 2,
+          "floor_tom": 14,
+          "high_tom": 4,
+          "hand_clap": 1,
+          "no_prediction": 5,
+          "snare": 1,
+          "closed_hat": 2
+        },
+        "mid_tom": {
+          "mid_tom": 10,
+          "no_prediction": 4,
+          "floor_tom": 7,
+          "snare": 4,
+          "closed_hat": 2
+        }
+      }
+    },
+    "spectral3": {
+      "individual": {
+        "high_tom": {
+          "tp": 8,
+          "fp": 10,
+          "fn": 21,
+          "reference": 29,
+          "estimated": 18,
+          "precision": 0.4444444444444444,
+          "recall": 0.27586206896551724,
+          "f1": 0.3404255319148936
+        },
+        "mid_tom": {
+          "tp": 13,
+          "fp": 27,
+          "fn": 14,
+          "reference": 27,
+          "estimated": 40,
+          "precision": 0.325,
+          "recall": 0.48148148148148145,
+          "f1": 0.3880597014925373
+        },
+        "floor_tom": {
+          "tp": 18,
+          "fp": 13,
+          "fn": 28,
+          "reference": 46,
+          "estimated": 31,
+          "precision": 0.5806451612903226,
+          "recall": 0.391304347826087,
+          "f1": 0.4675324675324675
+        }
+      },
+      "grouped": {
+        "tp": 71,
+        "fp": 18,
+        "fn": 31,
+        "reference": 102,
+        "estimated": 89,
+        "precision": 0.797752808988764,
+        "recall": 0.696078431372549,
+        "f1": 0.743455497382199
+      },
+      "mean_f1": 0.39867256697996617,
+      "confusion": {
+        "floor_tom": {
+          "floor_tom": 18,
+          "mid_tom": 6,
+          "hand_clap": 1,
+          "closed_hat": 4,
+          "no_prediction": 13,
+          "kick": 4
+        },
+        "high_tom": {
+          "high_tom": 8,
+          "mid_tom": 6,
+          "floor_tom": 7,
+          "no_prediction": 5,
+          "snare": 1,
+          "closed_hat": 2
+        },
+        "mid_tom": {
+          "mid_tom": 13,
+          "high_tom": 3,
+          "no_prediction": 6,
+          "snare": 2,
+          "floor_tom": 1,
+          "closed_hat": 2
+        }
+      }
+    },
+    "spectral_adaptive": {
+      "individual": {
+        "high_tom": {
+          "tp": 5,
+          "fp": 3,
+          "fn": 24,
+          "reference": 29,
+          "estimated": 8,
+          "precision": 0.625,
+          "recall": 0.1724137931034483,
+          "f1": 0.2702702702702703
+        },
+        "mid_tom": {
+          "tp": 12,
+          "fp": 15,
+          "fn": 15,
+          "reference": 27,
+          "estimated": 27,
+          "precision": 0.4444444444444444,
+          "recall": 0.4444444444444444,
+          "f1": 0.4444444444444444
+        },
+        "floor_tom": {
+          "tp": 29,
+          "fp": 25,
+          "fn": 17,
+          "reference": 46,
+          "estimated": 54,
+          "precision": 0.5370370370370371,
+          "recall": 0.6304347826086957,
+          "f1": 0.58
+        }
+      },
+      "grouped": {
+        "tp": 71,
+        "fp": 18,
+        "fn": 31,
+        "reference": 102,
+        "estimated": 89,
+        "precision": 0.797752808988764,
+        "recall": 0.696078431372549,
+        "f1": 0.743455497382199
+      },
+      "mean_f1": 0.43157157157157156,
+      "confusion": {
+        "floor_tom": {
+          "floor_tom": 29,
+          "no_prediction": 11,
+          "closed_hat": 2,
+          "kick": 4
+        },
+        "high_tom": {
+          "mid_tom": 6,
+          "floor_tom": 8,
+          "hand_clap": 1,
+          "tambourine": 1,
+          "high_tom": 5,
+          "no_prediction": 5,
+          "snare": 1,
+          "closed_hat": 2
+        },
+        "mid_tom": {
+          "mid_tom": 12,
+          "floor_tom": 7,
+          "no_prediction": 4,
+          "snare": 2,
+          "closed_hat": 2
+        }
+      }
+    },
+    "primary": {
+      "individual": {
+        "high_tom": {
+          "tp": 6,
+          "fp": 1,
+          "fn": 23,
+          "reference": 29,
+          "estimated": 7,
+          "precision": 0.8571428571428571,
+          "recall": 0.20689655172413793,
+          "f1": 0.3333333333333333
+        },
+        "mid_tom": {
+          "tp": 6,
+          "fp": 8,
+          "fn": 21,
+          "reference": 27,
+          "estimated": 14,
+          "precision": 0.42857142857142855,
+          "recall": 0.2222222222222222,
+          "f1": 0.2926829268292683
+        },
+        "floor_tom": {
+          "tp": 27,
+          "fp": 39,
+          "fn": 19,
+          "reference": 46,
+          "estimated": 66,
+          "precision": 0.4090909090909091,
+          "recall": 0.5869565217391305,
+          "f1": 0.48214285714285715
+        }
+      },
+      "grouped": {
+        "tp": 64,
+        "fp": 23,
+        "fn": 38,
+        "reference": 102,
+        "estimated": 87,
+        "precision": 0.735632183908046,
+        "recall": 0.6274509803921569,
+        "f1": 0.6772486772486772
+      },
+      "mean_f1": 0.36938637243515293,
+      "confusion": {
+        "floor_tom": {
+          "floor_tom": 27,
+          "no_prediction": 12,
+          "closed_hat": 2,
+          "kick": 4,
+          "snare": 1
+        },
+        "high_tom": {
+          "high_tom": 6,
+          "mid_tom": 2,
+          "floor_tom": 9,
+          "hand_clap": 1,
+          "no_prediction": 8,
+          "snare": 1,
+          "closed_hat": 2
+        },
+        "mid_tom": {
+          "mid_tom": 6,
+          "no_prediction": 6,
+          "floor_tom": 8,
+          "snare": 5,
+          "closed_hat": 2
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+      "set": "drums_only",
+      "tom_attacks": 0
+    },
+    {
+      "id": "drummer1__session1__98_neworleans-funk_84_fill_4-4_1",
+      "set": "drums_only",
+      "tom_attacks": 7
+    },
+    {
+      "id": "drummer1__session2__167_afrocuban-rhumba_110_fill_4-4_21",
+      "set": "drums_only",
+      "tom_attacks": 2
+    },
+    {
+      "id": "drummer7__eval_session__8_rock-groove8_65_beat_4-4_1",
+      "set": "drums_only",
+      "tom_attacks": 0
+    },
+    {
+      "id": "drummer7__session2__83_country_78_fill_4-4_36",
+      "set": "drums_only",
+      "tom_attacks": 5
+    },
+    {
+      "id": "drummer1__session1__4_jazz-funk_116_beat_4-4_1",
+      "set": "drums_only",
+      "tom_attacks": 33
+    },
+    {
+      "id": "drummer7__session3__132_soul_105_beat_4-4_21",
+      "set": "drums_only",
+      "tom_attacks": 12
+    },
+    {
+      "id": "drummer1__eval_session__2_funk-groove2_105_beat_4-4_16",
+      "set": "drums_only",
+      "tom_attacks": 0
+    },
+    {
+      "id": "drummer7__session2__40_rock_112_fill_4-4_35",
+      "set": "drums_only",
+      "tom_attacks": 5
+    },
+    {
+      "id": "drummer8__session1__8_funk_96_beat_4-4_21",
+      "set": "drums_only",
+      "tom_attacks": 0
+    },
+    {
+      "id": "drummer5__eval_session__9_soul-groove9_105_beat_4-4_16",
+      "set": "drums_only",
+      "tom_attacks": 0
+    },
+    {
+      "id": "synthetic-01",
+      "set": "band_mix",
+      "tom_attacks": 0
+    },
+    {
+      "id": "synthetic-05",
+      "set": "band_mix",
+      "tom_attacks": 1
+    },
+    {
+      "id": "synthetic-06",
+      "set": "band_mix",
+      "tom_attacks": 19
+    },
+    {
+      "id": "synthetic-08",
+      "set": "band_mix",
+      "tom_attacks": 5
+    }
+  ],
+  "diagnostic_policy": "Reserve exact-class +/-50ms matches then chronological cross-class residuals; counts are diagnostic, no scored matching changes"
+}

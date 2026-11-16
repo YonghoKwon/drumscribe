@@ -96,7 +96,7 @@ def write_score(events, duration, bpm, first_beat, path):
     part = element(root,'part',id='P1')
     legend = [
         'Kick F4; Snare C5; Side stick C5 x; Closed HH G5 x; Open HH G5 o',
-        'Pedal HH D4 x; High tom E5; Mid tom D5; Floor tom A4',
+        'Pedal HH D4 x; 스몰 탐 E5; 미들 탐 D5; 플로어 탐 A4',
         'Crash A5 x; Ride F5 x; China B5 x; Splash C6 x; Ride bell unsupported',
         f'4/4; 1/16 grid; first downbeat {first_beat:.3f}s; omitted {omitted}; merged {merged}',
     ]

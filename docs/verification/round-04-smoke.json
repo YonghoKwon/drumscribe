@@ -23,16 +23,26 @@
     "full_plan_steps": 74,
     "model_sha256": "5e34473fef39d6a85e892878e721baed2ff1d2a483c94852fbcc08ef03b031ae"
   },
-  "train_chunks": 28885,
-  "planned_steps": 21664,
-  "optimizer_hours": 0.6588174449179931,
-  "download_at_smoke": {
+  "train_chunks": 29204,
+  "planned_steps": 21903,
+  "optimizer_hours": 0.6660856026605798,
+  "smoke_subset_download": {
     "planned_compressed_bytes": 4441763145,
     "downloaded_bytes": 24279341,
     "disk_bytes": 30264944,
     "files": 32,
     "complete": false
   },
+  "latest_source_download_snapshot": {
+    "planned_compressed_bytes": 4441763145,
+    "downloaded_bytes": 4690275657,
+    "disk_bytes": 6520164051,
+    "files": 3792,
+    "complete": true
+  },
   "memory_note": "PyTorch allocated/reserved peaks, not total Windows dedicated process VRAM; WDDM nvidia-smi per-process memory unavailable",
-  "limitation": "Smoke uses first 8 frozen train/validation recordings; not full-data timing or final validation"
+  "limitation": "Smoke uses first 8 frozen train/validation recordings; not full-data timing or final validation",
+  "smoke_manifest_sha256": "54c100102b00f85d508745aefe3244e318f1a9305059b9fdf4a705c0c7821b7c",
+  "main_training_manifest_sha256": "699dd0f42b2a5f19020ea06642bb1db50d305a0bca368f84e1ddec3759c67e85",
+  "plan_revision": "Before main training: exclude142 undocumented-pitch performances and refill documented-pitch sources to20.029h train/0.508h validation"
 }

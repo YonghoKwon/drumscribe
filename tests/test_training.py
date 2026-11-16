@@ -1,6 +1,7 @@
 """Verify the actual Roland -> token path against independent evaluation labels."""
 import math
 import pretty_midi
+import pytest
 from backend.app.notation.instruments import ADT_PITCH, EGMD_PITCH
 from training.data import midi_events, tokens_for, tokenizer
 from training.common import ROOT, read
@@ -42,3 +43,12 @@ def test_frozen_split_excludes_every_evaluation_performance_and_session():
     assert {t['drummer'] for t in m['tracks'] if t['partition']=='validation'}=={'drummer3'}
     assert 'drummer3' not in {t['drummer'] for t in m['tracks'] if t['partition']=='train'}
     assert all(t['audio'].startswith('evaluation/datasets/finetune/audio/') and t['midi'].startswith('evaluation/datasets/finetune/midi/') for t in m['tracks'])
+    q=read(ROOT/'training/quality-exclusions.json')
+    assert not (sets['train']|sets['validation']) & set(q['excluded_performances'])
+
+
+def test_undocumented_pitch_fails_closed_without_dropping_notes(tmp_path):
+    midi=pretty_midi.PrettyMIDI();drums=pretty_midi.Instrument(0,is_drum=True)
+    drums.notes=[pretty_midi.Note(1,36,0,.1),pretty_midi.Note(12,54,.2,.3)]
+    midi.instruments.append(drums);path=tmp_path/'undocumented.mid';midi.write(str(path))
+    with pytest.raises(KeyError):midi_events(path)

@@ -11,6 +11,7 @@ from backend.app import runtime
 from backend.app.notation.instruments import G7, group
 from backend.app.pipeline.transcribe import transcribe, PREPROCESSING, inference_signature
 from evaluation.cache import cache_directory
+from evaluation.integrity import reference_hash_matches
 from evaluation.metrics.onsets import counts, scores, total
 from evaluation.metrics.diagnostics import confusion
 from evaluation.metrics.summary import event_counts, aggregate
@@ -68,7 +69,7 @@ def evaluate(set_name, detail=False, cache_only=False):
             prediction['audio_sha256'] = track['audio_sha256']
             cache.write_text(json.dumps(prediction, indent=2)+'\n', encoding='utf-8')
         reference = json.loads((runtime.ROOT / track['reference']).read_text(encoding='utf-8'))
-        if track.get('reference_sha256') and hashlib.sha256((runtime.ROOT / track['reference']).read_bytes()).hexdigest() != track['reference_sha256']:
+        if track.get('reference_sha256') and not reference_hash_matches(runtime.ROOT / track['reference'],track['reference_sha256']):
             raise RuntimeError('Frozen reference hash mismatch')
         velocity_counts = event_counts([e for e in reference if e['velocity'] >= 32], prediction['events'])
         velocity_tracks.append(velocity_counts)

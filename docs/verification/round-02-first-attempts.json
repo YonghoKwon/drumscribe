@@ -1,0 +1,53 @@
+[
+  {
+    "name": "G3",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "-m",
+      "evaluation.run",
+      "--set",
+      "drums_only"
+    ],
+    "exit_code": 1,
+    "seconds": 28.62816510000266,
+    "log": "var\\logs\\round02\\G3.log"
+  },
+  {
+    "name": "G4",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "-m",
+      "evaluation.run",
+      "--set",
+      "band_mix"
+    ],
+    "exit_code": 1,
+    "seconds": 29.112034799996763,
+    "log": "var\\logs\\round02\\G4.log"
+  },
+  {
+    "name": "G7",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "-m",
+      "evaluation.run",
+      "--set",
+      "drums_only",
+      "--detail"
+    ],
+    "exit_code": 1,
+    "seconds": 0.22136399999726564,
+    "log": "var\\logs\\round02\\G7.log"
+  },
+  {
+    "name": "G5-drums",
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/render_evaluation.py",
+      "drums_only"
+    ],
+    "exit_code": 1,
+    "seconds": 3.1757440000073984,
+    "log": "var\\logs\\round02\\G5-drums.log"
+  }
+]

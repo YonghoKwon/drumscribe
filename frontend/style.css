@@ -108,7 +108,7 @@ body[data-view="working"] #restart { display: none; }
 
 .segment {
   margin: 0; padding: 4px; border: 0; border-radius: 12px; background: #dfe3e8;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
 }
 .segment label { cursor: pointer; }
 .segment input { position: absolute; opacity: 0; }

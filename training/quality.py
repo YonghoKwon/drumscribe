@@ -8,8 +8,9 @@ from training.common import ROOT, DATA, CONFIG, read, write, digest, order
 def main():
     if (ROOT/'var/models/finetune/run/last.pt').exists():raise RuntimeError('Cannot change data after main training starts')
     original=read(ROOT/'training/manifest.json')
-    bad=read(DATA/'downloads/unmapped-performances.json')
-    good={t['performance'] for t in original['tracks']}-set(bad)
+    audit=read(ROOT/'training/midi-audit.json')
+    bad=audit['excluded_performances']
+    good=set(audit['eligible_documented_performances'])
     metadata=list(csv.DictReader((ROOT/'evaluation/datasets/egmd/downloads/e-gmd-v1.0.0.csv').open(encoding='utf-8')))
     cfg=read(CONFIG);chosen=[]
     for split,hours in [('train',cfg['target_train_hours']),('validation',cfg['target_validation_hours'])]:
@@ -26,9 +27,12 @@ def main():
             if seconds<20:short+=seconds
             if elapsed>=hours*3600:break
         if elapsed<hours*3600:raise RuntimeError('Not enough documented-mapping source hours')
-    quality=dict(original_manifest_sha256=digest(ROOT/'training/manifest.json'),unknown_pitches=[39,54,56],excluded_performances=bad,
+    previous=ROOT/'training/quality-exclusions.json'
+    initial_sha=read(previous)['original_manifest_sha256'] if previous.exists() else digest(ROOT/'training/manifest.json')
+    quality=dict(original_manifest_sha256=initial_sha,unknown_pitches=sorted({p for pitches in bad.values() for p in pitches}),excluded_performances=bad,
                  eligible_documented_performances=sorted(good),
-                 policy='Before main training: reject whole performances containing any pitch outside FIX-A EGMD_PITCH; include no alternative kit/segment of rejected performances. Do not remove individual notes or weak hits. Refill to20h by original hash order from already-audited clean performances, official train only.',
+                 all43_kits_checked=True,midi_audit_sha256=digest(ROOT/'training/midi-audit.json'),
+                 policy='Before main training: audit all43 official-train kit MIDI variants and reject whole performances containing any pitch outside FIX-A EGMD_PITCH in any variant; include no alternative kit/segment of rejected performances. Do not remove individual notes or weak hits. Refill to20h by original hash order from fully audited clean performances, official train only.',
                  official_mapping_source='https://magenta.tensorflow.org/datasets/groove#drum-mapping',
                  reason='Official Roland table does not document39/54/56; do not guess GM semantics. No evaluation performance or score was inspected.')
     write(ROOT/'training/quality-exclusions.json',quality)

@@ -90,7 +90,7 @@ def run(smoke=False, resume=False, max_steps=None, attempt=0):
     rng=random.Random(cfg['seed'])
     planned=math.ceil(len(train)*cfg['epochs']/cfg['gradient_accumulation'])
     steps=cfg['smoke_steps'] if smoke else min(max_steps or planned,planned)
-    state=dict(step=0,total=steps,attempt=attempt,best_nll=None,baseline_nll=None,stale=0,losses=[],seconds=[],val_history=[])
+    state=dict(step=0,total=steps,attempt=attempt,best_nll=None,baseline_nll=None,stale=0,losses=[],seconds=[],val_history=[],windows_vram_samples=[])
     path=out/'last.pt'
     if resume and path.exists():
         ck=torch.load(path,map_location='cpu',weights_only=False)
@@ -127,6 +127,11 @@ def run(smoke=False, resume=False, max_steps=None, attempt=0):
         if step%10==0:
             print(json.dumps(dict(step=step,total=state['total'],loss=state['losses'][-1],seconds=seconds,
                                  max_reserved_bytes=memory,max_allocated_bytes=allocated)),flush=True)
+        if step==1 or step%250==0:
+            from training.memory import check
+            dedicated=check(cfg)
+            state.setdefault('windows_vram_samples',[]).append(dict(step=step,dedicated_bytes=dedicated))
+            print('Windows dedicated VRAM sample',dedicated,flush=True)
         due=step%cfg['validation_steps']==0 or step==state['total']
         if due:
             current=validate(model,val);state['val_history'].append(dict(step=step,nll=current))

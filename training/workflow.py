@@ -43,6 +43,20 @@ def main(resume):
         try:msvcrt.locking(guard.fileno(),msvcrt.LK_NBLCK,1)
         except OSError:raise RuntimeError('Another ROUND-04 workflow is active; inspect process JSON/logs instead of starting a second GPU job')
         wait_data()
+        backing=ROOT/'training/backing.json'
+        next_report=0
+        while True:
+            tracked=backing.exists() and subprocess.run(['git','ls-files','--error-unmatch','training/backing.json'],
+                        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+            if tracked:break
+            process=ROOT/'var/logs/finetune/backing-data-process.json'
+            if not backing.exists() and (not process.exists() or not alive(read(process)['pid'])):
+                raise RuntimeError('STAR backing preparation failed; inspect backing-data log before resume')
+            if time.monotonic()>=next_report:
+                update('B','E-GMD 준비 완료. 별도 STAR 반주 목록 생성·커밋 장벽 대기. `training/backing.json`을 검토해 커밋·푸시한 뒤 자동 진행. GPU 작업 없음.',
+                       immediate='본 학습 전 반주곡도 평가곡/내부검증곡과 분리하여 커밋 고정해야 함. 동결 평가 미사용.')
+                next_report=time.monotonic()+900
+            time.sleep(10)
         subprocess.run(['git','ls-files','--error-unmatch','training/backing.json'],check=True,stdout=subprocess.DEVNULL)
         subprocess.run(['git','diff','--quiet','HEAD','--','training/manifest.json','training/backing.json','training/round04.json'],check=True)
         from training.materialize import prepare, stems

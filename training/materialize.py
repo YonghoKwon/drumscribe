@@ -45,6 +45,8 @@ def stems():
     from backend.app.pipeline.separate import separate, model
     backing=read(ROOT/'training/backing.json')
     cfg=read(CONFIG)
+    torch.cuda.set_per_process_memory_fraction(cfg['cuda_allocator_limit_gib']*1024**3/torch.cuda.get_device_properties(0).total_memory)
+    torch.cuda.reset_peak_memory_stats()
     manifest=read(DATA/'downloads/prepared.json')
     for partition in ('train','validation'):
         rows=sorted([r for r in manifest['tracks'] if r['partition']==partition],key=lambda r:order('stem:'+r['audio_member']))
@@ -71,9 +73,14 @@ def stems():
                 mixed=.95*mixed/max(1.,float(np.max(np.abs(mixed))))
                 out.mkdir(parents=True,exist_ok=True);mix=out/'mix.wav';sf.write(mix,mixed,sr,subtype='FLOAT')
                 separate(mix,out)
+                if torch.cuda.max_memory_reserved()>cfg['gpu_budget_gb']*1_000_000_000:
+                    raise RuntimeError('Stem preparation exceeded GPU budget')
                 mix.unlink()  # temporary authorized dataset mixture; never user material
             row['stem']=target.relative_to(ROOT).as_posix();row['backing_song']=back['song']
             row['stem_sha256']=digest(target)
+            from training.memory import check
+            if i==0 or (i+1)%25==0:
+                print('Stem Windows dedicated VRAM',check(cfg),flush=True)
             write(DATA/'downloads/prepared.json',manifest)
             print('stem',partition,i+1,len(selected),row['performance'],flush=True)
             update('B',f'고정 htdemucs stem 준비 {partition} {i+1}/{len(selected)}, 약{duration/3600:.3f}h. shifts0/overlap.25/backing gain.5; train·validation 반주곡도 분리.',step=i+1,total=len(selected))
@@ -81,6 +88,7 @@ def stems():
                 validation_stem_hours=sum(t['duration'] for t in manifest['tracks'] if t['partition']=='validation' and t.get('stem'))/3600,
                 stem_pairs=sum(bool(t.get('stem')) for t in manifest['tracks']),htdemucs='pinned product model/shifts0/overlap.25',
                 train_probability='.5 original/.5 stem for paired recordings; remaining recordings original',
+                max_reserved_bytes=torch.cuda.max_memory_reserved(),max_allocated_bytes=torch.cuda.max_memory_allocated(),
                 manifest_sha256=digest(ROOT/'training/manifest.json'),backing_sha256=digest(ROOT/'training/backing.json'))
     write(DATA/'downloads/pairs.json',report)
     model.cache_clear();gc.collect();torch.cuda.empty_cache()

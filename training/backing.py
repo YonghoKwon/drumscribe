@@ -16,7 +16,8 @@ class Multipart(io.RawIOBase):
         self.urls=[f'https://zenodo.org/records/15690078/files/STAR_Drums_full.zip.part-a{c}?download=1' for c in 'abcdef']
         self.sizes=[]
         for url in self.urls:
-            with urlopen(Request(url,method='HEAD'),timeout=60) as r:
+            print('STAR HEAD',url.rsplit('/',1)[-1],flush=True)
+            with urlopen(Request(url,method='HEAD'),timeout=20) as r:
                 self.sizes.append(int(r.headers['Content-Length']))
         self.ends=[]
         for size in self.sizes:self.ends.append((self.ends[-1] if self.ends else 0)+size)
@@ -48,8 +49,10 @@ def main():
     frozen=ROOT/'training/backing.json'
     if frozen.exists():raise RuntimeError('Backing selection already frozen')
     remote=Multipart()
+    print('STAR combined bytes',remote.length,flush=True)
     excluded={song_key(n) for n in read(ROOT/'training/manifest.json')['excluded_accompaniment_files']}
     with ZipFile(remote) as archive:
+        print('STAR central directory loaded',len(archive.namelist()),flush=True)
         candidates=sorted([n for n in archive.namelist() if '/audio/non_drum/' in n and n.endswith('.flac') and song_key(n) not in excluded and '/training/' in n],key=order)
         selected=[];seen=set(excluded)
         for name in candidates:
@@ -59,6 +62,7 @@ def main():
         if len(selected)!=4:raise RuntimeError('Need 4 independent non-evaluation backing songs')
         rows=[]
         for i,name in enumerate(selected):
+            print('Fetching non-evaluation backing',name,flush=True)
             info=archive.getinfo(name)
             remote.seek(info.header_offset);data=remote.read(info.compress_size+65536)
             header=struct.unpack('<4s5H3I2H',data[:30]);offset=30+header[-2]+header[-1]

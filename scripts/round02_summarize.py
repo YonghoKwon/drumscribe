@@ -75,7 +75,7 @@ def main():
     g5=[load(ROOT/f'evaluation/results/{name}-notation.json') for name in reports]
     real_gate={
         'R1':'PASS' if all(abs(r['tempo_error_percent'])<=2 for r in real_after) else 'FAIL',
-        'R2':'PASS' if all(abs(r['measure_count']-101)<=2 and r['first_downbeat_error_seconds']<=r['sixteenth_seconds'] for r in real_after) else 'FAIL',
+        'R2':'PASS' if all(abs(r['measure_count']-r['reference_performance_measures'])<=2 and r['first_downbeat_error_seconds']<=r['sixteenth_seconds'] for r in real_after) else 'FAIL',
         'R3':'PASS' if all(real_after[1]['grid_f1'][key]['f1']>=target for key,target in [('kick',.8),('snare',.8),('hat',.65)]) else 'FAIL',
         'R4':'PASS' if all(r['after']['beams']>0 and r['after']['two_voices'] and r['after']['rest_problem_percent']<=5 for r in readability) else 'FAIL',
         'R5':auto['gate']}

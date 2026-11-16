@@ -25,7 +25,7 @@ def wait_for_job(client, job_id):
     pytest.fail('Real-model API job did not finish within 240 seconds')
 
 
-@pytest.mark.parametrize('set_name,mode', [('drums_only','drums'),('band_mix','band')])
+@pytest.mark.parametrize('set_name,mode', [('drums_only','drums'),('band_mix','band'),('band_mix','auto')])
 def test_real_upload_to_musicxml_and_rescore_without_retranscription(client,tmp_path,set_name,mode):
     manifest = json.loads((runtime.ROOT/f'evaluation/datasets/{set_name}.json').read_text(encoding='utf-8'))
     item = next(x for x in manifest['tracks'] if x.get('duration_metadata',x.get('duration',0))>=10)
@@ -40,6 +40,10 @@ def test_real_upload_to_musicxml_and_rescore_without_retranscription(client,tmp_
     job_id = response.json()['id']
     state,stages = wait_for_job(client,job_id)
     assert state['status']=='done',state
+    if mode == 'auto':
+        assert state['selected_mode'] == 'band'
+        assert state['mode_decision']['policy'] == 'always_separate'
+        assert 'separating' in stages
     assert state['progress']==100
     raw_path = service.folder(job_id)/'raw.json'
     raw_hash = hashlib.sha256(raw_path.read_bytes()).hexdigest()

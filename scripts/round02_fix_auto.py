@@ -42,6 +42,7 @@ def main():
                      'after_transcription_seconds':prediction['elapsed_seconds']})
         print(item['id'],'done',flush=True)
     old=aggregate(before);new=aggregate(after)
+    old['policy']=new['policy']='All reference velocities; unchanged same-class raw onset matching +/-50ms'
     # Fixed conservative alternative, declared before this comparison: only a
     # non-drum energy ratio <=0.01 is considered confidently drum-only.
     routing=read(runtime.ROOT/'docs/verification/round-02-auto.json')

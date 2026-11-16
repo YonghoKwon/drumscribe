@@ -140,7 +140,12 @@ def process(job_id, source):
             from backend.app.pipeline.separate import separate
             update(job_id,stage='separating',progress=25)
             stem, decision = separate(decoded,target/'separated',return_evidence=True)
-            selected = decision['selected_mode'] if mode == 'auto' else 'band'
+            # FIX-B(a): the safe default always uses the separated drums.
+            # Retain the former classifier only as diagnostic evidence.
+            decision = {**decision, 'diagnostic_mode': decision['selected_mode'],
+                        'selected_mode': 'band', 'policy': 'always_separate',
+                        'reason': 'Default separation; drum-only fast path requires explicit opt-in'}
+            selected = 'band'
             update(job_id,selected_mode=selected,mode_decision=decision)
             audio = stem if selected == 'band' else decoded
         else:

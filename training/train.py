@@ -43,6 +43,8 @@ def validate(model, records):
         for r in records:
             assert_idle()
             value=float(loss_for(model,r))
+            if r['track'].get('stem'):
+                value=.5*(value+float(loss_for(model,r,stem=True)))
             if not math.isfinite(value): raise RuntimeError('Nonfinite validation NLL')
             values.append(value)
     return sum(values)/len(values)

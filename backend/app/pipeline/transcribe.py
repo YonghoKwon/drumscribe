@@ -21,16 +21,23 @@ def normalize_peak(waveform):
 
 
 @lru_cache(maxsize=1)
-def model():
+def _load_model(checkpoint):
     import torch
     torch.manual_seed(0)
     sys.path.insert(0, str(runtime.VAR / 'models/adt-str-source'))
     from adt_transcriber import ADTTranscriber
-    return ADTTranscriber.from_pretrained(str(runtime.VAR / 'models/adt-str'), variant='setting-tau-0.8', device=runtime.device())
+    return ADTTranscriber.from_pretrained(checkpoint, device=runtime.device())
+
+
+def model():
+    from backend.app.pipeline.checkpoints import resolve
+    return _load_model(resolve()['path'])
 
 
 def inference_signature(strategy=None):
     config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
+    from backend.app.pipeline.checkpoints import effective_config
+    config,checkpoint=effective_config(config)
     if strategy is None:
         strategy=config.get('transcription_strategy','peak08')
         # Keep the persisted strategy readable by an already-running ROUND-02
@@ -55,6 +62,7 @@ def inference_signature(strategy=None):
         raise ValueError('Unknown hat_postprocess')
     if detail != 'identity':
         signature['hat_postprocess'] = detail
+    signature.update(checkpoint['signature'])
     return signature
 
 

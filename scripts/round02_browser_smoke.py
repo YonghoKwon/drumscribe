@@ -16,7 +16,7 @@ from backend.app.notation.instruments import INSTRUMENTS
 from backend.app.notation.score import write_score
 import websocket
 
-output = runtime.VAR/'qa/round02'
+output = runtime.VAR/'qa/round02-fix'
 output.mkdir(parents=True,exist_ok=True)
 profile = output/('chrome-'+uuid.uuid4().hex)
 profile.mkdir()
@@ -81,7 +81,7 @@ def screenshot(name):
     (output/name).write_bytes(base64.b64decode(data['data']))
     screens = runtime.ROOT/'docs/ai/results/screens'
     screens.mkdir(parents=True, exist_ok=True)
-    (screens/('round02-'+name)).write_bytes(base64.b64decode(data['data']))
+    (screens/('round02-fix-'+name)).write_bytes(base64.b64decode(data['data']))
 
 
 try:
@@ -114,6 +114,11 @@ try:
     command('Emulation.setDeviceMetricsOverride',{'width':1280,'height':1000,'deviceScaleFactor':1,'mobile':False})
     wait_for("document.readyState==='complete' && !!window.opensheetmusicdisplay")
     assert evaluate("mode()==='auto'")
+    assert evaluate("document.querySelectorAll('input[name=mode]').length===1 && document.querySelector('input[name=mode]').type==='checkbox' && !document.querySelector('input[name=mode]').checked")
+    assert evaluate("document.querySelector('.fast-option').textContent.includes('드럼만 녹음이라 빠르게 분석')")
+    assert evaluate("document.querySelector('input[name=mode]').click(); mode()==='drums'")
+    assert evaluate("document.querySelector('input[name=mode]').click(); mode()==='auto'")
+    assert evaluate("document.getElementById('legend').textContent.includes('스몰 탐') && document.getElementById('legend').textContent.includes('미들 탐')")
     screenshot('auto-home-desktop.png')
     uploads = []
     for set_name, mode in [('drums_only','drums'), ('band_mix','band')]:
@@ -130,7 +135,7 @@ try:
         dom = command('DOM.getDocument')
         node = command('DOM.querySelector',{'nodeId':dom['root']['nodeId'],'selector':'#audioFile'})['nodeId']
         command('DOM.setFileInputFiles',{'nodeId':node,'files':[str(source)]})
-        evaluate(f"document.querySelector('input[name=mode][value=auto]').click(); document.getElementById('audioFile').dispatchEvent(new Event('change',{{bubbles:true}})); document.getElementById('uploadForm').requestSubmit(); true")
+        evaluate(f"document.querySelector('input[name=mode]').checked=false; document.querySelector('input[name=mode]').dispatchEvent(new Event('change')); document.getElementById('audioFile').dispatchEvent(new Event('change',{{bubbles:true}})); document.getElementById('uploadForm').requestSubmit(); true")
         wait_for("document.body.dataset.view==='result' && document.getElementById('progress').value===100 && !!document.querySelector('#score svg') && !document.getElementById('print').disabled", seconds=240)
         job_id = evaluate('currentJob')
         raw = output/'jobs'/job_id/'raw.json'
@@ -141,7 +146,10 @@ try:
         live_svg = evaluate("document.querySelectorAll('#score svg').length")
         state_before = request_json(f'{BASE}/api/jobs/{job_id}')
         assert state_before['mode']=='auto'
-        assert 'mode_decision' in state_before
+        assert state_before['selected_mode']=='band'
+        assert state_before['mode_decision']['policy']=='always_separate'
+        system_counts=evaluate('systemMeasureCounts()')
+        assert system_counts and all(c==4 for c in system_counts[:-1]) and 1<=system_counts[-1]<=4
         evaluate("document.getElementById('bpm').value=98; document.getElementById('firstBeat').value=.25; document.getElementById('gridForm').requestSubmit(); true")
         wait_for("document.getElementById('status').textContent==='박자 보정 완료'")
         assert hashlib.sha256(raw.read_bytes()).hexdigest()==before
@@ -202,8 +210,8 @@ try:
               'synthetic_instrument_fixture':len(INSTRUMENTS),'mobile_viewport':375,'body_horizontal_overflow':False,
               'print_button_wiring':True,'print_css':True,'physical_printer':'not tested',
               'ios_safari':'not tested','javascript_exceptions':exceptions,
-              'screenshots':[str(p.relative_to(runtime.ROOT)).replace('\\','/') for p in sorted((runtime.ROOT/'docs/ai/results/screens').glob('round02-*.png'))]}
-    (runtime.ROOT/'docs/verification/round-02-browser.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+              'screenshots':[str(p.relative_to(runtime.ROOT)).replace('\\','/') for p in sorted((runtime.ROOT/'docs/ai/results/screens').glob('round02-fix-*.png'))]}
+    (runtime.ROOT/'docs/verification/round-02-fix-browser.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(report,indent=2),flush=True)
 finally:
     if ws:

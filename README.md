@@ -76,6 +76,8 @@ FluidSynth는 conda-forge Windows 패키지가 없어 공식 2.6.2 포터블 배
 python -m evaluation.run --set drums_only
 python -m evaluation.run --set band_mix
 python -m evaluation.run --set drums_only --detail
+python scripts/restore_egmd.py --include-g8
+python -m evaluation.g8
 python scripts/render_evaluation.py drums_only
 python scripts/render_evaluation.py band_mix
 pytest -q

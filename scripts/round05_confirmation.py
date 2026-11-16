@@ -14,6 +14,7 @@ from scripts.round05_progress import update
 def public():
     barrier();os.environ['DRUMSCRIBE_TRANSCRIBER']='real_songs'
     if read(LEDGER).get('public_complete'):raise RuntimeError('Frozen public round already complete')
+    status(confirmation_started=True)
     from evaluation.run import evaluate
     from evaluation.g8 import evaluate as g8
     from evaluation.cache import cache_directory
@@ -61,7 +62,7 @@ def real():
     selected=barrier();config=selected['composition']
     state=read(LEDGER)
     if state.get('real_complete'):raise RuntimeError('Confirmation already complete; do not evaluate again')
-    status(stage='C',confirmation_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
+    status(stage='C',confirmation_started=True,confirmation_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
     path=REPORT/'round-05-real.json';rows=read(path) if path.exists() else []
     for song,level in (*TUNING,*CONFIRM):
         key=f'{song}-lv{level}'

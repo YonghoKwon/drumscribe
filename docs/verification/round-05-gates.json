@@ -1,0 +1,631 @@
+{
+  "G1": {
+    "status": "PASS",
+    "numbers": {
+      "full": {
+        "tests": 77,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "final": {
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "selection_guard": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "G2": {
+    "status": "PASS",
+    "numbers": {
+      "port": 2712,
+      "health": 200
+    }
+  },
+  "G3": {
+    "status": "FAIL",
+    "numbers": {
+      "micro": 0.8390723822909346,
+      "classes": {
+        "kick": {
+          "tp": 1229,
+          "fp": 98,
+          "fn": 171,
+          "reference": 1400,
+          "estimated": 1327,
+          "precision": 0.9261492087415222,
+          "recall": 0.8778571428571429,
+          "f1": 0.9013568023469014
+        },
+        "snare": {
+          "tp": 1197,
+          "fp": 82,
+          "fn": 365,
+          "reference": 1562,
+          "estimated": 1279,
+          "precision": 0.9358874120406567,
+          "recall": 0.7663252240717029,
+          "f1": 0.8426610348468849
+        },
+        "hat": {
+          "tp": 1753,
+          "fp": 365,
+          "fn": 522,
+          "reference": 2275,
+          "estimated": 2118,
+          "precision": 0.82766761095373,
+          "recall": 0.7705494505494506,
+          "f1": 0.7980878670612338
+        }
+      },
+      "mean": 0.833830603186206
+    }
+  },
+  "G4": {
+    "status": "PASS",
+    "numbers": {
+      "micro": 0.8184568835098336,
+      "classes": {
+        "kick": {
+          "tp": 699,
+          "fp": 16,
+          "fn": 172,
+          "reference": 871,
+          "estimated": 715,
+          "precision": 0.9776223776223776,
+          "recall": 0.8025258323765786,
+          "f1": 0.8814627994955864
+        },
+        "snare": {
+          "tp": 832,
+          "fp": 82,
+          "fn": 339,
+          "reference": 1171,
+          "estimated": 914,
+          "precision": 0.9102844638949672,
+          "recall": 0.7105038428693424,
+          "f1": 0.7980815347721822
+        },
+        "hat": {
+          "tp": 1174,
+          "fp": 182,
+          "fn": 409,
+          "reference": 1583,
+          "estimated": 1356,
+          "precision": 0.8657817109144543,
+          "recall": 0.7416298168035376,
+          "f1": 0.79891119428377
+        }
+      },
+      "mean": 0.8266030707319951
+    }
+  },
+  "G5": {
+    "status": "PASS",
+    "numbers": {
+      "scores": 38,
+      "errors": 0
+    }
+  },
+  "G6": {
+    "status": "PASS",
+    "numbers": {
+      "drums": {
+        "source_track": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+        "job_id": "342b35c1915d432189d24250c340b2d7",
+        "input_format": ".wav",
+        "device": "cuda",
+        "elapsed_seconds": 28.112580300017726,
+        "stages_observed": [
+          "decoding",
+          "transcribing",
+          "tracking_beats",
+          "done"
+        ],
+        "notes": 201,
+        "measures": 16,
+        "status": "PASS",
+        "rescore_raw_hash_unchanged": true,
+        "rescore_revision": 2
+      },
+      "band": {
+        "source_track": "synthetic-01",
+        "job_id": "89231f0e58c446d0bf2f50697615ca9e",
+        "input_format": ".mp3",
+        "device": "cuda",
+        "elapsed_seconds": 16.34807930001989,
+        "stages_observed": [
+          "decoding",
+          "separating",
+          "transcribing",
+          "tracking_beats",
+          "done"
+        ],
+        "notes": 188,
+        "measures": 9,
+        "status": "PASS",
+        "rescore_raw_hash_unchanged": true,
+        "rescore_revision": 2
+      },
+      "auto": {
+        "source_track": "synthetic-01",
+        "job_id": "b9af66eed9ba4000b8668bf5f3104390",
+        "input_format": ".wav",
+        "device": "cuda",
+        "elapsed_seconds": 15.000497200002428,
+        "stages_observed": [
+          "decoding",
+          "separating",
+          "transcribing",
+          "tracking_beats",
+          "done"
+        ],
+        "notes": 186,
+        "measures": 9,
+        "status": "PASS",
+        "rescore_raw_hash_unchanged": true,
+        "rescore_revision": 2
+      },
+      "auto_drums": {
+        "source_track": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+        "job_id": "fe97e33157384b87895d06b7f2733610",
+        "input_format": ".wav",
+        "device": "cuda",
+        "elapsed_seconds": 19.879052000003867,
+        "stages_observed": [
+          "decoding",
+          "separating",
+          "transcribing",
+          "tracking_beats",
+          "done"
+        ],
+        "notes": 200,
+        "measures": 16,
+        "status": "PASS",
+        "rescore_raw_hash_unchanged": true,
+        "rescore_revision": 2
+      }
+    }
+  },
+  "G7": {
+    "status": "FAIL",
+    "numbers": {
+      "crash": {
+        "tp": 27,
+        "fp": 48,
+        "fn": 19,
+        "reference": 46,
+        "estimated": 75,
+        "precision": 0.36,
+        "recall": 0.5869565217391305,
+        "f1": 0.4462809917355372
+      },
+      "ride": {
+        "tp": 610,
+        "fp": 19,
+        "fn": 76,
+        "reference": 686,
+        "estimated": 629,
+        "precision": 0.9697933227344993,
+        "recall": 0.8892128279883382,
+        "f1": 0.9277566539923955
+      },
+      "open_hat": {
+        "tp": 190,
+        "fp": 89,
+        "fn": 48,
+        "reference": 238,
+        "estimated": 279,
+        "precision": 0.6810035842293907,
+        "recall": 0.7983193277310925,
+        "f1": 0.7350096711798839
+      },
+      "closed_hat": {
+        "tp": 1097,
+        "fp": 383,
+        "fn": 453,
+        "reference": 1550,
+        "estimated": 1480,
+        "precision": 0.7412162162162163,
+        "recall": 0.707741935483871,
+        "f1": 0.7240924092409241
+      },
+      "tom": {
+        "tp": 142,
+        "fp": 6,
+        "fn": 23,
+        "reference": 165,
+        "estimated": 148,
+        "precision": 0.9594594594594594,
+        "recall": 0.8606060606060606,
+        "f1": 0.9073482428115016
+      }
+    }
+  },
+  "G8": {
+    "status": "FAIL",
+    "numbers": {
+      "high_tom": {
+        "tp": 35,
+        "fp": 16,
+        "fn": 77,
+        "reference": 112,
+        "estimated": 51,
+        "precision": 0.6862745098039216,
+        "recall": 0.3125,
+        "f1": 0.4294478527607362
+      },
+      "mid_tom": {
+        "tp": 25,
+        "fp": 51,
+        "fn": 14,
+        "reference": 39,
+        "estimated": 76,
+        "precision": 0.32894736842105265,
+        "recall": 0.6410256410256411,
+        "f1": 0.43478260869565216
+      },
+      "floor_tom": {
+        "tp": 74,
+        "fp": 27,
+        "fn": 27,
+        "reference": 101,
+        "estimated": 101,
+        "precision": 0.7326732673267327,
+        "recall": 0.7326732673267327,
+        "f1": 0.7326732673267327
+      }
+    }
+  },
+  "R1": {
+    "status": "PASS",
+    "numbers": [
+      {
+        "item": "shutdown-lv1",
+        "value": 0.0008635204240770022,
+        "pass_": true
+      },
+      {
+        "item": "cheongrok-lv1",
+        "value": 0.0027380066561333294,
+        "pass_": true
+      },
+      {
+        "item": "gaehwa-lv1",
+        "value": 0.0014618882410388778,
+        "pass_": true
+      },
+      {
+        "item": "gaehwa-lv2",
+        "value": 0.0036930087877751205,
+        "pass_": true
+      },
+      {
+        "item": "gaehwa-lv3",
+        "value": 0.0064273611657172935,
+        "pass_": true
+      },
+      {
+        "item": "shutdown-lv2",
+        "value": 0.0009426989067140568,
+        "pass_": true
+      },
+      {
+        "item": "cheongrok-lv2",
+        "value": 0.0027121899055071452,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv1",
+        "value": -0.003301271116962212,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv2",
+        "value": -0.005407931161460766,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv3",
+        "value": 0.0008069128180743235,
+        "pass_": true
+      }
+    ]
+  },
+  "R2": {
+    "status": "FAIL",
+    "numbers": [
+      {
+        "item": "shutdown-lv1",
+        "measure_delta": 0,
+        "first_error": 0.0025123283730073,
+        "tolerance": 0.16853932584269662,
+        "pass_": true
+      },
+      {
+        "item": "cheongrok-lv1",
+        "measure_delta": 0,
+        "first_error": 0.00449082443688642,
+        "tolerance": 0.14563106796116504,
+        "pass_": true
+      },
+      {
+        "item": "gaehwa-lv1",
+        "measure_delta": -86,
+        "first_error": 51.74671231428741,
+        "tolerance": 0.11538461538461539,
+        "pass_": false
+      },
+      {
+        "item": "gaehwa-lv2",
+        "measure_delta": -85,
+        "first_error": 51.80071235538825,
+        "tolerance": 0.11538461538461539,
+        "pass_": false
+      },
+      {
+        "item": "gaehwa-lv3",
+        "measure_delta": -86,
+        "first_error": 51.800132526503866,
+        "tolerance": 0.11538461538461539,
+        "pass_": false
+      },
+      {
+        "item": "shutdown-lv2",
+        "measure_delta": 0,
+        "first_error": 0.0015718333614227475,
+        "tolerance": 0.16853932584269662,
+        "pass_": true
+      },
+      {
+        "item": "cheongrok-lv2",
+        "measure_delta": 1,
+        "first_error": 0.0037465957633733282,
+        "tolerance": 0.14563106796116504,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv1",
+        "measure_delta": -84,
+        "first_error": 8.606840742769354,
+        "tolerance": 0.08928571428571429,
+        "pass_": false
+      },
+      {
+        "item": "pichailban-lv2",
+        "measure_delta": -84,
+        "first_error": 8.603751836130712,
+        "tolerance": 0.08928571428571429,
+        "pass_": false
+      },
+      {
+        "item": "pichailban-lv3",
+        "measure_delta": -84,
+        "first_error": 8.606848773754745,
+        "tolerance": 0.08928571428571429,
+        "pass_": false
+      }
+    ]
+  },
+  "R3": {
+    "status": "FAIL",
+    "numbers": [
+      {
+        "item": "shutdown-lv2.kick",
+        "value": 0.7461139896373057,
+        "reference": 303,
+        "pass_": false
+      },
+      {
+        "item": "shutdown-lv2.snare",
+        "value": 0.9438202247191011,
+        "reference": 171,
+        "pass_": true
+      },
+      {
+        "item": "shutdown-lv2.hat",
+        "value": 0.6554433221099888,
+        "reference": 556,
+        "pass_": true
+      },
+      {
+        "item": "cheongrok-lv2.kick",
+        "value": 1.0,
+        "reference": 328,
+        "pass_": true
+      },
+      {
+        "item": "cheongrok-lv2.snare",
+        "value": 0.9849056603773585,
+        "reference": 261,
+        "pass_": true
+      },
+      {
+        "item": "cheongrok-lv2.hat",
+        "value": 0.7846012832263978,
+        "reference": 650,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv1.kick",
+        "value": 0.8823529411764706,
+        "reference": 239,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv1.snare",
+        "value": 0.7606973058637084,
+        "reference": 305,
+        "pass_": false
+      },
+      {
+        "item": "pichailban-lv1.hat",
+        "value": 0.5507246376811594,
+        "reference": 404,
+        "pass_": false
+      },
+      {
+        "item": "pichailban-lv2.kick",
+        "value": 0.8043478260869565,
+        "reference": 370,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv2.snare",
+        "value": 0.8284182305630027,
+        "reference": 367,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv2.hat",
+        "value": 0.7800511508951407,
+        "reference": 395,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv3.kick",
+        "value": 0.7844611528822055,
+        "reference": 399,
+        "pass_": false
+      },
+      {
+        "item": "pichailban-lv3.snare",
+        "value": 0.8806584362139918,
+        "reference": 366,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv3.hat",
+        "value": 0.79182156133829,
+        "reference": 571,
+        "pass_": true
+      }
+    ]
+  },
+  "R6": {
+    "status": "FAIL",
+    "numbers": [
+      {
+        "item": "cheongrok-lv2.open_hat",
+        "value": 0.6526315789473685,
+        "reference": 356,
+        "excluded": false,
+        "pass_": true
+      },
+      {
+        "item": "cheongrok-lv2.crash",
+        "value": 0.5573770491803278,
+        "reference": 18,
+        "excluded": true,
+        "pass_": true
+      },
+      {
+        "item": "cheongrok-lv2.ride",
+        "value": 0.0,
+        "reference": 0,
+        "excluded": true,
+        "pass_": true
+      },
+      {
+        "item": "cheongrok-lv2.tom",
+        "value": 1.0,
+        "reference": 4,
+        "excluded": true,
+        "pass_": true
+      },
+      {
+        "item": "cheongrok-lv2.fill",
+        "value": 0.8766404199475065,
+        "reference": 198,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv2.open_hat",
+        "value": 0.7822014051522248,
+        "reference": 211,
+        "excluded": false,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv2.crash",
+        "value": 0.8095238095238095,
+        "reference": 57,
+        "excluded": false,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv2.ride",
+        "value": 0.5142857142857142,
+        "reference": 51,
+        "excluded": false,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv2.tom",
+        "value": 0.6666666666666666,
+        "reference": 21,
+        "excluded": true,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv2.fill",
+        "value": 0.7066974595842956,
+        "reference": 438,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv3.open_hat",
+        "value": 0.7775175644028103,
+        "reference": 222,
+        "excluded": false,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv3.crash",
+        "value": 0.7901234567901234,
+        "reference": 76,
+        "excluded": false,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv3.ride",
+        "value": 0.48333333333333334,
+        "reference": 59,
+        "excluded": false,
+        "pass_": false
+      },
+      {
+        "item": "pichailban-lv3.tom",
+        "value": 0.7542857142857143,
+        "reference": 84,
+        "excluded": false,
+        "pass_": true
+      },
+      {
+        "item": "pichailban-lv3.fill",
+        "value": 0.6927560366361366,
+        "reference": 611,
+        "pass_": true
+      }
+    ]
+  },
+  "F1": {
+    "status": "PASS",
+    "numbers": "ROUND-04 audit inherited; no ROUND-05 training or user material used in training"
+  },
+  "F2": {
+    "status": "PASS",
+    "numbers": "ROUND-04 full checkpoint replay inherited; fresh final tuning inference exact; confirmation never replayed; training bit-exact resume still FAIL7/7 maxΔ.002026960"
+  },
+  "F3": {
+    "status": "PASS",
+    "numbers": "actual original override and genuinely absent local fine-tune path reproduce original events exactly"
+  }
+}

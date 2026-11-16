@@ -28,6 +28,12 @@ def status(**values):
     return data
 
 
+def selection_allowed():
+    state=read(LEDGER) if LEDGER.exists() else {}
+    if any(state.get(key) for key in ('confirmation_started','public_complete','pichailban_evaluation_started','real_complete')):
+        raise RuntimeError('Confirmation has started; A/B cannot reset the ledger or reselect a configuration')
+
+
 def frozen(song):
     if song=='pichailban':barrier()
     base=OUT/song
@@ -156,6 +162,7 @@ def legacy_parity():
 
 
 def a():
+    selection_allowed()
     from evaluation.real import assess
     legacy_parity();status(stage='A',pichailban_evaluated=False)
     baseline=[];diagnostics=[]
@@ -226,6 +233,7 @@ def public_selection():
 
 
 def b():
+    selection_allowed()
     from evaluation.real import assess
     from evaluation.metrics.summary import event_counts,aggregate
     if read(LEDGER).get('stage') not in ('A_complete','B'):raise RuntimeError('A must finish first')

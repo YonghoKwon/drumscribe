@@ -15,6 +15,7 @@ def verified_text(path, text):
 
 def update(stage, note, immediate='', evaluated=False, complete=False):
     now=datetime.now()
+    note=note.replace('|','\\|').replace('\n',' ')
     text=(f'즉시 보고: {immediate}\n\n' if immediate else '')
     text+=f'{now:%Y-%m-%d %H:%M} KST | 작업명: ROUND-05 | 모델: GPT-6 Codex | 다음 보고: {now+timedelta(minutes=30):%H:%M KST}\n\n'
     text+='| 단계 | 상태 | 진행률 | 예상 완료 시각(KST) | 비고 |\n|---|---|---:|---|---|\n'

@@ -1,0 +1,258 @@
+{
+  "set": "band_mix",
+  "model": "adt-str 1.0.0 tau-0.8",
+  "device": "cuda",
+  "manifest_sha256": "686a0c847e66bdaab6f7361d9efaf5287cadf782f200533fe04c3cd795ea1949",
+  "tolerance_seconds": 0.05,
+  "quantized": false,
+  "track_count": 8,
+  "micro": {
+    "tp": 1898,
+    "fp": 645,
+    "fn": 2324,
+    "reference": 4222,
+    "estimated": 2543,
+    "precision": 0.7463625639009045,
+    "recall": 0.44954997631454285,
+    "f1": 0.5611234294161124
+  },
+  "per_class": {
+    "kick": {
+      "tp": 684,
+      "fp": 237,
+      "fn": 567,
+      "reference": 1251,
+      "estimated": 921,
+      "precision": 0.742671009771987,
+      "recall": 0.5467625899280576,
+      "f1": 0.6298342541436464
+    },
+    "snare": {
+      "tp": 975,
+      "fp": 344,
+      "fn": 620,
+      "reference": 1595,
+      "estimated": 1319,
+      "precision": 0.7391963608794542,
+      "recall": 0.6112852664576802,
+      "f1": 0.6691832532601235
+    },
+    "hat": {
+      "tp": 239,
+      "fp": 64,
+      "fn": 1137,
+      "reference": 1376,
+      "estimated": 303,
+      "precision": 0.7887788778877888,
+      "recall": 0.17369186046511628,
+      "f1": 0.28469326980345444
+    }
+  },
+  "track_mean_f1": 0.6315801130088368,
+  "tracks": [
+    {
+      "id": "synthetic-01",
+      "tp": 184,
+      "fp": 7,
+      "fn": 169,
+      "reference": 353,
+      "estimated": 191,
+      "precision": 0.9633507853403142,
+      "recall": 0.5212464589235127,
+      "f1": 0.6764705882352942,
+      "elapsed_seconds": 14.619122900010552,
+      "separation_seconds": 4.146665300009772,
+      "duration": 48.25036281179138
+    },
+    {
+      "id": "synthetic-02",
+      "tp": 83,
+      "fp": 9,
+      "fn": 69,
+      "reference": 152,
+      "estimated": 92,
+      "precision": 0.9021739130434783,
+      "recall": 0.5460526315789473,
+      "f1": 0.680327868852459,
+      "elapsed_seconds": 1.1262941000168212,
+      "separation_seconds": 0.8732020999887027,
+      "duration": 60.673038548752835
+    },
+    {
+      "id": "synthetic-03",
+      "tp": 103,
+      "fp": 15,
+      "fn": 68,
+      "reference": 171,
+      "estimated": 118,
+      "precision": 0.8728813559322034,
+      "recall": 0.6023391812865497,
+      "f1": 0.71280276816609,
+      "elapsed_seconds": 11.770448600000236,
+      "separation_seconds": 0.8715163000160828,
+      "duration": 59.16374149659864
+    },
+    {
+      "id": "synthetic-04",
+      "tp": 106,
+      "fp": 12,
+      "fn": 94,
+      "reference": 200,
+      "estimated": 118,
+      "precision": 0.8983050847457628,
+      "recall": 0.53,
+      "f1": 0.6666666666666666,
+      "elapsed_seconds": 17.688065900001675,
+      "separation_seconds": 1.1834212000248954,
+      "duration": 82.00056689342404
+    },
+    {
+      "id": "synthetic-05",
+      "tp": 492,
+      "fp": 111,
+      "fn": 785,
+      "reference": 1277,
+      "estimated": 603,
+      "precision": 0.8159203980099502,
+      "recall": 0.3852779953014879,
+      "f1": 0.5234042553191489,
+      "elapsed_seconds": 59.01510609994875,
+      "separation_seconds": 4.355429799994454,
+      "duration": 317.00972789115644
+    },
+    {
+      "id": "synthetic-06",
+      "tp": 701,
+      "fp": 470,
+      "fn": 908,
+      "reference": 1609,
+      "estimated": 1171,
+      "precision": 0.5986336464560205,
+      "recall": 0.43567433188315724,
+      "f1": 0.50431654676259,
+      "elapsed_seconds": 66.12965399998939,
+      "separation_seconds": 3.564721299975645,
+      "duration": 261.64174603174604
+    },
+    {
+      "id": "synthetic-07",
+      "tp": 126,
+      "fp": 8,
+      "fn": 126,
+      "reference": 252,
+      "estimated": 134,
+      "precision": 0.9402985074626866,
+      "recall": 0.5,
+      "f1": 0.6528497409326425,
+      "elapsed_seconds": 12.035363800008781,
+      "separation_seconds": 1.0247673999983817,
+      "duration": 74.58179138321995
+    },
+    {
+      "id": "synthetic-08",
+      "tp": 103,
+      "fp": 13,
+      "fn": 105,
+      "reference": 208,
+      "estimated": 116,
+      "precision": 0.8879310344827587,
+      "recall": 0.4951923076923077,
+      "f1": 0.6358024691358025,
+      "elapsed_seconds": 0.33319849998224527,
+      "separation_seconds": 0.5642793000442907,
+      "duration": 38.579251700680274
+    }
+  ],
+  "detail": {
+    "crash": {
+      "tp": 0,
+      "fp": 73,
+      "fn": 1,
+      "reference": 1,
+      "estimated": 73,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "ride": {
+      "tp": 74,
+      "fp": 6,
+      "fn": 356,
+      "reference": 430,
+      "estimated": 80,
+      "precision": 0.925,
+      "recall": 0.17209302325581396,
+      "f1": 0.2901960784313726
+    },
+    "open_hat": {
+      "tp": 5,
+      "fp": 13,
+      "fn": 38,
+      "reference": 43,
+      "estimated": 18,
+      "precision": 0.2777777777777778,
+      "recall": 0.11627906976744186,
+      "f1": 0.16393442622950818
+    },
+    "closed_hat": {
+      "tp": 121,
+      "fp": 162,
+      "fn": 495,
+      "reference": 616,
+      "estimated": 283,
+      "precision": 0.4275618374558304,
+      "recall": 0.19642857142857142,
+      "f1": 0.26918798665183535
+    },
+    "tom": {
+      "tp": 550,
+      "fp": 86,
+      "fn": 358,
+      "reference": 908,
+      "estimated": 636,
+      "precision": 0.8647798742138365,
+      "recall": 0.6057268722466961,
+      "f1": 0.7124352331606217
+    }
+  },
+  "individual_toms": {
+    "high_tom": {
+      "tp": 16,
+      "fp": 21,
+      "fn": 83,
+      "reference": 99,
+      "estimated": 37,
+      "precision": 0.43243243243243246,
+      "recall": 0.16161616161616163,
+      "f1": 0.23529411764705882
+    },
+    "mid_tom": {
+      "tp": 66,
+      "fp": 53,
+      "fn": 223,
+      "reference": 289,
+      "estimated": 119,
+      "precision": 0.5546218487394958,
+      "recall": 0.22837370242214533,
+      "f1": 0.3235294117647059
+    },
+    "floor_tom": {
+      "tp": 228,
+      "fp": 252,
+      "fn": 292,
+      "reference": 520,
+      "estimated": 480,
+      "precision": 0.475,
+      "recall": 0.43846153846153846,
+      "f1": 0.456
+    }
+  },
+  "coverage": true,
+  "gate": "FAIL",
+  "G7": "REPORT_ONLY",
+  "thresholds": [
+    0.75,
+    0.65,
+    0.7
+  ]
+}

@@ -121,3 +121,183 @@ G3/G4/G7 CLI 종료 코드는 실제 FAIL을 나타내는 **1**이다. 이를 �
 - **사용자 결정 필요:** G3/G4/G7 정확도 미달을 현재 초안으로 수용할지, 다음 회차 개선을 요청할지. 임계값·허용 오차·테스트 기대값을 낮춰 통과시키지 않았다.
 - **사용자 실기기 작업:** 같은 Wi-Fi iPhone/iPad Safari 업로드·녹음·악보·인쇄 확인, 방화벽 포트 허용, mkcert CA 설치 및 기기 신뢰 설정. docs/setup-iphone.md에 직접 수행 순서를 적었다. 자동 Chrome 모바일 폭 검사는 Safari 실기기 검증을 대신하지 않는다.
 - 7단계 첫 리뷰는 별도 Codex 세션에서 수행할 예정이므로 이번에는 미실행이다. CI/원격 배포·모델 학습·유료 API·실시간 채보도 수행하지 않았다.
+
+## FIX-A
+
+- 기록: 2026-11-16 14:02:28 KST, `feat/round-01-pipeline`. FIX-A 1·2·4절과 3절 참고 열만 수행.
+- 지시서 원문 선커밋 `ea81ae9` → 43키트 분류 선커밋 `398309c` → 새 manifest·정답·코드 선커밋 `86ba3e4` → 새 세트 추론. 이 세 커밋은 추론 전에 origin에 push했다.
+- 정답/곡 선택에 모델 예측을 사용하지 않았다. 모델·tau-0.8·게이트 수치·±50ms·같은 클래스 일대일 매칭은 유지했다. `onsets.total`의 iterable을 tuple로 보존한 수정은 새 참고 집계의 반복 소비 오류를 고친 것으로 매칭 변경이 아니다. 기존 v1 재집계의 모든 게이트·클래스·세부 수치는 원본과 정확히 일치했다.
+- `EGMD_PITCH`는 공식 Roland 표의 22개 pitch를 모두 지원한다. 고정 upstream SHA의 ADT 26종은 한 줄씩 대조해 26/26 일치하여 변경하지 않았다. 근거 URL과 대조 표는 [MAPPING.md](../../../backend/app/notation/MAPPING.md)에 기록했다.
+- velocity ≥32는 정답만 필터하고 예측 전체를 유지한 참고 집계다. 참고 값으로 PASS/FAIL을 판정하지 않는다. 모든 게이트는 전체 타격 기준이다.
+
+### 수정 전후 게이트
+
+| 게이트 | 수정 전 | FIX-A 후 (전체 타격) | 근거 |
+|---|---|---|---|
+| G1 | PASS, 19 passed | PASS, 24 passed (26.73s) | 전체 테스트, 실제 모델 E2E 포함 |
+| G2 | PASS, HTTP 200 | PASS, HTTP 200 | FIX-A 후 실제 서버 curl 재확인, fix-a-health.json |
+| G3 | FAIL, micro 0.543470 | FAIL, micro 0.584036 | 클래스/평균 조건 포함, 아래 비교표 |
+| G4 | FAIL, micro 0.561123 | FAIL, micro 0.618014 | 클래스/평균 조건 포함, 아래 비교표 |
+| G5 | PASS, 28곡/1210마디 오류0 | PASS, 28곡/778마디 오류0 | 새 평가 세트 전체 기보 생성 및 테스트 |
+| G6 | PASS, 실모델 2/2 | PASS, 실모델 2/2 | 새 세트 WAV·합성 밴드 MP3 API→MusicXML, 보정 raw hash 보존 |
+| G7 | FAIL | FAIL | crash/ride/open/closed/tom 각각 F1≥0.60 및 n≥30 |
+
+### 같은 음원에서 매핑 수정 효과와 새 세트의 차이
+
+v1은 기존 드럼 머신 포함 세트, v1 remapped는 **같은 음원·같은 원시 예측에서 정답만 수정**한 비교군이다. FIX-A는 새로운 연주/키트이므로 매핑 효과와 세트 효과를 분리해서 읽어야 한다. 새 합성 밴드는 Roland→GM 렌더 pitch 변환도 포함하므로 음원 자체가 달라졌다. v1 합성에는 22/26 무음·58의 GM 타악기 오해석 한계가 있고, remapped 비교군은 그 음원을 그대로 둔다.
+
+| 세트 / 지표 | 수정 전 v1 | v1 정답 매핑만 수정 | FIX-A 후 전체 타격 | FIX-A 참고 velocity ≥32 |
+|---|---:|---:|---:|---:|
+| drums_only 3종 micro | 0.543470 | 0.610042 | 0.584036 | 0.646111 |
+| drums_only 곡 평균 | 0.555276 | 0.601503 | 0.574039 | 0.616915 |
+| drums_only per_class kick | 0.787554 | 0.787554 | 0.732298 | 0.760225 |
+| drums_only per_class snare | 0.597730 | 0.597730 | 0.530416 | 0.665921 |
+| drums_only per_class hat | 0.147174 | 0.461848 | 0.501382 | 0.538874 |
+| drums_only detail crash | 0.000000 | 0.127660 | 0.348837 | 0.384615 |
+| drums_only detail ride | 0.039526 | 0.039526 | 0.005814 | 0.006033 |
+| drums_only detail open_hat | 0.000000 | 0.468750 | 0.528846 | 0.537897 |
+| drums_only detail closed_hat | 0.100211 | 0.456442 | 0.430835 | 0.468882 |
+| drums_only detail tom | 0.623229 | 0.638462 | 0.413502 | 0.424242 |
+| drums_only individual_toms high_tom | 0.188034 | 0.204593 | 0.208333 | 0.215054 |
+| drums_only individual_toms mid_tom | 0.291729 | 0.380634 | 0.303030 | 0.303030 |
+| drums_only individual_toms floor_tom | 0.429561 | 0.509434 | 0.277778 | 0.285714 |
+| band_mix 3종 micro | 0.561123 | 0.522824 | 0.618014 | 0.682348 |
+| band_mix 곡 평균 | 0.631580 | 0.551399 | 0.625509 | 0.697489 |
+| band_mix per_class kick | 0.629834 | 0.629834 | 0.732143 | 0.750181 |
+| band_mix per_class snare | 0.669183 | 0.669183 | 0.656811 | 0.771486 |
+| band_mix per_class hat | 0.284693 | 0.224536 | 0.512346 | 0.569008 |
+| band_mix detail crash | 0.000000 | 0.671533 | 0.674419 | 0.674419 |
+| band_mix detail ride | 0.290196 | 0.290196 | 0.029412 | 0.030488 |
+| band_mix detail open_hat | 0.163934 | 0.064516 | 0.404908 | 0.407643 |
+| band_mix detail closed_hat | 0.269188 | 0.194757 | 0.474676 | 0.530504 |
+| band_mix detail tom | 0.712435 | 0.689655 | 0.645503 | 0.666667 |
+| band_mix individual_toms high_tom | 0.235294 | 0.222222 | 0.103448 | 0.109091 |
+| band_mix individual_toms mid_tom | 0.323529 | 0.126316 | 0.166667 | 0.166667 |
+| band_mix individual_toms floor_tom | 0.456000 | 0.316498 | 0.542056 | 0.557692 |
+
+밴드 세부 악기와 탐 3종 개별 값은 보고 전용이다. v1 및 v1 remapped의 velocity ≥32 참고 값도 각 evaluation/results/*_v1*.json/.md에 보존했다.
+
+### FIX-A 클래스별 정밀도·재현율과 실패 원인
+
+| 세트 | 평가 | 악기 | TP / FP / FN | 정답 n | 정밀도 | 재현율 | F1 | 전체 타격 판정 / 낮은 쪽 |
+|---|---|---|---|---:|---:|---:|---:|---|
+| drums_only | per_class | kick | 967 / 274 / 433 | 1400 | 0.779210 | 0.690714 | 0.732298 | FAIL / 재현율 |
+| drums_only | per_class | snare | 606 / 117 / 956 | 1562 | 0.838174 | 0.387964 | 0.530416 | FAIL / 재현율 |
+| drums_only | per_class | hat | 816 / 164 / 1459 | 2275 | 0.832653 | 0.358681 | 0.501382 | FAIL / 재현율 |
+| drums_only | detail | crash | 15 / 25 / 31 | 46 | 0.375000 | 0.326087 | 0.348837 | FAIL / 재현율 |
+| drums_only | detail | ride | 2 / 0 / 684 | 686 | 1.000000 | 0.002915 | 0.005814 | FAIL / 재현율 |
+| drums_only | detail | open_hat | 110 / 68 / 128 | 238 | 0.617978 | 0.462185 | 0.528846 | FAIL / 재현율 |
+| drums_only | detail | closed_hat | 503 / 282 / 1047 | 1550 | 0.640764 | 0.324516 | 0.430835 | FAIL / 재현율 |
+| drums_only | detail | tom | 49 / 23 / 116 | 165 | 0.680556 | 0.296970 | 0.413502 | FAIL / 재현율 |
+| band_mix | per_class | kick | 533 / 52 / 338 | 871 | 0.911111 | 0.611940 | 0.732143 | PASS / 재현율 |
+| band_mix | per_class | snare | 622 / 101 / 549 | 1171 | 0.860304 | 0.531170 | 0.656811 | PASS / 재현율 |
+| band_mix | per_class | hat | 581 / 104 / 1002 | 1583 | 0.848175 | 0.367025 | 0.512346 | FAIL / 재현율 |
+| band_mix | detail | crash | 29 / 21 / 7 | 36 | 0.580000 | 0.805556 | 0.674419 | 보고만 / 정밀도 |
+| band_mix | detail | ride | 10 / 2 / 658 | 668 | 0.833333 | 0.014970 | 0.029412 | 보고만 / 재현율 |
+| band_mix | detail | open_hat | 33 / 22 / 75 | 108 | 0.600000 | 0.305556 | 0.404908 | 보고만 / 재현율 |
+| band_mix | detail | closed_hat | 403 / 226 / 666 | 1069 | 0.640700 | 0.376988 | 0.474676 | 보고만 / 재현율 |
+| band_mix | detail | tom | 61 / 10 / 57 | 118 | 0.859155 | 0.516949 | 0.645503 | 보고만 / 재현율 |
+
+### FIX-A 실패 클래스 혼동표
+
+혼동표는 진단 전용이다. 점수와 같은 클래스 일대일 매칭을 먼저 예약한 뒤, 남은 서로 다른 클래스 타격만 같은 ±50ms에서 시간순 일대일로 연결한다. `미검출`은 이 연결도 없는 정답, `정답 없음`은 남은 예측이다. 오분류 연결은 게이트 TP를 늘리지 않는다. 동시 타격에서는 잘못된 음색의 원인을 유일하게 식별할 수 없으므로 이 표는 가능한 혼동 설명이며 인과 판정이 아니다.
+
+**drums_only / basic** (행=정답, 열=예측; other는 나머지 악기 합)
+
+| 정답 \ 예측 | kick | snare | hat | other | 미검출 |
+|---|---:|---:|---:|---:|---:|
+| kick | 967 | 4 | 4 | 5 | 420 |
+| snare | 30 | 606 | 24 | 28 | 874 |
+| hat | 53 | 15 | 816 | 80 | 1311 |
+| other | 51 | 9 | 78 | 122 | 637 |
+| 정답 없음 | 140 | 89 | 58 | 121 | 0 |
+
+**drums_only / detail** (행=정답, 열=예측; other는 나머지 악기 합)
+
+| 정답 \ 예측 | crash | ride | open_hat | closed_hat | tom | other | 미검출 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| crash | 15 | 0 | 4 | 0 | 0 | 3 | 24 |
+| ride | 8 | 2 | 12 | 66 | 1 | 60 | 537 |
+| open_hat | 2 | 0 | 110 | 39 | 0 | 2 | 85 |
+| closed_hat | 0 | 0 | 13 | 503 | 0 | 121 | 913 |
+| tom | 1 | 0 | 0 | 8 | 49 | 42 | 65 |
+| other | 8 | 0 | 25 | 122 | 7 | 1669 | 1618 |
+| 정답 없음 | 6 | 0 | 14 | 47 | 15 | 326 | 0 |
+
+**band_mix / basic** (행=정답, 열=예측; other는 나머지 악기 합)
+
+| 정답 \ 예측 | kick | snare | hat | other | 미검출 |
+|---|---:|---:|---:|---:|---:|
+| kick | 533 | 5 | 0 | 6 | 327 |
+| snare | 7 | 622 | 10 | 5 | 527 |
+| hat | 11 | 29 | 581 | 36 | 926 |
+| other | 19 | 36 | 52 | 123 | 592 |
+| 정답 없음 | 15 | 31 | 42 | 25 | 0 |
+
+### 세트·실행 조건과 정확한 명령
+
+- 키트 전체 43개 이름 분류: 어쿠스틱 30 / 전자·불명·가공 13. SHA256(ROUND-01:kit_name) 순 첫5: manifest의 kits 순서. 곡은 기존 SHA256(ROUND-01:audio_filename) 순, 공식 test·4/4·키트당 고유연주4곡. G7 보충 규칙은 그대로이며 이번에는 초기20곡으로 전 대상 n≥30을 확보했다.
+- 새 키트: Modern Funk, Acoustic Kit, West Coast (FUNK), Pop-Rock (Studio), Rockin Gate (80s). 각4곡이며 전체20개 고유 연주다. 이름 판정은 실제 음색 실측이 아니며 Custom/Hybrid/Layered 등은 보수적으로 제외했다.
+- 밴드: 새 목록에서 10초 이상 첫8개 고유 연주, 기존 공개 반주4개 순환·반복, drum gain1.0/backing0.5, 0.95/max(1,peak), GeneralUser GS 2.0.3 + FluidSynth2.6.2, 프로그램0/8/16, 44100Hz, 지연31 samples 고정 제거. 새 렌더8곡 clipping0. 원 MIDI의 onset·velocity·파일 해시는 보존.
+- RTX4070Ti CUDA, ADT_STR1.0.0/tau-0.8 및 htdemucs 기존 고정 SHA/가중치 사용. GPU 평가와 전체 테스트는 한 프로세스씩 순차 실행했다. 원본 v1 비교는 --cache-only로 새 추론을 금지했다.
+- 원본 v1 manifest/정답/결과는 보존했고 원본 결과 스냅샷은 *_v1_original.json/.md에 있다. manifest/결과 보존 검증은 CRLF 정규화 후 내용 일치다. 새 frozen JSON은 .gitattributes에서 LF를 고정해 reference SHA가 새 Windows 체크아웃에서도 보존되게 했다.
+
+모든 Python 명령의 인터프리터: `C:\Users\ho270\anaconda3\envs\drumscribe\python.exe`. 저장소 루트에서 실행. 준비 순서는 아래와 같고 새 세트 추론은 frozen 커밋·push 이후다.
+
+```text
+git add -- docs/ai/instructions/ROUND-01-FIX-A.md
+git commit -m "docs: record unchanged ROUND-01 FIX-A instructions"
+# 43개 분류를 398309c로 커밋한 뒤:
+python scripts/archive_fix_a.py
+python scripts/prepare_egmd.py
+python scripts/prepare_band.py
+python -m pytest -q tests/test_mapping.py tests/test_diagnostics.py tests/test_dataset.py --basetemp=var/tmp/pytest-fix-a-preflight
+# 7 passed. 새 manifest/정답을 86ba3e4로 커밋·push한 뒤:
+python scripts/run_fix_a_checks.py
+```
+
+runner가 실제 실행한 하위 명령·종료 코드·벽시계 시간:
+
+| 명령 (python 뒤 argv) | 종료 코드 | 소요 초 | 결과 |
+|---|---:|---:|---|
+| `-m evaluation.run --set drums_only_v1 --cache-only` | 1 | 2.351464 | FAIL |
+| `-m evaluation.run --set band_mix_v1 --cache-only` | 1 | 2.299044 | FAIL |
+| `-m evaluation.run --set drums_only_v1_remapped --cache-only` | 1 | 2.493745 | FAIL |
+| `-m evaluation.run --set band_mix_v1_remapped --cache-only` | 1 | 2.280960 | FAIL |
+| `-m evaluation.run --set drums_only` | 1 | 2.303015 | FAIL |
+| `-m evaluation.run --set drums_only --detail` | 1 | 2.249718 | FAIL |
+| `-m evaluation.run --set band_mix` | 1 | 2.241408 | FAIL |
+| `scripts/render_evaluation.py drums_only` | 0 | 6.506711 | PASS |
+| `scripts/render_evaluation.py band_mix` | 0 | 5.759870 | PASS |
+| `-m pytest -q --basetemp=var/tmp/pytest-fix-a-full` | 0 | 28.192841 | PASS |
+
+`python -m pytest -q`는 같은 전용 환경의 `pytest -q` 진입점이다. --basetemp는 저장소 안 임시 파일 격리이며 기대값·선택·매칭을 바꾸지 않는다. 정확도 CLI의 종료1은 FAIL이며 오류를 숨긴 성공 반환이 아니다.
+
+최초 평가 시 저장된 집계 뒤 마지막 표 출력에서 Windows cp949가 em dash를 인코딩하지 못했다. 해당 시도는 정상 게이트 종료와 구분해 fix-a-first-attempts.json에 기록했다. CLI stdout을 UTF-8로 고친 뒤 `python scripts/run_fix_a_checks.py --evaluations-only`로 평가7개를 캐시 재집계했다. 최종 CLI7개 로그에는 traceback이 없고 종료코드가 실제 판정과 일치한다. 최초 CUDA 추론 시간은 각 JSON에 보존되며 불필요한 모델 재추론·전체 테스트 반복은 하지 않았다.
+
+새 집계의 정확한 TP/FP/FN·모델 처리시간·오디오 길이:
+
+| 세트 | TP | FP | FN | 오디오 합(s) | 채보 합(s) | 분리 합(s) |
+|---|---:|---:|---:|---:|---:|---:|
+| drums_only | 2389 | 555 | 2848 | 802.002744 | 181.278524 | 0.000000 |
+| band_mix | 1736 | 257 | 1889 | 665.605986 | 104.590746 | 12.986648 |
+
+증거: [freeze](../../verification/fix-a-freeze.json), [명령](../../verification/fix-a-commands.json), [실제 E2E](../../verification/fix-a-e2e-proof.json), [실제 health](../../verification/fix-a-health.json). 전체 원시 혼동표·참고 집계·곡별 결과는 evaluation/results/*.json. 음원·MIDI·가중치·원시 예측 캐시는 Git 제외다.
+
+실제 G2 재확인 명령(서버는 확인 뒤 종료):
+
+```text
+python -m backend.app --host 127.0.0.1 --port 8765
+curl.exe -sS -o var/qa/fix-a-health.json -w %{http_code} http://127.0.0.1:8765/health
+```
+
+실측 HTTP 200, curl 종료0.
+
+마지막으로 `python scripts/restore_egmd.py --help`(종료0), `python scripts/prepare_band.py`(종료0)를 실행했다. 새 합성8곡은 재생성 후 frozen manifest 및 모든 오디오 SHA256과 일치했다. 보호 지시서 해시·변경하지 않은 매칭 함수 AST·새 자산 해시·혼동표 대각선 TP·Python 구문·금지 아티팩트/비밀 패턴을 검사해 모두 통과했다. [최종 검사 증거](../../verification/fix-a-final-checks.json), [최초 출력 오류 구분](../../verification/fix-a-first-attempts.json)을 보존했다.
+
+### 보호 규칙·사용자 결정·남은 항목
+
+- 두 지시서는 원문 그대로이고 SHA256은 ROUND-01 `E767D8B356B8661244C85F04C4ED18FA17E76D209202F5E5A2E34CA74E5C034A`, FIX-A `14C3343757EE999DE708F958B367AE6D7454F0ED6E5EF8FD4406C41B1CC058E5`로 유지했다. docs/ai/instructions/ 아래 수정 없음.
+- 시스템 설정·다른 C:\Project 폴더·기존 conda 환경·전역 패키지 변경 없음. 저장소 외부 쓰기 없음. 비밀정보·음원·MIDI·가중치 커밋 없음. PR 생성·병합 없음.
+- **사용자 결정:** 3절 약한 타격을 앞으로 게이트 정답에서 제외할지 여부는 미결정이다. 이번에는 velocity ≥32 참고 열만 구현했고 전체 타격 게이트를 그대로 유지했다. 수정 후 G3/G4/G7 미달을 현재 초안으로 수용할지, 후속 개선을 요청할지도 사용자 결정이다.
+- 기존 남은 확인: iPhone/iPad Safari 실기기 업로드·녹음·인쇄, 방화벽·인증서 신뢰 설정은 사용자가 직접 수행한다. 7단계 별도 세션 리뷰는 이번 범위 밖이다.

@@ -1,0 +1,28 @@
+{
+  "timestamp": "2026-11-16T14:01:10.081510+09:00",
+  "branch": "feat/round-01-pipeline",
+  "instruction_sha256": {
+    "ROUND-01.md": "E767D8B356B8661244C85F04C4ED18FA17E76D209202F5E5A2E34CA74E5C034A",
+    "ROUND-01-FIX-A.md": "14C3343757EE999DE708F958B367AE6D7454F0ED6E5EF8FD4406C41B1CC058E5"
+  },
+  "matching_counts_and_scores_AST_unchanged": true,
+  "ADT_GM_BASIC_DETAIL_G7_AST_unchanged": true,
+  "frozen_datasets_and_protocol_unchanged_since": "86ba3e4",
+  "original_main_unchanged": true,
+  "all_python_syntax": "PASS",
+  "all_final_command_logs_no_traceback": true,
+  "all_frozen_asset_hashes": "PASS",
+  "confusion_diagonals_equal_scored_TP": "PASS",
+  "protected_artifact_and_secret_scan": "PASS",
+  "band_reproduction": {
+    "argv": [
+      "C:\\Users\\ho270\\anaconda3\\envs\\drumscribe\\python.exe",
+      "scripts/prepare_band.py"
+    ],
+    "exit_code": 0,
+    "frozen_manifest_equal": true,
+    "log": "var/logs/fix-a-reproduce-band.log"
+  },
+  "restore_cli_help": "PASS",
+  "PR_created_or_merged": false
+}

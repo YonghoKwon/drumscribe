@@ -121,6 +121,9 @@ def evaluate(set_name, detail=False, cache_only=False):
 
 
 if __name__ == '__main__':
+    # Redirected Windows stdout can default to cp949; render the report in UTF-8
+    # so an encoding error cannot mask the real gate exit code.
+    sys.stdout.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser()
     parser.add_argument('--set', choices=('drums_only','band_mix','drums_only_v1','band_mix_v1',
                                          'drums_only_v1_remapped','band_mix_v1_remapped'), required=True)

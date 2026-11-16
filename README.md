@@ -2,7 +2,7 @@
 
 파일 업로드 또는 브라우저 녹음 → 드럼 분리(밴드만) → 세부 악기 채보 → 4/4·16분 격자 → MusicXML 악보를 만드는 로컬 웹앱입니다. Python 3.12 전용 conda 환경을 사용하고, Node/npm 및 유료 AI API는 사용하지 않습니다.
 
-**ROUND-01 정확도는 기준 미달입니다.** E-GMD 20곡 G3 micro-F1 **0.543470**, 합성 밴드 8곡 G4 micro-F1 **0.561123**, G7 세부 구분 FAIL입니다. 자동 악보는 검토할 초안으로 사용하세요. 수용 여부는 사용자 결정 사항입니다. [전체 측정 결과](docs/ai/results/ROUND-01.md), [평가 프로토콜](evaluation/PROTOCOL.md)을 확인하세요.
+**ROUND-01-FIX-A 정확도는 기준 미달입니다.** 정답 Roland 매핑을 수정하고 이름 기준 어쿠스틱 5키트·20곡을 고정한 결과 G3 micro-F1 **0.584036**, 새 합성 밴드 8곡 G4 micro-F1 **0.618014**, G7 세부 구분 FAIL입니다. 기존 세트 결과(0.543470 / 0.561123)는 v1으로 보존했습니다. 자동 악보는 검토할 초안으로 사용하세요. 수용 여부는 사용자 결정 사항입니다. [전체 측정 결과](docs/ai/results/ROUND-01.md#fix-a), [평가 프로토콜](evaluation/PROTOCOL.md)을 확인하세요.
 
 ## 지금 이 PC에서 실행
 
@@ -65,7 +65,7 @@ ADT_STR은 pip 배포본 대신 버전 1.0.0의 소스 번들을 고정 SHA에�
 새 체크아웃에서 평가 자산을 복원하는 명령입니다. 음원·MIDI·사운드폰트·렌더러는 Git 제외이며 모두 저장소 안에 내려받습니다.
 
 ```bat
-python scripts/restore_egmd.py
+python scripts/restore_egmd.py --include-v1
 python scripts/fetch_renderer.py
 python scripts/prepare_band.py
 ```
@@ -83,7 +83,9 @@ pytest -q tests/test_notation.py
 pytest -q tests/test_e2e.py
 ```
 
-평가 명령은 게이트 표를 출력하며 FAIL일 때 종료 코드 1을 반환합니다. 캐시가 없으면 실제 모델 추론을 실행하고, 있으면 음원 SHA와 모델 버전을 확인해 원시 예측을 재집계합니다. 원시 캐시는 `var/evaluation/`, 버전 관리 집계는 `evaluation/results/`입니다. 새 추론이 필요하면 서버를 끈 상태에서 해당 `var/evaluation/<set>/` 캐시를 별도로 보관하거나 제거한 뒤 실행하세요. 매칭은 클래스 일치·±50ms·일대일이며 양자화 전 이벤트를 평가합니다.
+평가 명령은 게이트 표를 출력하며 FAIL일 때 종료 코드 1을 반환합니다. manifest·정답이 커밋된 상태인지 먼저 확인합니다. 캐시가 없으면 실제 모델 추론을 실행하고, 있으면 음원 SHA와 모델 버전을 확인해 원시 예측을 재집계합니다. 원시 캐시는 `var/evaluation/` 아래 manifest의 `cache_set` 경로(현재 `drums_only_fix_a`, `band_mix_fix_a`), 버전 관리 집계는 `evaluation/results/`입니다. 새 추론이 필요하면 서버를 끈 상태에서 해당 캐시를 별도로 보관하거나 제거한 뒤 실행하세요. 매칭은 클래스 일치·±50ms·일대일이며 양자화 전 이벤트를 평가합니다.
+
+velocity ≥32 참고 열은 해당 세기 이상의 정답만 세고 예측은 모두 유지합니다. 게이트는 모든 정답 타격으로 판정하며 세기 하한 도입은 사용자 결정 대기입니다. `drums_only_v1` / `band_mix_v1`은 기존 음원·정답 비교군, `*_v1_remapped`는 기존 음원에서 정답 매핑만 수정한 비교군입니다. `--cache-only`를 붙이면 캐시가 없을 때 추론하지 않고 중단합니다. `restore_egmd.py --include-v1`은 매핑 회귀 테스트에 필요한 기존 MIDI·음원도 복원하며 곡을 다시 선택하지 않습니다.
 
 `tests/test_e2e.py`는 모델을 mock하지 않고 실제 WAV 및 밴드 MP3를 업로드합니다. 테스트 작업은 저장소 안의 임시 폴더에 격리되며 일반 업로드 작업을 수정하지 않습니다.
 

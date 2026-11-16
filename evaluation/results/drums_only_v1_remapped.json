@@ -1,0 +1,897 @@
+{
+  "set": "drums_only_v1_remapped",
+  "model": "adt-str 1.0.0 tau-0.8",
+  "device": "cuda",
+  "manifest_sha256": "1fae18893f8d44a54f20467a2f0d557e16dea0f25f802a1864a417a734c419d8",
+  "tolerance_seconds": 0.05,
+  "quantized": false,
+  "track_count": 20,
+  "micro": {
+    "tp": 5455,
+    "fp": 1048,
+    "fn": 5926,
+    "reference": 11381,
+    "estimated": 6503,
+    "precision": 0.8388436106412425,
+    "recall": 0.4793076179597575,
+    "f1": 0.6100424960858868
+  },
+  "per_class": {
+    "kick": {
+      "tp": 2278,
+      "fp": 502,
+      "fn": 727,
+      "reference": 3005,
+      "estimated": 2780,
+      "precision": 0.8194244604316546,
+      "recall": 0.7580698835274542,
+      "f1": 0.7875540190146931
+    },
+    "snare": {
+      "tp": 1685,
+      "fp": 179,
+      "fn": 2089,
+      "reference": 3774,
+      "estimated": 1864,
+      "precision": 0.903969957081545,
+      "recall": 0.44647588765235824,
+      "f1": 0.5977296913799219
+    },
+    "hat": {
+      "tp": 1492,
+      "fp": 367,
+      "fn": 3110,
+      "reference": 4602,
+      "estimated": 1859,
+      "precision": 0.8025820333512641,
+      "recall": 0.32420686657974795,
+      "f1": 0.4618480111437858
+    }
+  },
+  "track_mean_f1": 0.6015025468946569,
+  "tracks": [
+    {
+      "id": "drummer1__session2__116_afrocuban-bembe_122_fill_4-4_51",
+      "tp": 1,
+      "fp": 4,
+      "fn": 6,
+      "reference": 7,
+      "estimated": 5,
+      "precision": 0.2,
+      "recall": 0.14285714285714285,
+      "f1": 0.16666666666666666,
+      "reference_velocity_ge_32": {
+        "tp": 1,
+        "fp": 4,
+        "fn": 6,
+        "reference": 7,
+        "estimated": 5,
+        "precision": 0.2,
+        "recall": 0.14285714285714285,
+        "f1": 0.16666666666666666
+      },
+      "elapsed_seconds": 5.811582499998622,
+      "separation_seconds": 0.0,
+      "duration": 1.9672108843537415
+    },
+    {
+      "id": "drummer1__eval_session__5_funk-groove5_84_beat_4-4_15",
+      "tp": 88,
+      "fp": 29,
+      "fn": 280,
+      "reference": 368,
+      "estimated": 117,
+      "precision": 0.7521367521367521,
+      "recall": 0.2391304347826087,
+      "f1": 0.3628865979381443,
+      "reference_velocity_ge_32": {
+        "tp": 87,
+        "fp": 30,
+        "fn": 220,
+        "reference": 307,
+        "estimated": 117,
+        "precision": 0.7435897435897436,
+        "recall": 0.28338762214983715,
+        "f1": 0.41037735849056606
+      },
+      "elapsed_seconds": 12.043602100049611,
+      "separation_seconds": 0.0,
+      "duration": 45.66222222222222
+    },
+    {
+      "id": "drummer7__eval_session__8_rock-groove8_65_beat_4-4_52",
+      "tp": 135,
+      "fp": 23,
+      "fn": 86,
+      "reference": 221,
+      "estimated": 158,
+      "precision": 0.8544303797468354,
+      "recall": 0.6108597285067874,
+      "f1": 0.712401055408971,
+      "reference_velocity_ge_32": {
+        "tp": 122,
+        "fp": 36,
+        "fn": 64,
+        "reference": 186,
+        "estimated": 158,
+        "precision": 0.7721518987341772,
+        "recall": 0.6559139784946236,
+        "f1": 0.7093023255813954
+      },
+      "elapsed_seconds": 17.54627619998064,
+      "separation_seconds": 0.0,
+      "duration": 58.93514739229025
+    },
+    {
+      "id": "drummer1__session1__18_jazz-funk_116_fill_4-4_15",
+      "tp": 7,
+      "fp": 3,
+      "fn": 21,
+      "reference": 28,
+      "estimated": 10,
+      "precision": 0.7,
+      "recall": 0.25,
+      "f1": 0.3684210526315789,
+      "reference_velocity_ge_32": {
+        "tp": 7,
+        "fp": 3,
+        "fn": 14,
+        "reference": 21,
+        "estimated": 10,
+        "precision": 0.7,
+        "recall": 0.3333333333333333,
+        "f1": 0.45161290322580644
+      },
+      "elapsed_seconds": 2.315536600013729,
+      "separation_seconds": 0.0,
+      "duration": 4.094829931972789
+    },
+    {
+      "id": "drummer7__eval_session__10_soul-groove10_102_beat_4-4_15",
+      "tp": 150,
+      "fp": 25,
+      "fn": 98,
+      "reference": 248,
+      "estimated": 175,
+      "precision": 0.8571428571428571,
+      "recall": 0.6048387096774194,
+      "f1": 0.7092198581560284,
+      "reference_velocity_ge_32": {
+        "tp": 149,
+        "fp": 26,
+        "fn": 60,
+        "reference": 209,
+        "estimated": 175,
+        "precision": 0.8514285714285714,
+        "recall": 0.7129186602870813,
+        "f1": 0.7760416666666666
+      },
+      "elapsed_seconds": 5.565154399955645,
+      "separation_seconds": 0.0,
+      "duration": 37.64705215419501
+    },
+    {
+      "id": "drummer7__session3__128_rock_93_fill_4-4_15",
+      "tp": 19,
+      "fp": 0,
+      "fn": 10,
+      "reference": 29,
+      "estimated": 19,
+      "precision": 1.0,
+      "recall": 0.6551724137931034,
+      "f1": 0.7916666666666666,
+      "reference_velocity_ge_32": {
+        "tp": 18,
+        "fp": 1,
+        "fn": 10,
+        "reference": 28,
+        "estimated": 19,
+        "precision": 0.9473684210526315,
+        "recall": 0.6428571428571429,
+        "f1": 0.7659574468085106
+      },
+      "elapsed_seconds": 2.078877600026317,
+      "separation_seconds": 0.0,
+      "duration": 2.5338775510204083
+    },
+    {
+      "id": "drummer9__session1__3_rock_100_beat_4-4_51",
+      "tp": 108,
+      "fp": 24,
+      "fn": 147,
+      "reference": 255,
+      "estimated": 132,
+      "precision": 0.8181818181818182,
+      "recall": 0.4235294117647059,
+      "f1": 0.5581395348837209,
+      "reference_velocity_ge_32": {
+        "tp": 108,
+        "fp": 24,
+        "fn": 129,
+        "reference": 237,
+        "estimated": 132,
+        "precision": 0.8181818181818182,
+        "recall": 0.45569620253164556,
+        "f1": 0.5853658536585366
+      },
+      "elapsed_seconds": 12.026733800012153,
+      "separation_seconds": 0.0,
+      "duration": 50.77718820861678
+    },
+    {
+      "id": "drummer1__session1__98_neworleans-funk_84_fill_4-4_52",
+      "tp": 5,
+      "fp": 16,
+      "fn": 9,
+      "reference": 14,
+      "estimated": 21,
+      "precision": 0.23809523809523808,
+      "recall": 0.35714285714285715,
+      "f1": 0.2857142857142857,
+      "reference_velocity_ge_32": {
+        "tp": 4,
+        "fp": 17,
+        "fn": 7,
+        "reference": 11,
+        "estimated": 21,
+        "precision": 0.19047619047619047,
+        "recall": 0.36363636363636365,
+        "f1": 0.25
+      },
+      "elapsed_seconds": 0.41364640003303066,
+      "separation_seconds": 0.0,
+      "duration": 2.857142857142857
+    },
+    {
+      "id": "drummer1__session1__239_funk-purdieshuffle_130_beat_4-4_52",
+      "tp": 510,
+      "fp": 116,
+      "fn": 926,
+      "reference": 1436,
+      "estimated": 626,
+      "precision": 0.8146964856230032,
+      "recall": 0.3551532033426184,
+      "f1": 0.49466537342386036,
+      "reference_velocity_ge_32": {
+        "tp": 490,
+        "fp": 136,
+        "fn": 538,
+        "reference": 1028,
+        "estimated": 626,
+        "precision": 0.7827476038338658,
+        "recall": 0.4766536964980545,
+        "f1": 0.592503022974607
+      },
+      "elapsed_seconds": 56.47741930000484,
+      "separation_seconds": 0.0,
+      "duration": 193.8298185941043
+    },
+    {
+      "id": "drummer5__session1__12_latin-brazilian-sambareggae_96_beat_4-4_52",
+      "tp": 687,
+      "fp": 259,
+      "fn": 922,
+      "reference": 1609,
+      "estimated": 946,
+      "precision": 0.726215644820296,
+      "recall": 0.42697327532628965,
+      "f1": 0.5377690802348336,
+      "reference_velocity_ge_32": {
+        "tp": 640,
+        "fp": 306,
+        "fn": 600,
+        "reference": 1240,
+        "estimated": 946,
+        "precision": 0.6765327695560254,
+        "recall": 0.5161290322580645,
+        "f1": 0.585544373284538
+      },
+      "elapsed_seconds": 67.55616179999197,
+      "separation_seconds": 0.0,
+      "duration": 232.4895918367347
+    },
+    {
+      "id": "drummer7__session1__16_hiphop_100_beat_4-4_51",
+      "tp": 162,
+      "fp": 36,
+      "fn": 200,
+      "reference": 362,
+      "estimated": 198,
+      "precision": 0.8181818181818182,
+      "recall": 0.44751381215469616,
+      "f1": 0.5785714285714286,
+      "reference_velocity_ge_32": {
+        "tp": 158,
+        "fp": 40,
+        "fn": 121,
+        "reference": 279,
+        "estimated": 198,
+        "precision": 0.797979797979798,
+        "recall": 0.5663082437275986,
+        "f1": 0.6624737945492662
+      },
+      "elapsed_seconds": 6.5684582000249065,
+      "separation_seconds": 0.0,
+      "duration": 43.508390022675734
+    },
+    {
+      "id": "drummer7__session2__40_rock_112_fill_4-4_51",
+      "tp": 18,
+      "fp": 2,
+      "fn": 2,
+      "reference": 20,
+      "estimated": 20,
+      "precision": 0.9,
+      "recall": 0.9,
+      "f1": 0.9,
+      "reference_velocity_ge_32": {
+        "tp": 18,
+        "fp": 2,
+        "fn": 0,
+        "reference": 18,
+        "estimated": 20,
+        "precision": 0.9,
+        "recall": 1.0,
+        "f1": 0.9473684210526315
+      },
+      "elapsed_seconds": 0.703129599976819,
+      "separation_seconds": 0.0,
+      "duration": 4.218752834467121
+    },
+    {
+      "id": "drummer8__eval_session__2_funk-groove2_105_beat_4-4_15",
+      "tp": 113,
+      "fp": 8,
+      "fn": 140,
+      "reference": 253,
+      "estimated": 121,
+      "precision": 0.9338842975206612,
+      "recall": 0.44664031620553357,
+      "f1": 0.6042780748663101,
+      "reference_velocity_ge_32": {
+        "tp": 113,
+        "fp": 8,
+        "fn": 119,
+        "reference": 232,
+        "estimated": 121,
+        "precision": 0.9338842975206612,
+        "recall": 0.4870689655172414,
+        "f1": 0.6402266288951841
+      },
+      "elapsed_seconds": 0.38332669995725155,
+      "separation_seconds": 0.0,
+      "duration": 36.453877551020405
+    },
+    {
+      "id": "drummer8__session1__19_funk_108_beat_4-4_51",
+      "tp": 674,
+      "fp": 244,
+      "fn": 1359,
+      "reference": 2033,
+      "estimated": 918,
+      "precision": 0.7342047930283224,
+      "recall": 0.3315297589768815,
+      "f1": 0.45679430701457135,
+      "reference_velocity_ge_32": {
+        "tp": 659,
+        "fp": 259,
+        "fn": 1059,
+        "reference": 1718,
+        "estimated": 918,
+        "precision": 0.7178649237472767,
+        "recall": 0.38358556461001164,
+        "f1": 0.5
+      },
+      "elapsed_seconds": 48.20093900000211,
+      "separation_seconds": 0.0,
+      "duration": 186.9542857142857
+    },
+    {
+      "id": "drummer8__eval_session__2_funk-groove2_105_beat_4-4_51",
+      "tp": 112,
+      "fp": 7,
+      "fn": 141,
+      "reference": 253,
+      "estimated": 119,
+      "precision": 0.9411764705882353,
+      "recall": 0.4426877470355731,
+      "f1": 0.6021505376344086,
+      "reference_velocity_ge_32": {
+        "tp": 112,
+        "fp": 7,
+        "fn": 120,
+        "reference": 232,
+        "estimated": 119,
+        "precision": 0.9411764705882353,
+        "recall": 0.4827586206896552,
+        "f1": 0.6381766381766382
+      },
+      "elapsed_seconds": 0.36543629999505356,
+      "separation_seconds": 0.0,
+      "duration": 36.57142857142857
+    },
+    {
+      "id": "drummer8__session1__19_funk_108_beat_4-4_15",
+      "tp": 827,
+      "fp": 119,
+      "fn": 1206,
+      "reference": 2033,
+      "estimated": 946,
+      "precision": 0.8742071881606766,
+      "recall": 0.40678799803246435,
+      "f1": 0.5552198724404163,
+      "reference_velocity_ge_32": {
+        "tp": 819,
+        "fp": 127,
+        "fn": 899,
+        "reference": 1718,
+        "estimated": 946,
+        "precision": 0.8657505285412262,
+        "recall": 0.4767171129220023,
+        "f1": 0.6148648648648649
+      },
+      "elapsed_seconds": 36.87304310000036,
+      "separation_seconds": 0.0,
+      "duration": 186.86721088435374
+    },
+    {
+      "id": "drummer8__session1__8_funk_96_beat_4-4_52",
+      "tp": 589,
+      "fp": 27,
+      "fn": 64,
+      "reference": 653,
+      "estimated": 616,
+      "precision": 0.9561688311688312,
+      "recall": 0.9019908116385911,
+      "f1": 0.9282899921197794,
+      "reference_velocity_ge_32": {
+        "tp": 589,
+        "fp": 27,
+        "fn": 60,
+        "reference": 649,
+        "estimated": 616,
+        "precision": 0.9561688311688312,
+        "recall": 0.9075500770416025,
+        "f1": 0.9312252964426877
+      },
+      "elapsed_seconds": 19.590247599990107,
+      "separation_seconds": 0.0,
+      "duration": 159.68648526077098
+    },
+    {
+      "id": "drummer8__eval_session__2_funk-groove2_105_beat_4-4_52",
+      "tp": 122,
+      "fp": 10,
+      "fn": 131,
+      "reference": 253,
+      "estimated": 132,
+      "precision": 0.9242424242424242,
+      "recall": 0.48221343873517786,
+      "f1": 0.6337662337662338,
+      "reference_velocity_ge_32": {
+        "tp": 122,
+        "fp": 10,
+        "fn": 110,
+        "reference": 232,
+        "estimated": 132,
+        "precision": 0.9242424242424242,
+        "recall": 0.5258620689655172,
+        "f1": 0.6703296703296703
+      },
+      "elapsed_seconds": 0.7647820000420325,
+      "separation_seconds": 0.0,
+      "duration": 36.562721088435374
+    },
+    {
+      "id": "drummer8__session1__8_funk_96_beat_4-4_51",
+      "tp": 552,
+      "fp": 61,
+      "fn": 101,
+      "reference": 653,
+      "estimated": 613,
+      "precision": 0.9004893964110929,
+      "recall": 0.8453292496171516,
+      "f1": 0.8720379146919431,
+      "reference_velocity_ge_32": {
+        "tp": 551,
+        "fp": 62,
+        "fn": 98,
+        "reference": 649,
+        "estimated": 613,
+        "precision": 0.8988580750407831,
+        "recall": 0.8489984591679507,
+        "f1": 0.873217115689382
+      },
+      "elapsed_seconds": 1.9166913999943063,
+      "separation_seconds": 0.0,
+      "duration": 159.71260770975056
+    },
+    {
+      "id": "drummer8__session1__8_funk_96_beat_4-4_15",
+      "tp": 576,
+      "fp": 35,
+      "fn": 77,
+      "reference": 653,
+      "estimated": 611,
+      "precision": 0.9427168576104746,
+      "recall": 0.8820826952526799,
+      "f1": 0.9113924050632911,
+      "reference_velocity_ge_32": {
+        "tp": 576,
+        "fp": 35,
+        "fn": 73,
+        "reference": 649,
+        "estimated": 611,
+        "precision": 0.9427168576104746,
+        "recall": 0.8875192604006163,
+        "f1": 0.9142857142857143
+      },
+      "elapsed_seconds": 19.084062300040387,
+      "separation_seconds": 0.0,
+      "duration": 159.55877551020407
+    }
+  ],
+  "detail": {
+    "crash": {
+      "tp": 12,
+      "fp": 66,
+      "fn": 98,
+      "reference": 110,
+      "estimated": 78,
+      "precision": 0.15384615384615385,
+      "recall": 0.10909090909090909,
+      "f1": 0.1276595744680851
+    },
+    "ride": {
+      "tp": 10,
+      "fp": 1,
+      "fn": 485,
+      "reference": 495,
+      "estimated": 11,
+      "precision": 0.9090909090909091,
+      "recall": 0.020202020202020204,
+      "f1": 0.039525691699604744
+    },
+    "open_hat": {
+      "tp": 255,
+      "fp": 115,
+      "fn": 463,
+      "reference": 718,
+      "estimated": 370,
+      "precision": 0.6891891891891891,
+      "recall": 0.3551532033426184,
+      "f1": 0.46875
+    },
+    "closed_hat": {
+      "tp": 875,
+      "fp": 573,
+      "fn": 1511,
+      "reference": 2386,
+      "estimated": 1448,
+      "precision": 0.6042817679558011,
+      "recall": 0.36672254819782063,
+      "f1": 0.45644235785080856
+    },
+    "tom": {
+      "tp": 581,
+      "fp": 124,
+      "fn": 534,
+      "reference": 1115,
+      "estimated": 705,
+      "precision": 0.8241134751773049,
+      "recall": 0.5210762331838565,
+      "f1": 0.6384615384615384
+    }
+  },
+  "individual_toms": {
+    "high_tom": {
+      "tp": 49,
+      "fp": 78,
+      "fn": 303,
+      "reference": 352,
+      "estimated": 127,
+      "precision": 0.3858267716535433,
+      "recall": 0.13920454545454544,
+      "f1": 0.2045929018789144
+    },
+    "mid_tom": {
+      "tp": 114,
+      "fp": 195,
+      "fn": 176,
+      "reference": 290,
+      "estimated": 309,
+      "precision": 0.36893203883495146,
+      "recall": 0.3931034482758621,
+      "f1": 0.3806343906510851
+    },
+    "floor_tom": {
+      "tp": 189,
+      "fp": 80,
+      "fn": 284,
+      "reference": 473,
+      "estimated": 269,
+      "precision": 0.7026022304832714,
+      "recall": 0.39957716701902746,
+      "f1": 0.5094339622641509
+    }
+  },
+  "coverage": true,
+  "gate": "FAIL",
+  "G7": "FAIL",
+  "thresholds": [
+    0.85,
+    0.75,
+    0.8
+  ],
+  "reference_velocity_ge_32": {
+    "per_class": {
+      "kick": {
+        "tp": 2234,
+        "fp": 546,
+        "fn": 280,
+        "reference": 2514,
+        "estimated": 2780,
+        "precision": 0.8035971223021583,
+        "recall": 0.888623707239459,
+        "f1": 0.8439743105402342
+      },
+      "snare": {
+        "tp": 1629,
+        "fp": 235,
+        "fn": 1295,
+        "reference": 2924,
+        "estimated": 1864,
+        "precision": 0.8739270386266095,
+        "recall": 0.5571135430916553,
+        "f1": 0.6804511278195489
+      },
+      "hat": {
+        "tp": 1480,
+        "fp": 379,
+        "fn": 2732,
+        "reference": 4212,
+        "estimated": 1859,
+        "precision": 0.7961269499731038,
+        "recall": 0.3513770180436847,
+        "f1": 0.4875638280349201
+      }
+    },
+    "detail": {
+      "crash": {
+        "tp": 12,
+        "fp": 66,
+        "fn": 68,
+        "reference": 80,
+        "estimated": 78,
+        "precision": 0.15384615384615385,
+        "recall": 0.15,
+        "f1": 0.1518987341772152
+      },
+      "ride": {
+        "tp": 10,
+        "fp": 1,
+        "fn": 449,
+        "reference": 459,
+        "estimated": 11,
+        "precision": 0.9090909090909091,
+        "recall": 0.02178649237472767,
+        "f1": 0.0425531914893617
+      },
+      "open_hat": {
+        "tp": 255,
+        "fp": 115,
+        "fn": 452,
+        "reference": 707,
+        "estimated": 370,
+        "precision": 0.6891891891891891,
+        "recall": 0.3606789250353607,
+        "f1": 0.4735376044568245
+      },
+      "closed_hat": {
+        "tp": 868,
+        "fp": 580,
+        "fn": 1246,
+        "reference": 2114,
+        "estimated": 1448,
+        "precision": 0.5994475138121547,
+        "recall": 0.4105960264900662,
+        "f1": 0.48736664795058954
+      },
+      "tom": {
+        "tp": 581,
+        "fp": 124,
+        "fn": 525,
+        "reference": 1106,
+        "estimated": 705,
+        "precision": 0.8241134751773049,
+        "recall": 0.5253164556962026,
+        "f1": 0.6416344561016013
+      }
+    },
+    "individual_toms": {
+      "high_tom": {
+        "tp": 49,
+        "fp": 78,
+        "fn": 301,
+        "reference": 350,
+        "estimated": 127,
+        "precision": 0.3858267716535433,
+        "recall": 0.14,
+        "f1": 0.20545073375262055
+      },
+      "mid_tom": {
+        "tp": 114,
+        "fp": 195,
+        "fn": 174,
+        "reference": 288,
+        "estimated": 309,
+        "precision": 0.36893203883495146,
+        "recall": 0.3958333333333333,
+        "f1": 0.38190954773869346
+      },
+      "floor_tom": {
+        "tp": 189,
+        "fp": 80,
+        "fn": 279,
+        "reference": 468,
+        "estimated": 269,
+        "precision": 0.7026022304832714,
+        "recall": 0.40384615384615385,
+        "f1": 0.5128900949796472
+      }
+    },
+    "micro": {
+      "tp": 5343,
+      "fp": 1160,
+      "fn": 4307,
+      "reference": 9650,
+      "estimated": 6503,
+      "precision": 0.8216207904044287,
+      "recall": 0.553678756476684,
+      "f1": 0.6615489382777193
+    },
+    "track_mean_f1": 0.6342769880821666,
+    "policy": "Reference velocity >=32 only; all predictions retained; informational, never gated"
+  },
+  "confusion": {
+    "basic": {
+      "hat": {
+        "hat": 1492,
+        "kick": 123,
+        "no_prediction": 2748,
+        "other": 192,
+        "snare": 47
+      },
+      "other": {
+        "other": 815,
+        "kick": 81,
+        "no_prediction": 758,
+        "snare": 49,
+        "hat": 17
+      },
+      "snare": {
+        "hat": 227,
+        "no_prediction": 1618,
+        "snare": 1685,
+        "other": 114,
+        "kick": 130
+      },
+      "kick": {
+        "kick": 2278,
+        "no_prediction": 707,
+        "other": 10,
+        "hat": 5,
+        "snare": 5
+      },
+      "no_reference": {
+        "other": 201,
+        "kick": 168,
+        "snare": 78,
+        "hat": 118
+      }
+    },
+    "detail": {
+      "pedal_hat": {
+        "closed_hat": 105,
+        "kick": 49,
+        "no_prediction": 1203,
+        "other": 64,
+        "crash": 16,
+        "snare": 26,
+        "open_hat": 10,
+        "tom": 18,
+        "pedal_hat": 6,
+        "side_stick": 1
+      },
+      "snare": {
+        "closed_hat": 208,
+        "no_prediction": 1587,
+        "snare": 1669,
+        "other": 75,
+        "kick": 127,
+        "side_stick": 2,
+        "tom": 33,
+        "crash": 5,
+        "open_hat": 26,
+        "pedal_hat": 19
+      },
+      "tom": {
+        "tom": 581,
+        "kick": 67,
+        "no_prediction": 320,
+        "other": 101,
+        "snare": 43,
+        "crash": 1,
+        "closed_hat": 2
+      },
+      "closed_hat": {
+        "closed_hat": 875,
+        "other": 95,
+        "kick": 62,
+        "side_stick": 3,
+        "snare": 19,
+        "no_prediction": 1287,
+        "open_hat": 39,
+        "pedal_hat": 6
+      },
+      "kick": {
+        "kick": 2278,
+        "no_prediction": 700,
+        "tom": 5,
+        "closed_hat": 7,
+        "other": 8,
+        "snare": 5,
+        "pedal_hat": 1,
+        "open_hat": 1
+      },
+      "no_reference": {
+        "other": 129,
+        "kick": 165,
+        "side_stick": 2,
+        "snare": 77,
+        "closed_hat": 93,
+        "open_hat": 19,
+        "tom": 67,
+        "crash": 6,
+        "pedal_hat": 6
+      },
+      "open_hat": {
+        "kick": 13,
+        "other": 29,
+        "closed_hat": 147,
+        "no_prediction": 262,
+        "open_hat": 255,
+        "pedal_hat": 3,
+        "crash": 7,
+        "snare": 1,
+        "ride": 1
+      },
+      "side_stick": {
+        "other": 6,
+        "kick": 1,
+        "snare": 8,
+        "no_prediction": 8
+      },
+      "crash": {
+        "other": 1,
+        "no_prediction": 91,
+        "crash": 12,
+        "closed_hat": 1,
+        "snare": 1,
+        "tom": 1,
+        "kick": 3
+      },
+      "ride": {
+        "crash": 31,
+        "kick": 15,
+        "no_prediction": 372,
+        "closed_hat": 10,
+        "other": 30,
+        "open_hat": 20,
+        "snare": 7,
+        "ride": 10
+      }
+    }
+  },
+  "confusion_policy": "Diagnostic only: reserve same-class matches, then pair residual cross-class onsets chronologically within the same +/-50ms window; no_prediction/no_reference are unmatched. Does not change scored matches."
+}

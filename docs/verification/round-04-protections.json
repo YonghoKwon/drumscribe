@@ -9,10 +9,13 @@
   "port8000_pid": 25300,
   "port8000_health": 200,
   "training_pid": 53328,
+  "training_process_live": false,
+  "training_completion_verified": true,
   "training_outside_windows_job": true,
+  "detachment_evidence": "recorded worker Job check plus verified clean completion",
   "external_untracked_instruction": "docs/ai/instructions/ROUND-05-PREP.md preserved and unstaged",
   "system_settings_changed": false,
   "scope_rule_fully_satisfied": false,
-  "scope_exception": "Initial rg AGENTS path lookup mistakenly included C:/Project; 2 other-project paths output, no file bodies opened; subsequent project exploration confined to drumscribe",
+  "scope_exception": "AGENTS path lookup in prior and continuation sessions mistakenly included C:/Project; other-project AGENTS paths output, no file bodies opened; project contents inspected only in drumscribe",
   "repository_anchors_preserved": true
 }

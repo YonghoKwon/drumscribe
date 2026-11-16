@@ -37,3 +37,14 @@ C 이어가기(본 학습 완료 후에만, GPU순차):
 세션 수명 분리: 단순 DETACHED_PROCESS/CREATE_NEW_PROCESS_GROUP만으로는 Codex의Windows Job 안에 남는 것을 실제 점검에서 발견했다. 최종 launcher는 기존WMI `Win32_Process.Create`를 ShowWindow0으로 호출해 숨김 worker를 만들며, worker가 `IsProcessInJob=False`를 확인해야 실행한다. 시스템서비스/레지스트리/작업스케줄러 설정은 바꾸지 않는다. 실제 학습·CPU감시 프로세스의 Job 외부 상태는 `docs/verification/round-04-protections.json`과 process.json에 기록한다.
 
 750step 체크포인트 복원 후 다음7개 기록스텝의 loss를 대조한 추가 비트일치 검사는 FAIL(7/7불일치,max절대차0.002026960). 모델/optimizer/RNG/스텝 복원으로 학습은 계속되지만 비트단위 학습 궤적 재현은 보장하지 않는다. 근거 `docs/verification/round-04-resume.json`; 기대값/허용오차를 바꾸지 않았다. 이는 최종 체크포인트의 평가재현 F2와 별도이며 F2는 C에서 검증해야 한다.
+
+최종평가 후 재현·되돌리기 검사는 아래 순서로 GPU 한 작업씩 실행한다. `evaluation`은 이전에 분리한 동일 stem을 입력으로 모든 공개 세트와 실제4곡을 **새로 채보**하며, 원시 이벤트와 재집계 수치의 완전 일치를 검사한다(오차 허용 없음). 실제 곡은 박자 추적·기보도 다시 실행한다. 체크포인트와 후처리는 변경하지 않는다. `missing`은 별도 프로세스에서 가중치 경로 한 개를 실제로 없는 디렉터리로 지정해 원본 모델 추론을 확인한다. 설치된 가중치나 사용자 서버 설정은 옮기거나 변경하지 않는다.
+
+```powershell
+& C:/Users/ho270/anaconda3/envs/drumscribe/python.exe -m training.launch reproduce training.reproduce evaluation
+# reproduce 프로세스 종료와 docs/verification/round-04-reproduction.json을 확인한 다음:
+& C:/Users/ho270/anaconda3/envs/drumscribe/python.exe -m training.reproduce original
+& C:/Users/ho270/anaconda3/envs/drumscribe/python.exe -m training.reproduce missing
+```
+
+기본 모델 선택은 `docs/runtime-config.json`의 `transcription_checkpoint` 또는 프로세스 환경 `DRUMSCRIBE_TRANSCRIBER` 하나로 `original`/`finetuned`를 지정한다. 학습 재구성 명령·난수·고정 목록은 위 절차와 `round04.json`, `manifest.json`, `backing.json`에 있으며 학습 재개의 비트 불일치 기록은 최종 추론 재현 결과와 함께 계속 보고한다.

@@ -1,8 +1,8 @@
 {
   "gate": "PASS",
-  "port": 6048,
+  "port": 3120,
   "health": 200,
-  "own_server_pid": 57708,
+  "own_server_pid": 60100,
   "port8000_pid": 25300,
   "preserved": true,
   "gpu_job_submitted": false

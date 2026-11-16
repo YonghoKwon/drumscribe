@@ -1,0 +1,108 @@
+{
+  "tracks": 22,
+  "original_tracks_unchanged": true,
+  "inference": {
+    "version": 2,
+    "strategy": "overlap",
+    "overlap_seconds": 1.28,
+    "weak_compression": null,
+    "secondary_hat_articulation": null,
+    "model": "adt-str 1.0.0 setting-tau-0.8",
+    "tom_postprocess": "spectral_adaptive",
+    "adtof_enabled": false,
+    "adtof_thresholds": null,
+    "finetune_weights_sha256": "161ac8f3b32deb5e27f48875f5846cc327e30c9138fab6a76f1d0656e089f701",
+    "finetune_config_sha256": "645ff73607cf8cebc71da07ad0016740cf82043fa56a62be4783074c8550cee9",
+    "finetune_adt_config_sha256": "a565a66cbb39b03e83eb29babaf474ba83bd4500ae1025868c9f65f84d2d6a3f"
+  },
+  "before": {
+    "high_tom": {
+      "tp": 15,
+      "fp": 18,
+      "fn": 97,
+      "reference": 112,
+      "estimated": 33,
+      "precision": 0.45454545454545453,
+      "recall": 0.13392857142857142,
+      "f1": 0.20689655172413793
+    },
+    "mid_tom": {
+      "tp": 18,
+      "fp": 31,
+      "fn": 21,
+      "reference": 39,
+      "estimated": 49,
+      "precision": 0.3673469387755102,
+      "recall": 0.46153846153846156,
+      "f1": 0.4090909090909091
+    },
+    "floor_tom": {
+      "tp": 59,
+      "fp": 59,
+      "fn": 42,
+      "reference": 101,
+      "estimated": 118,
+      "precision": 0.5,
+      "recall": 0.5841584158415841,
+      "f1": 0.5388127853881278
+    }
+  },
+  "after": {
+    "high_tom": {
+      "tp": 35,
+      "fp": 16,
+      "fn": 77,
+      "reference": 112,
+      "estimated": 51,
+      "precision": 0.6862745098039216,
+      "recall": 0.3125,
+      "f1": 0.4294478527607362
+    },
+    "mid_tom": {
+      "tp": 25,
+      "fp": 51,
+      "fn": 14,
+      "reference": 39,
+      "estimated": 76,
+      "precision": 0.32894736842105265,
+      "recall": 0.6410256410256411,
+      "f1": 0.43478260869565216
+    },
+    "floor_tom": {
+      "tp": 74,
+      "fp": 28,
+      "fn": 27,
+      "reference": 101,
+      "estimated": 102,
+      "precision": 0.7254901960784313,
+      "recall": 0.7326732673267327,
+      "f1": 0.729064039408867
+    }
+  },
+  "confusion": {
+    "floor_tom": {
+      "floor_tom": 74,
+      "high_tom": 4,
+      "mid_tom": 14,
+      "no_prediction": 7,
+      "crash": 1,
+      "snare": 1
+    },
+    "high_tom": {
+      "high_tom": 35,
+      "no_prediction": 21,
+      "mid_tom": 34,
+      "floor_tom": 22
+    },
+    "mid_tom": {
+      "mid_tom": 25,
+      "high_tom": 10,
+      "no_prediction": 3,
+      "floor_tom": 1
+    }
+  },
+  "threshold_f1": 0.6,
+  "minimum_reference": 30,
+  "tolerance_seconds": 0.05,
+  "gate": "FAIL"
+}

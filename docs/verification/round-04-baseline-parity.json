@@ -1,0 +1,11 @@
+{
+  "gate": "PASS",
+  "checks": {
+    "G3": true,
+    "G4": true,
+    "G7": true,
+    "G8": true
+  },
+  "original_public": "ROUND-03 frozen predictions reaggregated under identical original settings; no new original inference needed",
+  "original_real": "ROUND-03 final raw/beat/notation frozen results reused"
+}

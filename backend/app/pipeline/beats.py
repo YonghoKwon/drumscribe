@@ -138,7 +138,10 @@ def drum_grid(events, duration, seed_bpm, *, audio=None, sr=None, allow_octaves=
     anchor = min(crashes) if crashes else next((e['onset'] for e in playing if e['instrument']=='kick'), start)
     phases = [phase % bar, (phase+2*period) % bar]
     phase = min(phases, key=lambda p:abs((anchor-p+bar/2)%bar-bar/2))
-    first = max(0., phase + math.floor((start-phase+.05)/bar)*bar)
+    first = phase + math.floor((start-phase+.05)/bar)*bar
+    # Clamping a negative value to zero would silently move the bar line; step one bar forward instead.
+    while first < 0.:
+        first += bar
     return {'bpm': bpm, 'first_beat': first, 'beats': np.arange(first, end+period/2, period).tolist(),
             'tracker': 'drum-grid' if allow_octaves else 'drum-refine', 'manual_first_beat': False,
             'performance_start': start, 'performance_end': min(duration,end+period/4),

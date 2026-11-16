@@ -38,9 +38,12 @@ def track(path, events=None, method=None):
 
 
 def performance_window(events, duration, audio=None, sr=None):
-    """Longest playing passage, separated only by >=3s without kit attacks.
+    """Span from the first to the last real playing passage.
 
-    This detects an isolated logo followed by silence without knowing any song.
+    Passages are separated by >=3s without kit attacks. A short isolated burst
+    at either end (a logo sting, a stick click) is left out, but a drum break in
+    the middle of a song stays inside the span and is notated as rest bars, so
+    a song with a long break is no longer cut down to its longest passage.
     Raw events, including weak hits, remain intact for analysis and evaluation.
     """
     from backend.app.notation.instruments import INSTRUMENTS
@@ -54,14 +57,20 @@ def performance_window(events, duration, audio=None, sr=None):
         times = [t for t in times if audible(t)]
     if not times:
         return 0., duration
-    passages, start, last = [], times[0], times[0]
+    passages, start, last, count = [], times[0], times[0], 1
     for t in times[1:]:
         if t-last >= 3.:
-            passages.append((start, last))
-            start = t
+            passages.append((start, last, count))
+            start, count = t, 0
         last = t
-    passages.append((start, last))
-    return max(passages, key=lambda span: span[1]-span[0])
+        count += 1
+    passages.append((start, last, count))
+    # Real playing lasts a few bars; a sting or count-in click does not.
+    real = [span for span in passages if span[1]-span[0] >= 4. and span[2] >= 12]
+    if not real:
+        longest = max(passages, key=lambda span: span[1]-span[0])
+        return longest[0], longest[1]
+    return real[0][0], real[-1][1]
 
 
 def drum_grid(events, duration, seed_bpm, *, audio=None, sr=None, allow_octaves=True):
@@ -129,7 +138,10 @@ def drum_grid(events, duration, seed_bpm, *, audio=None, sr=None, allow_octaves=
     anchor = min(crashes) if crashes else next((e['onset'] for e in playing if e['instrument']=='kick'), start)
     phases = [phase % bar, (phase+2*period) % bar]
     phase = min(phases, key=lambda p:abs((anchor-p+bar/2)%bar-bar/2))
-    first = max(0., phase + math.floor((start-phase+.05)/bar)*bar)
+    first = phase + math.floor((start-phase+.05)/bar)*bar
+    # Clamping a negative value to zero would silently move the bar line; step one bar forward instead.
+    while first < 0.:
+        first += bar
     return {'bpm': bpm, 'first_beat': first, 'beats': np.arange(first, end+period/2, period).tolist(),
             'tracker': 'drum-grid' if allow_octaves else 'drum-refine', 'manual_first_beat': False,
             'performance_start': start, 'performance_end': min(duration,end+period/4),

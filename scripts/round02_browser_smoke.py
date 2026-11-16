@@ -120,6 +120,9 @@ try:
     assert evaluate("document.querySelector('input[name=mode]').click(); mode()==='auto'")
     assert evaluate("document.getElementById('legend').textContent.includes('스몰 탐') && document.getElementById('legend').textContent.includes('미들 탐')")
     screenshot('auto-home-desktop.png')
+    command('Emulation.setDeviceMetricsOverride',{'width':375,'height':844,'deviceScaleFactor':1,'mobile':True})
+    assert evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth')
+    screenshot('auto-home-mobile-375.png')
     uploads = []
     for set_name, mode in [('drums_only','drums'), ('band_mix','band')]:
         if uploads:
@@ -169,6 +172,8 @@ try:
         command('Emulation.setDeviceMetricsOverride',{'width':375,'height':844,'deviceScaleFactor':1,'mobile':True})
         evaluate("window.dispatchEvent(new Event('resize')); true")
         time.sleep(.5)
+        mobile_counts=evaluate('systemMeasureCounts()')
+        assert mobile_counts and all(c==4 for c in mobile_counts[:-1]) and 1<=mobile_counts[-1]<=4
         assert evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth')
         pan = evaluate("(()=>{const x=document.querySelector('.score-scroll'); x.scrollLeft=x.scrollWidth; return x.scrollLeft>0})()")
         assert pan
@@ -176,6 +181,7 @@ try:
         screenshot(mode+'-mobile-375.png')
         uploads.append({'mode':mode,'actual_mode':state_before['mode'],'selected_mode':state_before['selected_mode'],'source_track':item['id'],'input_format':source.suffix,'job_id':job_id,
                         'live_score_svg_pages':live_svg,'raw_sha256':before,'preprocessing':raw_data['preprocessing'],
+                        'desktop_system_measure_counts':system_counts,'mobile_system_measure_counts':mobile_counts,
                         'revision_before':state_before['revision'],'revision_after':state_after['revision'],
                         'rescore_bpm':98,'rescore_first_beat':.25,'rescore_raw_sha256_unchanged':True,
                         'print_button_wiring':True,'print_css':True,'mobile_viewport':375,'body_horizontal_overflow':False,

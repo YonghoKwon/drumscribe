@@ -69,6 +69,47 @@
           "snare": 4,
           "closed_hat": 2
         }
+      },
+      "confusion_by_set": {
+        "drums_only": {
+          "floor_tom": {
+            "floor_tom": 21,
+            "no_prediction": 6
+          },
+          "high_tom": {
+            "mid_tom": 2,
+            "floor_tom": 11,
+            "high_tom": 3,
+            "hand_clap": 1,
+            "no_prediction": 5
+          },
+          "mid_tom": {
+            "mid_tom": 6,
+            "no_prediction": 3,
+            "floor_tom": 5
+          }
+        },
+        "band_mix": {
+          "floor_tom": {
+            "floor_tom": 8,
+            "closed_hat": 2,
+            "kick": 4,
+            "no_prediction": 5
+          },
+          "high_tom": {
+            "high_tom": 1,
+            "floor_tom": 3,
+            "snare": 1,
+            "closed_hat": 2
+          },
+          "mid_tom": {
+            "mid_tom": 4,
+            "floor_tom": 2,
+            "snare": 4,
+            "no_prediction": 1,
+            "closed_hat": 2
+          }
+        }
       }
     },
     "spectral3": {
@@ -140,6 +181,49 @@
           "floor_tom": 1,
           "closed_hat": 2
         }
+      },
+      "confusion_by_set": {
+        "drums_only": {
+          "floor_tom": {
+            "floor_tom": 10,
+            "mid_tom": 6,
+            "hand_clap": 1,
+            "closed_hat": 2,
+            "no_prediction": 8
+          },
+          "high_tom": {
+            "high_tom": 5,
+            "mid_tom": 6,
+            "floor_tom": 6,
+            "no_prediction": 5
+          },
+          "mid_tom": {
+            "mid_tom": 6,
+            "high_tom": 3,
+            "no_prediction": 5
+          }
+        },
+        "band_mix": {
+          "floor_tom": {
+            "floor_tom": 8,
+            "closed_hat": 2,
+            "kick": 4,
+            "no_prediction": 5
+          },
+          "high_tom": {
+            "high_tom": 3,
+            "snare": 1,
+            "closed_hat": 2,
+            "floor_tom": 1
+          },
+          "mid_tom": {
+            "mid_tom": 7,
+            "no_prediction": 1,
+            "snare": 2,
+            "floor_tom": 1,
+            "closed_hat": 2
+          }
+        }
       }
     },
     "spectral_adaptive": {
@@ -210,6 +294,48 @@
           "snare": 2,
           "closed_hat": 2
         }
+      },
+      "confusion_by_set": {
+        "drums_only": {
+          "floor_tom": {
+            "floor_tom": 21,
+            "no_prediction": 6
+          },
+          "high_tom": {
+            "mid_tom": 6,
+            "floor_tom": 7,
+            "hand_clap": 1,
+            "tambourine": 1,
+            "high_tom": 2,
+            "no_prediction": 5
+          },
+          "mid_tom": {
+            "mid_tom": 5,
+            "floor_tom": 6,
+            "no_prediction": 3
+          }
+        },
+        "band_mix": {
+          "floor_tom": {
+            "floor_tom": 8,
+            "closed_hat": 2,
+            "kick": 4,
+            "no_prediction": 5
+          },
+          "high_tom": {
+            "high_tom": 3,
+            "snare": 1,
+            "closed_hat": 2,
+            "floor_tom": 1
+          },
+          "mid_tom": {
+            "mid_tom": 7,
+            "no_prediction": 1,
+            "snare": 2,
+            "floor_tom": 1,
+            "closed_hat": 2
+          }
+        }
       }
     },
     "primary": {
@@ -279,6 +405,48 @@
           "floor_tom": 8,
           "snare": 5,
           "closed_hat": 2
+        }
+      },
+      "confusion_by_set": {
+        "drums_only": {
+          "floor_tom": {
+            "floor_tom": 20,
+            "no_prediction": 7
+          },
+          "high_tom": {
+            "high_tom": 5,
+            "mid_tom": 2,
+            "floor_tom": 6,
+            "hand_clap": 1,
+            "no_prediction": 8
+          },
+          "mid_tom": {
+            "mid_tom": 4,
+            "no_prediction": 5,
+            "floor_tom": 5
+          }
+        },
+        "band_mix": {
+          "floor_tom": {
+            "floor_tom": 7,
+            "closed_hat": 2,
+            "kick": 4,
+            "snare": 1,
+            "no_prediction": 5
+          },
+          "high_tom": {
+            "high_tom": 1,
+            "floor_tom": 3,
+            "snare": 1,
+            "closed_hat": 2
+          },
+          "mid_tom": {
+            "mid_tom": 2,
+            "floor_tom": 3,
+            "snare": 5,
+            "no_prediction": 1,
+            "closed_hat": 2
+          }
         }
       }
     }

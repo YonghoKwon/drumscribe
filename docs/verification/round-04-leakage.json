@@ -1,0 +1,21 @@
+{
+  "gate": "PASS",
+  "counts": {
+    "performance_train_validation_overlap": 0,
+    "train_evaluation_overlap": 0,
+    "validation_evaluation_overlap": 0,
+    "session_train_validation_overlap": 0,
+    "drummer_train_validation_overlap": 0,
+    "backing_train_validation_overlap": 0,
+    "backing_evaluation_overlap": 0
+  },
+  "evaluation_performances": 31,
+  "prepared_recordings": 1896,
+  "user_material_used": false,
+  "all_inputs_dataset_scoped": true,
+  "prepared_source_metadata_exact": true,
+  "manifest_sha256": "da0d197c574ef0c36e3eadffb47b31f1f605fadc0338d87a45a37a641ef8234b",
+  "prepared_sha256": "c42e794b6b109214ebb2bf55d5c0183c5f7fd5c6923b23264869957a91848426",
+  "backing_sha256": "dcb2e8f2513f4227f530fc5d65bb098f575e100fb3263afea3990fd809a7d2aa",
+  "scope": "Every performance excludes every kit and fragment; source metadata and all prepared input paths checked; stem SHA verified; no user song/PDF/video accessed by this audit"
+}

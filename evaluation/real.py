@@ -38,7 +38,14 @@ def grids(reference, events, duration, *, grouped=False):
     """Exact sixteenth sets on the independently frozen reference clock."""
     from backend.app.notation.score import quantize
     selected = set(reference['selected_measures'])
-    convert = family if grouped else lambda name: 'snare' if name == 'side_stick' else name
+    # ROUND-02 transcribed some hats only at family granularity. Preserve that
+    # original scoring contract; never treat an unknown articulation as closed.
+    generic_hats = any(e['instrument']=='hat' for b in reference['bars'] for e in b['hits'])
+    def individual(name):
+        if generic_hats and name in ('closed_hat','open_hat','pedal_hat'):
+            return 'hat'
+        return 'snare' if name == 'side_stick' else name
+    convert = family if grouped else individual
     rr = {(b['number'], e['tick'], convert(e['instrument'])) for b in reference['bars'] for e in b['hits']}
     aligned, _, origin = quantize(events, duration, reference['bpm'], reference['first_downbeat_seconds'])
     pp = {(int((e['grid_tick']+origin)//16)+1, int((e['grid_tick']+origin)%16), convert(e['instrument'])) for e in aligned}

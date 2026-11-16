@@ -31,3 +31,13 @@ def test_reference_clock_preroll_and_fill_partition_are_independent_of_product()
     assert result['partitions']['ordinary']['micro']['f1'] == 1
     assert result['partitions']['fill']['micro']['f1'] == 0
     assert result['all_micro']['f1'] == .5
+
+
+def test_round02_generic_hat_reference_preserves_original_family_contract():
+    reference=dict(bpm=120,first_downbeat_seconds=0,selected_measures=[1],
+                   bars=[dict(number=1,hits=[dict(tick=0,instrument='hat')],uncertain=[])])
+    raw=dict(duration=1,events=[dict(onset=0,instrument='open_hat',velocity=1)])
+    result=assess(reference,raw)
+    assert result['all_micro']['f1']==result['grid_f1']['hat']['f1']==1
+    assert result['grid_f1']['closed_hat']['f1'] is None
+    assert result['grid_f1']['open_hat']['f1'] is None

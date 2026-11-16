@@ -101,7 +101,7 @@ def submit(job_id, source):
     EXECUTOR.submit(process,job_id,source)
 
 
-def notation(job_id, bpm, first_beat):
+def notation(job_id, bpm, first_beat, notation_start=None):
     with LOCK:
         target = folder(job_id)
         raw = json.loads((target/'raw.json').read_text(encoding='utf-8'))
@@ -109,18 +109,28 @@ def notation(job_id, bpm, first_beat):
         window = state.get('notation_window')
         events = raw['events']
         duration = raw['duration']
+        notation_start = state.get('notation_start') if notation_start is None else notation_start
+        score_first = first_beat
         if window:
-            events = [e for e in events if window['start'] <= e['onset'] < window['end']]
+            start = window['start'] if notation_start is None else notation_start
+            events = [e for e in events if start <= e['onset'] < window['end']]
             duration = window['end']
+        elif notation_start is not None:
+            events = [e for e in events if e['onset'] >= notation_start]
+        if notation_start is not None:
+            import math
+            bar = 240/bpm
+            score_first += math.floor((notation_start-first_beat)/bar+1e-9)*bar
+            while score_first < 0: score_first += bar
         temporary = target/'score-next.musicxml'
-        grid = write_score(events,duration,bpm,first_beat,temporary)
+        grid = write_score(events,duration,bpm,score_first,temporary)
         grid['outside_playing_passage_events'] = len(raw['events'])-len(events)
         temporary.replace(target/'score.musicxml')
         write_json(target/'events.json',{'analysis':{k:v for k,v in raw.items() if k!='events'},
                                         'raw_events':raw['events'],
                                         'events':grid.pop('events'),'notation':grid})
         state = read(job_id)
-        return update(job_id,bpm=bpm,first_beat=first_beat,revision=state['revision']+1,
+        return update(job_id,bpm=bpm,first_beat=first_beat,notation_start=notation_start,revision=state['revision']+1,
                       measure_count=grid['measure_count'],omitted_events=grid['omitted_events'],
                       omitted_by_instrument=grid['omitted_by_instrument'],
                       merged_events=grid['merged_events'])

@@ -134,10 +134,25 @@ def drum_grid(events, duration, seed_bpm, *, audio=None, sr=None, allow_octaves=
     best = max(candidates, key=lambda c:c['score'])
     bpm, phase = best['bpm'], best['phase']
     period, bar = 60/bpm, 240/bpm
+    # A short opening passage can join a logo and a count even without a
+    # three-second gap between them. Compare its periodicity to the whole song;
+    # never match a channel fingerprint, a filename, or reference notation.
+    kit_times = sorted(e['onset'] for e in playing)
+    boundary = next((i for i in range(1,len(kit_times)) if kit_times[i]-kit_times[i-1]>=3.),None)
+    opening_removed = False
+    if boundary is not None and kit_times[boundary-1]-kit_times[0] <= 4*bar:
+        cut = kit_times[boundary]
+        early = times[times<cut]; later = times[times>=cut]
+        coherence = lambda t: float(abs(np.mean(np.exp(2j*np.pi*t/(period/2))))) if len(t) else 0.
+        if len(early)>=8 and len(later)>=32 and coherence(early)<.35 and coherence(later)>=.60:
+            start = cut
+            playing = [e for e in events if start<=e['onset']<=end]
+            opening_removed = True
     crashes = [e['onset'] for e in playing if e['instrument'] in ('crash','china','splash')]
     anchor = min(crashes) if crashes else next((e['onset'] for e in playing if e['instrument']=='kick'), start)
     phases = [phase % bar, (phase+2*period) % bar]
-    phase = min(phases, key=lambda p:abs((anchor-p+bar/2)%bar-bar/2))
+    # All crash arrivals vote on the bar cycle rather than the first crash.
+    phase = max(phases, key=lambda p:float(np.mean(np.cos(2*np.pi*(np.asarray(crashes)-p)/bar)))) if crashes else min(phases, key=lambda p:abs((anchor-p+bar/2)%bar-bar/2))
     first = phase + math.floor((start-phase+.05)/bar)*bar
     # Clamping a negative value to zero would silently move the bar line; step one bar forward instead.
     while first < 0.:
@@ -145,5 +160,6 @@ def drum_grid(events, duration, seed_bpm, *, audio=None, sr=None, allow_octaves=
     return {'bpm': bpm, 'first_beat': first, 'beats': np.arange(first, end+period/2, period).tolist(),
             'tracker': 'drum-grid' if allow_octaves else 'drum-refine', 'manual_first_beat': False,
             'performance_start': start, 'performance_end': min(duration,end+period/4),
+            'opening_removed': opening_removed, 'bar_phase_policy': 'whole_performance_crash_cycle',
             'phase_anchor': anchor, 'candidates': candidates,
             'warning': 'Heuristic downbeat; review pickup and long silent passages manually'}

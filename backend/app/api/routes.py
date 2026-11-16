@@ -134,6 +134,7 @@ class Grid(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     bpm: float = Field(ge=20,le=400)
     first_beat: float = Field(ge=0)
+    notation_start: float | None = Field(default=None,ge=0)
 
 
 @router.post('/jobs/{job_id}/notation')
@@ -143,7 +144,9 @@ def rescore(job_id: str, grid: Grid):
         raise HTTPException(409,'Job is not complete')
     if grid.first_beat > state['duration']:
         raise HTTPException(422,'First beat must be inside the audio duration')
+    if grid.notation_start is not None and grid.notation_start >= (state.get('notation_window') or {}).get('end',state['duration']):
+        raise HTTPException(422,'Notation start must be before the end of the playing passage')
     try:
-        return service.notation(job_id,grid.bpm,grid.first_beat)
+        return service.notation(job_id,grid.bpm,grid.first_beat,grid.notation_start)
     except ValueError as exc:
         raise HTTPException(422,str(exc))

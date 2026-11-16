@@ -161,6 +161,14 @@
         <button type="button" data-target="firstBeat" data-delta="0.05" aria-label="첫 박 0.05초 뒤로">+</button>
       </div>
     </div>
+    <div class="field">
+      <label for="notationStart">악보 시작 위치 (초)</label>
+      <div class="stepper">
+        <button type="button" data-target="notationStart" data-delta="-0.05" aria-label="악보 시작 0.05초 앞으로">−</button>
+        <input id="notationStart" class="num" type="number" inputmode="decimal" min="0" step="0.001" value="0" required disabled>
+        <button type="button" data-target="notationStart" data-delta="0.05" aria-label="악보 시작 0.05초 뒤로">+</button>
+      </div>
+    </div>
     <button id="rescore" type="submit" class="btn" disabled>악보 다시 그리기</button>
   </form>
   <div class="actions">

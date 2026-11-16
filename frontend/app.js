@@ -217,7 +217,8 @@ async function poll(id) {
     if (state.status === 'failed') throw new Error(state.error || '분석하지 못했습니다. 다른 파일로 다시 시도해 주세요.');
     if (state.status === 'done') {
       $('bpm').value = state.bpm.toFixed(2); $('firstBeat').value = state.first_beat.toFixed(3); $('firstBeat').max = state.duration;
-      for (const name of ['bpm', 'firstBeat', 'rescore']) $(name).disabled = false;
+      $('notationStart').value = (state.notation_start ?? state.notation_window?.start ?? 0).toFixed(3); $('notationStart').max = state.duration;
+      for (const name of ['bpm', 'firstBeat', 'notationStart', 'rescore']) $(name).disabled = false;
       links(state); setView('result'); await draw(state); return;
     }
     await new Promise(resolve => setTimeout(resolve, 800));
@@ -228,7 +229,7 @@ $('uploadForm').addEventListener('submit', async event => {
   if (!selectedFile) return showError('먼저 파일을 선택하거나 녹음해 주세요.');
   if (selectedFile.size > MAX_BYTES) return showError('파일이 128MB를 넘습니다. 더 짧게 자르거나 MP3로 바꿔 올려 주세요.');
   busy(true);
-  for (const id of ['bpm', 'firstBeat', 'rescore', 'print']) $(id).disabled = true;
+  for (const id of ['bpm', 'firstBeat', 'notationStart', 'rescore', 'print']) $(id).disabled = true;
   for (const id of ['xmlLink', 'jsonLink']) $(id).hidden = true;
   $('status').textContent = STAGE_TEXT.uploading; $('progress').value = 0; showSteps('uploading'); setView('working');
   try {
@@ -252,7 +253,7 @@ $('gridForm').addEventListener('submit', async event => {
   event.preventDefault(); clearError(); if (!currentJob) return;
   $('rescore').disabled = true;
   try {
-    const state = await jsonRequest(`/api/jobs/${currentJob}/notation`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({bpm: Number($('bpm').value), first_beat: Number($('firstBeat').value)})});
+    const state = await jsonRequest(`/api/jobs/${currentJob}/notation`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({bpm: Number($('bpm').value), first_beat: Number($('firstBeat').value), notation_start: Number($('notationStart').value)})});
     resetPractice(); await draw(state); $('status').textContent = '박자 보정 완료';
   } catch (error) { showError(error.message); } finally { $('rescore').disabled = false; }
 });
@@ -400,9 +401,9 @@ async function loadListening(state) {
   const response = await fetch(`${state.result.events}?v=${state.revision}`, {cache: 'no-store'});
   if (!response.ok) return;
   const data = await response.json(), sixteenth = 15 / state.bpm;
-  timing = {start: state.first_beat + (data.notation.lead_in_origin_tick || 0) * sixteenth, whole: 240 / state.bpm};
+  timing = {start: data.notation.first_beat + (data.notation.lead_in_origin_tick || 0) * sixteenth, whole: 240 / state.bpm};
   hits = data.events.filter(event => VOICE[event.instrument])
-    .map(event => ({t: timing.start + event.grid_tick * sixteenth, i: event.instrument, v: Math.max(.25, Math.min(1, (event.velocity || 90) / 127))}))
+    .map(event => ({t: timing.start + (event.grid_tick + (event.subtick || 0) / 2) * sixteenth, i: event.instrument, v: Math.max(.25, Math.min(1, (event.velocity || 90) / 127))}))
     .sort((a, b) => a.t - b.t);
   $('seek').max = state.duration; $('playTotal').textContent = clockText(state.duration);
   $('play').disabled = false; $('seek').disabled = false;

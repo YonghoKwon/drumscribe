@@ -76,7 +76,7 @@ def product():
     for row in read(REPORT/'round-05-real.json'):
         path=OUT/row['song']/f'lv{row["level"]}/round05/final/score.musicxml'
         notation.append(dict(song=row['song'],level=row['level'],errors=measure_errors(path)))
-    write(REPORT/'round-05-notation.json',dict(gate='PASS' if all(not r['errors'] for r in notation) else 'FAIL',scores=notation,total_errors=sum(len(r['errors']) for r in notation)))
+    write(REPORT/'round-05-notation.json',dict(gate='PASS' if all(not r['errors'] for r in notation) else 'FAIL',score_count=len(notation),scores=notation,total_errors=sum(len(r['errors']) for r in notation)))
     suites={}
     for key in ('full','final'):
         xml=ET.parse(folder/(key+'.xml')).getroot()

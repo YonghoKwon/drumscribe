@@ -1,0 +1,6 @@
+{
+  "gate": "PASS",
+  "events_exact": true,
+  "events": 1263,
+  "scope": "fresh final product inference vs independently built selection bank on tuning gaehwa Lv1; no confirmation reused"
+}

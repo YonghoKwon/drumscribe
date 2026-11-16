@@ -1,0 +1,30 @@
+{
+  "name": "rest:finetuned-w0h0|hat:finetuned-w1h0|crash:original-w0h0",
+  "composition": {
+    "rest": "finetuned-w0h0",
+    "hat": "finetuned-w1h0",
+    "crash": "original-w0h0"
+  },
+  "checkpoint": "var/models/finetune/run/best",
+  "weights_sha256": "161ac8f3b32deb5e27f48875f5846cc327e30c9138fab6a76f1d0656e089f701",
+  "tom_postprocess": "spectral_adaptive",
+  "ownership": "exclusive family, exact duplicate keeps maximum velocity; cross-instrument chords preserved",
+  "selection_rule": "mean of three song micro-F1 values (gaehwa levels pool TP/FP/FN within song), both E-GMD drums_only/band_mix selection basic micro >= finetuned alone - .01; ties fewer models, weak passes, lexical",
+  "egmd_finetuned_baseline": {
+    "drums_only": 0.8576535586610334,
+    "band_mix": 0.7687464224384659
+  },
+  "objective": 0.6127512829146764,
+  "pichailban_not_accessed": true,
+  "additional_training": false,
+  "checkpoint_files": {
+    "model.safetensors": "161ac8f3b32deb5e27f48875f5846cc327e30c9138fab6a76f1d0656e089f701",
+    "config.json": "645ff73607cf8cebc71da07ad0016740cf82043fa56a62be4783074c8550cee9",
+    "adt_config.yaml": "a565a66cbb39b03e83eb29babaf474ba83bd4500ae1025868c9f65f84d2d6a3f"
+  },
+  "original_files": {
+    "model.safetensors": "f94d1773d929166e0a3f63d305975aa6667512f8a71d7706872e1f8b23ca930b",
+    "config.json": "645ff73607cf8cebc71da07ad0016740cf82043fa56a62be4783074c8550cee9",
+    "adt_config.yaml": "a565a66cbb39b03e83eb29babaf474ba83bd4500ae1025868c9f65f84d2d6a3f"
+  }
+}

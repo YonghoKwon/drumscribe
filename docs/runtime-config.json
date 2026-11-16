@@ -21,5 +21,6 @@
     "secondary_hat_policy": "onsets_only",
     "tom_postprocess": "spectral_adaptive",
     "hat_postprocess": "identity"
-  }
+  },
+  "real_songs_selection": "training/round05-selection.json"
 }

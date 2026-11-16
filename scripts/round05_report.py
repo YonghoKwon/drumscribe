@@ -80,7 +80,7 @@ def gate_summary():
         'G2':dict(status=time['gate'],numbers=dict(port=time['port'],health=time['health'])),
         'G3':dict(status=public['drums_only']['gate'],numbers=dict(micro=public['drums_only']['micro']['f1'],classes=public['drums_only']['per_class'],mean=public['drums_only']['track_mean_f1'])),
         'G4':dict(status=public['band_mix']['gate'],numbers=dict(micro=public['band_mix']['micro']['f1'],classes=public['band_mix']['per_class'],mean=public['band_mix']['track_mean_f1'])),
-        'G5':dict(status=read(REPORT/'round-05-notation.json')['gate'],numbers=dict(errors=read(REPORT/'round-05-notation.json')['total_errors'])),
+        'G5':dict(status=read(REPORT/'round-05-notation.json')['gate'],numbers=dict(scores=read(REPORT/'round-05-notation.json')['score_count'],errors=read(REPORT/'round-05-notation.json')['total_errors'])),
         'G6':dict(status='PASS' if tests['suites']['final']['failures']==tests['suites']['final']['errors']==0 else 'FAIL',numbers=read(REPORT/'round-05-e2e.json')),
         'G7':dict(status=public['drums_only']['G7'],numbers=public['drums_only']['detail']),
         'G8':dict(status=public['g8']['gate'],numbers=public['g8']['after'])}

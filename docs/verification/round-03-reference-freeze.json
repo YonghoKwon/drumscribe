@@ -1,0 +1,14 @@
+{
+  "base": "2fe58a5",
+  "coverage": {
+    "lv1": 88,
+    "lv2": 88
+  },
+  "all_fills_included": true,
+  "predictions_seen": false,
+  "reference_sha256": {
+    "lv1.reference.json": "d6bca1abc5a0ed7390404558f494ad34914636bd55d83afb67c2746c8f4adbe9",
+    "lv2.reference.json": "f88eabf4771d5e2454ed3bc355618e2c9579373bd707367a5409c089a322a8fe"
+  },
+  "policy": "All bars1-88, original score/read-only waveform alignment before predictions. No exclusions; original +/-50ms gate matching untouched."
+}

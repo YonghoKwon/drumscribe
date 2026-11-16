@@ -1,0 +1,99 @@
+{
+  "policy": "Diagnostic only after choice freeze. Dominant80..500Hz peak is NOT guaranteed drum fundamental; mixture and stem comparison cannot isolate causal separation loss. No reference exclusions or reselection.",
+  "rows": [
+    {
+      "id": "synthetic-03",
+      "split": "holdout",
+      "reference_toms": 3,
+      "coincident_kick": 1,
+      "dominant_peak_within_two_semitones": 1,
+      "peak_rank_correlation": -0.5,
+      "median_mix_peak": 114.28571428571428,
+      "median_stem_peak": 114.28571428571428
+    },
+    {
+      "id": "synthetic-04",
+      "split": "holdout",
+      "reference_toms": 1,
+      "coincident_kick": 0,
+      "dominant_peak_within_two_semitones": 1,
+      "peak_rank_correlation": null,
+      "median_mix_peak": 85.71428571428571,
+      "median_stem_peak": 85.71428571428571
+    },
+    {
+      "id": "synthetic-06",
+      "split": "selection",
+      "reference_toms": 27,
+      "coincident_kick": 0,
+      "dominant_peak_within_two_semitones": 18,
+      "peak_rank_correlation": 0.7348019476357469,
+      "median_mix_peak": 157.14285714285714,
+      "median_stem_peak": 85.71428571428571
+    },
+    {
+      "id": "synthetic-07",
+      "split": "holdout",
+      "reference_toms": 75,
+      "coincident_kick": 0,
+      "dominant_peak_within_two_semitones": 28,
+      "peak_rank_correlation": -0.10698987675754136,
+      "median_mix_peak": 178.57142857142856,
+      "median_stem_peak": 178.57142857142856
+    },
+    {
+      "id": "synthetic-08",
+      "split": "selection",
+      "reference_toms": 12,
+      "coincident_kick": 3,
+      "dominant_peak_within_two_semitones": 6,
+      "peak_rank_correlation": -0.03392878781183676,
+      "median_mix_peak": 153.57142857142856,
+      "median_stem_peak": 153.57142857142856
+    },
+    {
+      "id": "shutdown-lv1",
+      "reference_toms": 68,
+      "predicted_toms": 57,
+      "under_six_predicted": false,
+      "dominant_peak_within_two_semitones": 58,
+      "peak_rank_correlation": 0.6484802781903758,
+      "median_mix_peak": 121.42857142857142,
+      "median_stem_peak": 121.42857142857142,
+      "coincident_kick": 10
+    },
+    {
+      "id": "shutdown-lv2",
+      "reference_toms": 13,
+      "predicted_toms": 76,
+      "under_six_predicted": false,
+      "dominant_peak_within_two_semitones": 13,
+      "peak_rank_correlation": 0.9999999999999999,
+      "median_mix_peak": 135.7142857142857,
+      "median_stem_peak": 135.7142857142857,
+      "coincident_kick": 6
+    },
+    {
+      "id": "cheongrok-lv1",
+      "reference_toms": 4,
+      "predicted_toms": 12,
+      "under_six_predicted": false,
+      "dominant_peak_within_two_semitones": 4,
+      "peak_rank_correlation": 1.0,
+      "median_mix_peak": 85.71428571428571,
+      "median_stem_peak": 85.71428571428571,
+      "coincident_kick": 0
+    },
+    {
+      "id": "cheongrok-lv2",
+      "reference_toms": 4,
+      "predicted_toms": 9,
+      "under_six_predicted": false,
+      "dominant_peak_within_two_semitones": 4,
+      "peak_rank_correlation": null,
+      "median_mix_peak": 85.71428571428571,
+      "median_stem_peak": 85.71428571428571,
+      "coincident_kick": 0
+    }
+  ]
+}

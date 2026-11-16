@@ -1,5 +1,6 @@
 """G8 only: augmented reference-count coverage; original G3/G7 set stays intact."""
 import hashlib,json,subprocess,sys
+from pathlib import Path
 from collections import Counter,defaultdict
 from backend.app import runtime
 from backend.app.pipeline.transcribe import transcribe,inference_signature,PREPROCESSING
@@ -10,7 +11,7 @@ from evaluation.metrics.onsets import counts,scores,total
 from scripts.round02_fix_metrics import exact_confusion
 
 def read(p):return json.loads(p.read_text(encoding='utf-8'))
-def evaluate():
+def evaluate(output_path=None):
     path=runtime.ROOT/'evaluation/datasets/drums_only_g8.json'
     manifest=read(path);original=read(runtime.ROOT/'evaluation/datasets/drums_only.json')
     assert manifest['tracks'][:len(original['tracks'])]==original['tracks'],'Original20 changed'
@@ -45,7 +46,14 @@ def evaluate():
             'before':{k:scores(total(v)) for k,v in before.items()},'after':{k:scores(total(v)) for k,v in after.items()},
             'confusion':{r:dict(c) for r,c in matrix.items()},'threshold_f1':.60,'minimum_reference':30,'tolerance_seconds':.05}
     result['gate']='PASS' if all(s['reference']>=30 and s['f1']>=.60 for s in result['after'].values()) else 'FAIL'
-    (runtime.ROOT/'docs/verification/round-02-fix-g8.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+    output_path=Path(output_path) if output_path else runtime.ROOT/'docs/verification/round-02-fix-g8.json'
+    output_path.write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(result,indent=2),flush=True)
     return result
-if __name__=='__main__':sys.exit(0 if evaluate()['gate']=='PASS' else 1)
+if __name__=='__main__':
+    import argparse
+    from pathlib import Path
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--output',help='Aggregate report destination; does not change G8 scoring')
+    args=parser.parse_args()
+    sys.exit(0 if evaluate(args.output)['gate']=='PASS' else 1)

@@ -1,0 +1,41 @@
+{
+  "reviewed_product": [
+    "backend/app/pipeline/details.py",
+    "backend/app/pipeline/transcribe.py",
+    "docs/runtime-config.json"
+  ],
+  "reviewed_evaluation": [
+    "evaluation/real.py",
+    "evaluation/g8.py",
+    "scripts/round03_candidates.py",
+    "scripts/round03_parity.py"
+  ],
+  "checked": [
+    "No score/reference/song-dependent logic in product",
+    "Only instrument label changes; attack time/count/velocity/model_pitch preserved",
+    "Signature includes non-identity policy and rejects typo; legacy identity signature preserved",
+    "Full original onset matcher and frozen manifests untouched",
+    "Sustain rejects prior cymbal and imminent metal attack contamination",
+    "Sparse/contaminated tom candidates retain originals; rejected candidates are not deployed",
+    "No confirmation ranking or re-selection",
+    "Unknown-articulation ROUND-02 references retain original family scoring; supported metrics and decisions unchanged"
+  ],
+  "meaningful_tests": [
+    "Synthetic fast vs sustained noise attacks, including velocity2",
+    "Prior crash and next hat contamination",
+    "Sparse contaminated tom fallback",
+    "Prediction cache invalidation and unsupported policy",
+    "Independent reference clock/pre-roll/fill partition",
+    "Wrong class and shifted cells remain errors",
+    "ROUND-02 generic HH compatibility"
+  ],
+  "review_scope": "Self-review per ROUND-03 D. No separate agent or new review session requested.",
+  "remaining": [
+    "Unmeasured generalization across new acoustic kits",
+    "Cymbal spill can still mimic openness",
+    "Original longest-passage notation heuristic",
+    "Manual references lack independent second transcription",
+    "Same-song levels are correlated",
+    "No fine-tuning benchmark or model training executed"
+  ]
+}

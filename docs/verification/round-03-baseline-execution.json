@@ -1,0 +1,7 @@
+{
+  "initial_powershell_wrapper_exit": 1,
+  "initial_stderr": "Library warning treated as PowerShell NativeCommandError; two complete result groups exist",
+  "cached_aggregate_exit": 0,
+  "inference_rerun": false,
+  "complete_artifacts": 6
+}

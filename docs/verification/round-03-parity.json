@@ -1,0 +1,338 @@
+{
+  "policy": "Exact full event dictionaries, not just aggregate F1; all velocities. Product is actual fresh inference/API.",
+  "matches": 34,
+  "rows": [
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16",
+      "exact_events_match": true,
+      "events": 168,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__98_neworleans-funk_84_fill_4-4_1",
+      "exact_events_match": true,
+      "events": 20,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__6_hiphop-groove6_87_beat_4-4_36",
+      "exact_events_match": true,
+      "events": 285,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer3__session1__26_rock_120_beat_4-4_36",
+      "exact_events_match": true,
+      "events": 18,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__167_afrocuban-rhumba_110_fill_4-4_21",
+      "exact_events_match": true,
+      "events": 12,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__eval_session__6_hiphop-groove6_87_beat_4-4_1",
+      "exact_events_match": true,
+      "events": 288,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__1_funk-groove1_138_beat_4-4_36",
+      "exact_events_match": true,
+      "events": 286,
+      "labels_changed": 5
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__eval_session__8_rock-groove8_65_beat_4-4_1",
+      "exact_events_match": true,
+      "events": 214,
+      "labels_changed": 1
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__83_country_78_fill_4-4_36",
+      "exact_events_match": true,
+      "events": 11,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__4_jazz-funk_116_beat_4-4_1",
+      "exact_events_match": true,
+      "events": 776,
+      "labels_changed": 3
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__110_rock-prog_190_beat_4-4_35",
+      "exact_events_match": true,
+      "events": 722,
+      "labels_changed": 2
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__85_neworleans-funk_93_fill_4-4_21",
+      "exact_events_match": true,
+      "events": 33,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__132_soul_105_beat_4-4_21",
+      "exact_events_match": true,
+      "events": 779,
+      "labels_changed": 7
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__2_funk-groove2_105_beat_4-4_16",
+      "exact_events_match": true,
+      "events": 248,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__40_rock_112_fill_4-4_35",
+      "exact_events_match": true,
+      "events": 18,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__122_jazz-fusion_96_fill_4-4_35",
+      "exact_events_match": true,
+      "events": 33,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__8_rock-groove8_65_beat_4-4_16",
+      "exact_events_match": true,
+      "events": 230,
+      "labels_changed": 2
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__session1__8_funk_96_beat_4-4_21",
+      "exact_events_match": true,
+      "events": 670,
+      "labels_changed": 5
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__9_soul-groove9_105_beat_4-4_16",
+      "exact_events_match": true,
+      "events": 223,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__116_afrocuban-bembe_122_fill_4-4_35",
+      "exact_events_match": true,
+      "events": 14,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__73_neworleans-funk_93_fill_4-4_36",
+      "exact_events_match": true,
+      "events": 59,
+      "labels_changed": 0
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__session1__19_funk_108_beat_4-4_1",
+      "exact_events_match": true,
+      "events": 1553,
+      "labels_changed": 0
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-01",
+      "exact_events_match": true,
+      "events": 153,
+      "labels_changed": 2
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-02",
+      "exact_events_match": true,
+      "events": 303,
+      "labels_changed": 0
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-03",
+      "exact_events_match": true,
+      "events": 301,
+      "labels_changed": 0
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-04",
+      "exact_events_match": true,
+      "events": 271,
+      "labels_changed": 3
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-05",
+      "exact_events_match": true,
+      "events": 235,
+      "labels_changed": 5
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-06",
+      "exact_events_match": true,
+      "events": 747,
+      "labels_changed": 0
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-07",
+      "exact_events_match": true,
+      "events": 792,
+      "labels_changed": 9
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-08",
+      "exact_events_match": true,
+      "events": 659,
+      "labels_changed": 15
+    },
+    {
+      "set": "real",
+      "id": "shutdown-lv1",
+      "exact_events_match": true,
+      "events": 1445,
+      "labels_changed": 2
+    },
+    {
+      "set": "real",
+      "id": "shutdown-lv2",
+      "exact_events_match": true,
+      "events": 1616,
+      "labels_changed": 0
+    },
+    {
+      "set": "real",
+      "id": "cheongrok-lv1",
+      "exact_events_match": true,
+      "events": 1086,
+      "labels_changed": 0
+    },
+    {
+      "set": "real",
+      "id": "cheongrok-lv2",
+      "exact_events_match": true,
+      "events": 1470,
+      "labels_changed": 10
+    }
+  ],
+  "velocity": {
+    "drums_only": {
+      "before": {
+        "0~31": {
+          "tp": 233,
+          "reference": 955,
+          "recall": 0.24397905759162303
+        },
+        "32~63": {
+          "tp": 1299,
+          "reference": 2201,
+          "recall": 0.5901862789641072
+        },
+        "64~95": {
+          "tp": 955,
+          "reference": 1524,
+          "recall": 0.6266404199475065
+        },
+        "96~127": {
+          "tp": 1094,
+          "reference": 1454,
+          "recall": 0.7524071526822559
+        }
+      },
+      "after": {
+        "0~31": {
+          "tp": 233,
+          "reference": 955,
+          "recall": 0.24397905759162303
+        },
+        "32~63": {
+          "tp": 1297,
+          "reference": 2201,
+          "recall": 0.5892776010904135
+        },
+        "64~95": {
+          "tp": 956,
+          "reference": 1524,
+          "recall": 0.6272965879265092
+        },
+        "96~127": {
+          "tp": 1105,
+          "reference": 1454,
+          "recall": 0.7599724896836314
+        }
+      }
+    },
+    "band_mix": {
+      "before": {
+        "0~31": {
+          "tp": 201,
+          "reference": 759,
+          "recall": 0.2648221343873518
+        },
+        "32~63": {
+          "tp": 874,
+          "reference": 1730,
+          "recall": 0.5052023121387283
+        },
+        "64~95": {
+          "tp": 577,
+          "reference": 1064,
+          "recall": 0.5422932330827067
+        },
+        "96~127": {
+          "tp": 663,
+          "reference": 894,
+          "recall": 0.7416107382550335
+        }
+      },
+      "after": {
+        "0~31": {
+          "tp": 202,
+          "reference": 759,
+          "recall": 0.26613965744400525
+        },
+        "32~63": {
+          "tp": 874,
+          "reference": 1730,
+          "recall": 0.5052023121387283
+        },
+        "64~95": {
+          "tp": 577,
+          "reference": 1064,
+          "recall": 0.5422932330827067
+        },
+        "96~127": {
+          "tp": 675,
+          "reference": 894,
+          "recall": 0.7550335570469798
+        }
+      }
+    }
+  }
+}

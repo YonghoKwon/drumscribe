@@ -1,0 +1,93 @@
+[
+  {
+    "name": "G3",
+    "argv": [
+      "-m",
+      "evaluation.run",
+      "--set",
+      "drums_only"
+    ],
+    "exit_code": 1,
+    "seconds": 374.38972989999456,
+    "log": "var/logs/round03/G3-193448.log"
+  },
+  {
+    "name": "G4",
+    "argv": [
+      "-m",
+      "evaluation.run",
+      "--set",
+      "band_mix"
+    ],
+    "exit_code": 1,
+    "seconds": 326.7170185999712,
+    "log": "var/logs/round03/G4-194102.log"
+  },
+  {
+    "name": "G7",
+    "argv": [
+      "-m",
+      "evaluation.run",
+      "--set",
+      "drums_only",
+      "--detail",
+      "--cache-only"
+    ],
+    "exit_code": 1,
+    "seconds": 2.4201093000010587,
+    "log": "var/logs/round03/G7-194629.log"
+  },
+  {
+    "name": "G8",
+    "argv": [
+      "-m",
+      "evaluation.g8",
+      "--output",
+      "docs/verification/round-03-g8.json"
+    ],
+    "exit_code": 1,
+    "seconds": 133.40471400000388,
+    "log": "var/logs/round03/G8-194631.log"
+  },
+  {
+    "name": "G5-drums",
+    "argv": [
+      "scripts/render_evaluation.py",
+      "drums_only"
+    ],
+    "exit_code": 0,
+    "seconds": 6.3522443999536335,
+    "log": "var/logs/round03/G5-drums-194845.log"
+  },
+  {
+    "name": "G5-band",
+    "argv": [
+      "scripts/render_evaluation.py",
+      "band_mix"
+    ],
+    "exit_code": 0,
+    "seconds": 5.82306000002427,
+    "log": "var/logs/round03/G5-band-194851.log"
+  },
+  {
+    "name": "G1-G6",
+    "argv": [
+      "-m",
+      "pytest",
+      "-q",
+      "--basetemp=var/tmp/round03-full"
+    ],
+    "exit_code": 0,
+    "seconds": 102.00135979999322,
+    "log": "var/logs/round03/G1-G6-194857.log"
+  },
+  {
+    "name": "real-HTTP",
+    "argv": [
+      "scripts/round03_real_acceptance.py"
+    ],
+    "exit_code": 0,
+    "seconds": 242.21384509996278,
+    "log": "var/logs/round03/real-HTTP-195039.log"
+  }
+]

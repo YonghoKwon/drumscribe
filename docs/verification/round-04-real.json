@@ -1,0 +1,1441 @@
+[
+  {
+    "song": "shutdown",
+    "level": 1,
+    "health": 200,
+    "port": 5681,
+    "raw_preserved": true,
+    "before": {
+      "grid_f1": {
+        "kick": {
+          "tp": 256,
+          "fp": 49,
+          "fn": 63,
+          "reference": 319,
+          "f1": 0.8205128205128205
+        },
+        "snare": {
+          "tp": 168,
+          "fp": 13,
+          "fn": 7,
+          "reference": 175,
+          "f1": 0.9438202247191011
+        },
+        "hat": {
+          "tp": 378,
+          "fp": 68,
+          "fn": 141,
+          "reference": 519,
+          "f1": 0.783419689119171
+        },
+        "open_hat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "closed_hat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "crash": {
+          "tp": 17,
+          "fp": 10,
+          "fn": 0,
+          "reference": 17,
+          "f1": 0.7727272727272727
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 113,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "high_tom": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 12,
+          "reference": 12,
+          "f1": 0.0
+        },
+        "mid_tom": {
+          "tp": 3,
+          "fp": 13,
+          "fn": 0,
+          "reference": 3,
+          "f1": 0.3157894736842105
+        },
+        "floor_tom": {
+          "tp": 10,
+          "fp": 3,
+          "fn": 43,
+          "reference": 53,
+          "f1": 0.30303030303030304
+        },
+        "tom": {
+          "tp": 25,
+          "fp": 7,
+          "fn": 43,
+          "reference": 68,
+          "f1": 0.5
+        }
+      },
+      "all_micro": {
+        "tp": 832,
+        "fp": 310,
+        "fn": 266,
+        "reference": 1098,
+        "f1": 0.7428571428571429
+      },
+      "partitions": {
+        "fill": {
+          "measures": 0,
+          "micro": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "f1": null
+          },
+          "errors": {
+            "exact_tp": 0,
+            "missed": 0,
+            "false_positive": 0,
+            "misclassified": 0,
+            "confusion": {},
+            "one_tick_shift": 0,
+            "shift_direction": {},
+            "raw_fn": 0,
+            "raw_fp": 0
+          }
+        },
+        "ordinary": {
+          "measures": 88,
+          "micro": {
+            "tp": 832,
+            "fp": 310,
+            "fn": 266,
+            "reference": 1098,
+            "f1": 0.7428571428571429
+          },
+          "errors": {
+            "exact_tp": 832,
+            "missed": 144,
+            "false_positive": 188,
+            "misclassified": 117,
+            "confusion": {
+              "hat->ride": 45,
+              "hat->kick": 11,
+              "kick->ride": 11,
+              "hat->crash": 4,
+              "high_tom->mid_tom": 10,
+              "snare->mid_tom": 1,
+              "hat->snare": 2,
+              "hat->tambourine": 13,
+              "floor_tom->tambourine": 4,
+              "floor_tom->hat": 5,
+              "snare->hat": 3,
+              "high_tom->floor_tom": 1,
+              "kick->tambourine": 4,
+              "floor_tom->shaker": 1,
+              "high_tom->hat": 1,
+              "floor_tom->snare": 1
+            },
+            "one_tick_shift": 5,
+            "shift_direction": {
+              "1": 2,
+              "-1": 3
+            },
+            "raw_fn": 266,
+            "raw_fp": 310
+          }
+        }
+      },
+      "errors": {
+        "exact_tp": 832,
+        "missed": 144,
+        "false_positive": 188,
+        "misclassified": 117,
+        "confusion": {
+          "hat->ride": 45,
+          "hat->kick": 11,
+          "kick->ride": 11,
+          "hat->crash": 4,
+          "high_tom->mid_tom": 10,
+          "snare->mid_tom": 1,
+          "hat->snare": 2,
+          "hat->tambourine": 13,
+          "floor_tom->tambourine": 4,
+          "floor_tom->hat": 5,
+          "snare->hat": 3,
+          "high_tom->floor_tom": 1,
+          "kick->tambourine": 4,
+          "floor_tom->shaker": 1,
+          "high_tom->hat": 1,
+          "floor_tom->snare": 1
+        },
+        "one_tick_shift": 5,
+        "shift_direction": {
+          "1": 2,
+          "-1": 3
+        },
+        "raw_fn": 266,
+        "raw_fp": 310
+      },
+      "tempo": 89.00044558463985,
+      "tempo_error_percent": 0.0005006568987164783,
+      "first_downbeat_error_seconds": 0.001338130287842354,
+      "sixteenth_seconds": 0.16853932584269662,
+      "measure_count": 102,
+      "measure_delta": 1
+    },
+    "after": {
+      "grid_f1": {
+        "kick": {
+          "tp": 257,
+          "fp": 39,
+          "fn": 62,
+          "reference": 319,
+          "f1": 0.8357723577235773
+        },
+        "snare": {
+          "tp": 168,
+          "fp": 8,
+          "fn": 7,
+          "reference": 175,
+          "f1": 0.9572649572649573
+        },
+        "hat": {
+          "tp": 338,
+          "fp": 41,
+          "fn": 181,
+          "reference": 519,
+          "f1": 0.7527839643652561
+        },
+        "open_hat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "closed_hat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "crash": {
+          "tp": 17,
+          "fp": 38,
+          "fn": 0,
+          "reference": 17,
+          "f1": 0.4722222222222222
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 120,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "high_tom": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 12,
+          "reference": 12,
+          "f1": 0.0
+        },
+        "mid_tom": {
+          "tp": 0,
+          "fp": 14,
+          "fn": 3,
+          "reference": 3,
+          "f1": 0.0
+        },
+        "floor_tom": {
+          "tp": 8,
+          "fp": 4,
+          "fn": 45,
+          "reference": 53,
+          "f1": 0.24615384615384617
+        },
+        "tom": {
+          "tp": 23,
+          "fp": 4,
+          "fn": 45,
+          "reference": 68,
+          "f1": 0.4842105263157895
+        }
+      },
+      "all_micro": {
+        "tp": 788,
+        "fp": 265,
+        "fn": 310,
+        "reference": 1098,
+        "f1": 0.7326824732682473
+      },
+      "partitions": {
+        "fill": {
+          "measures": 0,
+          "micro": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "f1": null
+          },
+          "errors": {
+            "exact_tp": 0,
+            "missed": 0,
+            "false_positive": 0,
+            "misclassified": 0,
+            "confusion": {},
+            "one_tick_shift": 0,
+            "shift_direction": {},
+            "raw_fn": 0,
+            "raw_fp": 0
+          }
+        },
+        "ordinary": {
+          "measures": 88,
+          "micro": {
+            "tp": 788,
+            "fp": 265,
+            "fn": 310,
+            "reference": 1098,
+            "f1": 0.7326824732682473
+          },
+          "errors": {
+            "exact_tp": 788,
+            "missed": 126,
+            "false_positive": 81,
+            "misclassified": 183,
+            "confusion": {
+              "hat->ride": 94,
+              "hat->kick": 14,
+              "hat->crash": 25,
+              "high_tom->mid_tom": 11,
+              "mid_tom->floor_tom": 3,
+              "snare->mid_tom": 1,
+              "floor_tom->hat": 18,
+              "floor_tom->crash": 8,
+              "kick->ride": 2,
+              "hat->snare": 1,
+              "snare->hat": 3,
+              "high_tom->floor_tom": 1,
+              "floor_tom->ride": 2
+            },
+            "one_tick_shift": 1,
+            "shift_direction": {
+              "1": 1
+            },
+            "raw_fn": 310,
+            "raw_fp": 265
+          }
+        }
+      },
+      "errors": {
+        "exact_tp": 788,
+        "missed": 126,
+        "false_positive": 81,
+        "misclassified": 183,
+        "confusion": {
+          "hat->ride": 94,
+          "hat->kick": 14,
+          "hat->crash": 25,
+          "high_tom->mid_tom": 11,
+          "mid_tom->floor_tom": 3,
+          "snare->mid_tom": 1,
+          "floor_tom->hat": 18,
+          "floor_tom->crash": 8,
+          "kick->ride": 2,
+          "hat->snare": 1,
+          "snare->hat": 3,
+          "high_tom->floor_tom": 1,
+          "floor_tom->ride": 2
+        },
+        "one_tick_shift": 1,
+        "shift_direction": {
+          "1": 1
+        },
+        "raw_fn": 310,
+        "raw_fp": 265
+      },
+      "tempo": 89.00050780336926,
+      "tempo_error_percent": 0.0005705655834464807,
+      "first_downbeat_error_seconds": 0.0022086305984139187,
+      "sixteenth_seconds": 0.16853932584269662,
+      "measure_count": 101,
+      "measure_delta": 0
+    }
+  },
+  {
+    "song": "shutdown",
+    "level": 2,
+    "health": 200,
+    "port": 5681,
+    "raw_preserved": true,
+    "before": {
+      "grid_f1": {
+        "kick": {
+          "tp": 215,
+          "fp": 70,
+          "fn": 88,
+          "reference": 303,
+          "f1": 0.7312925170068028
+        },
+        "snare": {
+          "tp": 168,
+          "fp": 9,
+          "fn": 3,
+          "reference": 171,
+          "f1": 0.9655172413793104
+        },
+        "hat": {
+          "tp": 405,
+          "fp": 86,
+          "fn": 151,
+          "reference": 556,
+          "f1": 0.7736389684813754
+        },
+        "open_hat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "closed_hat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "crash": {
+          "tp": 24,
+          "fp": 45,
+          "fn": 0,
+          "reference": 24,
+          "f1": 0.5161290322580645
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 89,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "high_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "reference": 6,
+          "f1": 0.0
+        },
+        "mid_tom": {
+          "tp": 0,
+          "fp": 6,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "floor_tom": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 7,
+          "reference": 7,
+          "f1": 0.0
+        },
+        "tom": {
+          "tp": 6,
+          "fp": 3,
+          "fn": 7,
+          "reference": 13,
+          "f1": 0.5454545454545454
+        }
+      },
+      "all_micro": {
+        "tp": 812,
+        "fp": 350,
+        "fn": 255,
+        "reference": 1067,
+        "f1": 0.7285778375953342
+      },
+      "partitions": {
+        "fill": {
+          "measures": 0,
+          "micro": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "f1": null
+          },
+          "errors": {
+            "exact_tp": 0,
+            "missed": 0,
+            "false_positive": 0,
+            "misclassified": 0,
+            "confusion": {},
+            "one_tick_shift": 0,
+            "shift_direction": {},
+            "raw_fn": 0,
+            "raw_fp": 0
+          }
+        },
+        "ordinary": {
+          "measures": 82,
+          "micro": {
+            "tp": 812,
+            "fp": 350,
+            "fn": 255,
+            "reference": 1067,
+            "f1": 0.7285778375953342
+          },
+          "errors": {
+            "exact_tp": 812,
+            "missed": 149,
+            "false_positive": 244,
+            "misclassified": 101,
+            "confusion": {
+              "hat->ride": 17,
+              "kick->ride": 12,
+              "hat->kick": 27,
+              "kick->snare": 3,
+              "hat->snare": 1,
+              "hat->crash": 20,
+              "hat->triangle": 1,
+              "snare->kick": 2,
+              "high_tom->mid_tom": 3,
+              "high_tom->floor_tom": 3,
+              "kick->tambourine": 4,
+              "kick->crash": 1,
+              "hat->tambourine": 6,
+              "kick->hat": 1
+            },
+            "one_tick_shift": 5,
+            "shift_direction": {
+              "-1": 3,
+              "1": 2
+            },
+            "raw_fn": 255,
+            "raw_fp": 350
+          }
+        }
+      },
+      "errors": {
+        "exact_tp": 812,
+        "missed": 149,
+        "false_positive": 244,
+        "misclassified": 101,
+        "confusion": {
+          "hat->ride": 17,
+          "kick->ride": 12,
+          "hat->kick": 27,
+          "kick->snare": 3,
+          "hat->snare": 1,
+          "hat->crash": 20,
+          "hat->triangle": 1,
+          "snare->kick": 2,
+          "high_tom->mid_tom": 3,
+          "high_tom->floor_tom": 3,
+          "kick->tambourine": 4,
+          "kick->crash": 1,
+          "hat->tambourine": 6,
+          "kick->hat": 1
+        },
+        "one_tick_shift": 5,
+        "shift_direction": {
+          "-1": 3,
+          "1": 2
+        },
+        "raw_fn": 255,
+        "raw_fp": 350
+      },
+      "tempo": 89.0015172006285,
+      "tempo_error_percent": 0.0017047198072939196,
+      "first_downbeat_error_seconds": 0.0006485704350494004,
+      "sixteenth_seconds": 0.16853932584269662,
+      "measure_count": 102,
+      "measure_delta": 1
+    },
+    "after": {
+      "grid_f1": {
+        "kick": {
+          "tp": 216,
+          "fp": 60,
+          "fn": 87,
+          "reference": 303,
+          "f1": 0.7461139896373057
+        },
+        "snare": {
+          "tp": 168,
+          "fp": 17,
+          "fn": 3,
+          "reference": 171,
+          "f1": 0.9438202247191011
+        },
+        "hat": {
+          "tp": 247,
+          "fp": 39,
+          "fn": 309,
+          "reference": 556,
+          "f1": 0.5866983372921615
+        },
+        "open_hat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "closed_hat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "crash": {
+          "tp": 24,
+          "fp": 48,
+          "fn": 0,
+          "reference": 24,
+          "f1": 0.5
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 165,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "high_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "reference": 6,
+          "f1": 0.0
+        },
+        "mid_tom": {
+          "tp": 0,
+          "fp": 6,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "floor_tom": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 7,
+          "reference": 7,
+          "f1": 0.0
+        },
+        "tom": {
+          "tp": 6,
+          "fp": 3,
+          "fn": 7,
+          "reference": 13,
+          "f1": 0.5454545454545454
+        }
+      },
+      "all_micro": {
+        "tp": 655,
+        "fp": 338,
+        "fn": 412,
+        "reference": 1067,
+        "f1": 0.6359223300970874
+      },
+      "partitions": {
+        "fill": {
+          "measures": 0,
+          "micro": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "reference": 0,
+            "f1": null
+          },
+          "errors": {
+            "exact_tp": 0,
+            "missed": 0,
+            "false_positive": 0,
+            "misclassified": 0,
+            "confusion": {},
+            "one_tick_shift": 0,
+            "shift_direction": {},
+            "raw_fn": 0,
+            "raw_fp": 0
+          }
+        },
+        "ordinary": {
+          "measures": 82,
+          "micro": {
+            "tp": 655,
+            "fp": 338,
+            "fn": 412,
+            "reference": 1067,
+            "f1": 0.6359223300970874
+          },
+          "errors": {
+            "exact_tp": 655,
+            "missed": 182,
+            "false_positive": 108,
+            "misclassified": 230,
+            "confusion": {
+              "hat->ride": 136,
+              "hat->kick": 36,
+              "hat->crash": 38,
+              "hat->snare": 10,
+              "snare->ride": 1,
+              "high_tom->mid_tom": 2,
+              "high_tom->floor_tom": 3,
+              "kick->snare": 1,
+              "snare->kick": 1,
+              "floor_tom->hat": 1,
+              "high_tom->hat": 1
+            },
+            "one_tick_shift": 0,
+            "shift_direction": {},
+            "raw_fn": 412,
+            "raw_fp": 338
+          }
+        }
+      },
+      "errors": {
+        "exact_tp": 655,
+        "missed": 182,
+        "false_positive": 108,
+        "misclassified": 230,
+        "confusion": {
+          "hat->ride": 136,
+          "hat->kick": 36,
+          "hat->crash": 38,
+          "hat->snare": 10,
+          "snare->ride": 1,
+          "high_tom->mid_tom": 2,
+          "high_tom->floor_tom": 3,
+          "kick->snare": 1,
+          "snare->kick": 1,
+          "floor_tom->hat": 1,
+          "high_tom->hat": 1
+        },
+        "one_tick_shift": 0,
+        "shift_direction": {},
+        "raw_fn": 412,
+        "raw_fp": 338
+      },
+      "tempo": 89.0008845579651,
+      "tempo_error_percent": 0.0009938853540392145,
+      "first_downbeat_error_seconds": 0.00121815876659781,
+      "sixteenth_seconds": 0.16853932584269662,
+      "measure_count": 101,
+      "measure_delta": 0
+    }
+  },
+  {
+    "song": "cheongrok",
+    "level": 1,
+    "health": 200,
+    "port": 5700,
+    "raw_preserved": true,
+    "before": {
+      "grid_f1": {
+        "kick": {
+          "tp": 180,
+          "fp": 10,
+          "fn": 0,
+          "reference": 180,
+          "f1": 0.972972972972973
+        },
+        "snare": {
+          "tp": 188,
+          "fp": 12,
+          "fn": 0,
+          "reference": 188,
+          "f1": 0.9690721649484536
+        },
+        "hat": {
+          "tp": 596,
+          "fp": 27,
+          "fn": 39,
+          "reference": 635,
+          "f1": 0.9475357710651828
+        },
+        "open_hat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "closed_hat": {
+          "tp": 576,
+          "fp": 25,
+          "fn": 59,
+          "reference": 635,
+          "f1": 0.9320388349514563
+        },
+        "crash": {
+          "tp": 17,
+          "fp": 1,
+          "fn": 0,
+          "reference": 17,
+          "f1": 0.9714285714285714
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "high_tom": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "reference": 1,
+          "f1": 1.0
+        },
+        "mid_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "floor_tom": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "reference": 3,
+          "f1": 0.8
+        },
+        "tom": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 1,
+          "reference": 4,
+          "f1": 0.8571428571428571
+        }
+      },
+      "all_micro": {
+        "tp": 964,
+        "fp": 80,
+        "fn": 60,
+        "reference": 1024,
+        "f1": 0.9323017408123792
+      },
+      "partitions": {
+        "fill": {
+          "measures": 12,
+          "micro": {
+            "tp": 112,
+            "fp": 25,
+            "fn": 12,
+            "reference": 124,
+            "f1": 0.8582375478927203
+          },
+          "errors": {
+            "exact_tp": 112,
+            "missed": 9,
+            "false_positive": 22,
+            "misclassified": 3,
+            "confusion": {
+              "closed_hat->pedal_hat": 3
+            },
+            "one_tick_shift": 0,
+            "shift_direction": {},
+            "raw_fn": 12,
+            "raw_fp": 25
+          }
+        },
+        "ordinary": {
+          "measures": 76,
+          "micro": {
+            "tp": 852,
+            "fp": 55,
+            "fn": 48,
+            "reference": 900,
+            "f1": 0.9429994465965689
+          },
+          "errors": {
+            "exact_tp": 852,
+            "missed": 30,
+            "false_positive": 37,
+            "misclassified": 18,
+            "confusion": {
+              "closed_hat->pedal_hat": 17,
+              "closed_hat->crash": 1
+            },
+            "one_tick_shift": 0,
+            "shift_direction": {},
+            "raw_fn": 48,
+            "raw_fp": 55
+          }
+        }
+      },
+      "errors": {
+        "exact_tp": 964,
+        "missed": 39,
+        "false_positive": 59,
+        "misclassified": 21,
+        "confusion": {
+          "closed_hat->pedal_hat": 20,
+          "closed_hat->crash": 1
+        },
+        "one_tick_shift": 0,
+        "shift_direction": {},
+        "raw_fn": 60,
+        "raw_fp": 80
+      },
+      "tempo": 103.00176928412506,
+      "tempo_error_percent": 0.001717751577734461,
+      "first_downbeat_error_seconds": 0.00646965862820803,
+      "sixteenth_seconds": 0.14563106796116504,
+      "measure_count": 88,
+      "measure_delta": 0
+    },
+    "after": {
+      "grid_f1": {
+        "kick": {
+          "tp": 180,
+          "fp": 0,
+          "fn": 0,
+          "reference": 180,
+          "f1": 1.0
+        },
+        "snare": {
+          "tp": 188,
+          "fp": 8,
+          "fn": 0,
+          "reference": 188,
+          "f1": 0.9791666666666666
+        },
+        "hat": {
+          "tp": 454,
+          "fp": 8,
+          "fn": 181,
+          "reference": 635,
+          "f1": 0.8277119416590701
+        },
+        "open_hat": {
+          "tp": 0,
+          "fp": 11,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "closed_hat": {
+          "tp": 420,
+          "fp": 4,
+          "fn": 215,
+          "reference": 635,
+          "f1": 0.7932011331444759
+        },
+        "crash": {
+          "tp": 17,
+          "fp": 9,
+          "fn": 0,
+          "reference": 17,
+          "f1": 0.7906976744186046
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 26,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "high_tom": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "reference": 1,
+          "f1": 1.0
+        },
+        "mid_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "floor_tom": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "reference": 3,
+          "f1": 1.0
+        },
+        "tom": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "reference": 4,
+          "f1": 1.0
+        }
+      },
+      "all_micro": {
+        "tp": 809,
+        "fp": 87,
+        "fn": 215,
+        "reference": 1024,
+        "f1": 0.8427083333333333
+      },
+      "partitions": {
+        "fill": {
+          "measures": 12,
+          "micro": {
+            "tp": 102,
+            "fp": 18,
+            "fn": 22,
+            "reference": 124,
+            "f1": 0.8360655737704918
+          },
+          "errors": {
+            "exact_tp": 102,
+            "missed": 10,
+            "false_positive": 6,
+            "misclassified": 12,
+            "confusion": {
+              "closed_hat->ride": 4,
+              "closed_hat->pedal_hat": 8
+            },
+            "one_tick_shift": 0,
+            "shift_direction": {},
+            "raw_fn": 22,
+            "raw_fp": 18
+          }
+        },
+        "ordinary": {
+          "measures": 76,
+          "micro": {
+            "tp": 707,
+            "fp": 69,
+            "fn": 193,
+            "reference": 900,
+            "f1": 0.8436754176610979
+          },
+          "errors": {
+            "exact_tp": 707,
+            "missed": 135,
+            "false_positive": 11,
+            "misclassified": 58,
+            "confusion": {
+              "closed_hat->crash": 9,
+              "closed_hat->open_hat": 10,
+              "closed_hat->pedal_hat": 16,
+              "closed_hat->snare": 3,
+              "closed_hat->ride": 20
+            },
+            "one_tick_shift": 0,
+            "shift_direction": {},
+            "raw_fn": 193,
+            "raw_fp": 69
+          }
+        }
+      },
+      "errors": {
+        "exact_tp": 809,
+        "missed": 145,
+        "false_positive": 17,
+        "misclassified": 70,
+        "confusion": {
+          "closed_hat->crash": 9,
+          "closed_hat->open_hat": 10,
+          "closed_hat->pedal_hat": 24,
+          "closed_hat->snare": 3,
+          "closed_hat->ride": 24
+        },
+        "one_tick_shift": 0,
+        "shift_direction": {},
+        "raw_fn": 215,
+        "raw_fp": 87
+      },
+      "tempo": 103.00264706811798,
+      "tempo_error_percent": 0.0025699690465730285,
+      "first_downbeat_error_seconds": 0.004804819513989145,
+      "sixteenth_seconds": 0.14563106796116504,
+      "measure_count": 88,
+      "measure_delta": 0
+    }
+  },
+  {
+    "song": "cheongrok",
+    "level": 2,
+    "health": 200,
+    "port": 5700,
+    "raw_preserved": true,
+    "before": {
+      "grid_f1": {
+        "kick": {
+          "tp": 328,
+          "fp": 10,
+          "fn": 0,
+          "reference": 328,
+          "f1": 0.984984984984985
+        },
+        "snare": {
+          "tp": 261,
+          "fp": 5,
+          "fn": 0,
+          "reference": 261,
+          "f1": 0.9905123339658444
+        },
+        "hat": {
+          "tp": 603,
+          "fp": 125,
+          "fn": 47,
+          "reference": 650,
+          "f1": 0.8751814223512336
+        },
+        "open_hat": {
+          "tp": 147,
+          "fp": 9,
+          "fn": 209,
+          "reference": 356,
+          "f1": 0.57421875
+        },
+        "closed_hat": {
+          "tp": 266,
+          "fp": 291,
+          "fn": 28,
+          "reference": 294,
+          "f1": 0.6251468860164512
+        },
+        "crash": {
+          "tp": 17,
+          "fp": 26,
+          "fn": 1,
+          "reference": 18,
+          "f1": 0.5573770491803278
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "high_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "mid_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "floor_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "reference": 4,
+          "f1": 0.0
+        },
+        "tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "reference": 4,
+          "f1": 0.0
+        }
+      },
+      "all_micro": {
+        "tp": 1019,
+        "fp": 385,
+        "fn": 242,
+        "reference": 1261,
+        "f1": 0.7647279549718574
+      },
+      "partitions": {
+        "fill": {
+          "measures": 15,
+          "micro": {
+            "tp": 160,
+            "fp": 76,
+            "fn": 38,
+            "reference": 198,
+            "f1": 0.7373271889400922
+          },
+          "errors": {
+            "exact_tp": 160,
+            "missed": 5,
+            "false_positive": 43,
+            "misclassified": 33,
+            "confusion": {
+              "floor_tom->kick": 1,
+              "open_hat->closed_hat": 26,
+              "closed_hat->open_hat": 1,
+              "floor_tom->closed_hat": 1,
+              "closed_hat->pedal_hat": 3,
+              "closed_hat->crash": 1
+            },
+            "one_tick_shift": 0,
+            "shift_direction": {},
+            "raw_fn": 38,
+            "raw_fp": 76
+          }
+        },
+        "ordinary": {
+          "measures": 73,
+          "micro": {
+            "tp": 859,
+            "fp": 309,
+            "fn": 204,
+            "reference": 1063,
+            "f1": 0.770058269834155
+          },
+          "errors": {
+            "exact_tp": 859,
+            "missed": 38,
+            "false_positive": 143,
+            "misclassified": 164,
+            "confusion": {
+              "crash->closed_hat": 1,
+              "open_hat->crash": 3,
+              "open_hat->closed_hat": 142,
+              "closed_hat->open_hat": 3,
+              "closed_hat->pedal_hat": 6,
+              "open_hat->pedal_hat": 8,
+              "closed_hat->crash": 1
+            },
+            "one_tick_shift": 2,
+            "shift_direction": {
+              "-1": 1,
+              "1": 1
+            },
+            "raw_fn": 204,
+            "raw_fp": 309
+          }
+        }
+      },
+      "errors": {
+        "exact_tp": 1019,
+        "missed": 43,
+        "false_positive": 186,
+        "misclassified": 197,
+        "confusion": {
+          "crash->closed_hat": 1,
+          "floor_tom->kick": 1,
+          "open_hat->crash": 3,
+          "open_hat->closed_hat": 168,
+          "closed_hat->open_hat": 4,
+          "closed_hat->pedal_hat": 9,
+          "open_hat->pedal_hat": 8,
+          "floor_tom->closed_hat": 1,
+          "closed_hat->crash": 2
+        },
+        "one_tick_shift": 2,
+        "shift_direction": {
+          "-1": 1,
+          "1": 1
+        },
+        "raw_fn": 242,
+        "raw_fp": 385
+      },
+      "tempo": 103.00246800002002,
+      "tempo_error_percent": 0.00239611652428362,
+      "first_downbeat_error_seconds": 0.003122530562970738,
+      "sixteenth_seconds": 0.14563106796116504,
+      "measure_count": 89,
+      "measure_delta": 1
+    },
+    "after": {
+      "grid_f1": {
+        "kick": {
+          "tp": 328,
+          "fp": 0,
+          "fn": 0,
+          "reference": 328,
+          "f1": 1.0
+        },
+        "snare": {
+          "tp": 261,
+          "fp": 8,
+          "fn": 0,
+          "reference": 261,
+          "f1": 0.9849056603773585
+        },
+        "hat": {
+          "tp": 408,
+          "fp": 13,
+          "fn": 242,
+          "reference": 650,
+          "f1": 0.7619047619047619
+        },
+        "open_hat": {
+          "tp": 186,
+          "fp": 28,
+          "fn": 170,
+          "reference": 356,
+          "f1": 0.6526315789473685
+        },
+        "closed_hat": {
+          "tp": 183,
+          "fp": 13,
+          "fn": 111,
+          "reference": 294,
+          "f1": 0.746938775510204
+        },
+        "crash": {
+          "tp": 17,
+          "fp": 59,
+          "fn": 1,
+          "reference": 18,
+          "f1": 0.3617021276595745
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 33,
+          "fn": 0,
+          "reference": 0,
+          "f1": 0.0
+        },
+        "high_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "mid_tom": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "reference": 0,
+          "f1": null
+        },
+        "floor_tom": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "reference": 4,
+          "f1": 1.0
+        },
+        "tom": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "reference": 4,
+          "f1": 1.0
+        }
+      },
+      "all_micro": {
+        "tp": 979,
+        "fp": 153,
+        "fn": 282,
+        "reference": 1261,
+        "f1": 0.8182198077726703
+      },
+      "partitions": {
+        "fill": {
+          "measures": 15,
+          "micro": {
+            "tp": 167,
+            "fp": 19,
+            "fn": 31,
+            "reference": 198,
+            "f1": 0.8697916666666666
+          },
+          "errors": {
+            "exact_tp": 167,
+            "missed": 16,
+            "false_positive": 4,
+            "misclassified": 15,
+            "confusion": {
+              "closed_hat->open_hat": 5,
+              "open_hat->crash": 5,
+              "closed_hat->crash": 3,
+              "closed_hat->pedal_hat": 2
+            },
+            "one_tick_shift": 0,
+            "shift_direction": {},
+            "raw_fn": 31,
+            "raw_fp": 19
+          }
+        },
+        "ordinary": {
+          "measures": 73,
+          "micro": {
+            "tp": 812,
+            "fp": 134,
+            "fn": 251,
+            "reference": 1063,
+            "f1": 0.8083623693379791
+          },
+          "errors": {
+            "exact_tp": 812,
+            "missed": 137,
+            "false_positive": 20,
+            "misclassified": 111,
+            "confusion": {
+              "closed_hat->crash": 12,
+              "crash->closed_hat": 1,
+              "closed_hat->ride": 11,
+              "open_hat->closed_hat": 7,
+              "open_hat->crash": 34,
+              "closed_hat->open_hat": 16,
+              "closed_hat->snare": 3,
+              "closed_hat->pedal_hat": 6,
+              "open_hat->ride": 20,
+              "open_hat->pedal_hat": 1
+            },
+            "one_tick_shift": 3,
+            "shift_direction": {
+              "1": 2,
+              "-1": 1
+            },
+            "raw_fn": 251,
+            "raw_fp": 134
+          }
+        }
+      },
+      "errors": {
+        "exact_tp": 979,
+        "missed": 153,
+        "false_positive": 24,
+        "misclassified": 126,
+        "confusion": {
+          "closed_hat->crash": 15,
+          "crash->closed_hat": 1,
+          "closed_hat->ride": 11,
+          "open_hat->closed_hat": 7,
+          "closed_hat->open_hat": 21,
+          "open_hat->crash": 39,
+          "closed_hat->snare": 3,
+          "closed_hat->pedal_hat": 8,
+          "open_hat->ride": 20,
+          "open_hat->pedal_hat": 1
+        },
+        "one_tick_shift": 3,
+        "shift_direction": {
+          "1": 2,
+          "-1": 1
+        },
+        "raw_fn": 282,
+        "raw_fp": 153
+      },
+      "tempo": 103.00313256475262,
+      "tempo_error_percent": 0.003041325002550721,
+      "first_downbeat_error_seconds": 0.004225577121455437,
+      "sixteenth_seconds": 0.14563106796116504,
+      "measure_count": 89,
+      "measure_delta": 1
+    }
+  }
+]

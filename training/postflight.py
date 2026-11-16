@@ -41,11 +41,11 @@ def main():
         for item in manifest['tracks']:
             path=directory/(item['id']+'.musicxml')
             errors=measure_errors(path)
-            notation.append(dict(set=name,id=item['id'],errors=errors))
+            notation.append(dict(set=name,id=item['id'],errors=errors,measures=len(ET.parse(path).getroot().findall('.//part/measure'))))
     for song in ('shutdown','cheongrok'):
         for level in (1,2):
             path=ROOT/f'var/real/{song}/lv{level}/round04-final/score.musicxml'
-            notation.append(dict(song=song,level=level,errors=measure_errors(path)))
+            notation.append(dict(song=song,level=level,errors=measure_errors(path),measures=len(ET.parse(path).getroot().findall('.//part/measure'))))
     write(ROOT/'docs/verification/round-04-notation.json',dict(gate='PASS' if all(not x['errors'] for x in notation) else 'FAIL',scores=notation,total_errors=sum(len(x['errors']) for x in notation)))
     suites=ET.parse(ROOT/'var/logs/finetune/pytest.xml').getroot()
     counts={key:sum(int(s.get(key,0)) for s in suites.iter('testsuite')) for key in ('tests','failures','errors','skipped')}

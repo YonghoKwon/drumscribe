@@ -1,0 +1,32 @@
+{
+  "adopted": false,
+  "rules": {
+    "both_basic_non_decrease": true,
+    "at_least_one_basic_plus_01": true,
+    "no_detail_drop_over_01": false
+  },
+  "basic_deltas": {
+    "drums_only": 0.08349844944997697,
+    "band_mix": 0.07690174017757145
+  },
+  "protected_item_deltas": {
+    "G7-crash": 0.3729961166981977,
+    "G7-ride": 0.6480020527654016,
+    "G7-open_hat": 0.14677437706223684,
+    "G7-closed_hat": 0.1409602259942233,
+    "G7-tom": 0.268744313011829,
+    "G8-high_tom": 0.2561145194274029,
+    "G8-mid_tom": 0.012764260071798927,
+    "G8-floor_tom": 0.22129201868347836,
+    "R3-shutdown-kick": 0.01482147263050293,
+    "R3-shutdown-snare": -0.02169701666020929,
+    "R3-shutdown-hat": -0.1869406311892139,
+    "R3-cheongrok-kick": 0.01501501501501501,
+    "R3-cheongrok-snare": -0.005606673588485878,
+    "R3-cheongrok-hat": -0.11327666044647178,
+    "R6-open_hat": 0.07841282894736845,
+    "R6-crash": -0.19567492152075333,
+    "R6-fill": 0.13246447772657444
+  },
+  "policy": "ROUND-04 preregistered rule, no threshold or matching changes"
+}

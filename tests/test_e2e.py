@@ -74,3 +74,23 @@ def test_decode_failure_is_reported_and_server_survives(client):
     assert state['status']=='failed'
     assert 'decode failed' in state['error'].lower()
     assert client.get('/health').status_code==200
+
+
+def test_long_audio_rejected_before_model_and_concurrent_failures(client, tmp_path):
+    import numpy as np
+    import soundfile as sf
+    from backend.app.pipeline.audio import MAX_DURATION
+    long_audio = tmp_path/'long.flac'
+    sf.write(long_audio, np.zeros((MAX_DURATION+1)*8000, dtype='float32'), 8000)
+    with long_audio.open('rb') as audio:
+        first = client.post('/api/jobs', files={'file': ('long.flac', audio)})
+    second = client.post('/api/jobs', files={'file': ('broken.wav', b'invalid')})
+    assert first.status_code == second.status_code == 202
+    ids = [response.json()['id'] for response in (first, second)]
+    assert len(set(ids)) == 2
+    states = [wait_for_job(client, job_id)[0] for job_id in ids]
+    assert all(state['status'] == 'failed' for state in states)
+    assert '600 seconds' in states[0]['error']
+    assert 'decode failed' in states[1]['error'].lower()
+    assert all(not (service.folder(job_id)/'raw.json').exists() for job_id in ids)
+    assert not service.PENDING

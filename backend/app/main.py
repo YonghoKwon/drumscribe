@@ -1,6 +1,7 @@
 from backend.app import runtime
 from backend.app.api.routes import router
 from backend.app.jobs import service
+from backend.app.api.limits import RequestLimits
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -14,6 +15,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title='drumscribe',version='0.1.0',lifespan=lifespan)
+app.add_middleware(RequestLimits)
 
 
 @app.get('/health')

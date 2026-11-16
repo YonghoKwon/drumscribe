@@ -10,3 +10,50 @@ def test_upload_validation_and_missing_jobs(client):
     assert client.post('/api/jobs',data={'mode':'invalid'},files={'file':('x.wav',b'audio')}).status_code==422
     assert client.post('/api/jobs',files={'file':('x.txt',b'audio')}).status_code==415
     assert client.post('/api/jobs',files={'file':('x.wav',b'')}).status_code==422
+
+
+def test_request_limit_before_multipart_and_cross_origin(client):
+    from backend.app.api.limits import MAX_REQUEST_BYTES
+    response = client.post('/api/jobs', content=b'x', headers={'Content-Length': str(MAX_REQUEST_BYTES+1)})
+    assert response.status_code == 413
+    response = client.post('/api/jobs', headers={'Origin': 'https://untrusted.example'}, files={'file': ('x.wav', b'a')})
+    assert response.status_code == 403
+    assert client.get('/health', headers={'Host': 'attacker.example'}).status_code == 400
+    assert client.get('/health').status_code == 200
+
+
+def test_chunked_body_limit(client, monkeypatch):
+    from backend.app.api import limits
+    monkeypatch.setattr(limits, 'MAX_REQUEST_BYTES', 64)
+    body = b'--boundary\r\nContent-Disposition: form-data; name="file"; filename="x.wav"\r\n\r\n' + b'a'*100 + b'\r\n--boundary--\r\n'
+    response = client.post('/api/jobs', content=iter([body[:100], body[100:]]), headers={'Content-Type': 'multipart/form-data; boundary=boundary'})
+    assert response.status_code == 413
+
+
+def test_queue_capacity_and_release(client):
+    from backend.app.jobs import service
+    import pytest
+    jobs = []
+    try:
+        for _ in range(service.MAX_PENDING):
+            jobs.append(service.create('drums', '.wav')[0])
+        with pytest.raises(service.QueueFull):
+            service.create('drums', '.wav')
+        assert client.post('/api/jobs', files={'file': ('x.wav', b'a')}).status_code == 429
+        service.release(jobs.pop())
+        jobs.append(service.create('drums', '.wav')[0])
+    finally:
+        for job_id in jobs:
+            service.release(job_id)
+
+
+def test_filename_cannot_control_storage(client):
+    from backend.app.jobs import service
+    from tests.test_e2e import wait_for_job
+    response = client.post('/api/jobs', files={'file': ('../../escape.wav', b'invalid')})
+    assert response.status_code == 202
+    job_id = response.json()['id']
+    state, _ = wait_for_job(client, job_id)
+    assert state['status'] == 'failed'
+    assert (service.UPLOADS/(job_id+'.wav')).exists()
+    assert not (service.UPLOADS.parent/'escape.wav').exists()

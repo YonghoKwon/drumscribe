@@ -15,6 +15,12 @@ JOBS.mkdir(parents=True,exist_ok=True)
 UPLOADS.mkdir(parents=True,exist_ok=True)
 LOCK = threading.RLock()
 EXECUTOR = None
+MAX_PENDING = 4
+PENDING = set()
+
+
+class QueueFull(Exception):
+    pass
 
 
 def now():
@@ -51,7 +57,7 @@ def start():
     # Interrupted work is never presented as still running after a restart.
     for state_path in JOBS.glob('*/state.json'):
         state = json.loads(state_path.read_text(encoding='utf-8'))
-        if state['status'] in ('queued','running'):
+        if state['status'] in ('uploading','queued','running'):
             state.update(status='failed',error='Server restarted before this job finished. Upload again.',updated_at=now())
             write_json(state_path,state)
     EXECUTOR = ThreadPoolExecutor(max_workers=1,thread_name_prefix='drumscribe')
@@ -65,6 +71,20 @@ def stop():
 
 
 def create(mode, extension):
+    with LOCK:
+        if len(PENDING) >= MAX_PENDING:
+            raise QueueFull('At most 4 uploads or analyses may be pending. Try again later.')
+        job_id, destination = _create(mode, extension)
+        PENDING.add(job_id)
+        return job_id, destination
+
+
+def release(job_id):
+    with LOCK:
+        PENDING.discard(job_id)
+
+
+def _create(mode, extension):
     job_id = uuid.uuid4().hex
     target = folder(job_id)
     target.mkdir()
@@ -125,3 +145,5 @@ def process(job_id, source):
         # URL queries can contain credentials from a downstream download error.
         message = re.sub(r'https?://\S+','[remote resource]',str(exc))[:400]
         update(job_id,status='failed',error=f'{type(exc).__name__}: {message}',elapsed_seconds=time.perf_counter()-started)
+    finally:
+        release(job_id)

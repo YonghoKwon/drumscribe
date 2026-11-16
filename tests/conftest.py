@@ -14,5 +14,5 @@ def client(tmp_path_factory):
         patch.setattr(service,'UPLOADS',root/'uploads')
         service.JOBS.mkdir()
         service.UPLOADS.mkdir()
-        with TestClient(app) as connection:
+        with TestClient(app, base_url='http://127.0.0.1') as connection:
             yield connection

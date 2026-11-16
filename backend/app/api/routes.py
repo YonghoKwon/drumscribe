@@ -25,7 +25,11 @@ async def upload(file: UploadFile=File(...),mode: str=Form('drums')):
     if extension not in EXTENSIONS:
         await file.close()
         raise HTTPException(415,'Unsupported audio extension')
-    job_id, destination = service.create(mode,extension)
+    try:
+        job_id, destination = service.create(mode,extension)
+    except service.QueueFull as exc:
+        await file.close()
+        raise HTTPException(429, str(exc), headers={'Retry-After': '10'})
     try:
         length = 0
         with destination.open('wb') as output:
@@ -38,9 +42,10 @@ async def upload(file: UploadFile=File(...),mode: str=Form('drums')):
             raise HTTPException(422,'File is empty')
         service.submit(job_id,destination)
         return {'id':job_id,'status_url':f'/api/jobs/{job_id}'}
-    except Exception:
+    except BaseException:
         destination.unlink(missing_ok=True)
         service.update(job_id,status='failed',error='Upload was not accepted')
+        service.release(job_id)
         raise
     finally:
         await file.close()

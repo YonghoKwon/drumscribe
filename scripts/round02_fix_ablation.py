@@ -36,7 +36,8 @@ def main(side):
         v['policy']='All reference velocities; fixed raw +/-50ms matching'
         v['detail_objective']=scores(total(v['detail'][label] for label in ('open_hat','tom')))['f1']
     eligible=[k for k in NAMES if result[k]['micro']['f1']>=result['weak']['micro']['f1']-1e-12]
-    chosen=max(eligible,key=lambda k:result[k]['detail_objective'])
+    chosen=(max(eligible,key=lambda k:result[k]['detail_objective']) if side=='selection'
+            else read(runtime.ROOT/'docs/verification/round-02-fix-ablation-selection.json')['chosen'])
     report={'half':side,'candidates':result,'chosen':chosen,'rows':rows,
             'rule':'Retain weak pooled 3-class micro-F1 without loss; maximize pooled open_hat+tom F1; ties use listed order. Selection only; holdout never reselects.'}
     (runtime.ROOT/f'docs/verification/round-02-fix-ablation-{side}.json').write_text(json.dumps(report,indent=2)+'\n')

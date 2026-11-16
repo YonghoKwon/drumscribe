@@ -1,0 +1,855 @@
+{
+  "half": "selection",
+  "candidates": {
+    "peak08": {
+      "per_class": {
+        "kick": {
+          "tp": 931,
+          "fp": 100,
+          "fn": 426,
+          "reference": 1357,
+          "estimated": 1031,
+          "precision": 0.9030067895247332,
+          "recall": 0.686072218128224,
+          "f1": 0.7797319932998324
+        },
+        "snare": {
+          "tp": 971,
+          "fp": 165,
+          "fn": 763,
+          "reference": 1734,
+          "estimated": 1136,
+          "precision": 0.8547535211267606,
+          "recall": 0.5599769319492502,
+          "f1": 0.6766550522648084
+        },
+        "hat": {
+          "tp": 1064,
+          "fp": 252,
+          "fn": 1118,
+          "reference": 2182,
+          "estimated": 1316,
+          "precision": 0.8085106382978723,
+          "recall": 0.48762603116406966,
+          "f1": 0.6083476272155517
+        }
+      },
+      "detail": {
+        "crash": {
+          "tp": 23,
+          "fp": 56,
+          "fn": 22,
+          "reference": 45,
+          "estimated": 79,
+          "precision": 0.2911392405063291,
+          "recall": 0.5111111111111111,
+          "f1": 0.3709677419354839
+        },
+        "ride": {
+          "tp": 87,
+          "fp": 11,
+          "fn": 724,
+          "reference": 811,
+          "estimated": 98,
+          "precision": 0.8877551020408163,
+          "recall": 0.10727496917385944,
+          "f1": 0.19141914191419143
+        },
+        "open_hat": {
+          "tp": 145,
+          "fp": 93,
+          "fn": 162,
+          "reference": 307,
+          "estimated": 238,
+          "precision": 0.6092436974789915,
+          "recall": 0.4723127035830619,
+          "f1": 0.5321100917431193
+        },
+        "closed_hat": {
+          "tp": 621,
+          "fp": 437,
+          "fn": 630,
+          "reference": 1251,
+          "estimated": 1058,
+          "precision": 0.5869565217391305,
+          "recall": 0.49640287769784175,
+          "f1": 0.537895192724123
+        },
+        "tom": {
+          "tp": 64,
+          "fp": 23,
+          "fn": 38,
+          "reference": 102,
+          "estimated": 87,
+          "precision": 0.735632183908046,
+          "recall": 0.6274509803921569,
+          "f1": 0.6772486772486772
+        }
+      },
+      "individual_toms": {
+        "high_tom": {
+          "tp": 6,
+          "fp": 1,
+          "fn": 23,
+          "reference": 29,
+          "estimated": 7,
+          "precision": 0.8571428571428571,
+          "recall": 0.20689655172413793,
+          "f1": 0.3333333333333333
+        },
+        "mid_tom": {
+          "tp": 6,
+          "fp": 8,
+          "fn": 21,
+          "reference": 27,
+          "estimated": 14,
+          "precision": 0.42857142857142855,
+          "recall": 0.2222222222222222,
+          "f1": 0.2926829268292683
+        },
+        "floor_tom": {
+          "tp": 27,
+          "fp": 39,
+          "fn": 19,
+          "reference": 46,
+          "estimated": 66,
+          "precision": 0.4090909090909091,
+          "recall": 0.5869565217391305,
+          "f1": 0.48214285714285715
+        }
+      },
+      "micro": {
+        "tp": 2966,
+        "fp": 517,
+        "fn": 2307,
+        "reference": 5273,
+        "estimated": 3483,
+        "precision": 0.8515647430376112,
+        "recall": 0.5624881471648018,
+        "f1": 0.6774783005938785
+      },
+      "track_mean_f1": 0.6727649600729408,
+      "policy": "All reference velocities; fixed raw +/-50ms matching",
+      "detail_objective": 0.5694822888283378
+    },
+    "overlap": {
+      "per_class": {
+        "kick": {
+          "tp": 969,
+          "fp": 59,
+          "fn": 388,
+          "reference": 1357,
+          "estimated": 1028,
+          "precision": 0.9426070038910506,
+          "recall": 0.7140751658069271,
+          "f1": 0.8125786163522013
+        },
+        "snare": {
+          "tp": 996,
+          "fp": 137,
+          "fn": 738,
+          "reference": 1734,
+          "estimated": 1133,
+          "precision": 0.8790820829655781,
+          "recall": 0.5743944636678201,
+          "f1": 0.6948029298918731
+        },
+        "hat": {
+          "tp": 1091,
+          "fp": 213,
+          "fn": 1091,
+          "reference": 2182,
+          "estimated": 1304,
+          "precision": 0.8366564417177914,
+          "recall": 0.5,
+          "f1": 0.6259323006310958
+        }
+      },
+      "detail": {
+        "crash": {
+          "tp": 30,
+          "fp": 60,
+          "fn": 15,
+          "reference": 45,
+          "estimated": 90,
+          "precision": 0.3333333333333333,
+          "recall": 0.6666666666666666,
+          "f1": 0.4444444444444444
+        },
+        "ride": {
+          "tp": 99,
+          "fp": 6,
+          "fn": 712,
+          "reference": 811,
+          "estimated": 105,
+          "precision": 0.9428571428571428,
+          "recall": 0.1220715166461159,
+          "f1": 0.21615720524017468
+        },
+        "open_hat": {
+          "tp": 155,
+          "fp": 77,
+          "fn": 152,
+          "reference": 307,
+          "estimated": 232,
+          "precision": 0.6681034482758621,
+          "recall": 0.504885993485342,
+          "f1": 0.575139146567718
+        },
+        "closed_hat": {
+          "tp": 630,
+          "fp": 432,
+          "fn": 621,
+          "reference": 1251,
+          "estimated": 1062,
+          "precision": 0.5932203389830508,
+          "recall": 0.5035971223021583,
+          "f1": 0.5447470817120622
+        },
+        "tom": {
+          "tp": 71,
+          "fp": 18,
+          "fn": 31,
+          "reference": 102,
+          "estimated": 89,
+          "precision": 0.797752808988764,
+          "recall": 0.696078431372549,
+          "f1": 0.743455497382199
+        }
+      },
+      "individual_toms": {
+        "high_tom": {
+          "tp": 4,
+          "fp": 2,
+          "fn": 25,
+          "reference": 29,
+          "estimated": 6,
+          "precision": 0.6666666666666666,
+          "recall": 0.13793103448275862,
+          "f1": 0.22857142857142856
+        },
+        "mid_tom": {
+          "tp": 10,
+          "fp": 8,
+          "fn": 17,
+          "reference": 27,
+          "estimated": 18,
+          "precision": 0.5555555555555556,
+          "recall": 0.37037037037037035,
+          "f1": 0.4444444444444444
+        },
+        "floor_tom": {
+          "tp": 29,
+          "fp": 36,
+          "fn": 17,
+          "reference": 46,
+          "estimated": 65,
+          "precision": 0.4461538461538462,
+          "recall": 0.6304347826086957,
+          "f1": 0.5225225225225225
+        }
+      },
+      "micro": {
+        "tp": 3056,
+        "fp": 409,
+        "fn": 2217,
+        "reference": 5273,
+        "estimated": 3465,
+        "precision": 0.881962481962482,
+        "recall": 0.5795562298501802,
+        "f1": 0.6994735637445639
+      },
+      "track_mean_f1": 0.7104047311439594,
+      "policy": "All reference velocities; fixed raw +/-50ms matching",
+      "detail_objective": 0.6191780821917808
+    },
+    "weak": {
+      "per_class": {
+        "kick": {
+          "tp": 1108,
+          "fp": 90,
+          "fn": 249,
+          "reference": 1357,
+          "estimated": 1198,
+          "precision": 0.9248747913188647,
+          "recall": 0.8165070007369197,
+          "f1": 0.8673189823874755
+        },
+        "snare": {
+          "tp": 1187,
+          "fp": 219,
+          "fn": 547,
+          "reference": 1734,
+          "estimated": 1406,
+          "precision": 0.8442389758179232,
+          "recall": 0.6845444059976932,
+          "f1": 0.7560509554140128
+        },
+        "hat": {
+          "tp": 1386,
+          "fp": 545,
+          "fn": 796,
+          "reference": 2182,
+          "estimated": 1931,
+          "precision": 0.7177628171931641,
+          "recall": 0.6351970669110908,
+          "f1": 0.6739606126914661
+        }
+      },
+      "detail": {
+        "crash": {
+          "tp": 30,
+          "fp": 60,
+          "fn": 15,
+          "reference": 45,
+          "estimated": 90,
+          "precision": 0.3333333333333333,
+          "recall": 0.6666666666666666,
+          "f1": 0.4444444444444444
+        },
+        "ride": {
+          "tp": 99,
+          "fp": 6,
+          "fn": 712,
+          "reference": 811,
+          "estimated": 105,
+          "precision": 0.9428571428571428,
+          "recall": 0.1220715166461159,
+          "f1": 0.21615720524017468
+        },
+        "open_hat": {
+          "tp": 175,
+          "fp": 275,
+          "fn": 132,
+          "reference": 307,
+          "estimated": 450,
+          "precision": 0.3888888888888889,
+          "recall": 0.5700325732899023,
+          "f1": 0.4623513870541612
+        },
+        "closed_hat": {
+          "tp": 755,
+          "fp": 707,
+          "fn": 496,
+          "reference": 1251,
+          "estimated": 1462,
+          "precision": 0.5164158686730507,
+          "recall": 0.6035171862509991,
+          "f1": 0.5565794323626981
+        },
+        "tom": {
+          "tp": 71,
+          "fp": 18,
+          "fn": 31,
+          "reference": 102,
+          "estimated": 89,
+          "precision": 0.797752808988764,
+          "recall": 0.696078431372549,
+          "f1": 0.743455497382199
+        }
+      },
+      "individual_toms": {
+        "high_tom": {
+          "tp": 4,
+          "fp": 2,
+          "fn": 25,
+          "reference": 29,
+          "estimated": 6,
+          "precision": 0.6666666666666666,
+          "recall": 0.13793103448275862,
+          "f1": 0.22857142857142856
+        },
+        "mid_tom": {
+          "tp": 10,
+          "fp": 8,
+          "fn": 17,
+          "reference": 27,
+          "estimated": 18,
+          "precision": 0.5555555555555556,
+          "recall": 0.37037037037037035,
+          "f1": 0.4444444444444444
+        },
+        "floor_tom": {
+          "tp": 29,
+          "fp": 36,
+          "fn": 17,
+          "reference": 46,
+          "estimated": 65,
+          "precision": 0.4461538461538462,
+          "recall": 0.6304347826086957,
+          "f1": 0.5225225225225225
+        }
+      },
+      "micro": {
+        "tp": 3681,
+        "fp": 854,
+        "fn": 1592,
+        "reference": 5273,
+        "estimated": 4535,
+        "precision": 0.8116868798235942,
+        "recall": 0.6980845818319742,
+        "f1": 0.7506117455138662
+      },
+      "track_mean_f1": 0.7580187562997871,
+      "policy": "All reference velocities; fixed raw +/-50ms matching",
+      "detail_objective": 0.5189873417721519
+    },
+    "kit_primary": {
+      "per_class": {
+        "kick": {
+          "tp": 1108,
+          "fp": 90,
+          "fn": 249,
+          "reference": 1357,
+          "estimated": 1198,
+          "precision": 0.9248747913188647,
+          "recall": 0.8165070007369197,
+          "f1": 0.8673189823874755
+        },
+        "snare": {
+          "tp": 1187,
+          "fp": 219,
+          "fn": 547,
+          "reference": 1734,
+          "estimated": 1406,
+          "precision": 0.8442389758179232,
+          "recall": 0.6845444059976932,
+          "f1": 0.7560509554140128
+        },
+        "hat": {
+          "tp": 1386,
+          "fp": 545,
+          "fn": 796,
+          "reference": 2182,
+          "estimated": 1931,
+          "precision": 0.7177628171931641,
+          "recall": 0.6351970669110908,
+          "f1": 0.6739606126914661
+        }
+      },
+      "detail": {
+        "crash": {
+          "tp": 23,
+          "fp": 56,
+          "fn": 22,
+          "reference": 45,
+          "estimated": 79,
+          "precision": 0.2911392405063291,
+          "recall": 0.5111111111111111,
+          "f1": 0.3709677419354839
+        },
+        "ride": {
+          "tp": 87,
+          "fp": 11,
+          "fn": 724,
+          "reference": 811,
+          "estimated": 98,
+          "precision": 0.8877551020408163,
+          "recall": 0.10727496917385944,
+          "f1": 0.19141914191419143
+        },
+        "open_hat": {
+          "tp": 175,
+          "fp": 275,
+          "fn": 132,
+          "reference": 307,
+          "estimated": 450,
+          "precision": 0.3888888888888889,
+          "recall": 0.5700325732899023,
+          "f1": 0.4623513870541612
+        },
+        "closed_hat": {
+          "tp": 755,
+          "fp": 707,
+          "fn": 496,
+          "reference": 1251,
+          "estimated": 1462,
+          "precision": 0.5164158686730507,
+          "recall": 0.6035171862509991,
+          "f1": 0.5565794323626981
+        },
+        "tom": {
+          "tp": 64,
+          "fp": 23,
+          "fn": 38,
+          "reference": 102,
+          "estimated": 87,
+          "precision": 0.735632183908046,
+          "recall": 0.6274509803921569,
+          "f1": 0.6772486772486772
+        }
+      },
+      "individual_toms": {
+        "high_tom": {
+          "tp": 6,
+          "fp": 1,
+          "fn": 23,
+          "reference": 29,
+          "estimated": 7,
+          "precision": 0.8571428571428571,
+          "recall": 0.20689655172413793,
+          "f1": 0.3333333333333333
+        },
+        "mid_tom": {
+          "tp": 6,
+          "fp": 8,
+          "fn": 21,
+          "reference": 27,
+          "estimated": 14,
+          "precision": 0.42857142857142855,
+          "recall": 0.2222222222222222,
+          "f1": 0.2926829268292683
+        },
+        "floor_tom": {
+          "tp": 27,
+          "fp": 39,
+          "fn": 19,
+          "reference": 46,
+          "estimated": 66,
+          "precision": 0.4090909090909091,
+          "recall": 0.5869565217391305,
+          "f1": 0.48214285714285715
+        }
+      },
+      "micro": {
+        "tp": 3681,
+        "fp": 854,
+        "fn": 1592,
+        "reference": 5273,
+        "estimated": 4535,
+        "precision": 0.8116868798235942,
+        "recall": 0.6980845818319742,
+        "f1": 0.7506117455138662
+      },
+      "track_mean_f1": 0.7580187562997871,
+      "policy": "All reference velocities; fixed raw +/-50ms matching",
+      "detail_objective": 0.5052854122621564
+    },
+    "restored": {
+      "per_class": {
+        "kick": {
+          "tp": 1108,
+          "fp": 90,
+          "fn": 249,
+          "reference": 1357,
+          "estimated": 1198,
+          "precision": 0.9248747913188647,
+          "recall": 0.8165070007369197,
+          "f1": 0.8673189823874755
+        },
+        "snare": {
+          "tp": 1187,
+          "fp": 219,
+          "fn": 547,
+          "reference": 1734,
+          "estimated": 1406,
+          "precision": 0.8442389758179232,
+          "recall": 0.6845444059976932,
+          "f1": 0.7560509554140128
+        },
+        "hat": {
+          "tp": 1386,
+          "fp": 545,
+          "fn": 796,
+          "reference": 2182,
+          "estimated": 1931,
+          "precision": 0.7177628171931641,
+          "recall": 0.6351970669110908,
+          "f1": 0.6739606126914661
+        }
+      },
+      "detail": {
+        "crash": {
+          "tp": 23,
+          "fp": 56,
+          "fn": 22,
+          "reference": 45,
+          "estimated": 79,
+          "precision": 0.2911392405063291,
+          "recall": 0.5111111111111111,
+          "f1": 0.3709677419354839
+        },
+        "ride": {
+          "tp": 87,
+          "fp": 11,
+          "fn": 724,
+          "reference": 811,
+          "estimated": 98,
+          "precision": 0.8877551020408163,
+          "recall": 0.10727496917385944,
+          "f1": 0.19141914191419143
+        },
+        "open_hat": {
+          "tp": 164,
+          "fp": 259,
+          "fn": 143,
+          "reference": 307,
+          "estimated": 423,
+          "precision": 0.3877068557919622,
+          "recall": 0.5342019543973942,
+          "f1": 0.44931506849315067
+        },
+        "closed_hat": {
+          "tp": 764,
+          "fp": 722,
+          "fn": 487,
+          "reference": 1251,
+          "estimated": 1486,
+          "precision": 0.5141318977119784,
+          "recall": 0.6107114308553158,
+          "f1": 0.5582754841066861
+        },
+        "tom": {
+          "tp": 64,
+          "fp": 23,
+          "fn": 38,
+          "reference": 102,
+          "estimated": 87,
+          "precision": 0.735632183908046,
+          "recall": 0.6274509803921569,
+          "f1": 0.6772486772486772
+        }
+      },
+      "individual_toms": {
+        "high_tom": {
+          "tp": 6,
+          "fp": 1,
+          "fn": 23,
+          "reference": 29,
+          "estimated": 7,
+          "precision": 0.8571428571428571,
+          "recall": 0.20689655172413793,
+          "f1": 0.3333333333333333
+        },
+        "mid_tom": {
+          "tp": 6,
+          "fp": 8,
+          "fn": 21,
+          "reference": 27,
+          "estimated": 14,
+          "precision": 0.42857142857142855,
+          "recall": 0.2222222222222222,
+          "f1": 0.2926829268292683
+        },
+        "floor_tom": {
+          "tp": 27,
+          "fp": 39,
+          "fn": 19,
+          "reference": 46,
+          "estimated": 66,
+          "precision": 0.4090909090909091,
+          "recall": 0.5869565217391305,
+          "f1": 0.48214285714285715
+        }
+      },
+      "micro": {
+        "tp": 3681,
+        "fp": 854,
+        "fn": 1592,
+        "reference": 5273,
+        "estimated": 4535,
+        "precision": 0.8116868798235942,
+        "recall": 0.6980845818319742,
+        "f1": 0.7506117455138662
+      },
+      "track_mean_f1": 0.7580187562997871,
+      "policy": "All reference velocities; fixed raw +/-50ms matching",
+      "detail_objective": 0.4961915125136017
+    },
+    "weak_onsets": {
+      "per_class": {
+        "kick": {
+          "tp": 1108,
+          "fp": 90,
+          "fn": 249,
+          "reference": 1357,
+          "estimated": 1198,
+          "precision": 0.9248747913188647,
+          "recall": 0.8165070007369197,
+          "f1": 0.8673189823874755
+        },
+        "snare": {
+          "tp": 1187,
+          "fp": 219,
+          "fn": 547,
+          "reference": 1734,
+          "estimated": 1406,
+          "precision": 0.8442389758179232,
+          "recall": 0.6845444059976932,
+          "f1": 0.7560509554140128
+        },
+        "hat": {
+          "tp": 1386,
+          "fp": 545,
+          "fn": 796,
+          "reference": 2182,
+          "estimated": 1931,
+          "precision": 0.7177628171931641,
+          "recall": 0.6351970669110908,
+          "f1": 0.6739606126914661
+        }
+      },
+      "detail": {
+        "crash": {
+          "tp": 30,
+          "fp": 60,
+          "fn": 15,
+          "reference": 45,
+          "estimated": 90,
+          "precision": 0.3333333333333333,
+          "recall": 0.6666666666666666,
+          "f1": 0.4444444444444444
+        },
+        "ride": {
+          "tp": 99,
+          "fp": 6,
+          "fn": 712,
+          "reference": 811,
+          "estimated": 105,
+          "precision": 0.9428571428571428,
+          "recall": 0.1220715166461159,
+          "f1": 0.21615720524017468
+        },
+        "open_hat": {
+          "tp": 155,
+          "fp": 77,
+          "fn": 152,
+          "reference": 307,
+          "estimated": 232,
+          "precision": 0.6681034482758621,
+          "recall": 0.504885993485342,
+          "f1": 0.575139146567718
+        },
+        "closed_hat": {
+          "tp": 792,
+          "fp": 897,
+          "fn": 459,
+          "reference": 1251,
+          "estimated": 1689,
+          "precision": 0.4689165186500888,
+          "recall": 0.6330935251798561,
+          "f1": 0.5387755102040817
+        },
+        "tom": {
+          "tp": 71,
+          "fp": 18,
+          "fn": 31,
+          "reference": 102,
+          "estimated": 89,
+          "precision": 0.797752808988764,
+          "recall": 0.696078431372549,
+          "f1": 0.743455497382199
+        }
+      },
+      "individual_toms": {
+        "high_tom": {
+          "tp": 4,
+          "fp": 2,
+          "fn": 25,
+          "reference": 29,
+          "estimated": 6,
+          "precision": 0.6666666666666666,
+          "recall": 0.13793103448275862,
+          "f1": 0.22857142857142856
+        },
+        "mid_tom": {
+          "tp": 10,
+          "fp": 8,
+          "fn": 17,
+          "reference": 27,
+          "estimated": 18,
+          "precision": 0.5555555555555556,
+          "recall": 0.37037037037037035,
+          "f1": 0.4444444444444444
+        },
+        "floor_tom": {
+          "tp": 29,
+          "fp": 36,
+          "fn": 17,
+          "reference": 46,
+          "estimated": 65,
+          "precision": 0.4461538461538462,
+          "recall": 0.6304347826086957,
+          "f1": 0.5225225225225225
+        }
+      },
+      "micro": {
+        "tp": 3681,
+        "fp": 854,
+        "fn": 1592,
+        "reference": 5273,
+        "estimated": 4535,
+        "precision": 0.8116868798235942,
+        "recall": 0.6980845818319742,
+        "f1": 0.7506117455138662
+      },
+      "track_mean_f1": 0.7580187562997871,
+      "policy": "All reference velocities; fixed raw +/-50ms matching",
+      "detail_objective": 0.6191780821917808
+    }
+  },
+  "chosen": "weak_onsets",
+  "rows": [
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__7_pop-groove7_138_beat_4-4_16"
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__98_neworleans-funk_84_fill_4-4_1"
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session2__167_afrocuban-rhumba_110_fill_4-4_21"
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__eval_session__8_rock-groove8_65_beat_4-4_1"
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__83_country_78_fill_4-4_36"
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__session1__4_jazz-funk_116_beat_4-4_1"
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session3__132_soul_105_beat_4-4_21"
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer1__eval_session__2_funk-groove2_105_beat_4-4_16"
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer7__session2__40_rock_112_fill_4-4_35"
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer8__session1__8_funk_96_beat_4-4_21"
+    },
+    {
+      "set": "drums_only",
+      "id": "drummer5__eval_session__9_soul-groove9_105_beat_4-4_16"
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-01"
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-05"
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-06"
+    },
+    {
+      "set": "band_mix",
+      "id": "synthetic-08"
+    }
+  ],
+  "rule": "Retain weak pooled 3-class micro-F1 without loss; maximize pooled open_hat+tom F1; ties use listed order. Selection only; holdout never reselects."
+}

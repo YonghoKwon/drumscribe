@@ -32,14 +32,15 @@ def model():
 def inference_signature(strategy=None):
     config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
     strategy=strategy or config.get('transcription_strategy','peak08')
-    if strategy not in ('peak08','overlap','weak','hybrid','overlap_hybrid'):
+    if strategy not in ('peak08','overlap','weak','weak_onsets','hybrid','overlap_hybrid'):
         raise ValueError('Unknown transcription_strategy')
     enabled=bool(config.get('adtof_enabled',False))
     if 'hybrid' in strategy and not enabled:
         strategy='overlap' if strategy=='overlap_hybrid' else 'peak08'
     return {'version':2,'strategy':strategy,
-            'overlap_seconds':1.28 if strategy in ('overlap','weak','overlap_hybrid') else 0.,
-            'weak_compression':'signed_sqrt+original_flux_confirmation' if strategy=='weak' else None,
+            'overlap_seconds':1.28 if strategy in ('overlap','weak','weak_onsets','overlap_hybrid') else 0.,
+            'weak_compression':'signed_sqrt+original_flux_confirmation' if strategy in ('weak','weak_onsets') else None,
+            'secondary_hat_articulation':'closed_only' if strategy=='weak_onsets' else None,
             'model':'adt-str 1.0.0 setting-tau-0.8',
             'adtof_enabled':enabled and 'hybrid' in strategy,
             'adtof_thresholds':[.22,.24,.32,.22,.30] if enabled and 'hybrid' in strategy else None}
@@ -66,11 +67,14 @@ def transcribe(path, *, strategy=None):
     signature=inference_signature(strategy)
     selected=signature['strategy']
     if selected != 'peak08':
-        from backend.app.pipeline.candidates import overlap_events, weak_events, hybrid_events, adtof_events
-        if selected in ('overlap','weak','overlap_hybrid'):
+        from backend.app.pipeline.candidates import overlap_events, weak_events, weak_onsets_only, hybrid_events, adtof_events
+        if selected in ('overlap','weak','weak_onsets','overlap_hybrid'):
             events=overlap_events(transcriber,waveform,duration,events)
-        if selected=='weak':
-            events=weak_events(transcriber,waveform,duration,events)
+        if selected in ('weak','weak_onsets'):
+            overlap=events
+            events=weak_events(transcriber,waveform,duration,overlap)
+            if selected=='weak_onsets':
+                events=weak_onsets_only(overlap,events)
         if selected in ('hybrid','overlap_hybrid'):
             events=hybrid_events(events,adtof_events(path))
         events=[e for e in events if 0 <= e['onset'] < duration]

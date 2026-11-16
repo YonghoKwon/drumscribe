@@ -23,3 +23,15 @@ def test_short_clip_overlap_keeps_original_raw_onsets():
     class Model:input_sec=2.56
     events=[{'onset':.123,'instrument':'kick'}]
     assert overlap_events(Model(),torch.zeros((1,100)),.5,events)==events
+
+
+def test_secondary_onset_pass_cannot_invent_open_hat_articulation():
+    from backend.app.pipeline.candidates import weak_onsets_only
+    original=[{'onset':1.,'instrument':'open_hat','model_pitch':44}]
+    weak=original+[{'onset':2.,'instrument':'open_hat','model_pitch':44},
+                   {'onset':3.,'instrument':'kick','model_pitch':35}]
+    result=weak_onsets_only(original,weak)
+    assert [e['instrument'] for e in result]==['open_hat','closed_hat','kick']
+    assert [e['onset'] for e in result]==[1.,2.,3.]
+    assert result[1]['model_pitch']==44
+    assert weak[1]['instrument']=='open_hat'

@@ -6,18 +6,19 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from backend.app import runtime
-from backend.app.pipeline.candidates import restore_details
+from backend.app.pipeline.candidates import restore_details,weak_onsets_only
 from backend.app.notation.instruments import BASIC
 from evaluation.metrics.summary import event_counts,aggregate
 from evaluation.metrics.onsets import scores,total,counts
 from round02_candidates import half
 
-NAMES=('peak08','overlap','weak','kit_primary','restored')
+NAMES=('peak08','overlap','weak','kit_primary','restored','weak_onsets')
 def read(p):return json.loads(p.read_text(encoding='utf-8'))
 def candidates(data):
     return {**{k:data[k] for k in NAMES[:3]},
             'kit_primary':restore_details(data['peak08'],data['weak'],hats=False),
-            'restored':restore_details(data['peak08'],data['weak'])}
+            'restored':restore_details(data['peak08'],data['weak']),
+            'weak_onsets':weak_onsets_only(data['overlap'],data['weak'])}
 def main(side):
     collected={k:[] for k in NAMES}; rows=[]
     for name in ('drums_only','band_mix'):

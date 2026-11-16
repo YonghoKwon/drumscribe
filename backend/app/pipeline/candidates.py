@@ -29,6 +29,18 @@ def restore_details(primary, weak, *, hats=True):
     return sorted(result,key=lambda e:(e['onset'],e['instrument']))
 
 
+def weak_onsets_only(overlap, weak):
+    """Compression contributes basic onsets, never unsupported hat openness."""
+    result=[]
+    for e in weak:
+        item=dict(e)
+        if BASIC.get(e['instrument'])=='hat' and not any(
+                BASIC.get(p['instrument'])=='hat' and abs(p['onset']-e['onset'])<=.05 for p in overlap):
+            item['instrument']='closed_hat'
+        result.append(item)
+    return result
+
+
 def prepared(path):
     import soundfile as sf
     import torch

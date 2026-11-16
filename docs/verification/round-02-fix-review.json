@@ -1,0 +1,273 @@
+{
+  "scope": "main..feat/round-02-real-songs, including FIX-B/FIX-A",
+  "base": "2e22b6b51bfb3080904e2f7c0ec82615fad0d15b",
+  "reviewed_head": "5cddda1153d97e49b712fee2e8930ad49bcd41ab",
+  "changed_paths": [
+    "M\tREADME.md",
+    "M\tbackend/app/api/routes.py",
+    "M\tbackend/app/jobs/service.py",
+    "M\tbackend/app/main.py",
+    "M\tbackend/app/notation/MAPPING.md",
+    "M\tbackend/app/notation/instruments.py",
+    "M\tbackend/app/notation/score.py",
+    "M\tbackend/app/pipeline/beats.py",
+    "A\tbackend/app/pipeline/candidates.py",
+    "M\tbackend/app/pipeline/separate.py",
+    "A\tbackend/app/pipeline/toms.py",
+    "M\tbackend/app/pipeline/transcribe.py",
+    "A\tdocs/ai/instructions/ROUND-02-FIX-A.md",
+    "A\tdocs/ai/instructions/ROUND-02-FIX-B.md",
+    "A\tdocs/ai/instructions/ROUND-02.md",
+    "A\tdocs/ai/progress/ROUND-02.md",
+    "A\tdocs/ai/results/ROUND-02.md",
+    "A\tdocs/ai/results/screens/round02-all-instruments-desktop.png",
+    "A\tdocs/ai/results/screens/round02-auto-home-desktop.png",
+    "A\tdocs/ai/results/screens/round02-band-desktop.png",
+    "A\tdocs/ai/results/screens/round02-band-mobile-375.png",
+    "A\tdocs/ai/results/screens/round02-band-print.png",
+    "A\tdocs/ai/results/screens/round02-drums-desktop.png",
+    "A\tdocs/ai/results/screens/round02-drums-mobile-375.png",
+    "A\tdocs/ai/results/screens/round02-drums-print.png",
+    "A\tdocs/ai/results/screens/round02-fix-all-instruments-desktop.png",
+    "A\tdocs/ai/results/screens/round02-fix-auto-home-desktop.png",
+    "A\tdocs/ai/results/screens/round02-fix-auto-home-mobile-375.png",
+    "A\tdocs/ai/results/screens/round02-fix-band-desktop.png",
+    "A\tdocs/ai/results/screens/round02-fix-band-mobile-375.png",
+    "A\tdocs/ai/results/screens/round02-fix-band-print.png",
+    "A\tdocs/ai/results/screens/round02-fix-drums-desktop.png",
+    "A\tdocs/ai/results/screens/round02-fix-drums-mobile-375.png",
+    "A\tdocs/ai/results/screens/round02-fix-drums-print.png",
+    "A\tdocs/ai/results/screens/round02-fix-mobile-375.png",
+    "A\tdocs/ai/results/screens/round02-fix-mobile-scroll-right.png",
+    "A\tdocs/ai/results/screens/round02-fix-print-css.png",
+    "A\tdocs/ai/results/screens/round02-mobile-375.png",
+    "A\tdocs/ai/results/screens/round02-mobile-scroll-right.png",
+    "A\tdocs/ai/results/screens/round02-print-css.png",
+    "M\tdocs/licenses.md",
+    "M\tdocs/runtime-config.json",
+    "A\tdocs/verification/round-02-adtof-probe.json",
+    "A\tdocs/verification/round-02-auto.json",
+    "A\tdocs/verification/round-02-baseline.json",
+    "A\tdocs/verification/round-02-beat-retry.json",
+    "A\tdocs/verification/round-02-browser.json",
+    "A\tdocs/verification/round-02-candidate-protocol.json",
+    "A\tdocs/verification/round-02-candidates-holdout.json",
+    "A\tdocs/verification/round-02-candidates-selection.json",
+    "A\tdocs/verification/round-02-commands.json",
+    "A\tdocs/verification/round-02-e2e.json",
+    "A\tdocs/verification/round-02-final.json",
+    "A\tdocs/verification/round-02-first-attempts.json",
+    "A\tdocs/verification/round-02-fix-ablation-holdout.json",
+    "A\tdocs/verification/round-02-fix-ablation-protocol.json",
+    "A\tdocs/verification/round-02-fix-ablation-selection.json",
+    "A\tdocs/verification/round-02-fix-ablation-supplement.json",
+    "A\tdocs/verification/round-02-fix-auto.json",
+    "A\tdocs/verification/round-02-fix-browser.json",
+    "A\tdocs/verification/round-02-fix-commands.json",
+    "A\tdocs/verification/round-02-fix-expected.json",
+    "A\tdocs/verification/round-02-fix-final.json",
+    "A\tdocs/verification/round-02-fix-g8.json",
+    "A\tdocs/verification/round-02-fix-real-errors.json",
+    "A\tdocs/verification/round-02-fix-real-toms-actual.json",
+    "A\tdocs/verification/round-02-fix-real-toms.json",
+    "A\tdocs/verification/round-02-fix-review.json",
+    "A\tdocs/verification/round-02-fix-routing-timing.json",
+    "A\tdocs/verification/round-02-fix-tom-protocol.json",
+    "A\tdocs/verification/round-02-fix-toms-holdout.json",
+    "A\tdocs/verification/round-02-fix-toms-selection.json",
+    "A\tdocs/verification/round-02-four-bar-layout.json",
+    "A\tdocs/verification/round-02-protections.json",
+    "A\tdocs/verification/round-02-reference-freeze.json",
+    "A\tdocs/verification/round-02-remaining-commands.json",
+    "A\tdocs/verification/round-02-tempo-selection.json",
+    "M\tevaluation/cache.py",
+    "A\tevaluation/datasets/drums_only_g8.json",
+    "A\tevaluation/datasets/egmd/references_g8/drummer7__session3__73_neworleans-funk_93_fill_4-4_36.json",
+    "A\tevaluation/datasets/egmd/references_g8/drummer8__session1__19_funk_108_beat_4-4_1.json",
+    "A\tevaluation/g8.py",
+    "A\tevaluation/integrity.py",
+    "M\tevaluation/results/band_mix-notation.json",
+    "M\tevaluation/results/band_mix.json",
+    "M\tevaluation/results/band_mix.md",
+    "M\tevaluation/results/drums_only-notation.json",
+    "M\tevaluation/results/drums_only.json",
+    "M\tevaluation/results/drums_only.md",
+    "M\tevaluation/run.py",
+    "M\tfrontend/app.js",
+    "M\tfrontend/index.html",
+    "M\tfrontend/style.css",
+    "M\trequirements-lock.txt",
+    "A\tscripts/isolated_server.py",
+    "M\tscripts/render_evaluation.py",
+    "M\tscripts/restore_egmd.py",
+    "A\tscripts/round02_adtof_probe.py",
+    "A\tscripts/round02_auto_check.py",
+    "A\tscripts/round02_beat_probe.py",
+    "A\tscripts/round02_browser_smoke.py",
+    "A\tscripts/round02_candidates.py",
+    "A\tscripts/round02_fix_ablation.py",
+    "A\tscripts/round02_fix_auto.py",
+    "A\tscripts/round02_fix_expected.py",
+    "A\tscripts/round02_fix_g8_prepare.py",
+    "A\tscripts/round02_fix_metrics.py",
+    "A\tscripts/round02_fix_progress.py",
+    "A\tscripts/round02_fix_protect.py",
+    "A\tscripts/round02_fix_review_report.py",
+    "A\tscripts/round02_fix_summary.py",
+    "A\tscripts/round02_fix_timing.py",
+    "A\tscripts/round02_fix_toms.py",
+    "A\tscripts/round02_fix_validate.py",
+    "A\tscripts/round02_layout_check.py",
+    "A\tscripts/round02_progress.py",
+    "A\tscripts/round02_remaining.py",
+    "A\tscripts/round02_result.py",
+    "A\tscripts/round02_select_beats.py",
+    "A\tscripts/round02_summarize.py",
+    "A\tscripts/round02_validate.py",
+    "A\ttests/test_auto_mode.py",
+    "A\ttests/test_beats.py",
+    "A\ttests/test_candidates.py",
+    "M\ttests/test_dataset.py",
+    "M\ttests/test_e2e.py",
+    "A\ttests/test_evaluation_cache.py",
+    "A\ttests/test_integrity.py",
+    "A\ttests/test_notation_window.py",
+    "M\ttests/test_preprocessing.py",
+    "A\ttests/test_readable_notation.py",
+    "A\ttests/test_toms.py"
+  ],
+  "review_dimensions": [
+    "requirements1-8",
+    "protected paths and data selection",
+    "invalid/long/concurrent uploads",
+    "size/duration/path limits",
+    "LAN origin and host restrictions",
+    "model cache integrity",
+    "routing/tempo/notation coverage",
+    "README commands and artifact contents"
+  ],
+  "findings": [
+    {
+      "id": "tempo-empty-search",
+      "before": "30/300 BPM drum-refine max(empty candidates) ValueError",
+      "after": "manual grid fallback; both regression cases pass"
+    },
+    {
+      "id": "cropped-download",
+      "before": "notation window omitted raw attacks from downloadable events.json",
+      "after": "raw_events exports complete original attacks, events remains notation grid; rescore hash unchanged"
+    },
+    {
+      "id": "cached-audio-integrity",
+      "before": "cache-only verified cached metadata but did not hash current source audio",
+      "after": "hash source on every evaluation before cache reuse; changed-audio regression rejects without model"
+    },
+    {
+      "id": "running-server-compatibility",
+      "before": "new strategy string rejected by running older ROUND-02 code",
+      "after": "persist weak plus optional secondary policy; frontend explicitly requests band; 8000 never stopped"
+    },
+    {
+      "id": "routing-coverage",
+      "before": "auto E2E only covered band input that old classifier already separated",
+      "after": "real drum-only auto E2E observes separating despite diagnostic drums; explicit fast path also tested"
+    }
+  ],
+  "regressions_before": {
+    "tempo_and_export": "3 failed, 2 passed",
+    "cached_audio": "1 failed"
+  },
+  "final_commands": [
+    {
+      "name": "G3",
+      "argv": [
+        "-m",
+        "evaluation.run",
+        "--set",
+        "drums_only"
+      ],
+      "exit_code": 1,
+      "seconds": 2.3851144000072964,
+      "log": "var/logs/round02-fix/G3-174942.log"
+    },
+    {
+      "name": "G4",
+      "argv": [
+        "-m",
+        "evaluation.run",
+        "--set",
+        "band_mix"
+      ],
+      "exit_code": 1,
+      "seconds": 2.429793699993752,
+      "log": "var/logs/round02-fix/G4-174945.log"
+    },
+    {
+      "name": "G8",
+      "argv": [
+        "-m",
+        "evaluation.g8"
+      ],
+      "exit_code": 1,
+      "seconds": 0.4822946999920532,
+      "log": "var/logs/round02-fix/G8-174947.log"
+    },
+    {
+      "name": "G7",
+      "argv": [
+        "-m",
+        "evaluation.run",
+        "--set",
+        "drums_only",
+        "--detail",
+        "--cache-only"
+      ],
+      "exit_code": 1,
+      "seconds": 2.330832100007683,
+      "log": "var/logs/round02-fix/G7-174948.log"
+    },
+    {
+      "name": "G5-drums",
+      "argv": [
+        "scripts/render_evaluation.py",
+        "drums_only"
+      ],
+      "exit_code": 0,
+      "seconds": 6.451483200013172,
+      "log": "var/logs/round02-fix/G5-drums-174950.log"
+    },
+    {
+      "name": "G5-band",
+      "argv": [
+        "scripts/render_evaluation.py",
+        "band_mix"
+      ],
+      "exit_code": 0,
+      "seconds": 5.8294087999965996,
+      "log": "var/logs/round02-fix/G5-band-174956.log"
+    },
+    {
+      "name": "G1-G6",
+      "argv": [
+        "-m",
+        "pytest",
+        "-q",
+        "--basetemp=var/tmp/round02-fix-full"
+      ],
+      "exit_code": 0,
+      "seconds": 101.23113319999538,
+      "log": "var/logs/round02-fix/G1-G6-175002.log"
+    }
+  ],
+  "protected_snapshot_file_count": 78,
+  "user_port8000_pid_preserved": 36988,
+  "instructions_unchanged_since_first_commit": true,
+  "remaining": [
+    "G3/G4/G7/G8/R3 below fixed targets; closedHH and some tom subclasses regress",
+    "R5 original classification criterion unproven after removal; separation coverage is a separate metric",
+    "Longest-playing-passage heuristic can omit long-rest sections from notation, complete raw_events now available",
+    "iOS Safari recording/upload/display and physical printing remain user acceptance",
+    "Existing8000 needs user-chosen restart to load new Python code; no restart performed"
+  ],
+  "no_pr_or_merge": true
+}

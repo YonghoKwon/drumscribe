@@ -1,4 +1,4 @@
-즉시 보고: FIX-B 실행 중. 1절의 사전 선택 규칙에 따라 (a) 기본 전곡 분리 채택: 드럼 전용 micro-F1 0.754614→0.755010(하락 -0.000395). 종류 분류는 제거했으며 전곡 분리 적용과 기존 R5 종류 정확도를 혼동하지 않는다. 기존 품질 FAIL은 아직 해소되지 않았다.
+즉시 보고: FIX-B1→B2→FIX-A→B3 리뷰 완료. G1 57/G2 200/G5 오류0/G6 실모델4/4 및 R1/R2/R4 PASS. G3 0.754614/G4 0.737640/G7/G8/R3/R5 FAIL. G8 스몰/미들/플로어0.173333/0.422018/0.507772. 기본 전곡 분리(a) 채택, 원 R5 종류 정확도를 분리 적용률로 대체하지 않음. 사용자8000 PID36988·원본5개·지시서·원20곡 보존, PR/merge 없음.
 
 # ROUND-02 실행 결과
 
@@ -213,3 +213,76 @@ c64178d docs: immediately report real-song automatic-routing failure
 | 플로어101 | 2 | 9 | 49 | 9 | 32 |
 
 다른탐/다른악기/미검출 비율은 스몰39.29%/13.39%/35.71%, 미들15.38%/7.69%/17.95%, 플로어10.89%/8.91%/31.68%다. ±50ms 정확클래스 매칭을 먼저 예약하는 진단이며, G8점수는기존동일클래스 일대일 매칭 그대로다. 원20곡과밴드8곡 및보충2곡의 수정전후 혼동표는 위선택/검증JSON의 `confusion_by_set`에 따로 남겼다. [G8 실제 수치](../../verification/round-02-fix-g8.json).
+
+## 1차 리뷰
+
+원 ROUND-02를 작성하지 않은 이번 새 세션에서 `main(2e22b6b)..feat/round-02-real-songs` 전체 변경 목록을 확인했다. 구현·테스트·검증/복원 스크립트·README·라이선스·동결 데이터·생성 보고서를 검토하고 공개 평가 자료의 실제 브라우저 화면을 직접 확인했다. 바이너리 화면은 픽셀로, 대량 생성 수치는 해시·같은 입력의 후보/제품 일치로 검증했다. 이번 세션이 작성한 FIX-A/B도 포함하지만 별도의 제2 리뷰어 세션을 사용한 것은 아니다.
+
+| 발견·재현 | 수정 | 재검증 |
+|---|---|---|
+| drum-refine의30/300BPM 초기값에서 후보가 없어 `max()` 예외 | 원추론 범위·목표를 바꾸지 않고 수동 그리드 안내로 전환 | 수정전2실패→수정후통과; 정상곡 수치 유지 |
+| 자동 기보창 밖의 타격이 다운로드JSON에서 빠짐 | `raw_events`에 전체 원본 이벤트를 보존; `events`는 기보창 격자 | 수정전1실패→수정후통과; 2회보정 raw SHA 불변 |
+| 캐시가 있으면 실제 음원 변경을 검출하지 못함 | 캐시 재사용 전에도 실제 음원 SHA 검증 | 수정전1실패→수정후통과; 캐시전용에서 모델 호출 없이 거부 |
+| 실행 중 구버전이 새 전략 이름을 거부할 수 있음 | 저장 설정은weak 유지+새 코드만 추가정책 해석, 화면은명시적band 요청 | 구버전호환 계약 테스트 및 실제새브라우저 업로드 통과; 사용자8000미종료 |
+| 기존 자동 E2E가 밴드입력만 검사 | 구분기라면drums라고 할 실제드럼전용 입력도auto로 업로드 | 실제분리단계·band경로 확인; 명시적drums 빠른경로도 확인 |
+| README의 정확도·자동경로·박자·이벤트설명이 오래됨 | 현재 측정값·실행/복원 명령·저장JSON을 문서화 | 현재 명령으로 게이트·실제API·브라우저 확인 |
+
+- 최초 전체51개PASS 뒤 위결함을고치고 **최종57개PASS,99.73s**를 확인했다. 모델 mock 없는 실제CUDA E2E는 명시적drums WAV/명시적band MP3/auto 밴드/auto 드럼전용 **4/4**이며, 잘못된파일·601초파일·동시실패·용량·경로·교차출처·queue제한 테스트도 포함한다. 새 경계회귀의 수정 전 실패 로그는 `var/logs/round02-fix-review-before.log`, `...-cache-before.log`에 보존했다.
+- 실제HTTP로 Lv1/Lv2를 새 기본auto에 올려 모두band 선택·102마디·원시SHA보존을 확인했다. 별도Chrome 실제WAV/MP3 업로드2/2, 데스크톱/375px의4마디 배치·빠른옵션·스몰/미들 범례·보정·다운로드·인쇄호출/CSS·JS예외0을 확인했다. [브라우저 증거](../../verification/round-02-fix-browser.json). 화면 설계는 기존 색·배치·톤을 유지했다. 인쇄호출 검증을 실제프린터나iOS 검증으로 보고하지 않는다.
+- 원본5개/기존동결파일78개의SHA, main, 사용자8000 PID36988을 시작/종료에대조해 모두동일했다. 지시서두개는4292475이후 diff0이다. 새보충은 G8전용manifest/정답만추가했고 원래G3/G7 목록을고치지 않았다. 원시매칭함수·허용오차·목표값 불변이다. GPU추론/전체테스트는순차실행했다.
+- 호환수정 중 자신의 검증기와 그 자식만 종료했다. 이미 끝난G3가 다음G4로넘어가는시점에 최초 종료대상PID가사라진것을확인한 뒤 검증기/현재자식을다시식별해종료했다. 사용자36988은건드리지않았다. 호환되는설정으로재시작했고 일치하는캐시만재사용했다. 최종28곡은독립후보와새제품의 onset/악기/model_pitch/velocity가 **28/28 정확일치**했다.
+- 전체검증의 실제CLI 종료코드는 G3/G4/G7/G8=1, G5/전체테스트=0이다. [명령·로그·시간](../../verification/round-02-fix-commands.json), [리뷰 범위·재현](../../verification/round-02-fix-review.json), [최종 수치·일치 검증](../../verification/round-02-fix-final.json).
+
+## FIX 최종 게이트 전후
+
+“전”은 ROUND-02 완료 시 기본auto다. G8만 동일하게 보충된22곡의 후처리 전/후다. G3/G7는 원래20곡의 드럼전용 직접입력 경로를 유지하며, 기본분리20곡 비교0.755010은별도다.
+
+| 게이트 | 수정 전 | 수정 후 | 최종 판정 |
+|---|---|---|---|
+| G1 | 47개PASS | 57개PASS,99.73s | PASS |
+| G2 | HTTP200 | 별도서버 실제curl HTTP200 | PASS |
+| G3 | micro0.754614,곡평균0.741478 | 동일; K/S/H0.873455/0.740581/0.688899 | FAIL: micro0.85/각0.75/평균0.80 |
+| G4 | micro0.737640,곡평균0.748477 | 동일; K/S/H0.836474/0.723308/0.694122 | FAIL: micro0.75/각0.65/평균0.70 |
+| G5 | 28곡854마디 오류0 | 28곡854마디 오류0 | PASS |
+| G6 | 실제모델2/2 | 실제모델4/4·원시보존 | PASS |
+| G7 crash/ride/openHH/closedHH/tom | 0.446281/0.279755/0.471204/0.609308/0.635714 | 0.446281/0.279755/0.566820/0.594389/0.635714 | FAIL: 각각0.60 |
+| G8 스몰/미들/플로어 | 0.206897/0.409091/0.538813 | 0.173333/0.422018/0.507772;n112/39/101 | FAIL: 각각0.60,n30 |
+| R1 Lv1/Lv2 BPM오차 | +0.000168%/+0.001986% | +0.000501%/+0.001705% | PASS: ±2% |
+| R2 마디·강박 | 104/104(+3/+3);0.001054/0.000919s | 102/102(+1/+1);0.001338/0.000649s | PASS: 기준101±2,강박≤0.168539s |
+| R3 Lv2 K/S/H | 0.691928/0.817955/0.623158 | 0.731293/0.965517/0.773639 | FAIL: 킥0.80미달 |
+| R4 빔·성부·문제쉼표 | 빔1377/1418,2성부,0%/0% | 빔1069/1251,2성부,0%/0% | PASS |
+| R5 종류판정 | 28/30 | 분류제거; 전부band라해석하면10/30, 분리적용30/30 | 원조건FAIL; 적용률로대체하지않음 |
+
+실제새API Lv1의 K/S/H는0.820513/0.943820/0.783420이다. 실제탐3종의 새API값도 앞서 제시한후처리비교와같았으며 [실제API 개별탐](../../verification/round-02-fix-real-toms-actual.json)에별도로기록했다. 동일4마디 비교를 `var/real/shutdown/compare/lv{1,2}-fix-bars2-5.png`에갱신했고 커밋하지않았다.
+
+세기별 TP/정답 전→후는 드럼전용 `232/955→233/955`, `1294/2201→1299/2201`, `952/1524→955/1524`, `1094/1454→1094/1454`; 밴드 `199/759→201/759`, `868/1730→874/1730`, `580/1064→577/1064`, `655/894→663/894`다. 약한타격을제외하지않았고, 세부클래스 변경으로 일부세기구간도악화됐다.
+
+### 남은 우려와 사용자 결정
+
+- G3/G4/G7/G8와실제킥R3는여전히미달이다. 스몰/플로어탐과closedHH의회귀도있다. 선택용규칙으로채택한뒤검증용을보고되돌리거나재선택하지않았다. 다음승인작업에서별도모델/더강한음향특징을검토할지, 현재수준을초안으로쓸지는사용자결정이다.
+- (a) 채택은새FIX-B지시의정확한선택규칙을따랐다. 다만분류를없앤정책에서원R5의종류정확도를증명할수없으므로FAIL을유지한다. 원R5를이정책에어떻게적용할지는사용자결정이며,30/30분리적용으로임의재정의하지않았다.
+- 가장긴연주구간만기보하는기존휴리스틱은긴쉼으로나뉜정상구간을누락할수있다. 원시다운로드는이번리뷰에서복구했지만기보범위휴리스틱자체를검증곡에맞춰다시조정하지않았다. 음높이군집은동시킥/심벌과2탐구성불확실성에취약하다.
+- 사용자8000은재시작하지않았다. 새화면은기본band요청으로구서버에서도안전한분리를쓰지만, 새Python수정전체를적용할재시작시점은사용자가정한다. iPhone/iPad Safari·실제프린터·인증서/방화벽설정은사용자실기기확인이남는다.
+- 보호경로·원본·다른환경·전역설정변경과저작물파생물커밋은없다. PR생성·merge·main직접커밋은없다.
+
+### FIX에서 push한 커밋
+
+아래는최종보고커밋직전까지이며, 이결과문서·최종진행표·검증집계·공개평가화면은마지막보고커밋에들어간다.
+
+```text
+4292475 docs: record approved ROUND-02 FIX-A and FIX-B unchanged
+db7932a test: freeze FIX-B routing comparison before measurements
+f57295d fix: default to separated drums after paired accuracy comparison
+b64283a test: freeze detail-restoration ablation on original selection split
+e9180df test: isolate secondary-pass hat articulation after selection-only regression
+95c2d79 fix: keep secondary weak-hit inference from inventing open hats
+2beceef docs: report kick-hat error partitions and failed holdout detail regression
+cf5f9a7 test: freeze reference-only G8 coverage and tom clustering candidates
+adcf7f4 feat: select adaptive per-recording tom pitch ordering and clarify names
+6992f81 test: add strict G8 gate and record tom holdout confusion
+cf6b990 docs: report tom confusion limits and preserve original evaluation set
+6c6c21e fix: keep runtime configuration compatible with the active older server
+f1491a5 test: separate tom confusion by frozen set and verify updated browser flow
+4b3c7da docs: record failed G8 product measurements before first review
+5cddda1 fix: preserve complete raw exports and harden tempo and cache edge cases
+```

@@ -51,7 +51,7 @@ def match_times(truth,detected,tolerance=.05):
     return dict(tp=tp,fp=fp,fn=fn,recall=tp/(tp+fn) if tp+fn else None,precision=tp/(tp+fp) if tp+fp else None)
 
 
-def real(song,level,mix=False):
+def real(song,level,mix=False,current_precise=False):
     dest=OUT/song/f'lv{level}';dest.mkdir(parents=True,exist_ok=True)
     reference_path=SOURCE/song/f'lv{level}/round06/clock/reference-overlay.json';reference=read(reference_path)
     source=SOURCE/song/f'lv{level}.wav' if mix else stem(song,level)
@@ -67,11 +67,16 @@ def real(song,level,mix=False):
     detection=match_times(union_times(reference),predicted)
     precise=None;agreement=None
     if not mix:
-        # Cached original-model inference is from this exact separated stem.
-        bank=read(SOURCE/song/f'lv{level}/round05/stem-original.json')
-        assert bank['signature']['audio_sha256']==digest(source),'Precise cache does not correspond to this same audio'
-        variant='original-w1h1' if 'original-w1h1' in bank['variants'] else 'original-w0h1'
-        precise=compare(events,score['bpm'],bank['variants'][variant])
+        if current_precise:
+            bank=read(dest/'current-precise-raw.json');assert bank['identity']['audio_sha256']==digest(source)
+            variant='current default original, same audio signature';performance=bank['raw']['events']
+        else:
+            # Development exploration only; final runner requires exact current
+            # same-audio signature, not the older partial decode banks.
+            bank=read(SOURCE/song/f'lv{level}/round05/stem-original.json')
+            assert bank['signature']['audio_sha256']==digest(source),'Precise cache does not correspond to this same audio'
+            variant='original-w1h1' if 'original-w1h1' in bank['variants'] else 'original-w0h1';performance=bank['variants'][variant]
+        precise=compare(events,score['bpm'],performance)
         write(dest/'precise.json',precise)
         live={(n['grid_tick'],n['instrument']):n for n in result['notes']}
         pairs=[(live[(n['grid_tick'],n['instrument'])],n) for n in precise['notes'] if n['status']!='missed' and (n['grid_tick'],n['instrument']) in live and live[(n['grid_tick'],n['instrument'])]['status']!='missed']
@@ -117,9 +122,29 @@ def synthetic():
     subprocess.run(['node','scripts/round07_live_eval.mjs',str(dest/'input.json')],check=True)
     result=read(dest/'output.json');actual={n['index']:n for n in result['notes']}
     agree=sum(actual.get(n['index'],{}).get('status')==n['status'] for n in gold)
+    bpm_checks=[]
+    for i,bar in enumerate(bar_clocks):
+        if i<2:continue
+        # Check at the end of every two-bar window, including tempo changes.
+        time=bar['start']-.05;state=min(result['trace'],key=lambda s:abs(s['time']-time));expected=bar_clocks[i-1]['bpm']
+        bpm_checks.append(dict(measure=i,expected=expected,displayed=state['bpm'],error=abs(state['bpm']-expected)))
+    resume=bar_clocks[12]['start'];resumed=[actual[n['index']]['played_time'] for n in gold if n['time'] is not None and n['time']>=resume and n['index'] in actual and actual[n['index']]['played_time'] is not None and abs(actual[n['index']]['played_time']-n['time'])<=.05]
+    restart_delay=(min(resumed)-resume)/(240/bar_clocks[12]['bpm']) if resumed else None
     row=dict(notes=len(gold),agree=agree,accuracy=agree/len(gold),L3_pass=agree/len(gold)>=.95,
              seconds=result['seconds'],restart='two written rest bars then resume; explicit unplanned skip stress is a separate test',final_bpm=result['bpm'],expected_final_bpm=100,
-             clicks=len(clicks),onsets=len(result['onsets']))
+             clicks=len(clicks),onsets=len(result['onsets']),restart_delay_bars=restart_delay,bpm_after_two_bars=bpm_checks,bpm_max_error=max(b['error'] for b in bpm_checks))
+    row['L3_pass']=row['L3_pass'] and restart_delay is not None and restart_delay<=2 and row['bpm_max_error']<=2
+    # Skip two written bars, preserving every other gold onset and label.
+    left=bar_clocks[16]['start'];right=bar_clocks[18]['start'];skipped=np.concatenate((pcm[:int(left*sr)],pcm[int(right*sr):]));skipped_path=dest/'skip-two-bars.f32';skipped.tofile(skipped_path)
+    skip_input={**manifest,'pcm':str(skipped_path),'output':str(dest/'skip-output.json'),'clicks':[t if t<left else t-(right-left) for t in clicks if t<left or t>=right]}
+    write(dest/'skip-input.json',skip_input);subprocess.run(['node','scripts/round07_live_eval.mjs',str(dest/'skip-input.json')],check=True)
+    skipped_result=read(dest/'skip-output.json');by_index={n['index']:n for n in skipped_result['notes']};candidates=[]
+    for note in gold:
+        if note['time'] is None or note['time']<right:continue
+        actual_note=by_index.get(note['index'],{})
+        if actual_note.get('played_time') is not None and abs(actual_note['played_time']-(note['time']-(right-left)))<=.05:candidates.append(actual_note['played_time'])
+    skip_delay=(min(candidates)-left)/(240/bar_clocks[18]['bpm']) if candidates else None
+    row['skip_resync_delay_bars']=skip_delay;row['skip_resyncs']=skipped_result['resyncs'];row['L3_pass']=row['L3_pass'] and skip_delay is not None and skip_delay<=2
     write(dest/'metrics.json',row);print(json.dumps(row,ensure_ascii=False));return row
 
 

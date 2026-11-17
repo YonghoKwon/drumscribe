@@ -125,6 +125,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
              staff_rect=[staff['x0'],staff['top'],staff['x1'],staff['bottom']], hits=[], review=[], rhythm=[], time_signature=signature)
     symbols=[s for s in symbols if staff['x0']-.1<=s['x']<staff['x1']-.1 and staff['top']-space*10<s['y']<staff['bottom']+space*6]
     symbols=[s for s in symbols if s['code'] not in HEADS|set(RESTS) or staff['top']-space*3<=s['y']<=staff['bottom']+space*3]
+    symbols=[s for s in symbols if s['code'] not in (0xE5E5,0xE5E7) or staff['top']-space*8<s['y']<staff['top']+space*1.5]
     bar['symbols']=symbols
     # Read ordinary text geometrically, including persistent hi-hat directions.
     ordinary=[c for c in page.chars if not any(0xE000<=ord(t)<=0xF8FF for t in c['text'])
@@ -212,10 +213,29 @@ def _read_bar(page, staff, symbols, hat_position, signature):
         _review(bar,'여러 마디 반복 범위를 확인해 주세요')
     # Curves at note height may be ties/slurs. Preserve the exact geometry and
     # make the ambiguity visible, rather than removing a possible attack.
-    ties=[c for c in page.curves if c['width']>space*2 and c['height']<space*2 and staff['x0']<c['x0']<staff['x1'] and staff['top']-space*3<c['top']<staff['bottom']+space*2 and not c.get('fill')]
+    ties=[c for c in page.curves if c['width']>space*2 and c['height']<space*2 and staff['x0']<c['x0']<staff['x1'] and staff['top']-space*3<c['top']<staff['bottom']+space*2
+          and any(item[0]=='c' for item in c.get('path',[]))]
     if ties:
         bar['tie_shapes']=[dict(rect=[c['x0'],c['top'],c['x1'],c['bottom']]) for c in ties]
         _review(bar,'붙임줄/이음줄의 새 타격 여부를 확인해 주세요')
+        continuations=[]
+        for curve in ties:
+            pairs=[]
+            for left in bar['hits']:
+                for right in bar['hits']:
+                    if left is right or left['instrument']!=right['instrument'] or left['tick']>=right['tick']:continue
+                    lx,ly=left['source_xy'];rx,ry=right['source_xy']
+                    if abs(ly-ry)>space*.3:continue
+                    if not -space*.5<curve['x0']-lx<space*2:continue
+                    if not -space*1.2<curve['x1']-rx<space*1.2:continue
+                    if min(abs(curve['top']-ry),abs(curve['bottom']-ry))>space*1.5:continue
+                    pairs.append((abs(curve['x0']-lx-space)+abs(curve['x1']-rx),right))
+            if pairs:
+                right=min(pairs,key=lambda p:p[0])[1]
+                if right not in continuations:continuations.append(right)
+        if continuations:
+            bar['tie_continuations']=[{**h,'new_attack':False} for h in continuations]
+            bar['hits']=[h for h in bar['hits'] if h not in continuations]
     bar['repeat_start']=any(s['code']==0xE040 for s in symbols)
     bar['repeat_end']=any(s['code']==0xE041 for s in symbols)
     # Many exporters draw repeat bars as lines + two dots, not a repeat glyph.
@@ -225,19 +245,48 @@ def _read_bar(page, staff, symbols, hat_position, signature):
         bar['repeat_end']=any(staff['x1']-s['x']<width*.15 for s in repeat_dots)
     if any(t in bar['text'].lower() for t in ('d.s.', 'd.c.', 'coda','fine')):
         _review(bar,'D.S./D.C./Coda/Fine의 연주 순서를 확인해 주세요')
+    text=re.sub(r'\s+','',bar['text'].lower())
+    bar['segno']=any(s['code']==0xE047 for s in symbols)
+    bar['coda']=any(s['code']==0xE048 for s in symbols) and 'tocoda' not in text
+    bar['to_coda']='tocoda' in text
+    bar['fine']='fine' in text
+    bar['dal_segno']='d.s.' in text or any(s['code']==0xE045 for s in symbols)
+    bar['da_capo']='d.c.' in text or any(s['code']==0xE046 for s in symbols)
+    bar['al_coda']='alcoda' in text
+    # An ending number belongs to a horizontal bracket with a short vertical
+    # hook, never to a bare measure number. Ambiguous brackets stay in review.
+    brackets=[l for l in page.lines if l['width']>space*3 and l['height']<.2 and staff['top']-space*10<l['top']<staff['top']-space*2 and l['x0']<staff['x1'] and l['x1']>staff['x0']]
+    endings=[]
+    for line in brackets:
+        hooks=[l for l in page.lines if l['width']<.2 and space*.5<l['height']<space*4 and abs(l['x0']-line['x0'])<1 and abs(l['top']-line['top'])<1]
+        if not hooks:continue
+        labels=[c['text'] for c in ordinary if c['text'] in ('1','2','3','4') and line['x0']<=c['x0']<line['x0']+space*4 and abs(c['top']-line['top'])<space*3]
+        endings.extend(int(t) for t in labels)
+    if endings:bar['ending']=sorted(set(endings))
     return bar
 
 
 def unfold(bars):
     """Bounded repeat interpreter; unresolved navigation remains reviewable."""
-    result=[]; start=0; completed=set(); index=0
+    result=[]; start=0; completed=set(); index=0;pass_number=1;jumped=False;coda_armed=False
+    segno=next((i for i,b in enumerate(bars) if b.get('segno')),None)
+    coda=next((i for i,b in enumerate(bars) if b.get('coda')),None)
     while index<len(bars):
         bar=bars[index]
-        if bar.get('repeat_start'):start=index
-        result.append(index)
+        if bar.get('repeat_start') and start!=index:start=index;pass_number=1
+        play=not bar.get('ending') or pass_number in bar['ending']
+        if play:result.append(index)
         if len(result)>max(10000,len(bars)*8):raise UnsupportedPDF('반복 순서가 너무 길어요. 확인이 필요합니다')
-        if bar.get('repeat_end') and index not in completed:
-            completed.add(index);index=start
+        if play and jumped and bar.get('fine'):break
+        if play and jumped and coda_armed and bar.get('to_coda'):
+            if coda is None:_review(bar,'Coda 위치를 찾지 못했어요')
+            else:index=coda;coda_armed=False;continue
+        if play and not jumped and (bar.get('da_capo') or bar.get('dal_segno')):
+            target=0 if bar.get('da_capo') else segno
+            if target is None:_review(bar,'Segno 위치를 찾지 못했어요')
+            else:index=target;jumped=True;coda_armed=bar.get('al_coda',False);pass_number=1;continue
+        if bar.get('repeat_end') and index not in completed and not jumped:
+            completed.add(index);index=start;pass_number=2
         else:index+=1
     return result
 

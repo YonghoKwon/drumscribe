@@ -12,6 +12,17 @@ OUT=runtime.VAR/'qa/round07/browser';BASE='http://127.0.0.1:8767'
 browser_lib.OUT=OUT;browser_lib.BASE=BASE
 
 
+class Headless(browser_lib.Headless):
+    def wait(self,expression,seconds=120):
+        end=time.monotonic()+seconds
+        while time.monotonic()<end:
+            if self.js(expression):return
+            error=self.js("['error','pdfError','liveError'].map(id=>document.getElementById(id)).filter(el=>el&&!el.hidden).map(el=>el.textContent).join(' / ')")
+            if error:raise RuntimeError(error)
+            time.sleep(.25)
+        raise TimeoutError(expression)
+
+
 def main():
     OUT.mkdir(parents=True,exist_ok=True);pdf=vector_pdf(OUT/'self-made.pdf')
     log=(OUT/'server.log').open('wb')
@@ -26,7 +37,7 @@ def main():
             except httpx.HTTPError:pass
             time.sleep(.1)
         report['checks']['health']=httpx.get(BASE+'/health').status_code==200
-        browser=browser_lib.Headless();browser.command('Page.navigate',dict(url=BASE+'/scores.html'))
+        browser=Headless();browser.command('Page.navigate',dict(url=BASE+'/scores.html'))
         browser.wait("typeof pdfId!=='undefined' || !!document.getElementById('pdfFile')")
         browser.upload('#pdfFile',pdf);browser.js("document.getElementById('pdfForm').requestSubmit();true")
         browser.wait("typeof pdfScore!=='undefined' && !!pdfScore && !!document.querySelector('#pdfNotation svg')",60)

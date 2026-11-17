@@ -26,10 +26,10 @@ def write(path,value):
     path.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 
-def evaluate(song,level):
+def evaluate(song,level,imported=None):
     path=next(BASE.glob(PATTERNS[song].format(level=level)))
     dest=OUT/song/f'lv{level}';dest.mkdir(parents=True,exist_ok=True)
-    started=time.perf_counter();score=read_pdf(path)
+    started=time.perf_counter();score=read_pdf(path) if imported is None else imported
     write(dest/'import.json',score)
     reference_path=SOURCE/song/f'lv{level}.reference.json'
     row=dict(song=song,level=level,seconds=time.perf_counter()-started,bpm=score['bpm'],time_signature=score['time_signature'],

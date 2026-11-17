@@ -1,16 +1,16 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KIT = [['kick','킥'],['snare','스네어'],['side_stick','림'],['closed_hat','하이햇'],['open_hat','오픈 하이햇'],['pedal_hat','페달 하이햇'],['high_tom','스몰 탐'],['mid_tom','미들 탐'],['floor_tom','플로어 탐'],['crash','크래시'],['ride','라이드'],['ride_bell','라이드 벨'],['china','차이나'],['splash','스플래시']];
-let pdfId, pdfState, pdfScore, pdfXml, pdfBar = 0, pdfRenderer, pdfDraft = [], pdfDirty = false, drawVersion = 0;
+let pdfId = null, pdfState, pdfScore, pdfXml, pdfBar = 0, pdfRenderer, pdfDraft = [], pdfDirty = false, drawVersion = 0, actionPending = false;
 async function request(url, data) {
   const r = await fetch(url, data === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const result = await r.json(); if (!r.ok) throw new Error(typeof result.detail === 'string' ? result.detail : '입력값을 확인해 주세요'); return result;
 }
 function message(text, error = false) { $(error ? 'pdfError':'pdfStatus').textContent = text; $('pdfError').hidden = !error; }
-async function action(fn) { try { $('pdfError').hidden=true; await fn(); } catch(e) { message(e.message,true); } }
+async function action(fn) { if(actionPending)return;actionPending=true;setBusy(true);try { $('pdfError').hidden=true; await fn(); } catch(e) { message(e.message,true); } finally { actionPending=false;setBusy(false); } }
 function cleanHit(h) { const result = {instrument:h.instrument,tick:h.tick}; for (const k of ['flam','ghost','accent','duration_quarters','tremolo_slashes']) if (h[k]!=null) result[k]=h[k]; return result; }
 function navigationAllowed() { if (pdfDirty) { message('수정한 칸을 먼저 저장해 주세요',true); return false; } return true; }
-function setBusy(value) { for (const el of document.querySelectorAll('#pdfEditor button, #pdfEditor select, #pdfEditor input')) el.disabled=value; }
+function setBusy(value) { for (const el of document.querySelectorAll('#pdfEditor button, #pdfEditor select, #pdfEditor input, #pdfUpload, #pdfFile')) el.disabled=value; }
 async function library() {
   const rows=await request('/api/scores'); $('pdfList').replaceChildren();
   for (const row of rows) {

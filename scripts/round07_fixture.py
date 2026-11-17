@@ -9,7 +9,7 @@ from pypdf.generic import (DictionaryObject as D, NameObject as N, NumberObject 
                           ArrayObject as A, DecodedStreamObject as Stream)
 
 
-def vector_pdf(path, measures=4):
+def vector_pdf(path, measures=4, tie=False):
     writer=PdfWriter();page=writer.add_blank_page(width=600,height=300)
     def obj(value):return writer._add_object(value)
     def stream(data):
@@ -47,6 +47,9 @@ def vector_pdf(path, measures=4):
             low=182.5 if tick%4==0 else 192.5 if tick%4==2 else 202.5
             commands.append(f'{x+12} {low} m {x+12} 225 l S')
         for first in (0,4):commands.append(f'{start+first*12+12} 224 36 2 re f')
+        if tie and index==0:
+            a=start+9;b=start+24
+            commands.append(f'{a} 198 m {a+3} 194 {b-3} 194 {b} 198 c {b-3} 196 {a+3} 196 {a} 198 c f')
     page[N('/Contents')]=stream('\n'.join(commands))
     writer.add_metadata({'/Creator':'drumscribe self-authored test score'})
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)

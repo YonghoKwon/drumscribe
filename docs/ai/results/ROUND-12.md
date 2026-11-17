@@ -65,7 +65,7 @@ ideal 통과는 B2의 오차·판정 3기준이며 앱의 BPM 표시 게이트�
 | T1 목표 BPM | FAIL | 0/43; 중앙값≤5ms·p95≤15ms·판정≥.97·BPM≤1 전체 |
 | T1 내 흐름 | FAIL | 0/43; 중앙값≤5ms·p95≤15ms·판정≥.97·BPM≤1 전체 |
 | T2 | FAIL | 3/38; 기존 악보 ±50ms 1:1, 소리 시작 대비 ≤10/25ms·재현율≥.90 |
-| L1 | 미검증 | 16/38; 실제 속도 전체 파일·두 화면, p95 최대 99.111ms |
+| L1 | PASS | 38/38; 실제 속도 전체 파일·두 화면, p95 최대 112.254ms |
 
 ## 확인용, 1회
 
@@ -77,6 +77,8 @@ F·유다빈밴드 Letter Lv1~3는 동결·푸시 뒤 배타 장부로 한 캠�
 | T1 내 흐름 | FAIL | 0/6; 중앙값≤5ms·p95≤15ms·판정≥.97·BPM≤1 전체 |
 | T2 | FAIL | 2/6; 기존 악보 ±50ms 1:1, 소리 시작 대비 ≤10/25ms·재현율≥.90 |
 | L1 | PASS | 6/6; 실제 속도 전체 파일·두 화면, p95 최대 115.483ms |
+
+C2 방 합성은 조정용 4환경에서 측정했고 확인용 F 방 합성은 별도로 측정하지 않았다. 확인용은 이미 소진했으므로 추가 사용하지 않는다.
 
 Letter 참값은 사람 검수가 없는 PDF 가져오기 결과 + 원본 믹스 소리 시계다. PDF 구조 오류·마디 별칭·독립 소리 시작점 선택 오류가 남을 수 있으며 완전한 사람 정답으로 주장하지 않는다. 확인용 뒤 재조정·재선택·재측정은 없다. L1의 Lv1 beat는 측정·telemetry 저장 뒤 Browser.close의 프로세스 종료 대기가 20초에 실패해 원 집계에서 빠졌다. 원 집계 5개·개별 저장 6개와 finished=true telemetry·SHA를 대조해 집계만 복구했다. 장부의 종료 오류1은 유지한다. L1 PASS는 저장된 6개의 p95 수용이며 실행기 무오류를 뜻하지 않는다. 동시 Chrome의 IPv4/IPv6 CDP 포트 중복 관측도 실행기 한계로 남겼다.
 
@@ -400,4 +402,11 @@ f05810c test: diagnose acoustic clock offsets and reject onset candidates with t
 e10af36 test: seal ROUND-12 causal bounds, room failures and one-shot confirmation runner
 5e36f7e docs: record pushed ROUND-12 freeze before first F and Letter use
 bf067e6 docs: preserve one-shot F tempo alias and Letter timing failures without retuning
+76cc0e7 docs: reconcile saved confirmation latency without replay and retain cleanup failure
 ```
+
+## 최종 검수 기록
+
+조정용 L1의 초기 실행은 종료/소켓 오류로 집계가 중단됐지만 36개 파일의 완전한 측정·telemetry는 저장됐다. 남은 피차일반 Lv2 beat·하마 Lv1 live는 최초 유효 결과가 없어서, 확인용이 끝나고 초기 큐가 종료된 뒤 별도 8816 서버·2개 클라이언트로만 다시 측정했다. 앱·표본율·전체 파일 실제 속도·매칭·문턱은 동결 그대로다. 초기 오류 로그와 원 집계는 보존하며 확인용은 다시 재생하지 않았다.
+
+최종 보호 감사: 동결 281개 코드 해시 일치, 원본 지시문 SHA 일치, 기존 테스트 수정0, 보호 소스/디자인 변경0, 사용자 자료/가중치 커밋0, 진행 단일 표·한국어 UTF-8 확인. 자체 시작 서버 종료: True, 남은 자체 headless 프로세스: 0. 근거 `var/qa/round12/audit.json`.

@@ -28,9 +28,9 @@ async function loadReference(id){
   if(!id)return;reference=await request(`/api/jobs/${id}`);scoreData=await request(`/api/jobs/${id}/events.json`);
   const r=await fetch(`/api/jobs/${id}/score.musicxml`);if(!r.ok)throw new Error('기준 악보를 불러오지 못했어요');
   xmlDocument=new DOMParser().parseFromString(await r.text(),'application/xml');for(const words of xmlDocument.querySelectorAll('direction words'))words.closest('direction').remove();
-  if(!renderer)renderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('liveScore'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false,followCursor:false,newSystemFromXML:true});
+  if(!renderer)renderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('liveScore'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false,followCursor:false,newSystemFromXML:true,drawMetronomeMarks:false});
   renderer.EngravingRules.AutoGenerateMultipleRestMeasuresFromRestMeasures=false;
-  await renderer.load(xmlDocument);renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.render();mapScore();
+  await renderer.load(xmlDocument);renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.Zoom=innerWidth<500?.75:1;renderer.render();mapScore();
   let sum=0,beats=4,beatType=4;barStarts=[...xmlDocument.querySelectorAll('part > measure')].map(m=>{beats=Number(m.querySelector('attributes time beats')?.textContent)||beats;beatType=Number(m.querySelector('attributes time beat-type')?.textContent)||beatType;const entry={tick:sum,length:beats*16/beatType};sum+=entry.length;return entry;});
   $('liveControls').hidden=false;$('liveStartBpm').value=scoreData.notation.bpm;$('livePercent').value=100;$('liveMeasure').max=barStarts.length;$('liveEndMeasure').max=barStarts.length;$('liveEndMeasure').value=barStarts.length;$('liveScoreBpm').textContent=Number(scoreData.notation.bpm.toFixed(1));
   $('liveBpm').textContent='—';$('livePosition').textContent='시작할 준비가 됐어요';$('liveFinal').hidden=true;
@@ -70,7 +70,7 @@ async function preview(){
     n.append(r,d);m.append(n);part.insertBefore(m,first);
   }
   displayBase=bar.tick;displayLeadTicks=lead*bar.length;
-  await renderer.load(doc);renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.render();mapScore();visibleNotes.clear();drawMarks();
+  await renderer.load(doc);renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.Zoom=innerWidth<500?.75:1;renderer.render();mapScore();visibleNotes.clear();drawMarks();
   $('livePreparation').textContent=`준비 ${lead}마디 → ${measure}마디부터 · 저장된 악보는 그대로예요`;
 }
 function locate(tick){
@@ -193,7 +193,7 @@ $('livePlay').onclick=()=>action(()=>begin(false).catch(async e=>{if(running)awa
 $('liveMic').onclick=()=>action(()=>begin(true).catch(async e=>{if(running)await finish(false);else{micStream?.getTracks().forEach(t=>t.stop());await ctx?.close();ctx=null;}throw e;}));
 $('liveStop').onclick=()=>action(()=>finish(true));
 $('liveMicHint').textContent=isSecureContext&&navigator.mediaDevices?.getUserMedia?'PC의 localhost에서는 마이크를 바로 쓸 수 있어요.':'아이폰에서 마이크를 쓰려면 https 연결이 필요해요. 지금은 녹음 파일로 볼 수 있어요';
-window.addEventListener('resize',()=>{if(renderer){renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.render();mapScore();drawMarks(follower?.snapshot(ctx?.currentTime||0).tick);}});
+window.addEventListener('resize',()=>{const w=document.documentElement.clientWidth;if(Math.abs(w-(window.__liveLayoutWidth??0))<2)return;window.__liveLayoutWidth=w;if(renderer){renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.Zoom=innerWidth<500?.75:1;renderer.render();mapScore();drawMarks(follower?.snapshot(ctx?.currentTime||0).tick);}});
 window.addEventListener('pagehide',()=>{if(running){running=false;clearInterval(timer);source?.disconnect();micStream?.getTracks().forEach(t=>t.stop());ctx?.close();}});
 window.liveTest={position:locate,calibration,get timing(){return beatClock;},get plan(){return beatPlan;},get cycles(){return cycleReports;},get follower(){return follower;},get context(){return ctx;},get running(){return running;},get renderer(){return renderer;},begin,finish};
 action(references);

@@ -21,7 +21,9 @@
   <h1>악보</h1>
   <p class="hint">가져온 악보를 원본과 대조하고, 확인한 악보로 연습해 보세요.</p>
   <form id="pdfForm" class="pdf-actions">
-    <input id="pdfFile" type="file" accept="application/pdf,.pdf" required aria-label="PDF 악보 선택">
+    <label class="btn" for="pdfFile">PDF 파일 고르기</label>
+    <input id="pdfFile" class="visually-hidden" type="file" accept="application/pdf" aria-label="PDF 악보 선택">
+    <span id="pdfFileName" class="hint">아직 고른 파일이 없어요</span>
     <button id="pdfUpload" class="btn primary" type="submit">PDF 가져오기</button>
   </form>
   <p id="pdfStatus" class="status" role="status" aria-live="polite"></p>

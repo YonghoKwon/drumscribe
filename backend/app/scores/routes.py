@@ -72,7 +72,7 @@ def references():
     with jobs.LOCK:
         for path in jobs.JOBS.glob('*/state.json'):
             state=json.loads(path.read_text(encoding='utf-8'))
-            if state['status']=='done':rows.append(dict(id=state['id'],kind='PDF 악보' if state.get('source_type')=='pdf' else '앱이 만든 악보',title=state.get('title',state['id']),score_id=state.get('score_id'),bpm=state.get('bpm')))
+            if state['status']=='done':rows.append(dict(id=state['id'],kind='PDF 악보' if state.get('source_type')=='pdf' else '앱이 만든 악보',title=state.get('title') or f"{state.get('created_at','')[:16].replace('T',' ')} 채보",score_id=state.get('score_id'),bpm=state.get('bpm')))
     return rows
 
 

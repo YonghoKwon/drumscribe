@@ -27,7 +27,7 @@ async def upload(file: UploadFile=File(...),mode: str=Form('auto')):
         await file.close()
         raise HTTPException(415,'Unsupported audio extension')
     try:
-        job_id, destination = service.create(mode,extension)
+        job_id, destination = service.create(mode,extension,file.filename)
     except service.QueueFull as exc:
         await file.close()
         raise HTTPException(429, str(exc), headers={'Retry-After': '10'})

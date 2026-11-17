@@ -416,7 +416,7 @@ def read_pdf(path, render_dir=None):
             fonts.update(c['fontname'].split('+')[-1] for c in page.chars)
             inventory.update(hex(s['code']) for s in symbols)
             if not staffs or not any(s['code'] in HEADS|set(RESTS) for s in symbols):
-                raise UnsupportedPDF('이 PDF는 자동으로 읽을 수 없어요. MuseScore 벡터 드럼 악보가 필요합니다')
+                raise UnsupportedPDF('이 PDF는 자동으로 읽을 수 없어요. 음표가 글자가 아니라 그림(선)으로 저장된 PDF예요. 같은 곡 영상을 채보 탭에서 악보로 만들면 연주 점검에서 "앱이 만든 악보"로 고를 수 있어요')
             if bpm is None:
                 tempo=[s for s in symbols if s['code']==0xECA5]
                 for mark in tempo:

@@ -17,7 +17,7 @@ A→B→C 순서로 수정하고 조정용을 측정했다. 정확도 게이트 
 | 파일명 | 리뷰에서 비UTF8 multipart 제목 깨짐 관찰 | 정상 브라우저 Unicode를 유지하고 Latin-1로 노출된 UTF-8/CP949만 복원. 실제 headless 브라우저 한글명·CP949 HTTP 업로드 통과. |
 | 실시간 검출 | 3대역 합산 1스트림·45ms 억제 | 3대역 독립 적응 문턱·에너지 바닥 20백분위·FFT2048/hop256·20ms 안정 에너지 확인. 동시 킥/심벌 및 약한 140BPM 16분 자작 검사 44.1/48kHz 통과. 실제 곡 L2는 미달. |
 | 따라가기 | 최근 매칭의 국소 시계와 좁은 재탐색 | 전체 위치와 템포의 HMM/Viterbi beam24; 누락·추가 전이와 전역 복귀 상태. 위치 상실/복귀 시점 표시. L3 미달이며 안정된 사용을 보증하지 않음. |
-| 파일 재생 지연 | 입력 연결 전 Worklet 시계가 멈춰 파일 디코딩 대기만큼 타격 시간이 밀림 | 무입력도 128샘플씩 진행. 초기 Shut down Lv1 p95 333ms(n60)→수정 후 약91ms(n596). SVG는 판정 변화 때만 다시 그림. 최종 곡별 수치는 아래. |
+| 파일 재생 시계·지연 | 입력 연결 전 Worklet 시계가 멈춰 보고된 타격 시간이 파일 디코딩 대기만큼 실제 시계와 어긋남 | 무입력도 128샘플씩 진행. 초기 Shut down Lv1의333ms(n60)는 시계 오류로 무효 처리했다. 교정 후 유효 측정은 약91ms(n596)이며333→91을 물리적 지연 개선폭으로 비교하지 않는다. SVG는 판정 변화 때만 다시 그림. 최종 곡별 유효 수치는 아래. |
 | 기존 설정 해시 캐시 | 같은 크기·같은 수정 시각의 설정 변경에서 오래된 해시 재사용; 기존 검사 1 FAIL | 1MiB 이하 설정은 내용으로 매번 SHA256. 큰 체크포인트 캐시는 유지. 기대값 변경 없이 최종 전체 검사 통과. |
 
 
@@ -311,4 +311,5 @@ acc08c4 feat: surface score-wide percussion questions and live recovery status
 86704e2 test: lock ROUND-08 measurement and one-shot confirmation protocol
 16fa505 test: freeze PDF, live engine and confirmation evaluation before holdout use
 82b8fee docs: retain reference corrections, regressions and ongoing confirmation status
+585ba46 docs: report ROUND-08 failures, one-shot confirmation and protected state
 ```

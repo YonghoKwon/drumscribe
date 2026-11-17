@@ -53,34 +53,24 @@ export class BeatClock {
       status:Math.abs(error)<=tolerance?'ok':error<0?'early':'late',bpm:60/this.seconds,
       detectedAt:onset.detectedAt??time};
     this.hits.push(hit);
-    // Estimate tempo from interval consensus, not from the latest hit's
-    // quantized phase (which can walk by a subdivision after a tempo change).
-    // Half-beat backbone consensus tolerates sparse 16ths, misses and extras;
-    // the chosen grid is still used, unchanged, for every timing judgment.
-    this.anchors.push({time});this.anchors=this.anchors.filter(a=>time-a.time<=this.seconds*8);
-    const slopes=[];
-    for(let i=0;i<this.anchors.length;i++)for(let j=i+1;j<this.anchors.length;j++){
-      const dt=this.anchors[j].time-this.anchors[i].time,span=Math.round(dt/this.seconds*2)/2;
-      if(span>=1.5&&span<=6)slopes.push(dt/span);
-    }
-    if(slopes.length>=4){
-      const at=this.beatAt(time),nominal=60/this.targetBpm;
-      const intervals=[];
-      for(let i=0;i<this.anchors.length;i++)for(let j=i+1;j<this.anchors.length;j++){
-        const dt=this.anchors[j].time-this.anchors[i].time;
-        if(dt>=this.seconds*1.5&&dt<=this.seconds*6)intervals.push(dt);
+    // Circular phase concentration estimates tempo without assigning each
+    // onset an accumulating grid index. A target-tempo prior resolves octave
+    // aliases, while a recent-tempo prior keeps changes continuous. Try a
+    // sparse half-beat backbone as well as the chosen fine subdivision.
+    const nominal=60/this.targetBpm;
+    this.anchors.push({time});this.anchors=this.anchors.filter(a=>time-a.time<=nominal*6);
+    if(this.anchors.length>=6&&time-this.anchors[0].time>=nominal*2){
+      const at=this.beatAt(time);let best={cost:Infinity,seconds:this.seconds,division:this.subdivision};
+      const divisions=[...new Set([Math.min(2,this.subdivision),this.subdivision])];
+      for(const division of divisions)for(const k of [1000,...Array.from({length:501},(_,i)=>667+i*2)]){
+        const candidate=nominal*k/1000,period=candidate/division;let re=0,im=0;
+        for(const a of this.anchors){const phase=2*Math.PI*(a.time-time)/period;re+=Math.cos(phase);im+=Math.sin(phase);}
+        const strength=Math.hypot(re,im)/this.anchors.length;
+        const cost=1-strength+2*Math.log(candidate/nominal)**2+.08*Math.abs(Math.log(candidate/this.seconds))+(division>2?.03:0);
+        if(cost<best.cost)best={cost,seconds:candidate,division};
       }
-      let best={cost:Infinity,seconds:this.seconds};
-      for(let k=-120;k<=120;k++){
-        const candidate=this.seconds*(1+k/1000);
-        if(candidate<nominal/1.5||candidate>nominal/.6)continue;
-        const residual=intervals.map(dt=>Math.abs(dt/candidate-Math.round(dt/candidate*2)/2));
-        const cost=median(residual)+.12*Math.abs(candidate/this.seconds-1);
-        if(cost<best.cost)best={cost,seconds:candidate};
-      }
-      this.seconds=best.seconds;
-      this.origin=time-at*this.seconds;
-      const residuals=this.anchors.map(a=>a.time-(this.origin+Math.round(this.beatAt(a.time)*2)/2*this.seconds));
+      this.seconds=.65*this.seconds+.35*best.seconds;this.origin=time-at*this.seconds;
+      const residuals=this.anchors.map(a=>a.time-(this.origin+Math.round(this.beatAt(a.time)*best.division)/best.division*this.seconds));
       this.origin+=median(residuals);
     }
     this.lastBeat=beat;

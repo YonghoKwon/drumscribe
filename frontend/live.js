@@ -53,7 +53,8 @@ function paint(){
   if(state.lost!==lastLost){window.liveTelemetry.trackerEvents.push({time:now,tick:state.tick,lost:state.lost});lastLost=state.lost;}
   if(state.lastResync){const resumed=state.lastResync;$('liveRecovery').textContent=`${Math.floor(resumed.tick/16)+1}마디에 다시 붙었어요 · 시작 후 ${Math.max(0,resumed.time-startAt).toFixed(1)}초`;}
   const bar=Math.max(0,barStarts.findLastIndex(b=>b.tick<=state.tick));$('livePosition').textContent=state.lost?'위치를 잃었어요':!state.started?'첫 타격을 기다리고 있어요':`${bar+1}마디 · ${((state.bpm/state.scoreBpm-1)*100).toFixed(1)}%`;
-  drawMarks(state.started?state.tick:null);markRevision=state.revision;
+  if(markRevision!==state.revision){drawMarks(state.started?state.tick:null);markRevision=state.revision;}
+  else {const position=state.started?locate(state.tick):null,cursor=$('liveMarks')?.querySelector('.live-current');if(position&&cursor)cursor.setAttribute('d',`M${position.x} ${position.y}v${position.h}`);}
   if(pendingPaint.length){const drawn=pendingPaint;pendingPaint=[];requestAnimationFrame(()=>{const paintedAt=ctx?.currentTime??now;for(const note of drawn)window.liveTelemetry.paintEvents.push({index:note.index,onsetTime:note.played_time,paintedAt,status:note.status,expectedTime:note.expected_time});});}
   const spot=locate(state.tick);if(spot&&spot.y!==lastRow){lastRow=spot.y;const box=$('liveScore').getBoundingClientRect();if(box.top+spot.y<100||box.top+spot.y+spot.h>innerHeight-40)window.scrollBy({top:box.top+spot.y-160,behavior:'smooth'});}
   frame=requestAnimationFrame(paint);
@@ -84,7 +85,7 @@ async function begin(microphone){
   // separate in the large readout and tolerance follows the player's clock.
   follower.tickSeconds=15/bpm;if(count)follower.offset=startAt-follower.baseTick*follower.tickSeconds;
   node.port.onmessage=e=>{if(token!==runToken||!running||e.data.type!=='onsets')return;for(const onset of e.data.events)if(onset.time>=startAt-.050){window.liveTelemetry.onsets.push(onset);accept(follower.hit(onset,ctx.currentTime));}};
-  visibleNotes.clear();pendingPaint=[];lastRow=null;running=true;busy(true);$('liveFinal').hidden=true;$('liveStatus').textContent=count?'카운트인 뒤 시작합니다':'첫 타격을 기다리고 있습니다';
+  visibleNotes.clear();pendingPaint=[];lastRow=null;markRevision=-1;running=true;busy(true);$('liveFinal').hidden=true;$('liveStatus').textContent=count?'카운트인 뒤 시작합니다':'첫 타격을 기다리고 있습니다';
   source.connect(node);
   if(!microphone){source.connect(ctx.destination);window.liveTelemetry.audioStarted=startAt;source.start(startAt,offset);source.onended=()=>{if(running&&token===runToken)action(()=>finish(true));};}
   else window.liveTelemetry.audioStarted=startAt;

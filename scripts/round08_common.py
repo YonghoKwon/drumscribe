@@ -28,6 +28,12 @@ def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
+def confirmation_guard(song=None, seed=None):
+    if song not in ('hama','oort') and seed not in (808101,808102,808103):return
+    ledger=OUT/'confirmation.json'
+    if not DONE.is_file() or not ledger.exists() or read(ledger).get('status')!='running':
+        raise RuntimeError('Held-out inputs require the frozen one-shot confirmation runner and PREP completion')
+
 def progress(stage, detail, immediate=''):
     now = datetime.now()
     path = ROOT/'docs/ai/progress/ROUND-08.md'

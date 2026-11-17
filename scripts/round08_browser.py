@@ -37,7 +37,8 @@ class Session:
         browser_lib.OUT=self.dest;browser_lib.BASE=BASE
         self.browser=Headless();return self
     def __exit__(self,*exc):
-        self.browser.close();self.server.terminate();self.server.wait(timeout=40);self.log.close()
+        try:self.browser.close()
+        finally:self.server.terminate();self.server.wait(timeout=40);self.log.close()
     def upload(self,path):
         b=self.browser;b.command('Page.navigate',dict(url=BASE+'/scores.html'))
         b.wait("typeof action==='function'&&!actionPending")
@@ -64,7 +65,7 @@ class Session:
         b.wait('window.liveTest.running',30)
         b.wait('window.liveTelemetry.finished',660)
         if detailed:b.wait('!!window.liveTelemetry.precise',660)
-        return b.js('window.liveTelemetry')
+        return b.js('({...window.liveTelemetry,notes:window.liveTest.follower.notes,resyncs:window.liveTest.follower.resyncs})')
 
 def self_test(session):
     b=session.browser;dest=session.dest

@@ -24,10 +24,12 @@ def coalesce(values):
     return [sum(g)/len(g) for g in groups]
 
 def real(song,level,sr=44100,method='hmm',detector='bands'):
+    confirmation_guard(song=song)
     dest=OUT/'live'/song/f'lv{level}';dest.mkdir(parents=True,exist_ok=True)
     score=read(OUT/'pdf'/song/f'lv{level}'/'import.json');events=score_events(score)
-    source=stem(song,level)
-    reference_path=SOURCE/song/f'lv{level}/round06/clock/reference-overlay.json'
+    heldout=read(OUT/'confirmation-inputs'/song/f'lv{level}/meta.json') if song in ('hama','oort') else None
+    source=Path(heldout['stem']) if heldout else stem(song,level)
+    reference_path=Path(heldout['reference_overlay']) if heldout else SOURCE/song/f'lv{level}/round06/clock/reference-overlay.json'
     ref=read(reference_path)
     pcm_path=dest/f'stem-{sr}.f32'
     if not pcm_path.exists():
@@ -43,7 +45,7 @@ def real(song,level,sr=44100,method='hmm',detector='bands'):
     precise_path=dest/'precise.json'
     if precise_path.exists():precise=read(precise_path)
     else:
-        cached=runtime.VAR/'qa/round07/live'/song/f'lv{level}/current-precise-raw.json'
+        cached=Path(heldout['precise_cache']) if heldout else runtime.VAR/'qa/round07/live'/song/f'lv{level}/current-precise-raw.json'
         bank=read(cached);assert bank['identity']['audio_sha256']==digest(source)
         precise=compare(events,score['bpm'],bank['raw']['events']);write(precise_path,precise)
     live={(n['grid_tick'],n['instrument']):n for n in result['notes']}
@@ -68,6 +70,7 @@ def synthetic(seed,sr=44100,method='hmm'):
     The same generation and scoring rules apply to A and B. B is created only
     inside the one-shot runner after its commit and PREP barriers.
     """
+    confirmation_guard(seed=seed)
     dest=OUT/'live/synthetic'/str(seed)/str(sr);dest.mkdir(parents=True,exist_ok=True)
     rng=np.random.default_rng(seed);bpm=130;cursor=2.;events=[];gold=[];sounds=[];clocks=[]
     deviations=[0,.020,-.020,.050,-.050,.100,-.100,.150,-.150,0,0,0,0,0,0,0]

@@ -19,6 +19,7 @@ def metric(score,ref):
                 P2=set_score(rr,pp),instruments={i:set_score({x for x in rr if x[2]==i},{x for x in pp if x[2]==i}) for i in sorted({x[2] for x in rr|pp})})
 
 def evaluate(song,level,score=None):
+    confirmation_guard(song=song)
     dest=OUT/'pdf'/song/f'lv{level}'
     start=time.perf_counter()
     if score is None:score=read_pdf(next(BASE.glob(PATTERNS[song].format(level=level))))

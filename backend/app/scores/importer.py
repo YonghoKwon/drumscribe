@@ -326,7 +326,7 @@ def answer_mapping(score, question_id, instrument):
     for bar in score['bars']:
         for hit in [*bar['hits'],*bar.get('tie_continuations',[])]:
             if hit.get('source_head')==question['head'] and hit.get('source_step')==question['step']:
-                hit['instrument']=instrument
+                hit['instrument']='open_hat' if instrument=='closed_hat' and hit['instrument']=='open_hat' else instrument
     question['answer']=instrument
 
 

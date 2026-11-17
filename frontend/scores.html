@@ -3,14 +3,22 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF 악보 · drumscribe</title>
-<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/scores.css">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/scores.css"><link rel="stylesheet" href="/app-shell.css"><script defer src="/ui.js"></script>
 <script defer src="/vendor/opensheetmusicdisplay.min.js"></script>
 <script defer src="/scores.js"></script>
 </head>
 <body>
-<header class="topbar no-print"><a class="wordmark" href="/">drumscribe</a><a class="btn quiet" href="/live.html">연주 점검</a></header>
+<header class="appbar no-print">
+  <a class="wordmark" href="/" aria-label="drumscribe 처음 화면"><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M3 15l8 8M11 15l-8 8M11.5 19V2l6 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>drumscribe</span></a>
+  <nav aria-label="주요 화면"><ul class="tabs">
+    <li><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>채보</a></li>
+    <li><a href="/scores.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>악보</a></li>
+    <li><a href="/live.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18M3 11h18M3 15h18"/><path d="M9 4v16"/><path d="M15 4v16" stroke-dasharray="2 2"/></svg>연주 점검</a></li>
+    <li><a href="/beat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 16l4-9"/></svg>박자 점검</a></li>
+  </ul></nav>
+</header>
 <main class="pdf-main">
-  <h1>PDF 악보 올리기</h1>
+  <h1>악보</h1>
   <p class="hint">가져온 악보를 원본과 대조하고, 확인한 악보로 연습해 보세요.</p>
   <form id="pdfForm" class="pdf-actions">
     <input id="pdfFile" type="file" accept="application/pdf,.pdf" required aria-label="PDF 악보 선택">

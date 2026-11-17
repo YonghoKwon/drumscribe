@@ -100,7 +100,7 @@ function paint(){
   if(markRevision!==state.revision){drawMarks(state.started?state.tick:null);markRevision=state.revision;}
   else {for(const [kind,tick] of [['reference',referenceTick],['performance',performanceTick]]){const p=locate(tick),cursor=$('liveMarks')?.querySelector('.live-'+kind);if(p&&cursor)cursor.setAttribute('d',`M${p.x} ${p.y}v${p.h}`);}}
   if(pendingPaint.length){const drawn=pendingPaint;pendingPaint=[];requestAnimationFrame(()=>{const paintedAt=ctx?.currentTime??now;for(const note of drawn)window.liveTelemetry.paintEvents.push({index:note.index,onsetTime:note.played_time,paintedAt,status:note.status,expectedTime:note.expected_time});});}
-  const spot=locate(performanceTick);if(spot&&spot.y!==lastRow){lastRow=spot.y;const box=$('liveScore').getBoundingClientRect();if(box.top+spot.y<100||box.top+spot.y+spot.h>innerHeight-40)window.scrollBy({top:box.top+spot.y-160,behavior:'smooth'});}
+  const spot=locate(performanceTick);if(spot&&spot.y!==lastRow){lastRow=spot.y;const box=$('liveScore').getBoundingClientRect();if(box.top+spot.y<100||box.top+spot.y+spot.h>innerHeight-40)window.scrollBy({top:box.top+spot.y-((document.querySelector('.stage')?.getBoundingClientRect().bottom??136)+24),behavior:'smooth'});}
   frame=requestAnimationFrame(paint);
 }
 function click(time,strong=false){

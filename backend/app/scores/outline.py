@@ -117,14 +117,16 @@ def split_path(path):
 def coalesce_nested(shapes,space):
     """Rejoin a glyph whose outer contour/holes were separate paint operations."""
     boxes={i:feature(s['path']) for i,s in enumerate(shapes) if s['fill']}
+    ids=[i for i,f in boxes.items() if f is not None]
+    bounds=np.array([np.r_[boxes[i]['lo'],boxes[i]['lo']+boxes[i]['span']] for i in ids])
+    areas=np.array([np.prod(boxes[i]['span']) for i in ids])
     used=set();out=[]
     for i,s in enumerate(shapes):
         if i in used:continue
         f=boxes.get(i);group=[i]
         if f and f['parts']==1 and max(f['span'])<space*3:
-            for j,g in boxes.items():
-                if j==i or j in used or g is None:continue
-                if np.all(g['lo']>=f['lo']-.001) and np.all(g['lo']+g['span']<=f['lo']+f['span']+.001) and np.prod(g['span'])<np.prod(f['span'])*.95:group.append(j)
+            inside=(bounds[:,0]>=f['lo'][0]-.001)&(bounds[:,1]>=f['lo'][1]-.001)&(bounds[:,2]<=f['lo'][0]+f['span'][0]+.001)&(bounds[:,3]<=f['lo'][1]+f['span'][1]+.001)&(areas<np.prod(f['span'])*.95)
+            group.extend(ids[k] for k in np.flatnonzero(inside) if ids[k]!=i and ids[k] not in used)
         used.update(group)
         out.append({**s,'path':[item for j in group for item in shapes[j]['path']]})
     return out

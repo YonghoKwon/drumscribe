@@ -21,10 +21,45 @@ function busy(value) {
   $('submit').disabled = value || !selectedFile;
 }
 function formatSize(bytes) { return bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))}KB` : `${(bytes / 1048576).toFixed(1)}MB`; }
+const UPLOAD_LIMIT_BYTES = 128 * 1048576, UPLOAD_LIMIT_SECONDS = 600;
+function limitWarning(title, text) {
+  const dialog = $('limitDialog');
+  $('limitTitle').textContent = title; $('limitText').textContent = text;
+  if (dialog.showModal) dialog.showModal(); else alert(`${title}
+${text}`);
+}
+function mediaSeconds(file) {
+  return new Promise(resolve => {
+    const media = document.createElement(file.type.startsWith('video') ? 'video' : 'audio');
+    const url = URL.createObjectURL(file);
+    const done = value => { URL.revokeObjectURL(url); resolve(value); };
+    media.preload = 'metadata';
+    media.onloadedmetadata = () => done(Number.isFinite(media.duration) ? media.duration : null);
+    media.onerror = () => done(null);
+    setTimeout(() => done(null), 8000);
+    media.src = url;
+  });
+}
+async function checkLimits(file) {
+  if (file.size > UPLOAD_LIMIT_BYTES) {
+    limitWarning('파일이 128MB를 넘어요', `고른 파일은 ${formatSize(file.size)}예요. 128MB까지 올릴 수 있어요. 아이폰으로 찍은 영상은 1분에 100~350MB라 금방 넘어요. 소리만 담긴 파일(M4A 등)로 바꾸거나 짧게 잘라서 올려 주세요.`);
+    return false;
+  }
+  const seconds = await mediaSeconds(file);
+  if (seconds && seconds > UPLOAD_LIMIT_SECONDS) {
+    const minutes = Math.floor(seconds / 60), rest = Math.round(seconds % 60);
+    limitWarning('10분이 넘는 파일이에요', `고른 파일은 ${minutes}분 ${rest}초예요. 한 번에 10분까지 분석할 수 있어요. 필요한 부분만 10분 이하로 잘라서 올려 주세요.`);
+    return false;
+  }
+  return true;
+}
 function chooseFile(file, label) {
+  if (file && !label) {
+    checkLimits(file).then(ok => { if (!ok && selectedFile === file) { chooseFile(null); $('audioFile').value = ''; } });
+  }
   selectedFile = file;
   $('drop').classList.toggle('has-file', !!file);
-  $('fileName').textContent = file ? `${label || file.name} (${formatSize(file.size)})` : 'WAV, MP3, M4A 파일을 여기에 끌어다 놓아도 됩니다';
+  $('fileName').textContent = file ? `${label || file.name} (${formatSize(file.size)})` : '영상(MP4)이나 음원(WAV, MP3, M4A)을 여기에 끌어다 놓아도 됩니다 · 최대 10분, 128MB';
   $('currentFile').textContent = file ? (label || file.name) : '';
   $('sheetTitle').textContent = file ? (label || file.name).replace(/\.[a-z0-9]{2,4}$/i, '') : '';
   $('submit').disabled = !file;
@@ -141,19 +176,22 @@ async function draw(state) {
   $('scoreInfo').textContent = notes.join(', ');
   await loadListening(state);
 }
+function scoreWidth() { return document.documentElement.clientWidth || innerWidth; }
 function systemMeasureCounts() {
   return (renderer?.GraphicSheet?.MusicPages || []).flatMap(page => page.MusicSystems)
     .map(system => system.StaffLines[0].Measures.length);
 }
 function renderFourBarSystems() {
   if (!scoreLoaded) return;
-  renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem = 4;
+  // Four bars per line on wide screens; a phone held upright gets two readable bars.
+  const perLine = scoreWidth() < 560 ? 2 : 4;
+  renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem = perLine;
+  renderer.EngravingRules.NewSystemAtXMLNewSystemAttribute = perLine === 4;
   // XML breaks alone allow an earlier break when the rhythmic cells are wide.
-  // Fit the four bars within the existing scrollable sheet, including on mobile.
-  for (const zoom of [1, .9, .8, .75, .7, .65, .6, .55, .5]) {
+  for (const zoom of perLine === 4 ? [1, .9, .8, .75, .7, .65, .6, .55, .5] : [.8, .75, .7, .65, .6]) {
     renderer.Zoom = zoom; renderer.render();
     const counts = systemMeasureCounts();
-    if (counts.length && counts.slice(0, -1).every(count => count === 4) && counts.at(-1) <= 4) break;
+    if (counts.length && counts.slice(0, -1).every(count => count === perLine) && counts.at(-1) <= perLine) break;
   }
   drawGhostParentheses();
   mapScore();
@@ -184,7 +222,7 @@ function readGhostCells(xml) {
 function drawGhostParentheses() {
   for (const old of $('score').querySelectorAll('.ghost-parentheses')) old.remove();
   (renderer?.GraphicSheet?.MeasureList || []).forEach((staves, index) => {
-    for (const measure of staves) for (const entry of measure.staffEntries) {
+    for (const measure of staves || []) for (const entry of measure?.staffEntries || []) {
       for (const voice of entry.graphicalVoiceEntries) for (const note of voice.notes) {
         const source = note.sourceNote;
         if (!ghostCells.has(ghostKey(index, entry.relInMeasureTimestamp.RealValue, source.playbackInstrumentId, source.IsGraceNote))) continue;
@@ -201,9 +239,15 @@ function drawGhostParentheses() {
     }
   });
 }
+// iOS fires resize when the address bar shows or hides while scrolling.
+// Only a width change needs a new layout; re-rendering on height changes
+// collapses the sheet for a moment and throws the page back to the top.
+let lastLayoutWidth = scoreWidth();
 window.addEventListener('resize', () => {
+  if (Math.abs(scoreWidth() - lastLayoutWidth) < 2) return;
+  lastLayoutWidth = scoreWidth();
   clearTimeout(scoreResizeTimer);
-  scoreResizeTimer = setTimeout(renderFourBarSystems, 100);
+  scoreResizeTimer = setTimeout(renderFourBarSystems, 150);
 });
 function links(state) {
   $('xmlLink').href = state.result.musicxml; $('jsonLink').href = state.result.events;

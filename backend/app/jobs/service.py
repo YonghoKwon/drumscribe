@@ -70,11 +70,11 @@ def stop():
         EXECUTOR = None
 
 
-def create(mode, extension):
+def create(mode, extension, title=None):
     with LOCK:
         if len(PENDING) >= MAX_PENDING:
             raise QueueFull('At most 4 uploads or analyses may be pending. Try again later.')
-        job_id, destination = _create(mode, extension)
+        job_id, destination = _create(mode, extension, title)
         PENDING.add(job_id)
         return job_id, destination
 
@@ -84,12 +84,15 @@ def release(job_id):
         PENDING.discard(job_id)
 
 
-def _create(mode, extension):
+def _create(mode, extension, title=None):
     job_id = uuid.uuid4().hex
     target = folder(job_id)
     target.mkdir()
     state = {'id':job_id,'status':'uploading','stage':'uploading','progress':0,
              'mode':mode,'created_at':now(),'updated_at':now(),'revision':0,'error':None}
+    if title:
+        # Display name only: never used as a path.
+        state['title'] = ''.join(ch for ch in Path(str(title)).name if ch.isprintable())[:120]
     write_json(target/'state.json',state)
     return job_id, UPLOADS/(job_id+extension)
 

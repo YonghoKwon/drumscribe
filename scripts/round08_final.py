@@ -21,6 +21,12 @@ def main():
         original=subprocess.check_output(['git','show','47cfaee:'+path])
         current=subprocess.check_output(['git','show','HEAD:'+path]);assert original==current,path
     protection.update(first_three_documents_unchanged=True,no_user_derivatives_or_models_committed=True)
+    weights=[]
+    for item in read(ROOT/'docs/model-lock.json')['files']:
+        path=runtime.VAR/'models/adt-str'/item['file']
+        assert digest(path)==item['sha256'],item['file']
+        weights.append(dict(file=item['file'],matches_lock=True))
+    protection['original_model_files']=weights
     korean={}
     for path in ['docs/ai/progress/ROUND-08.md','docs/ai/results/ROUND-08.md']:
         value=(ROOT/path).read_bytes().decode('utf-8',errors='strict')

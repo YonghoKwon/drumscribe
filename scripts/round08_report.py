@@ -68,7 +68,7 @@ def main():
                      r['gate_reference'],status(r['P2_pass'])])
     lines.append(table(['곡·레벨','BPM','마디','P1','07/v1','08/v1 자동','07/v2','08/v2 자동','1회 답변','기준','P2'],rows))
     lines.extend(['## P3 원인 분류와 파일별 결과\n',
-                  f'하마 3개·오르트구름 4개(Solo 판 포함)는 견고성에서 제외했다. 남은 46파일 기준 이전 {prior_pass}/46→현재 {pass_p3}/46 통과, 읽힌 마디 길이 일치 {before}/{total}→{after}/{total}. 전체 합계가 99%를 넘더라도 **파일별 99%** 기준은 유지하므로 P3는 FAIL이다. 윤곽선 PDF 2개는 여전히 명확히 거절한다.\n',
+                  f'하마 3개·오르트구름 4개(Solo 판 포함)는 견고성에서 제외했다. 남은 46파일 기준 이전 {prior_pass}/46→현재 {pass_p3}/46 통과, 읽힌 마디 길이 일치 {before}/{total}→{after}/{total}. 기존 불일치118마디 중105개를 고쳤고13개가 남았다. 이전에 길이만 맞았던 마디9개가 새로 불일치해 최종22개다. 순개선만으로 이 회귀를 숨기지 않는다. 전체 합계가 99%를 넘더라도 **파일별 99%** 기준은 유지하므로 P3는 FAIL이다. 윤곽선 PDF 2개는 여전히 명확히 거절한다.\n',
                   table(['기존 불일치 마디의 분류','마디 수','근거/한계'],[
                       ['트레몰로/짧은 빔',causes['tremolo_or_partial_beam'],'3빔으로 읽은 마디. 대표 원본 기하를 확인했고 일반 가로지름 구분을 수정. 전 마디 독립 시각 판독은 아님.'],
                       ['잇단음/작은 정규 음표',causes['tuplet_or_small_rhythmic_head'],'기호·숫자·작은 머리·공유 빔. 괄호와 성부가 겹친 경우 미해결.'],
@@ -89,7 +89,7 @@ def main():
                   table(['시드','Hz','일치율','쉼 뒤 마디','건너뛰기 뒤 마디','BPM 최대 오차','L3'],[[r['seed'],r['sample_rate'],number(r['accuracy']),number(r['restart_delay_bars']),number(r['skip_resync_delay_bars']),number(r['bpm_max_error']),status(r['L3_pass'])] for r in chosen]),
                   '합성은 130BPM, 마디별 ±3~8% 템포, ±20~150ms 편차, 약한 타격, 누락4·추가2, 2마디 쉼과 별도 2마디 건너뛰기, 앱 클릭을 포함한다. 정확도 .95·재동기화 ≤2마디·BPM ±2를 낮추지 않았다. 화면의 위치 상실·복귀 문구 검사는 자작 입력에서 상태를 주입해 표시만 확인했으며 실제 재동기화 성능을 통과했다고 주장하지 않는다.\n',
                   '## 게이트 · 조정용\n'])
-    tuning_gates=[['G1',status(checks.get('G1')),str(checks.get('tests',{}))],['G2',status(optional(OUT/'browser/self.json',{}).get('health')),'격리8769 HTTP·headless·기존 API 테스트'],
+    tuning_gates=[['G1',status(checks.get('G1')),str(checks.get('tests',{}))+'; 별도 좌표 어댑터 검사2/2'],['G2',status(optional(OUT/'browser/self.json',{}).get('health')),'격리8769 HTTP·headless·기존 API 테스트'],
                   ['G5',status(checks.get('G5')),'공개28곡 재기보 마디 길이 오류0'],['G6',status(checks.get('G6')),'기존 실제 모델 API 업로드4경로'],
                   ['P1',status(complete(pdf,'P1',10)),f'{len(pdf)}레벨 구조'],['P2',status(complete(pdf,'P2_pass',10)),f'{sum(r["P2_pass"] for r in pdf)}/{len(pdf)} ≥.98 (자동)'],
                   ['P3',status(complete(robust,'P3',46)),f'{pass_p3}/{len(robust)}파일 ≥.99'],['P4',status(complete(ui,'P4',10)),f'{len(ui)}레벨 실제 수정·복원·확정'],
@@ -101,6 +101,9 @@ def main():
     lines.append('## 확인용, 1회 · 조정용과 별도\n')
     if ledger:
         lines.append(f'장부 상태 {ledger["status"]}, 시작 {ledger["started"]}, 종료 {ledger.get("finished","진행")}. 처리 {len(ledger["completed"])}/6레벨, 오류 {len(ledger["errors"])}건. 하마는 아래 원시 수치와 무관하게 독립 검증 불가다.\n')
+        lines.append('확인용 44.1kHz는 고정 첫박 위치에서 시작하는 실제 브라우저, 48kHz는 전체 파일을 통과시키는 Node 경로다. 같은 분리 음원이지만 입력 앞부분의 문턱 적응 이력이 달라 표본율만 바꾼 쌍대 실험으로 해석하지 않는다. P1 메타데이터 측정은 기존과 같은 첫 BPM·박자표·펼친 마디 수이며, 템포 변화 표시 전체의 기보 반영은 별도 미검증이다.\n')
+        limitations=optional(DONE,{}).get('limitations',[])
+        if limitations:lines.append('PREP가 보고한 정답 판독 한계: '+' / '.join(limitations)+'\n')
         lines.append(table(['확인용, 1회','독립성','BPM','마디','P1','P2 자동','1회 라이드 답변','P2'],[[f'{r["song"]} Lv{r["level"]}','불가: 사전 노출' if r['song']=='hama' else '독립',r['bpm'],r['measures'],status(r['P1']),number(r['P2']),number(r['references'][r['gate_reference']]['answered_ride']['P2']['f1']) if r['questions'] else '질문 없음',status(r['P2_pass'])] for r in confirmed_pdf]))
         lines.append(table(['확인용, 1회','Hz','L2 재현율','L2 정밀도','L2','L4','L4 판정'],[[f'{r["song"]} Lv{r["level"]}',r['sample_rate'],number(r['L2']['recall']),number(r['L2']['precision']),status(r['L2_pass']),number(r['L4']['ratio']),status(r['L4_pass'])] for r in confirmed_live]))
         lines.append(table(['확인용, 1회','L1 n','p95 ms','L1','P4'],[[f'{r["song"]} Lv{r["level"]}',r['L1']['n'],number(r['L1']['p95_ms'],3),status(r['L1']['L1_pass']),status(r['P4'])] for r in confirmed_ui]))

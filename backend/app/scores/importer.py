@@ -565,8 +565,9 @@ def read_pdf(path, render_dir=None):
     if ms4:
         from .musescore4 import apply_mapping
         mapping,questions=apply_mapping(bars)
-        from .engraving import assign_controls, kit_questions, performance
+        from .engraving import assign_controls, kit_questions, performance, review_repeated_ghosts
         assign_controls(bars)
+        review_repeated_ghosts(bars)
         questions.extend(kit_questions(bars,legend))
         mapping['printed_kit']=legend
         for bar in bars:

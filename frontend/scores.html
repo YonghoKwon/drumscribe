@@ -39,7 +39,7 @@
     <p id="pdfReview" class="hint"></p>
     <div class="pdf-comparison">
       <figure><figcaption>PDF 원본 · 같은 마디</figcaption><canvas id="pdfCrop" aria-label="선택한 마디의 PDF 영역"></canvas><p id="pdfNoCrop" class="hint" hidden>새로 추가한 마디입니다. PDF 영역이 없습니다.</p></figure>
-      <figure><figcaption>가져온 악보</figcaption><div id="pdfNotation" class="pdf-notation"></div></figure>
+      <figure><figcaption>가져온 악보</figcaption><label><input type="checkbox" id="pdfLabels"> 악기 약자 보기</label><div id="pdfNotation" class="pdf-notation"></div></figure>
     </div>
     <div class="pdf-actions">
       <label>빠르기 (BPM) <input id="pdfBpm" type="number" min="20" max="400" step=".1" required></label>

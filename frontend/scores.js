@@ -79,54 +79,49 @@ function mappingQuestions() {
     container.append(actions);
   }
 }
-function drawEngraving(bar, atlas) {
+const instrumentAbbreviations = {
+  closed_hat:'HH', open_hat:'OH', pedal_hat:'PH', snare:'S', kick:'K', side_stick:'SS',
+  high_tom:'T1', mid_tom:'T2', floor_tom:'FT', crash:'CR', ride:'RD', ride_bell:'RB',
+  china:'CH', splash:'SP'
+};
+function labelNoteheads() {
   const container=$('pdfNotation');
-  const add=(parent,name,attrs)=>{
-    const node=document.createElementNS('http://www.w3.org/2000/svg',name);
-    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
-    parent.append(node);return node;
-  };
-  const [x0,y0,x1,y1]=bar.source_rect;
-  container.replaceChildren();
-  const svg=add(container,'svg',{viewBox:[x0,y0,x1-x0,y1-y0].join(' '),width:'100%',role:'img','aria-label':'가져온 마디 표기'});
-  const byPosition=new Map(bar.symbols.map(g=>[[g.x,g.y].join(','),g]));
-  const heads=new Set([0xe0a2,0xe0a3,0xe0a4,0xe0a9,0xe0b3,0xe0be,0xe0bf,0xe0db]);
-  const glyph=(code,x,y,size)=>{
-    if(!atlas[code])return;
-    const [units,d]=atlas[code],scale=size/units;
-    add(svg,'path',{d,transform:`translate(${x} ${y}) scale(${scale} ${-scale})`});
-  };
-  for(const p of bar.paths)add(svg,'path',{d:p.d,fill:p.fill?'currentColor':'none',stroke:p.stroke===null?'none':'currentColor','stroke-width':p.stroke??0});
-  for(const g of bar.symbols)if(!heads.has(g.code))glyph(g.code,g.x,g.y,g.size);
-  const space=(bar.staff_rect[3]-bar.staff_rect[1])/4;
-  for(const h of [...bar.hits,...bar.tie_continuations||[]]){
-    for(const item of [h,...h.graces||[]]){
-      const g=byPosition.get(item.source_xy.join(','));
-      if(g)glyph(Number(item.source_head),item.source_xy[0],bar.staff_rect[1]+item.source_step*space/2,g.size);
+  container.querySelectorAll('.instrument-abbreviation').forEach(node=>node.remove());
+  if(!$('pdfLabels').checked || !pdfRenderer?.GraphicSheet)return;
+  for(const measure of pdfRenderer.GraphicSheet.MeasureList.flat()){
+    for(const entry of measure.staffEntries){
+      for(const voice of entry.graphicalVoiceEntries){
+        for(const note of voice.notes){
+          const instrument=note.sourceNote.PlaybackInstrumentId?.replace(/^I_/,'');
+          const head=note.getNoteheadSVGs()[note.vfnoteIndex];
+          if(!head || !instrument)continue;
+          const box=head.getBBox(), label=document.createElementNS(head.namespaceURI,'text');
+          label.setAttribute('class','instrument-abbreviation');
+          label.setAttribute('x',box.x+box.width/2);
+          label.setAttribute('y',box.y-1);
+          label.textContent=instrumentAbbreviations[instrument] || instrument;
+          head.parentNode.append(label);
+        }
+      }
     }
   }
-  for(const t of bar.engraving_text){
-    const key=t.font+'/'+t.text.codePointAt(0);
-    if(atlas[key]){glyph(key,t.x,t.y,t.size);continue;}
-    const node=add(svg,'text',{x:t.x,y:t.y,'font-size':t.size,'font-family':'serif'});node.textContent=t.text;
-  }
 }
+function renderReading(){
+  pdfRenderer.render();
+  labelNoteheads();
+}
+$('pdfLabels').onchange=labelNoteheads;
 async function selectBar(index) {
   pdfBar=index;const bar=pdfScore.bars[index];pdfDraft=bar.hits.map(cleanHit);pdfDirty=false;$('pdfMeasure').value=String(index);$('pdfReviewed').checked=false;
   $('pdfReview').textContent=bar.review.length?`확인 필요: ${[...new Set(bar.review.map(r=>r.reason))].join(' / ')}`:'자동으로 읽은 마디입니다. 원본과 대조해 주세요.';
   $('pdfSpecial').textContent=pdfDraft.some(h=>!Number.isInteger(h.tick)||h.flam)?'셋잇단·32분·꾸밈음 표시는 악보에 보존됩니다. 격자 바깥 위치는 이 편집기에서 바꾸지 않습니다.':'';
   grid(); const version=++drawVersion;
-  const atlas=pdfScore.pages[bar.page-1]?.glyph_atlas;
-  if(bar.engraved&&atlas&&bar.symbols.every(g=>atlas[g.code])){
-    pdfRenderer=null;drawEngraving(bar,atlas);
-  }else{
   const xml=pdfXml.cloneNode(true), measures=[...xml.querySelectorAll('part > measure')], selected=measures[index];
   const inherited=measures.slice(0,index+1).reverse().find(m=>m.querySelector('attributes'))?.querySelector('attributes')?.cloneNode(true);
   for (const m of measures) if(m!==selected)m.remove();
   if(!selected.querySelector('attributes')&&inherited)selected.prepend(inherited);selected.setAttribute('number',String(index+1));
-  if(!pdfRenderer) pdfRenderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('pdfNotation'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false});
-  await pdfRenderer.load(xml);if(version!==drawVersion)return;pdfRenderer.render();
-  }
+  if(!pdfRenderer) pdfRenderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('pdfNotation'),{autoResize:false,backend:'svg',stretchLastSystemLine:true,drawTitle:false,drawPartNames:false,drawComposer:false});
+  await pdfRenderer.load(xml);if(version!==drawVersion)return;renderReading();
   if(bar.source_rect&&bar.page) {
     const img=new Image();img.src=`/api/scores/${pdfId}/assets/page-${bar.page}.png`;
     await img.decode();if(version!==drawVersion)return;
@@ -160,7 +155,7 @@ $('pdfSave').onclick=()=>action(async()=>{setBusy(true);try{const patch={revisio
 for(const [id,operation] of [['pdfAdd','add'],['pdfRemove','delete']])$(id).onclick=()=>action(async()=>{if(!navigationAllowed())return;await request(`/api/scores/${pdfId}/edit`,{revision:pdfState.revision,measure:pdfBar+1,operation});await load(pdfId,pdfBar);});
 $('pdfUndo').onclick=()=>action(async()=>{await request(`/api/scores/${pdfId}/restore`,{revision:Number($('pdfHistory').value)});await load(pdfId,pdfBar);message('이전 이력으로 되돌렸습니다');});
 $('pdfConfirm').onclick=()=>action(async()=>{if(!navigationAllowed())return;pdfState=await request(`/api/scores/${pdfId}/confirm`,{revision:pdfState.revision});await load(pdfId,pdfBar);message('PDF 악보를 확정했습니다. 연주 점검 열기로 연습해 보세요');});
-window.addEventListener('resize',()=>{if(pdfRenderer)pdfRenderer.render();});
+window.addEventListener('resize',()=>{if(pdfRenderer)renderReading();});
 window.addEventListener('beforeunload',e=>{if(pdfDirty){e.preventDefault();e.returnValue='';}});
 action(async()=>{await library();const id=new URLSearchParams(location.search).get('score');if(id)await load(id);});
 

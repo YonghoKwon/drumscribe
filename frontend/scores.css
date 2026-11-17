@@ -27,3 +27,5 @@
 .pdf-kit {display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.45rem}
 .pdf-kit label {min-width:0;font-size:.88rem}
 .pdf-kit canvas,.pdf-kit select {display:block;width:100%}
+
+.instrument-abbreviation { font: bold 7px sans-serif; text-anchor: middle; fill: #164e63; stroke: white; stroke-width: 2px; paint-order: stroke; pointer-events: none; }

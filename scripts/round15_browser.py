@@ -1,4 +1,7 @@
 """393px acceptance using an isolated API, Chrome CDP and the regular score editor."""
+from collections import Counter
+from itertools import repeat
+from pathlib import Path
 import os
 import socket
 import subprocess
@@ -10,6 +13,7 @@ from scripts import round14_browser as harness
 from scripts.round15_measure import FILES, SOURCE, OUT
 from scripts.round14_common import write,load
 
+OUT=Path(os.environ.get('ROUND15_BROWSER_INPUT', OUT))
 DEST=OUT/'browser-final'
 
 
@@ -32,6 +36,15 @@ def run_song(browser,key,name):
         index=next(i for i,bar in enumerate(clean['bars']) if bar['source_measure']==sample)
         b.js(f"document.getElementById('pdfMeasure').value={index};document.getElementById('pdfMeasure').dispatchEvent(new Event('change'));true")
         b.wait(f"pdfBar==={index}&&!actionPending&&!!document.querySelector('#pdfNotation svg[viewBox]')")
+        b.js("document.getElementById('pdfLabels').click();true")
+        bar=clean['bars'][index]
+        heads=[*bar['hits'], *bar.get('tie_continuations',[])]
+        abbreviations=dict(closed_hat='HH', open_hat='OH', pedal_hat='PH', snare='S', kick='K',
+                           side_stick='SS', high_tom='T1', mid_tom='T2', floor_tom='FT',
+                           crash='CR', ride='RD', ride_bell='RB', china='CH', splash='SP')
+        wanted=Counter(label for head in heads for label in repeat(abbreviations[head['instrument']], 1+len(head.get('graces',[]))))
+        labels=b.js("[...document.querySelectorAll('.instrument-abbreviation')].map(n=>n.textContent)")
+        assert Counter(labels)==wanted, (key,sample,labels,wanted)
         # The two panel crops are recorded independently so fixed mobile navigation
         # never occludes a note when the screenshot spans more than one viewport.
         import base64
@@ -40,6 +53,8 @@ def run_song(browser,key,name):
                 const r=e.getBoundingClientRect();return {{x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height,scale:1}}}})()""")
             capture=b.command('Page.captureScreenshot',dict(format='png',clip=box,captureBeyondViewport=True))
             (DEST/f'{key}-{sample}-{label}.png').write_bytes(base64.b64decode(capture['data']))
+        b.js("document.getElementById('pdfLabels').click();true")
+        assert b.js("document.querySelectorAll('.instrument-abbreviation').length===0")
     b.js("document.getElementById('pdfConfirm').click();true")
     b.wait('pdfState.confirmed&&!actionPending')
     b.js('window.previousKitDocument=true;true')

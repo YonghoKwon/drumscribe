@@ -1,6 +1,7 @@
 """Relationships between printed MS4 objects, rhythmic groups and kit voices."""
-from collections import Counter
+from collections import Counter, defaultdict
 from fractions import Fraction
+from statistics import median
 
 from .importer import FLAGS, HEADS, RESTS
 
@@ -144,6 +145,20 @@ def audit_bar(page, staff, bar):
                 h['ghost']=True
             else:
                 bar['review'].append(dict(reason='괄호 한 쌍을 확인해 주세요',xy=h['source_xy']))
+    # Compare only principal heads of the same shape and staff. Grace heads
+    # already have an explicit parent and must not be mistaken for ghost notes.
+    by_shape = defaultdict(list)
+    for h in heads:
+        width = widths.get(tuple(h['source_xy']))
+        if width:
+            by_shape[h['source_head']].append((h, width))
+    for peers in by_shape.values():
+        if len(peers) < 3:
+            continue
+        typical = median(width for _, width in peers)
+        for h, width in peers:
+            if width < .8 * typical and not h.get('ghost'):
+                bar['review'].append(dict(reason='작은 음표 머리의 괄호 여부를 확인해 주세요', xy=h['source_xy']))
     bar['symbol_usage']=ledger
     path_usage(page,staff,bar)
     x0,top,x1,bottom=bar['source_rect']
@@ -161,7 +176,6 @@ ROUND_HEADS = ['0xe0a2','0xe0a3','0xe0a4']
 
 def assign_paths(bars):
     """Review an unidentified path only in its owning bar, including overlap between systems."""
-    from collections import defaultdict
     appearances=defaultdict(list)
     for bar in bars:
         for obj in bar['paths']:
@@ -269,7 +283,6 @@ def audit_controls(bar):
 
 
 def assign_controls(bars):
-    from collections import defaultdict
     candidates=defaultdict(list)
     for bar in bars:
         for entry in bar['symbol_usage']:
@@ -284,3 +297,25 @@ def assign_controls(bars):
             entry['owner']=tuple(bar['staff_rect']) in used if used else bar['staff_rect']==nearest['staff_rect']
             if entry['owner'] and (entry['uses']!=1 or len(used)>1):
                 bar['review'].append(dict(reason='기호와 음표의 연결을 확인해 주세요',xy=entry['xy']))
+
+
+def review_repeated_ghosts(bars):
+    """Require two independent written examples of the exact same pattern."""
+    patterns = defaultdict(list)
+    for bar in bars:
+        heads = sorted(bar['hits'], key=lambda h: (h['voice'], h['nominal_start'], h['source_step'], h['source_head']))
+        if not heads:
+            continue
+        fingerprint = tuple((h['voice'], h['nominal_start'], h['duration_quarters'], h['source_step'], h['source_head'])
+                            for h in heads)
+        patterns[bar['time_signature'], fingerprint].append((bar, heads))
+    for examples in patterns.values():
+        if len(examples) < 3:
+            continue
+        for column in zip(*(heads for _, heads in examples)):
+            ordinary = [i for i, h in enumerate(column) if not h.get('ghost')]
+            if len(ordinary) == 1:
+                index = ordinary[0]
+                examples[index][0]['review'].append(dict(
+                    reason='같은 패턴의 다른 마디에 있는 괄호가 이 음표에도 필요한지 확인해 주세요',
+                    xy=column[index]['source_xy']))

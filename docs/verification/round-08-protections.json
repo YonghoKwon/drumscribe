@@ -1,0 +1,77 @@
+{
+  "protected": true,
+  "tuning_references": 10,
+  "round07_differences": 10,
+  "frozen_code_commit": "86704e2fb9c29049d7e3c078d16538652cf88059",
+  "prep_manifest_files_unchanged": 617,
+  "first_three_documents_unchanged": true,
+  "no_user_derivatives_or_models_committed": true,
+  "existing_tests_unchanged": true,
+  "original_model_files": [
+    {
+      "file": "setting-tau-0.8/adt_config.yaml",
+      "matches_lock": true
+    },
+    {
+      "file": "setting-tau-0.8/config.json",
+      "matches_lock": true
+    },
+    {
+      "file": "setting-tau-0.8/model.safetensors",
+      "matches_lock": true
+    }
+  ],
+  "korean": {
+    "docs/ai/progress/ROUND-08.md": {
+      "utf8": true,
+      "hangul": 1923,
+      "sha256": "930c672b76427a4adc40cee164b6c30f9f9e66e1b79cc9573086a8fb4dfe740a"
+    },
+    "docs/ai/results/ROUND-08.md": {
+      "utf8": true,
+      "hangul": 4267,
+      "sha256": "11f49ab99435b56f1fdd379f689524caffca9d35716e4662b034c4123d1fcc72"
+    }
+  },
+  "user_health": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "transcriber": "adt-str",
+      "beat_tracker": "drum-refine",
+      "notation": "xml.etree"
+    }
+  },
+  "user_server_pid_unchanged": 63008,
+  "no_merges": true,
+  "confirmation": {
+    "status": "finished",
+    "started": "2026-11-17T01:31:14.620918+00:00",
+    "code_commit": "86704e2fb9c29049d7e3c078d16538652cf88059",
+    "label": "확인용, 1회",
+    "hama_independent": false,
+    "completed": [
+      {
+        "song": "hama",
+        "level": 1
+      },
+      {
+        "song": "hama",
+        "level": 2
+      },
+      {
+        "song": "oort",
+        "level": 1
+      },
+      {
+        "song": "oort",
+        "level": 2
+      },
+      {
+        "song": "oort",
+        "level": 3
+      }
+    ],
+    "finished": "2026-11-17T02:11:28.685783+00:00"
+  }
+}

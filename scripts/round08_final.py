@@ -21,6 +21,9 @@ def main():
         original=subprocess.check_output(['git','show','47cfaee:'+path])
         current=subprocess.check_output(['git','show','HEAD:'+path]);assert original==current,path
     protection.update(first_three_documents_unchanged=True,no_user_derivatives_or_models_committed=True)
+    modified_tests=subprocess.check_output(['git','diff','--name-only','--diff-filter=M','aacc036','--','tests'],text=True).strip()
+    assert not modified_tests,modified_tests
+    protection['existing_tests_unchanged']=True
     weights=[]
     for item in read(ROOT/'docs/model-lock.json')['files']:
         path=runtime.VAR/'models/adt-str'/item['file']

@@ -52,6 +52,7 @@ def instrument(h, staff):
         if step==-2:return 'crash'
         if step==1 and not modern:return 'open_hat'
         return 'closed_hat' if step==-1 else 'ride'
+    if code==0xE0CF and step==3:return 'snare'
     if code==0xE0B3:return 'open_hat' if step==-1 else 'crash'
     if code in (0xE0BE,0xE0BF):return 'ride_bell'
     if code==0xE0DB:return 'ride_bell' if step<=0 else None
@@ -88,10 +89,17 @@ def prepare_page(page):
 
 def signature_symbols(symbols, staff):
     """Only paired staff-row digits at the left are active meter, not counts/courtesies."""
+    from .importer import HEADS, RESTS
     s=staff['space'];digits=[g for g in symbols if 0xE080<=g['code']<=0xE089
         and staff['x0']<=g['x']<staff['x0']+s*12
         and min(abs(g['y']-staff['top']-s),abs(g['y']-staff['top']-3*s))<s*.3]
     paired=[g for g in digits if any(abs(g['x']-o['x'])<s*.2 and abs(abs(g['y']-o['y'])-2*s)<s*.3 for o in digits)]
+    # A courtesy signature can share a short bar with its active signature.
+    attacks = [g['x'] for g in symbols if g['code'] in HEADS | set(RESTS)
+               and staff['x0'] <= g['x'] < staff['x1']
+               and staff['top']-3*s <= g['y'] <= staff['bottom']+3*s]
+    if attacks:
+        paired = [g for g in paired if g['x'] < min(attacks)]
     return [g for g in symbols if not 0xE080<=g['code']<=0xE089 or g in paired]
 
 
@@ -131,6 +139,8 @@ def read_bar(page, staff, symbols, hat_position, signature):
         if g['code'] in HEADS:
             stem=_head_duration(page,[g],filtered,stems,s)[2]
             voice=int(stem is not None and abs(stem['top']-g['y'])<abs(stem['bottom']-g['y']))
+            if stem and g['size']<s*3.3 and stem['top']+s<g['y']<stem['bottom']-s:
+                voice=int(abs(stem['x0']-g['x'])<abs(stem['x0']-g['x']-g['width']))
             notes[voice].append(g)
         elif g['code'] in RESTS:
             # MuseScore shifts lower-voice rests down and upper-voice rests up.
@@ -221,12 +231,11 @@ def directions(page, staffs, bars):
         navigation=re.search(r'(?:D\.[SC]\.\s*(?:al\s*(?:Coda|Fine))?|To\s+Coda|Fine)',text,re.I)
         if navigation:
             x=chars[navigation.start()]['x0'];y=chars[navigation.start()]['top']
-            back=navigation.group().lower().startswith(('d.s.','d.c.','fine'))
             candidates=[(st,b) for st,b in zip(staffs,bars)
-                        if (0<y-st['bottom']<st['space']*10 if back else 0<st['top']-y<st['space']*10)
-                        and st['x0']<=x<st['x1']+st['space']*8]
+                        if st['top']-st['space']*10 < y < st['bottom']+st['space']*10
+                        and st['x0']<=x<st['x1'] and (not navigation.group().lower().startswith('to') or y < st['top'])]
             if candidates:
-                _,b=min(candidates,key=lambda pair:abs((pair[0]['bottom'] if back else pair[0]['top'])-y))
+                _,b=min(candidates,key=lambda pair:min(abs(pair[0]['bottom']-y), abs(pair[0]['top']-chars[navigation.start()]['bottom'])))
                 nav=re.sub(r'\s+','',navigation.group().lower())
                 if nav.startswith('d.s.'):b['dal_segno']=True
                 if nav.startswith('d.c.'):b['da_capo']=True
@@ -242,7 +251,7 @@ def directions(page, staffs, bars):
             if candidates:
                 _,b=min(candidates,key=lambda pair:pair[0]['top']-y)
                 b['section']=section.group()
-        matches=list(re.finditer(r'(?:(open|closed)\s+hi[ -]?hat|ride)',text,re.I))
+        matches=list(re.finditer(r'(?:(open|closed)\s+(?:hi[ -]?hat|h\.h\.?)|ride)',text,re.I))
         for match in matches:
             before=text[:match.start()];after=text[match.end():]
             x=chars[match.start()]['x0'];y=max(c['bottom'] for c in chars[match.start():match.end()])
@@ -264,6 +273,13 @@ def directions(page, staffs, bars):
                     and st['x0']-st['space']*4<g['x']<st['x1']]
         if candidates:
             _,b=min(candidates,key=lambda pair:pair[0]['top']-g['y'])
+            if g['code']==0xE047:
+                following = [(st, bar) for st, bar in zip(staffs,bars)
+                             if abs(st['top']-b['staff_rect'][1]) < .2
+                             and 0 < st['x0']-g['x'] < st['space']*1.5]
+                if following:
+                    b.pop('segno', None)
+                    b=following[0][1]
             b['segno' if g['code']==0xE047 else 'coda']=True
 
 
@@ -304,10 +320,13 @@ def apply_mapping(bars):
                 h['instrument']=state
             if id(h) in local:h['instrument']=local[id(h)]
             near=[g for g in controls if abs(g['x']-x)<3.5]
+            if near and h.get('source_step')==0 and any(other.get('source_step')==-1 and
+                    abs(other['source_xy'][0]-x)<3.5 for other in hits):
+                near=[]
             if near:
                 h['hat_mark_xy']=[[g['x'],g['y']] for g in near]
                 h['hat_marks']=['+' if g['code']==0xE5E5 else '○' for g in near]
-                if len(set(h['hat_marks']))>1:
+                if len(set(h['hat_marks']))>1 and max(g['x'] for g in near)-min(g['x'] for g in near) > (bar['staff_rect'][3]-bar['staff_rect'][1])/8:
                     bar['review'].append(dict(reason='동시에 인쇄된 ○와 +의 연주법을 확인해 주세요',x=x))
                 h['instrument']='closed_hat' if any(g['code']==0xE5E5 for g in near) else 'open_hat'
             h.pop('close_hat',None)
@@ -329,11 +348,19 @@ def apply_mapping(bars):
                        other['position']!=r['position'] for other in rows):
                     bar['review'].append(dict(reason='같은 열의 두 성부에서 시작 박이 달라요',x=r['x']))
                     break
-            if uncertain_section or (state=='open_hat' and any('tom' in h['instrument'] for h in hits)
+            if (uncertain_section and bar.get('section')) or (state=='open_hat' and any('tom' in h['instrument'] for h in hits)
                                      and any(h['instrument']=='open_hat' for h in hits)):
                 bar['review'].append(dict(reason='단락·필인에서 이전 하이햇 지시가 계속되는지 확인해 주세요'))
             from .engraving import audit_controls
             audit_controls(bar)
+        # A completed descending tom run replaces the timekeeping voice.
+        if state=='open_hat' and hits:
+            last=max((F(h.get('nominal_start','0')) for h in hits if h['instrument']=='open_hat'),default=F(-1))
+            tail=[h for h in hits if F(h.get('nominal_start','0'))>last]
+            tom_steps={h.get('source_step') for h in tail if 'tom' in h['instrument']}
+            if len(tom_steps)>=3 or (last<0 and any(h['instrument']=='ride' for h in tail)):
+                state=None
+                passage_step=None
         # Text may start before the next measure's first timekeeping hit.
         for d in ds:
             if d['persistent']:

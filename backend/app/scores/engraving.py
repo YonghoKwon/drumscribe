@@ -91,9 +91,19 @@ def path_usage(page,staff,bar):
         elif bar.get('multi_measure_rest') and abs((z+y)/2-staff['top']-2*space)<.3*space:role='multi-rest'
         elif any('path' in entry and abs(entry['xy'][0]-a)<.01 and abs(entry['xy'][1]-(y+z)/2)<.01 for entry in bar['symbol_usage']):role='parenthesis'
         elif z-y<.2 and space<b-a<4*space and any(abs(h['source_xy'][1]-y)<space and a-space<h['source_xy'][0]<b for h in bar['hits']):role='ledger-line'
+        if not role and obj['object_type']=='line':
+            if b-a<.2 and abs(y-staff['top'])<space*.15 and abs(z-staff['bottom'])<space*.15:
+                role='barline'
+            elif any(a-space < g['source_xy'][0] < b+space and
+                     abs(g['source_xy'][1]-(y+z)/2)<3*space
+                     for h in bar['hits'] for g in h.get('graces',[])) and .6*space<b-a<2*space and .5*space<z-y<2*space:
+                role='grace-slash'
         if not role and obj['object_type']=='rect' and not obj.get('fill') and z<staff['top'] and b-a>space*2:
             role='text-frame'
         ops=[p[0] for p in obj.get('path',[])]
+        if (not role and bar.get('ending') and ops in (['m','l','l'],['m','l','l','l'])
+                and z<staff['top'] and b-a>space*4 and space<z-y<space*4):
+            role='volta-bracket'
         if not role and ops==['m','l','l'] and b-a>space*4 and z-y<space*2:
             role='hairpin'
         if not role and any(r.get('tuplet_count') and a-space<r['x']<b+space for r in rows):role='tuplet-bracket'
@@ -157,7 +167,12 @@ def audit_bar(page, staff, bar):
             continue
         typical = median(width for _, width in peers)
         for h, width in peers:
-            if width < .8 * typical and not h.get('ghost'):
+            same_step=[(other,w) for other,w in peers if other['source_step']==h['source_step']]
+            cue_pattern=(len({other.get('group_x') for other,_ in same_step})>=2 and
+                         all(w<.8*typical and any(regular.get('group_x')==other.get('group_x') and
+                             regular['source_step']!=other['source_step'] and large>=.8*typical
+                             for regular,large in peers) for other,w in same_step))
+            if width < .8 * typical and not h.get('ghost') and not cue_pattern:
                 bar['review'].append(dict(reason='작은 음표 머리의 괄호 여부를 확인해 주세요', xy=h['source_xy']))
     bar['symbol_usage']=ledger
     path_usage(page,staff,bar)

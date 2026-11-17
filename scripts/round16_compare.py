@@ -9,9 +9,10 @@ from scripts.round15_measure import actual, expected, NAMES, SHAPES, TYPES
 OUT = Path("var/qa/round16")
 ROOT = SOURCE.parent
 NAMES.update({"페달 하이햇": "pedal_hat", "림 클릭": "side_stick", "크로스스틱": "side_stick",
-              "림샷": "rimshot", "라이드 벨": "ride_bell", "스플래시": "splash",
+              "림샷": "snare", "라이드 벨": "ride_bell", "스플래시": "splash",
               "차이나": "china", "미들 탐": "mid_tom"})
-SHAPES.update({"0xe0a2": "open_oval", "0xe0a3": "open_oval", "0xe0b3": "circle-x",
+NAMES.update({name: name for name in NAMES.values()})
+SHAPES.update({"0xe0cf": "slashed_filled_oval", "0xe0a2": "open_oval", "0xe0a3": "open_oval", "0xe0b3": "circle-x",
                "0xe0be": "triangle", "0xe0bf": "triangle"})
 TYPES["1/16"] = "sixty-fourth"
 

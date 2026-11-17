@@ -25,7 +25,7 @@ def _rhythm(note, duration, voice):
 
 PRINT_TYPES={F(4):'whole',F(2):'half',F(1):'quarter',F(1,2):'eighth',
              F(1,4):'16th',F(1,8):'32nd',F(1,16):'64th'}
-HEAD_SHAPES={'0xe0a9':'x','0xe0b3':'circle-x','0xe0be':'triangle','0xe0bf':'triangle','0xe0db':'diamond'}
+HEAD_SHAPES={'0xe0cf':'slashed','0xe0a9':'x','0xe0b3':'circle-x','0xe0be':'triangle','0xe0bf':'triangle','0xe0db':'diamond'}
 
 
 def _printed_pitch(note, h):
@@ -124,10 +124,12 @@ def write_score(score,path):
             attrs=element(measure,'attributes');element(attrs,'divisions',active_divisions)
             time=element(attrs,'time');element(time,'beats',n);element(time,'beat-type',d)
             element(element(attrs,'clef'),'sign','percussion');previous=bar['time_signature']
-        if index==0:
+        if bar.get('pickup_quarters'):measure.set('implicit','yes')
+        tempo=bar.get('bpm',score['bpm'])
+        if index==0 or tempo!=score['bars'][index-1].get('bpm',score['bpm']):
             direction=element(measure,'direction')
-            metronome=element(element(direction,'direction-type'),'metronome');element(metronome,'beat-unit','quarter');element(metronome,'per-minute',score['bpm'])
-            sound=element(direction,'sound',tempo=str(score['bpm']))
+            metronome=element(element(direction,'direction-type'),'metronome');element(metronome,'beat-unit','quarter');element(metronome,'per-minute',tempo)
+            sound=element(direction,'sound',tempo=str(tempo))
             if bar.get('swing_sixteenths'):
                 swing=element(sound,'swing')
                 element(swing,'first',2)

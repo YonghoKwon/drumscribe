@@ -31,7 +31,7 @@ async function loadReference(id){
   if(!renderer)renderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('liveScore'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false,followCursor:false,newSystemFromXML:true,drawMetronomeMarks:false});
   renderer.EngravingRules.AutoGenerateMultipleRestMeasuresFromRestMeasures=false;
   await renderer.load(xmlDocument);renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.Zoom=innerWidth<500?.75:1;renderer.render();mapScore();
-  let sum=0,beats=4,beatType=4;barStarts=[...xmlDocument.querySelectorAll('part > measure')].map(m=>{beats=Number(m.querySelector('attributes time beats')?.textContent)||beats;beatType=Number(m.querySelector('attributes time beat-type')?.textContent)||beatType;const entry={tick:sum,length:beats*16/beatType};sum+=entry.length;return entry;});
+  let sum=0,beats=4,beatType=4;barStarts=[...xmlDocument.querySelectorAll('part > measure')].map((m,i)=>{beats=Number(m.querySelector('attributes time beats')?.textContent)||beats;beatType=Number(m.querySelector('attributes time beat-type')?.textContent)||beatType;const timing=scoreData.notation.bars?.[i];const entry={tick:sum,length:timing?.ticks??beats*16/beatType,bpm:timing?.bpm??scoreData.notation.bpm};sum+=entry.length;return entry;});
   $('liveControls').hidden=false;$('liveStartBpm').value=scoreData.notation.bpm;$('livePercent').value=100;$('liveMeasure').max=barStarts.length;$('liveEndMeasure').max=barStarts.length;$('liveEndMeasure').value=barStarts.length;$('liveScoreBpm').textContent=Number(scoreData.notation.bpm.toFixed(1));
   $('liveBpm').textContent='—';$('livePosition').textContent='시작할 준비가 됐어요';$('liveFinal').hidden=true;
   $('liveRecovery').textContent='';
@@ -57,7 +57,7 @@ async function preview(){
   const measure=Number($('liveMeasure').value),lead=Number($('liveLead').value);
   if(!Number.isInteger(measure)||!barStarts[measure-1]||!Number.isInteger(lead)||lead<0||lead>4)return;
   const doc=xmlDocument.cloneNode(true),part=doc.querySelector('part'),all=[...part.children];
-  const attrs=all[0].querySelector('attributes')?.cloneNode(true),divisions=Number(attrs?.querySelector('divisions')?.textContent)||4;
+  const attrs=all.slice(0,measure).reverse().find(m=>m.querySelector('attributes'))?.querySelector('attributes')?.cloneNode(true),divisions=Number(attrs?.querySelector('divisions')?.textContent)||4;
   all.slice(0,measure-1).forEach(m=>m.remove());
   if($('liveLoop').checked)all.slice(Number($('liveEndMeasure').value)).forEach(m=>m.remove());
   const first=part.querySelector('measure');
@@ -92,7 +92,7 @@ function drawMarks(tick=null){
 }
 function accept(notes){for(const n of notes){visibleNotes.set(n.index,n);if(n.played_time!=null)pendingPaint.push(n);}}
 function paint(){
-  if(!running)return;const now=ctx.currentTime;accept(follower.advance(now));const state=follower.snapshot(now);const timing=beatClock.snapshot(now);referenceTick=follower.baseTick+timing.targetBeat*4;performanceTick=follower.baseTick+timing.beat*4;
+  if(!running)return;const now=ctx.currentTime;beatClock.followPlan(beatPlan,now);accept(follower.advance(now));const state=follower.snapshot(now);const timing=beatClock.snapshot(now);referenceTick=follower.baseTick+timing.targetBeat*4;performanceTick=follower.baseTick+timing.beat*4;
   $('liveGap').textContent=`${Math.abs(timing.gapBeats).toFixed(2)}박 · ${Math.abs(timing.gapMs).toFixed(0)}ms ${timing.gapMs<0?'빠름':'늦음'}`;$('liveGap').dataset.direction=timing.gapMs<0?'early':'late';
   const count=beatPlan.now(Math.max(now,beatPlan.at(beatPlan.first).time));$('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?`준비 ${count.bar+beatPlan.leadBars+1}마디`:`${count.measure}마디`;
   $('liveBpm').textContent=timing.bpm.toFixed(1);$('livePosition').dataset.lost=String(timing.lost);
@@ -134,7 +134,8 @@ async function begin(microphone,continuation=false){
   const lead=Number($('liveLead').value);if(!Number.isInteger(lead)||lead<0||lead>4)throw new Error('준비 마디는 0~4개로 골라 주세요');
   await preview();const count=true,countSeconds=lead*barStarts[measure-1].length/4*60/bpm;
   startAt=ctx.currentTime+.2+countSeconds;nextClick=startAt-countSeconds;
-  beatPlan=new BeatPlan({bpm,startTime:startAt,leadBars:lead,barBeats:barStarts[measure-1].length/4,startBar:measure,subdivision:Number($('liveSubdivision').value),audible:$('liveMetronome').checked,...training});
+  const bars=barStarts.slice(measure-1,runOptions.end).map(b=>({length:b.length,bpm:b.bpm*bpm/barStarts[measure-1].bpm}));
+  beatPlan=new BeatPlan({bars,bpm,startTime:startAt,leadBars:lead,barBeats:barStarts[measure-1].length/4,startBar:measure,subdivision:Number($('liveSubdivision').value),audible:$('liveMetronome').checked,...training});
   clickScheduler=new ClickScheduler(ctx,beatPlan,time=>node.port.postMessage({type:'click',time}));
   const endTick=barStarts[runOptions.end-1].tick+barStarts[runOptions.end-1].length;
   beatClock=new BeatClock({bpm,startTime:startAt,subdivision:4,barBeats:barStarts[measure-1].length/4,mode:'local'});
@@ -143,6 +144,7 @@ async function begin(microphone,continuation=false){
   // separate in the large readout and tolerance follows the player's clock.
   follower.tickSeconds=15/bpm;if(count)follower.offset=startAt-follower.baseTick*follower.tickSeconds;
   node.port.onmessage=e=>{if(token!==runToken||!running||e.data.type!=='onsets')return;for(const onset of e.data.events)if(onset.time>=startAt-.050){
+    beatClock.followPlan(beatPlan,onset.time);
     window.liveTelemetry.onsets.push(onset);const notes=follower.hit(onset,ctx.currentTime),hit=follower.lastTimingHit;accept(notes);
     if(hit)pendingPaint.push({index:beatClock.hits.length,played_time:onset.time,status:hit.status,expected_time:onset.time-hit.offset_ms/1000});
   }};
@@ -152,7 +154,7 @@ async function begin(microphone,continuation=false){
   else window.liveTelemetry.audioStarted=startAt;
   await ctx.resume();
   timer=setInterval(scheduleClicks,25);scheduleClicks();paint();
-  const seconds=loop?(endTick-barStarts[measure-1].tick)/4*60/bpm:600;
+  const seconds=loop?beatPlan.endTime-startAt:600;
   lapTimer=setTimeout(()=>{if(running&&token===runToken)action(()=>finish(!loop,loop));},(startAt-ctx.currentTime+seconds)*1000);
   $('liveLoopStatus').textContent=loop?`${cycle+1}회차 · ${bpm} BPM · ${measure}~${end}마디`:'';
 }

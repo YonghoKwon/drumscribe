@@ -7,7 +7,7 @@ import shutil
 import uuid
 from backend.app import runtime
 from backend.app.jobs import service as jobs
-from backend.app.scores.importer import read_pdf, events, answer_mapping
+from backend.app.scores.importer import read_pdf, events, answer_mapping, bar_ticks
 from backend.app.scores.notation import write_score
 
 SCORES=runtime.VAR/'scores'
@@ -57,6 +57,8 @@ def snapshot(score_id,data,action,expected_revision=None):
         for n,b in enumerate(data['bars']):b['number']=n+1
         write_score(data,target/'score.musicxml');jobs.write_json(target/'score.json',data)
         notation=dict(bpm=data['bpm'],time_signature=data['time_signature'],measure_count=len(data['bars']),grid=16)
+        if any('bpm' in b or 'pickup_quarters' in b for b in data['bars']):
+            notation['bars']=[dict(ticks=bar_ticks(b),bpm=b.get('bpm',data['bpm'])) for b in data['bars']]
         jobs.write_json(target/'events.json',dict(events=events(data),notation=notation))
         history=state.get('history',[])+[dict(revision=revision,action=action,at=jobs.now())]
         return update(score_id,status='ready',progress=100,revision=revision,confirmed=False,bpm=data['bpm'],measure_count=len(data['bars']),
@@ -149,10 +151,10 @@ def confirm(score_id,revision):
         source=folder(score_id)/f'revision-{revision}'
         for name in ('score.musicxml','events.json'):shutil.copyfile(source/name,target/name)
         data=score(score_id);payload=json.loads((target/'events.json').read_text(encoding='utf-8'))
-        ticks=sum(int(b['time_signature'].split('/')[0])*16/int(b['time_signature'].split('/')[1]) for b in data['bars'])
-        jobs.write_json(target/'raw.json',dict(events=payload['events'],duration=ticks*15/data['bpm']))
+        duration=sum(bar_ticks(b)*15/b.get('bpm',data['bpm']) for b in data['bars'])
+        jobs.write_json(target/'raw.json',dict(events=payload['events'],duration=duration))
         jobs.update(job_id,status='done',stage='done',progress=100,source_type='pdf',score_id=score_id,score_revision=revision,
-                    title=state['title'],bpm=data['bpm'],first_beat=0,duration=ticks*15/data['bpm'],measure_count=len(data['bars']),
+                    title=state['title'],bpm=data['bpm'],first_beat=0,duration=duration,measure_count=len(data['bars']),
                     result=dict(musicxml=f'/api/jobs/{job_id}/score.musicxml',events=f'/api/jobs/{job_id}/events.json'))
         return update(score_id,confirmed=True,practice_job_id=job_id,backing_jobs=state.get('backing_jobs',[])+[job_id])
 

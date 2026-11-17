@@ -1,0 +1,298 @@
+"""Deterministic vector-outline glyph recovery, exclusively for textless PDFs.
+
+No pixels, OCR, models, reference scores or filenames participate in recognition.
+The OFL dictionary contains generic font glyphs only. Unknown paths are retained
+with coordinates for review. Cubics are sampled by arc length so subdivision,
+contour start point, winding and PDF fill-rule differences do not change labels.
+"""
+from collections import defaultdict
+from functools import lru_cache
+import json
+from pathlib import Path
+import math
+import numpy as np
+from scipy.spatial import cKDTree, ConvexHull
+from pdfminer.pdfdevice import PDFTextDevice
+from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
+from pdfminer.utils import apply_matrix_pt
+
+
+def contours(path):
+    result=[];points=[];current=None;start=None
+    for op,*ps in path:
+        if op=='m':
+            if points:result.append(np.array(points))
+            points=[ps[0]];current=start=np.array(ps[0],dtype=float)
+        elif op=='l':
+            current=np.array(ps[0]);points.append(current)
+        elif op=='c' and current is not None:
+            a=current;b,c,d=map(np.array,ps)
+            for t in np.linspace(0,1,25)[1:]:points.append((1-t)**3*a+3*(1-t)**2*t*b+3*(1-t)*t*t*c+t**3*d)
+            current=d
+        elif op=='h' and start is not None:
+            points.append(start);current=start
+    if points:result.append(np.array(points))
+    return [a for a in result if len(a)>2]
+
+
+def feature(path):
+    parts=contours(path)
+    if not parts:return None
+    allpts=np.concatenate(parts);lo=allpts.min(axis=0);hi=allpts.max(axis=0);span=hi-lo
+    if min(span)<1e-7:return None
+    sampled=[]
+    for part in parts:
+        distance=np.r_[0,np.cumsum(np.linalg.norm(np.diff(part,axis=0),axis=1))]
+        if distance[-1]<1e-8:continue
+        t=np.linspace(0,distance[-1],max(16,64//len(parts)),endpoint=False)
+        sampled.append(np.stack([np.interp(t,distance,part[:,i]) for i in (0,1)],axis=1))
+    if not sampled:return None
+    return dict(points=(np.concatenate(sampled)-lo)/max(span),lo=lo,span=span,parts=len(parts),ratio=span[0]/span[1])
+
+
+@lru_cache(maxsize=1)
+def dictionary():
+    raw=json.loads((Path(__file__).parent/'data/outline-glyphs.json').read_text(encoding='utf-8'))
+    out=[]
+    for row in raw['glyphs']:
+        path=[(op,*[(p[0],-p[1]) for p in ps]) for op,*ps in row['path']]
+        f=feature(path)
+        if f:out.append({**row,**f,'tree':cKDTree(f['points'])})
+    return out
+
+
+class Matcher:
+    def __init__(self):self.cache={}
+    def match(self,path,text_only=False):
+        f=feature(path)
+        if f is None:return None
+        key=(text_only,f['parts'],round(f['ratio'],2),np.round(f['points'],2).tobytes())
+        if key in self.cache:return self.cache[key],f
+        ranks=[]
+        for t in dictionary():
+            if text_only and t['code']>=0xE000:continue
+            if f['parts']!=t['parts']:continue
+            aspect=abs(math.log(f['ratio']/t['ratio']))
+            if aspect>.5:continue
+            # Symmetric boundary distance with explicit aspect penalty.
+            dist=t['tree'].query(f['points'])[0].mean()
+            dist2=cKDTree(f['points']).query(t['points'])[0].mean()
+            error=(dist+dist2)/2+aspect*.12
+            ranks.append((error,t))
+        ranks.sort(key=lambda x:x[0]);best=ranks[0] if ranks else None
+        if best and best[0]>.075:best=None
+        self.cache[key]=best
+        return best,f
+
+
+class Paths(PDFTextDevice):
+    def __init__(self,manager,height):super().__init__(manager);self.height=height;self.shapes=[]
+    def paint_path(self,state,stroke,fill,evenodd,path):
+        def point(x,y):
+            x,y=apply_matrix_pt(self.ctm,(x,y));return (x,self.height-y)
+        p=[(op,*(point(coords[i],coords[i+1]) for i in range(0,len(coords),2))) for op,*coords in path]
+        self.shapes.append(dict(path=p,fill=fill,stroke=stroke,evenodd=evenodd))
+
+
+def split_path(path):
+    """Separate disjoint outer contours, retaining enclosed hole contours."""
+    parts=[]
+    for item in path:
+        if item[0]=='m':parts.append([])
+        if parts:parts[-1].append(item)
+    boxes=[]
+    for part in parts:
+        f=feature(part)
+        boxes.append((f['lo'],f['lo']+f['span']) if f else None)
+    groups=[]
+    for i,b in enumerate(boxes):
+        if b is None:continue
+        owners=[j for j,c in enumerate(boxes) if j!=i and c is not None and np.all(c[0]<=b[0]+.001) and np.all(c[1]>=b[1]-.001) and np.prod(c[1]-c[0])>np.prod(b[1]-b[0])]
+        owner=max(owners,key=lambda j:np.prod(boxes[j][1]-boxes[j][0])) if owners else i
+        if owner not in [g[0] for g in groups]:groups.append((owner,[]))
+        next(g[1] for g in groups if g[0]==owner).extend(parts[i])
+    return [g[1] for g in groups]
+
+
+def coalesce_nested(shapes,space):
+    """Rejoin a glyph whose outer contour/holes were separate paint operations."""
+    boxes={i:feature(s['path']) for i,s in enumerate(shapes) if s['fill']}
+    used=set();out=[]
+    for i,s in enumerate(shapes):
+        if i in used:continue
+        f=boxes.get(i);group=[i]
+        if f and f['parts']==1 and max(f['span'])<space*3:
+            for j,g in boxes.items():
+                if j==i or j in used or g is None:continue
+                if np.all(g['lo']>=f['lo']-.001) and np.all(g['lo']+g['span']<=f['lo']+f['span']+.001) and np.prod(g['span'])<np.prod(f['span'])*.95:group.append(j)
+        used.update(group)
+        out.append({**s,'path':[item for j in group for item in shapes[j]['path']]})
+    return out
+
+
+class OutlinePage:
+    def __init__(self,source):self.source=source
+    def __getattr__(self,key):return getattr(self.source,key)
+
+
+def recover_page(page):
+    """Return a page-compatible view; leave every text-bearing page untouched."""
+    if page.chars or not (page.curves or page.rects):return page
+    from .importer import _staffs, HEADS, RESTS
+    result=OutlinePage(page);result.chars=[];result.outline_unknown=[]
+    result.lines=list(page.lines);result.curves=[];result.rects=[]
+    manager=PDFResourceManager();device=Paths(manager,page.height)
+    PDFPageInterpreter(manager,device).process_page(page.page_obj)
+    matcher=Matcher();staffs=_staffs(page)
+    # Printer rounding produces alternating gaps (e.g. 4.56/4.68 pt). Recover
+    # omitted systems without relaxing the existing text-PDF staff detector.
+    linegroups=defaultdict(list)
+    for l in page.lines:
+        if l['width']>25 and l['height']<.15:linegroups[round(l['x0'],1),round(l['x1'],1)].append(l['top'])
+    for (x0,x1),ys in linegroups.items():
+        ys=sorted(set(round(y,3) for y in ys));i=0
+        while i+4<len(ys):
+            five=ys[i:i+5];gaps=np.diff(five);gap=float(np.mean(gaps))
+            if 1<gap<12 and max(gaps)-min(gaps)<gap*.06:
+                if not any(abs(s['top']-five[0])<.3 and abs(s['x0']-x0)<.3 for s in staffs):
+                    staffs.append(dict(x0=x0,x1=x1,top=five[0],bottom=five[-1],space=gap))
+                    result.lines=[l for l in result.lines if not (abs(l['x0']-x0)<.2 and abs(l['x1']-x1)<.2 and five[0]-.2<=l['top']<=five[-1]+.2 and l['height']<.15)]
+                    for n in range(5):result.lines.append(dict(x0=x0,x1=x1,width=x1-x0,height=0,top=five[0]+n*gap,bottom=five[0]+n*gap))
+                i+=5
+            else:i+=1
+    if not staffs:return result
+    space=float(np.median([s['space'] for s in staffs]))
+    # Microsoft prints full-system staff lines; expose measure segments to the
+    # existing importer, using actual vertical bar geometry (never equal slices).
+    for s in staffs:
+        boundaries=sorted({round(l['x0'],3) for l in [*page.lines,*page.rects]
+                           if l['width']<space*.4 and abs(l['top']-s['top'])<space*.25 and abs(l['bottom']-s['bottom'])<space*.25
+                           and s['x0']+space*2<l['x0']<s['x1']-.4})
+        if len(boundaries)>=2:
+            result.lines=[l for l in result.lines if not (l['width']>25 and l['height']<.15 and abs(l['x0']-s['x0'])<.2 and abs(l['x1']-s['x1'])<.2 and s['top']-.2<=l['top']<=s['bottom']+.2)]
+            for left,right in zip([s['x0'],*boundaries],[*boundaries,s['x1']]):
+                if right-left<space*3:continue
+                for n in range(5):result.lines.append(dict(x0=left,x1=right,width=right-left,height=0,top=s['top']+n*space,bottom=s['top']+n*space))
+
+    def symbol(path):
+        matched=matcher.match(path)
+        if not matched:return False
+        best,f=matched
+        if best is None:
+            # Legacy fonts also use a rounded, oblique diamond. Recognise its
+            # area/convexity rather than distributing a GPL font outline.
+            parts=contours(path)
+            if len(parts)==1 and 1.1<f['ratio']<1.6:
+                p=parts[0];area=abs(np.dot(p[:,0],np.roll(p[:,1],1))-np.dot(p[:,1],np.roll(p[:,0],1)))/2
+                density=area/np.prod(f['span']);convexity=area/ConvexHull(p).volume
+                if .50<density<.65 and .85<convexity<.97:
+                    best=(.07,dict(code=0xE0DB,lo=-f['span']/2,span=f['span'],advance=f['span'][0],family='geometric-diamond'))
+            if best is None:return False
+        error,t=best;code=t['code'];lo=f['lo'];span=f['span']
+        size=max(span)/max(t['span']);x=lo[0]-t['lo'][0]*size;y=lo[1]-t['lo'][1]*size
+        staff=min(staffs,key=lambda s:abs(y-(s['top']+s['bottom'])/2))
+        # Rounded rectangular whole/half rests can resemble an ordinary dash.
+        # Their staff anchoring distinguishes them from short beams and text.
+        near=min(staffs,key=lambda s:abs(lo[1]-s['top']-space))
+        if 1.7<f['ratio']<3.2 and space*.4<span[1]<space*.8 and space<span[0]<space*2:
+            whole=near['top']+space;half=near['top']+space*1.5
+            if min(abs(lo[1]-whole),abs(lo[1]-half))<space*.15:
+                code=0xE4E3 if abs(lo[1]-whole)<abs(lo[1]-half) else 0xE4E4
+                x=lo[0];y=lo[1];size=space*4;staff=near
+        if 0xE080<=code<=0xE089 and not (staff['x0']<=x<staff['x0']+space*8 and staff['top']-space*.2<lo[1]<staff['bottom'] and span[1]>space*1.3):
+            alternative=matcher.match(path,text_only=True)
+            if not alternative or alternative[0] is None:return False
+            error,t=alternative[0];code=t['code'];size=max(span)/max(t['span']);x=lo[0]-t['lo'][0]*size;y=lo[1]-t['lo'][1]*size
+        # Music glyphs must be close to a real staff; titles are never heads.
+        if code>=0xE000:
+            if not staff['top']-space*10<y<staff['bottom']+space*6:return False
+            if code in HEADS|set(RESTS):
+                y=staff['top']+round((y-staff['top'])/(space/2))*(space/2)
+            if code in HEADS:
+                if not (space*.35<span[0]<space*2.3 and space*.35<span[1]<space*2.3):return False
+                # SMuFL heads use a baseline at their vertical centre.
+                y=staff['top']+round(((lo[1]+span[1]/2)-staff['top'])/(space/2))*(space/2)
+                # Hundredth-point origins remove sub-pixel printer noise;
+                # staff-relative pitch and grace scale remain independent.
+                x=round(float(lo[0]),2);size=space*(2.8 if span[1]<space*.85 else 4)
+                stems=[l for l in page.lines if l['width']<.3 and space*1.6<l['height']<space*12
+                       and min(abs(l['x0']-x),abs(l['x0']-x-span[0]))<space*.5
+                       and l['top']-space*.7<y<l['bottom']+space*.7]
+                if not stems and code not in (0xE0A2,0xE0A3):return False
+                if not stems and error>.025:return False
+            if code in RESTS and not staff['top']-space*.5<y<staff['bottom']+space*.5:return False
+            if size>space*7:return False
+        width=float(span[0]) if code>=0xE000 else float(t['advance']*size)
+        if error>.04:
+            result.outline_unknown.append(dict(shape=-1,rect=[float(lo[0]),float(lo[1]),float(lo[0]+span[0]),float(lo[1]+span[1])],suggested_code=hex(code),distance=float(error)))
+        result.chars.append(dict(text=chr(code),x0=float(x),x1=float(x+width),top=float(lo[1]),bottom=float(lo[1]+span[1]),
+                                 matrix=(1,0,0,1,float(x),float(page.height-y)),size=float(size),width=width,fontname='Outline-'+t['family']))
+        result.chars[-1]['outline_ratio']=float(span[0]/span[1])
+        return True
+
+    for index,shape in enumerate(coalesce_nested(device.shapes,space)):
+        path=shape['path'];f=feature(path)
+        if f is None:continue
+        span=f['span'];lo=f['lo']
+        curved=any(p[0]=='c' for p in path)
+        # Staffs, stems, bars and beam polygons remain original geometry.
+        structural=not curved and (min(span)<space*.25 or (span[0]>space*1.6 and span[1]<space*.85))
+        consumed=False
+        if shape['fill'] and not structural:
+            consumed=symbol(path)
+            if not consumed:
+                pieces=split_path(path)
+                if len(pieces)>1:
+                    before=len(result.chars)
+                    consumed=all([symbol(piece) for piece in pieces])
+                    if not consumed:del result.chars[before:]
+            if not consumed:
+                result.outline_unknown.append(dict(shape=index,rect=[float(lo[0]),float(lo[1]),float(lo[0]+span[0]),float(lo[1]+span[1])]))
+        if consumed:continue
+        # Filled curved glyphs must not masquerade as ties or beams.
+        if shape['fill'] and curved:continue
+        pts=[p[-1] for p in path if len(p)>1]
+        item=dict(x0=float(lo[0]),x1=float(lo[0]+span[0]),top=float(lo[1]),bottom=float(lo[1]+span[1]),
+                  width=float(span[0]),height=float(span[1]),path=path,pts=pts,fill=shape['fill'],stroke=shape['stroke'])
+        result.curves.append(item)
+    heads=[c for c in result.chars if ord(c['text']) in HEADS]
+    for c in result.chars:
+        code=ord(c['text']);y=page.height-c['matrix'][5]
+        if code==0xE044:c['text']=chr(0xE1E7)
+        if c['text'] in ('o','O','0','+'):
+            near=min(staffs,key=lambda s:abs(c['bottom']-s['top']))
+            below=[h for h in heads if abs(h['x0']-c['x0'])<space and space*3<(page.height-h['matrix'][5])-c['bottom']<space*7]
+            if c['bottom']>near['top']-space*2.5:below=[]
+            height=c['bottom']-c['top'];ratio=c['outline_ratio']
+            shape_ok=(.7<ratio<.9 and space*.9<height<space*1.1) if c['text']!='+' else (.85<ratio<1.15 and space*.9<height<space*1.3)
+            if below and shape_ok:
+                c['text']=chr(0xE5E5 if c['text']=='+' else 0xE5E7)
+    # A pair of dots next to a drawn bar is a repeat; isolated dots augment.
+    dots=[c for c in result.chars if ord(c['text'])==0xE1E7]
+    for a in dots:
+        ay=page.height-a['matrix'][5]
+        pair=any(b is not a and abs(a['x0']-b['x0'])<space*.2 and abs(abs(ay-(page.height-b['matrix'][5]))-space)<space*.2 for b in dots)
+        bar=any(l['width']<space*.3 and l['height']>=space*3.8 and abs(l['x0']-a['x0'])<space*1.5 and l['top']<ay<l['bottom'] for l in page.lines)
+        if pair and bar:a['text']=chr(0xE044)
+    # A printer may outline a complete metronome quarter as one path. Recover
+    # its meaning from the explicit two-stroke equals and adjacent digits.
+    if not any(ord(c['text'])==0xECA5 for c in result.chars):
+        first=min(staffs,key=lambda s:s['top'])
+        digits=[c for c in result.chars if c['text'].isdigit() and c['bottom']<first['top']-space*3]
+        short=[r for r in page.rects if r['fill'] and space*.5<r['width']<space*2 and 0<r['height']<space*.15]
+        for a in short:
+            pair=any(b is not a and abs(a['x0']-b['x0'])<.1 and abs(a['width']-b['width'])<.1 and space*.15<abs(a['top']-b['top'])<space*.7 for b in short)
+            nearby=sorted([c for c in digits if a['x1']<c['x0']<a['x1']+space*7 and abs(c['bottom']-a['top'])<space*1.5],key=lambda c:c['x0'])
+            if pair and nearby:
+                baseline=float(np.median([page.height-c['matrix'][5] for c in nearby]));x=float(a['x0'])
+                for code,origin in ((ord('='),x),(0xECA5,x-space)):
+                    result.chars.append(dict(text=chr(code),x0=origin,x1=origin+space,width=space,top=baseline-space,bottom=baseline,matrix=(1,0,0,1,origin,page.height-baseline),size=space*2,fontname='Outline-geometry'))
+                break
+    return result
+
+
+def review_unknown(page,bar):
+    for shape in getattr(page,'outline_unknown',[]):
+        x0,y0,x1,y1=shape['rect'];left,top,right,bottom=bar['source_rect']
+        if left<=x0<right and top<=y0<=bottom:
+            bar['review'].append(dict(reason='읽지 못한 윤곽 도형을 확인해 주세요',**shape))

@@ -393,6 +393,9 @@ def read_pdf(path, render_dir=None):
         creator=str(pdf.metadata.get('Creator',''))
         for page in pdf.pages:
             if page.width>2000 or page.height>2000:raise UnsupportedPDF('PDF 쪽 크기가 너무 커요')
+            if not page.chars:
+                from .outline import recover_page
+                page=recover_page(page)
             staffs=_staffs(page); symbols=_glyphs(page)
             fonts.update(c['fontname'].split('+')[-1] for c in page.chars)
             inventory.update(hex(s['code']) for s in symbols)
@@ -412,6 +415,9 @@ def read_pdf(path, render_dir=None):
             hat_position=positions.most_common(1)[0][0] if positions else -1
             for staff in staffs:
                 bar=_read_bar(page,staff,symbols,hat_position,signature)
+                if hasattr(page,'outline_unknown'):
+                    from .outline import review_unknown
+                    review_unknown(page,bar)
                 signature=bar['time_signature'];bars.append(bar)
             pages.append(dict(page=page.page_number,width=page.width,height=page.height,image=f'page-{page.page_number}.png'))
     if bpm is None:
@@ -444,6 +450,8 @@ def read_pdf(path, render_dir=None):
                written_measure_count=len(bars),unfolded_order=[x+1 for x in order],creator=creator,
                fonts=dict(fonts),glyph_inventory=dict(inventory),mapping=mapping,questions=questions,
                method='SMuFL origins + staff/stem/beam geometry; no OCR or reference input')
+    if any(name.startswith('Outline-') for name in fonts):
+        score['method']='normalised vector contours + OFL glyph dictionary + staff/stem/beam geometry; no OCR or reference input'
     if render_dir:
         import pypdfium2
         render_dir.mkdir(parents=True,exist_ok=True)

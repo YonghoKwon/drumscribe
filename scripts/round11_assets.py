@@ -27,11 +27,12 @@ def main():
         font=TTFont(BytesIO(raw));upem=font['head'].unitsPerEm;cmap=font.getBestCmap()
         (OUT/'fonts').mkdir(parents=True,exist_ok=True);(OUT/'fonts'/f'{family}.otf').write_bytes(raw)
         (dest/f'{family}-OFL.txt').write_text(license_text,encoding='utf-8')
-        codes=KNOWN|set(range(32,127))
+        aliases={0xE0DC:0xE0DB,0xE0E2:0xE0DB}
+        codes=KNOWN|set(range(32,127))|set(aliases)
         for code in sorted(codes):
             if code not in cmap:continue
             name=cmap[code];path=glyph_path(font,name)
-            if path:rows.append(dict(family=family,code=code,path=[(op,*[tuple(v/upem for v in p) for p in pts]) for op,*pts in path],advance=font['hmtx'][name][0]/upem))
+            if path:rows.append(dict(family=family,code=aliases.get(code,code),source_code=code,path=[(op,*[tuple(v/upem for v in p) for p in pts]) for op,*pts in path],advance=font['hmtx'][name][0]/upem))
         sources.append(dict(family=family,url=url,license=lic,sha256=hashlib.sha256(raw).hexdigest()))
         print(family,len(rows),flush=True)
     write(dest/'outline-glyphs.json',dict(license='OFL-1.1; see adjacent font notices',sources=sources,glyphs=rows))

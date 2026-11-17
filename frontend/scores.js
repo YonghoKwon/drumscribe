@@ -27,7 +27,7 @@ async function load(id, preferred) {
   const payload=await request(`/api/scores/${id}/score`);pdfId=id;pdfState=payload.state;pdfScore=payload.score;
   const response=await fetch(`/api/scores/${id}/assets/score.musicxml?v=${pdfState.revision}`,{cache:'no-store'});if(!response.ok)throw new Error('악보를 불러오지 못했어요');
   pdfXml=new DOMParser().parseFromString(await response.text(),'application/xml');
-  $('pdfTitle').textContent=pdfState.title;$('pdfBpm').value=pdfScore.bpm;
+  $('pdfTitle').textContent=pdfState.title;$('pdfBpm').value=pdfScore.bpm;mappingQuestions();
   if (![...$('pdfSignature').options].some(o=>o.value===pdfScore.time_signature)) $('pdfSignature').add(new Option(pdfScore.time_signature,pdfScore.time_signature));
   $('pdfSignature').value=pdfScore.time_signature;
   $('pdfMeasure').replaceChildren(...pdfScore.bars.map((bar,i)=>new Option(`${i+1}마디${bar.review.length?' · 확인 필요':''}`,String(i))));
@@ -37,6 +37,23 @@ async function load(id, preferred) {
   $('pdfEditor').hidden=false;pdfDirty=false;
   pdfBar=Math.max(0,Math.min(pdfScore.bars.length-1,preferred??pdfScore.bars.findIndex(b=>b.review.length)));
   await selectBar(pdfBar);await library();history.replaceState({},'',`/scores.html?score=${id}`);
+}
+function mappingQuestions() {
+  const container=$('pdfQuestions');container.replaceChildren();
+  for(const question of pdfScore.questions||[]) {
+    const line=document.createElement('p');line.className='hint';
+    if(question.answer){line.textContent=`확인 완료: X 음표는 ${question.answer==='ride'?'라이드':'하이햇'} · 악보 전체에 적용했습니다`;container.append(line);continue;}
+    line.textContent=`확인 필요: ${question.prompt}`;container.append(line);
+    if(question.reason){const reason=document.createElement('p');reason.className='hint';reason.textContent=question.reason;container.append(reason);}
+    const actions=document.createElement('div');actions.className='pdf-actions';
+    for(const [instrument,label] of [['closed_hat','하이햇'],['ride','라이드']]) {
+      const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=`${label} · 전체 적용`;
+      button.dataset.mapping=instrument;
+      button.onclick=()=>action(async()=>{if(!navigationAllowed())return;await request(`/api/scores/${pdfId}/mapping`,{revision:pdfState.revision,question_id:question.id,instrument});await load(pdfId,pdfBar);message('악보 전체에 적용하고 이력을 저장했습니다');});
+      actions.append(button);
+    }
+    container.append(actions);
+  }
 }
 async function selectBar(index) {
   pdfBar=index;const bar=pdfScore.bars[index];pdfDraft=bar.hits.map(cleanHit);pdfDirty=false;$('pdfMeasure').value=String(index);$('pdfReviewed').checked=false;

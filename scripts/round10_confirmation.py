@@ -1,5 +1,6 @@
 """Exclusive post-commit E/아니 근데 진짜 campaign. No retry/resume path."""
 import argparse, json, os, subprocess, time, traceback
+from concurrent.futures import ThreadPoolExecutor,as_completed
 from copy import deepcopy
 from datetime import datetime,timezone
 from scripts.round10_common import *
@@ -94,6 +95,7 @@ def confirmation():
     from scripts.round10_real import measure
     from scripts.round10_browser import Session,Headless
     from scripts.round10_latency import play
+    from scripts import round10_latency as latency_engine
     synthetic_rows=[];real_rows=[];latency_rows=[];prepared=[]
     def error(phase,**context):
         ledger['errors'].append(dict(phase=phase,**context,error=traceback.format_exc()));write(path,ledger)
@@ -112,13 +114,24 @@ def confirmation():
                 try:barrier();real_rows.append(measure(item,sr));ledger['completed'].append(f'T2/{item["level"]}/{sr}')
                 except Exception:error('T2',level=item['level'],sr=sr)
                 write(OUT/'real-confirmation.json',real_rows);write(path,ledger)
-        with Session(8800) as session:
+        # Independent port: tuning can finish its immutable full streams while
+        # this campaign prepares/plays held-out material. GPU work stays serial.
+        latency_engine.BASE='http://127.0.0.1:8807'
+        with Session(8807) as session:
+            jobs=[]
             for item in prepared:
                 try:jid=session.upload_pdf(__import__('pathlib').Path(item['pdf']))
                 except Exception:error('UI upload',level=item['level']);continue
-                for screen in ('live','beat'):
-                    try:
-                        barrier();latency_rows.append(play(session.browser,item,screen,jid));ledger['completed'].append(f'L1/{item["level"]}/{screen}')
+                jobs.extend((item,screen,jid) for screen in ('live','beat'))
+            def work(job):
+                browser=Headless(session.dest)
+                try:barrier();return play(browser,*job)
+                finally:browser.close()
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                futures={pool.submit(work,job):job for job in jobs}
+                for future in as_completed(futures):
+                    item,screen,_=futures[future]
+                    try:latency_rows.append(future.result());ledger['completed'].append(f'L1/{item["level"]}/{screen}')
                     except Exception:error('L1',level=item['level'],screen=screen)
                     write(OUT/'latency-confirmation.json',latency_rows);write(path,ledger)
                     progress('확인용, 1회',f'Lv{item["level"]} {screen} 전체 파일 실제 속도 측정 처리. 재실행 없음.')

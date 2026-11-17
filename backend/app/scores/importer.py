@@ -428,7 +428,10 @@ def read_pdf(path, render_dir=None):
         if len(pdf.pages)>30: raise UnsupportedPDF('PDF는 30쪽까지 올릴 수 있어요')
         creator=str(pdf.metadata.get('Creator',''))
         for page in pdf.pages:
-            if page.width>2000 or page.height>2000:raise UnsupportedPDF('PDF 쪽 크기가 너무 커요')
+            # Phone scans often store one page as a large photo (page size in pixels).
+            if not page.chars and page.images:
+                raise UnsupportedPDF('사진(스캔)으로 만든 PDF는 아직 자동으로 읽지 못해요. 같은 곡의 원본 PDF가 있으면 그 파일을 올려 주세요. 사진 악보 읽기는 준비 중이에요')
+            if page.width>8000 or page.height>8000:raise UnsupportedPDF('PDF 쪽 크기가 너무 커요')
             if not page.chars:
                 from .outline import recover_page
                 page=recover_page(page)

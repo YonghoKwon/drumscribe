@@ -13,6 +13,10 @@ class DrumOnsets extends AudioWorkletProcessor {
     this.port.postMessage({type:'epoch',time:this.epoch});
   }
   process(inputs){if(!this.active)return false;const channels=inputs[0];{
+    // Construction and the first rendered quantum need not share a frame.
+    // Anchor samples to the actual render clock, including any graph gaps.
+    const epoch=currentTime-this.detector.samples/sampleRate,shift=epoch-this.epoch;
+    if(Math.abs(shift)>1e-9){this.detector.clicks=this.detector.clicks.map(t=>t-shift);this.epoch=epoch;}
     // The processor clock must advance during file decoding and before the
     // source connects. Otherwise every reported attack is shifted backwards
     // by the decode/setup delay relative to AudioContext.currentTime.

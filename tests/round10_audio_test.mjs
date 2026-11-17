@@ -17,7 +17,7 @@ for(const sr of [44100,48000])for(const delay of [.025,.060]){
   const pcm=new Float32Array(sr*2);
   for(let i=0;i<sr*.012;i++)pcm[Math.round((.4+delay)*sr)+i]=.035*Math.sin(2*Math.PI*2400*i/sr)*Math.exp(-600*i/sr);
   for(let i=0;i<sr*.12;i++)pcm[Math.round((1+delay)*sr)+i]=.8*Math.sin(2*Math.PI*70*i/sr)*Math.exp(-50*i/sr);
-  for(let i=0;i<pcm.length;i+=128)worklet.process([[pcm.subarray(i,i+128)]]);
+  for(let i=0;i<pcm.length;i+=128){globalThis.currentTime=1+i/sr;worklet.process([[pcm.subarray(i,i+128)]]);}
   const events=messages.flatMap(m=>m.events||[]);
   assert.ok(events.length>0&&events.every(e=>Math.abs(e.time-2)<=.003),JSON.stringify({sr,delay,events}));
   assert.ok(events.every(e=>Math.abs(e.rawTime-e.time-delay)<1e-9));
@@ -35,3 +35,16 @@ for(const sr of [44100,48000])for(const delay of [.025,.060]){
   assert.ok(profile.minimumFluxByBand.every(x=>Number.isFinite(x)&&x>=.012));
 }
 console.log('causal timing, delayed worklet clicks/drums and room levels: PASS');
+// The first render quantum may follow construction by several audio blocks.
+// This used to shift every real-file hit early by the graph connection gap.
+{
+  const sr=44100,gap=.032;let Processor;const messages=[];
+  globalThis.sampleRate=sr;globalThis.currentTime=1;
+  globalThis.AudioWorkletProcessor=class{constructor(){this.port={postMessage:x=>messages.push(x)};}};
+  globalThis.registerProcessor=(_,ctor)=>Processor=ctor;
+  await import('../frontend/live-worklet.mjs?first-quantum-gap');const worklet=new Processor();
+  const pcm=new Float32Array(sr*2);
+  for(let i=0;i<sr*.12;i++)pcm[Math.round(.5*sr)+i]=.8*Math.sin(2*Math.PI*70*i/sr)*Math.exp(-50*i/sr);
+  for(let i=0;i<pcm.length;i+=128){globalThis.currentTime=1+gap+i/sr;worklet.process([[pcm.subarray(i,i+128)]]);}
+  assert.ok(messages.flatMap(m=>m.events||[]).some(e=>Math.abs(e.time-(1+gap+.5))<=.003),'render frame must anchor physical attack time');
+}

@@ -26,8 +26,10 @@ def tuning_input(song,level):
     refpath=SOURCE/song/f'lv{level}.reference.v2.json'
     if not refpath.exists(): refpath=SOURCE/song/f'lv{level}.reference.json'
     ref=read(refpath); ref['first_downbeat_seconds']=item['offset']
-    dest=OUT/'inputs'/song/f'lv{level}';write(dest/'reference-overlay.json',ref)
+    dest=MEDIA/'inputs'/song/f'lv{level}';write(dest/'reference-overlay.json',ref)
     item.update(reference=str(dest/'reference-overlay.json'), reference_source=str(refpath))
+    score=MEDIA/'pdf'/song/f'lv{level}'/'import.json'
+    if score.exists():item['score']=str(score)
     return item
 
 def coalesce(values):
@@ -48,11 +50,16 @@ def summarize(truth,predicted):
 
 def measure(item,sr):
     from scripts.round10_measure import run
-    dest=OUT/'real'/item['song']/f"lv{item['level']}"/str(sr);dest.mkdir(parents=True,exist_ok=True)
+    dest=MEDIA/'real'/item['song']/f"lv{item['level']}"/str(sr);dest.mkdir(parents=True,exist_ok=True)
     data,rate=sf.read(item['stem'],dtype='float32',always_2d=True);ratio=Fraction(sr,rate)
     pcm=resample_poly(data.mean(axis=1),ratio.numerator,ratio.denominator).astype('<f4')
-    truth=union_times(read(item['reference'])); signal=offline_onsets(pcm,sr)
-    write(dest/'offline.json',dict(method=SIGNAL_METHOD,times=signal))
+    truth=union_times(read(item['reference']))
+    cache=ROOT/'var/qa/round09/real'/item['song']/f"lv{item['level']}"/str(sr)/'offline.json'
+    cached=read(cache) if cache.exists() else None;sha=digest(item['stem'])
+    if cached and cached.get('method')==SIGNAL_METHOD and cached.get('source_sha256')==sha:
+        signal=cached['times']
+    else:signal=offline_onsets(pcm,sr)
+    write(dest/'offline.json',dict(method=SIGNAL_METHOD,times=signal,source_sha256=sha))
     write(dest/'score-truth.json',dict(method=METHOD,reference_sha256=digest(item['reference']),times=truth))
     pcm_path=dest/'stem.f32';pcm.tofile(pcm_path);score=read(item['score'])
     result=run(dict(pcm=str(pcm_path),sampleRate=sr,bpm=score['bpm'],startTime=item['offset'],
@@ -60,7 +67,8 @@ def measure(item,sr):
     predicted=coalesce(e['time'] for e in result['onsets'])
     row=dict(song=item['song'],level=item['level'],sample_rate=sr,**summarize(truth,predicted),
              signal_reference=summarize(signal,predicted),method=METHOD)
-    write(dest/'metrics.json',row);print(item['song'],item['level'],sr,row,flush=True);return row
+    write(dest/'metrics.json',row);write(OUT/'real-metrics'/item['song']/f"lv{item['level']}"/f'{sr}.json',row)
+    print(item['song'],item['level'],sr,row,flush=True);return row
 
 if __name__=='__main__':
     protection(); rows=[]

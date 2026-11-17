@@ -64,7 +64,7 @@ class Session:
         global BASE
         BASE=f'http://127.0.0.1:{self.port}'
         self.dest=OUT/'browser';self.dest.mkdir(parents=True,exist_ok=True);self.log=(self.dest/'server.log').open('ab')
-        self.server=subprocess.Popen([sys.executable,'scripts/isolated_server.py','--port',str(self.port),'--job-root',str(self.dest/f'api-{self.port}')],
+        self.server=subprocess.Popen([sys.executable,'scripts/isolated_server.py','--port',str(self.port),'--job-root',str(MEDIA/f'api-{self.port}')],
             stdout=self.log,stderr=subprocess.STDOUT,env={**os.environ,'PYTHONUTF8':'1','PYTHONDONTWRITEBYTECODE':'1','HF_HUB_OFFLINE':'1'},creationflags=subprocess.CREATE_NO_WINDOW)
         for _ in range(150):
             if self.server.poll() is not None:raise RuntimeError('Port 8800 unavailable; no existing process stopped')

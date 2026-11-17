@@ -4,6 +4,7 @@ import subprocess
 from scripts.round09_common import ROOT, SOURCE, TUNING, SEEDS_C, SEEDS_D, read, write, digest
 
 OUT = ROOT/'var/qa/round10'
+MEDIA = ROOT/'var/real/round10'
 SEEDS_E = (101001, 101002, 101003)
 
 def protection():

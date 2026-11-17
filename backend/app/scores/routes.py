@@ -10,6 +10,23 @@ from backend.app.notation.instruments import INSTRUMENTS
 router=APIRouter(prefix='/api')
 
 
+def display_filename(value):
+    """Recover multipart legacy bytes only when they form a Korean filename.
+
+    Correct Unicode from browser FormData is always preserved. Starlette's
+    latin-1 fallback can otherwise expose raw UTF-8 or Windows CP949 bytes.
+    """
+    value=(value or 'PDF 악보').replace('\\','/').rsplit('/',1)[-1]
+    if any('\uac00'<=c<='\ud7a3' for c in value):return value
+    try:raw=value.encode('latin-1')
+    except UnicodeEncodeError:return value
+    for encoding in ('utf-8','cp949'):
+        try:decoded=raw.decode(encoding)
+        except UnicodeDecodeError:continue
+        if sum('\uac00'<=c<='\ud7a3' for c in decoded)>=2:return decoded
+    return value
+
+
 def state_or_404(score_id):
     try:return service.read(score_id)
     except (FileNotFoundError,ValueError):raise HTTPException(404,'악보를 찾을 수 없어요')
@@ -20,7 +37,7 @@ async def upload(file:UploadFile=File(...)):
     score_id=None;target=None
     try:
         if Path(file.filename or '').suffix.lower()!='.pdf':raise HTTPException(415,'PDF 파일을 골라 주세요')
-        try:score_id,target=service.create(Path(file.filename or 'PDF 악보').name)
+        try:score_id,target=service.create(display_filename(file.filename))
         except jobs.QueueFull as exc:raise HTTPException(429,str(exc))
         size=0
         with target.open('wb') as f:
@@ -129,6 +146,19 @@ def edit(score_id:str,patch:Edit):
 
 class Revision(BaseModel):
     revision:int=Field(ge=1)
+
+
+class MappingAnswer(Revision):
+    question_id:str=Field(max_length=64)
+    instrument:str
+
+
+@router.post('/scores/{score_id}/mapping')
+def mapping(score_id:str,body:MappingAnswer):
+    state=state_or_404(score_id)
+    if state['status']!='ready':raise HTTPException(409,'악보를 읽은 뒤 답해 주세요')
+    try:return service.mapping(score_id,body.revision,body.question_id,body.instrument)
+    except ValueError as exc:raise HTTPException(409,str(exc))
 
 
 @router.post('/scores/{score_id}/restore')

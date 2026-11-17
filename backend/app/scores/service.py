@@ -7,7 +7,7 @@ import shutil
 import uuid
 from backend.app import runtime
 from backend.app.jobs import service as jobs
-from backend.app.scores.importer import read_pdf, events
+from backend.app.scores.importer import read_pdf, events, answer_mapping
 from backend.app.scores.notation import write_score
 
 SCORES=runtime.VAR/'scores'
@@ -100,6 +100,14 @@ def edit(score_id,patch):
             n,d=map(int,b['time_signature'].split('/'))
             if any(h['tick']>=n*16/d for h in b['hits']):raise ValueError('박자표를 바꾸기 전에 범위 밖 타격을 지워 주세요')
         return snapshot(score_id,data,'마디 수정',patch.revision)
+
+
+def mapping(score_id,revision,question_id,instrument):
+    with jobs.LOCK:
+        data=score(score_id)
+        answer_mapping(data,question_id,instrument)
+        label='하이햇' if instrument=='closed_hat' else '라이드'
+        return snapshot(score_id,data,f'악보 전체 X 음표: {label}',revision)
 
 
 def confirm(score_id,revision):

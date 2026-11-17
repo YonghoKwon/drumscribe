@@ -7,7 +7,8 @@ OUT = ROOT/'var/qa/round12'
 MEDIA = ROOT/'var/real/round12'
 SEEDS_E = (101001, 101002, 101003)
 SEEDS_F = (121001, 121002, 121003)
-TUNING_SEEDS = SEEDS_C + SEEDS_D + SEEDS_E
+SEEDS_AB = (8081,8082,8083,808101,808102,808103)
+TUNING_SEEDS = SEEDS_AB + SEEDS_C + SEEDS_D + SEEDS_E
 
 def protection():
     assert ROOT.resolve().as_posix().lower() == 'c:/project/drumscribe-round07'

@@ -19,7 +19,7 @@ function strip(time){
   $('beatStrip').innerHTML=parts.join('');
 }
 function paint(){if(!running)return;const now=context.currentTime,state=clock.snapshot(now),count=plan.now(Math.max(now,plan.at(plan.first).time));
-  $('beatCurrent').textContent=state.bpm.toFixed(1);$('beatCount').textContent=count.label;$('beatBar').textContent=count.lead?`준비 ${count.bar+plan.leadBars+1}마디`:`${count.measure}마디`;
+  $('beatCurrent').textContent=state.displayBpm.toFixed(1);$('beatCount').textContent=count.label;$('beatBar').textContent=count.lead?`준비 ${count.bar+plan.leadBars+1}마디`:`${count.measure}마디`;
   $('beatStatus').textContent=count.lead?'준비 마디를 세고 있어요':state.lost?'박 흐름을 잃었어요 · 다음 타격에서 다시 확인해요':count.silent?'클릭을 끊었어요 · 내 박자를 이어가세요':'고르게 치고 있는지 보고 있어요';
   const latest=clock.hits.at(-1);if(latest){$('beatOffset').textContent=`${Math.abs(latest.offset_ms).toFixed(0)}ms ${latest.status==='ok'?'맞음':latest.offset_ms<0?'빠름':'늦음'}`;$('beatOffset').dataset.direction=latest.offset_ms<0?'early':'late';$('beatRatio').textContent=(clock.summary().ok_ratio*100).toFixed(1)+'%';}
   strip(now);const pending=window.beatTelemetry.onsets.filter(h=>!h.painted);for(const h of pending)h.painted=true;

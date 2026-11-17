@@ -58,6 +58,7 @@ export class BeatClock {
   constructor({bpm=120,startTime=0,subdivision=2,barBeats=4,mode='target'}={}){
     this.targetBpm=bpm;this.seconds=60/bpm;this.origin=startTime;this.startTime=startTime;
     this.subdivision=subdivision;this.barBeats=barBeats;this.mode=mode;
+    this.displayBpm=bpm;this.windowBeats=8;
     this.anchors=[];this.hits=[];this.trace=[];this.last=-Infinity;this.lastBeat=-Infinity;this.recoveries=[];
   }
   beatAt(time){return (time-this.origin)/this.seconds;}
@@ -79,7 +80,8 @@ export class BeatClock {
     // Judge first with past observations only, then update the next prediction.
     // Reject an ambiguous nearest-grid assignment beyond 35% of one cell.
     this.anchors.push({time,assignedBeat:beat});
-    this.anchors=this.anchors.filter(a=>time-a.time<=nominal*8);
+    this.anchors=this.anchors.filter(a=>time-a.time<=nominal*32);
+    const allAnchors=this.anchors;this.anchors=allAnchors.filter(a=>time-a.time<=nominal*8);
     if(this.anchors.length>=6&&time-this.anchors[0].time>=nominal*2){
       // Search the recent half-beat backbone before the fine-grid regression.
       // A rare sixteenth or a missed eighth must not select a tempo alias.
@@ -102,9 +104,23 @@ export class BeatClock {
       // phase estimates alone can silently jump by an eighth at a wrap.
       const shift=Math.round(median(points.map(a=>a.assignedBeat-a.beat))*division)/division;
       for(const point of points)point.beat+=shift;
-      const fit=points.length>=6?fitGrid(points,nominal):null;
+      let fit=points.length>=6?fitGrid(points,nominal):null;
+      // Extend only while the old observations support the same slope and
+      // phase as the fast eight-beat estimate. The phase at the latest hit
+      // matters more than a low aggregate regression residual.
+      this.windowBeats=8;
+      if(fit)for(const window of [16,24,32]){
+        const extended=allAnchors.filter(a=>time-a.time<=nominal*window).map(a=>({...a,beat:Math.round((a.time-best.origin)/best.seconds*this.subdivision)/this.subdivision+shift}))
+          .filter(a=>Math.abs(a.time-best.origin-(a.beat-shift)*best.seconds)<best.seconds/this.subdivision*.35);
+        const wide=extended.length>=8?fitGrid(extended,nominal):null;
+        if(!wide||Math.abs(Math.log(wide.seconds/fit.seconds))>.006||Math.abs(wide.origin+beat*wide.seconds-fit.origin-beat*fit.seconds)>.009)break;
+        fit=wide;this.windowBeats=window;
+      }
       if(fit&&Math.abs(Math.log(fit.seconds/best.seconds))<.02){this.seconds=fit.seconds;this.origin=fit.origin;}
     }
+    this.anchors=allAnchors;
+    const value=60/this.seconds;
+    if(Math.abs(value-this.displayBpm)>=.5)this.displayBpm=Math.round(value*10)/10;
     this.lastBeat=beat;
     this.trace.push({time,bpm:60/this.seconds,beat:this.beatAt(time)});return hit;
   }
@@ -115,7 +131,7 @@ export class BeatClock {
   }
   snapshot(time){
     const beat=this.beatAt(time),targetBeat=(time-this.startTime)*this.targetBpm/60;
-    return {beat,targetBeat,bpm:60/this.seconds,lost:time>=this.startTime&&time-this.last>this.seconds*this.barBeats*2,
+    return {beat,targetBeat,bpm:60/this.seconds,displayBpm:this.displayBpm,windowBeats:this.windowBeats,lost:time>=this.startTime&&time-this.last>this.seconds*this.barBeats*2,
       gapBeats:beat-targetBeat,gapMs:-(beat-targetBeat)*60000/this.targetBpm};
   }
   summary(){

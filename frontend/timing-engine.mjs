@@ -98,8 +98,8 @@ export class BeatClock {
         const cost=residuals.reduce((s,r)=>s+Math.min(r,.035)**2,0)/residuals.length+.01*Math.log(seconds/this.seconds)**2;
         if(!best||cost<best.cost)best={seconds,origin,cost};
       }
-      const points=this.anchors.map(a=>({...a,beat:Math.round((a.time-best.origin)/best.seconds*this.subdivision)/this.subdivision}))
-        .filter(a=>Math.abs(a.time-best.origin-a.beat*best.seconds)<best.seconds/this.subdivision*.35);
+      const points=this.anchors.map(a=>({...a,beat:Math.round((a.time-best.origin)/best.seconds*division)/division}))
+        .filter(a=>Math.abs(a.time-best.origin-a.beat*best.seconds)<best.seconds/division*.35);
       // Retain the beat numbers agreed by existing observations. Periodic
       // phase estimates alone can silently jump by an eighth at a wrap.
       const shift=Math.round(median(points.map(a=>a.assignedBeat-a.beat))*division)/division;
@@ -110,8 +110,8 @@ export class BeatClock {
       // matters more than a low aggregate regression residual.
       this.windowBeats=8;
       if(fit)for(const window of [16,24,32]){
-        const extended=allAnchors.filter(a=>time-a.time<=nominal*window).map(a=>({...a,beat:Math.round((a.time-best.origin)/best.seconds*this.subdivision)/this.subdivision+shift}))
-          .filter(a=>Math.abs(a.time-best.origin-(a.beat-shift)*best.seconds)<best.seconds/this.subdivision*.35);
+        const extended=allAnchors.filter(a=>time-a.time<=nominal*window).map(a=>({...a,beat:Math.round((a.time-best.origin)/best.seconds*division)/division+shift}))
+          .filter(a=>Math.abs(a.time-best.origin-(a.beat-shift)*best.seconds)<best.seconds/division*.35);
         const wide=extended.length>=8?fitGrid(extended,nominal):null;
         if(!wide||Math.abs(Math.log(wide.seconds/fit.seconds))>.006||Math.abs(wide.origin+beat*wide.seconds-fit.origin-beat*fit.seconds)>.009)break;
         fit=wide;this.windowBeats=window;

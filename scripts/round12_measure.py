@@ -65,15 +65,20 @@ def timing_metrics(case,result):
         modes[mode]=row
     return modes
 
-def synthetic(seed,sr,delay_ms=0,calibration_ms=0,noise=0):
+def synthetic(seed,sr,delay_ms=0,calibration_ms=0,noise=0,room_condition=False):
     case=generate(seed,sr);dest=OUT/('calibration-delayed' if delay_ms else 'synthetic')/str(seed)/str(sr)
     if delay_ms:dest=dest/str(delay_ms)
     dest.mkdir(parents=True,exist_ok=True)
-    if delay_ms:
+    if room_condition:
+        from scripts.round12_room import room
+        case['pcm']=room(case['pcm'],sr,seed,delay_ms)
+        dest=dest/'room'
+    elif delay_ms:
         lag=round(delay_ms/1000*sr)
         case['pcm']=np.r_[np.zeros(lag,dtype='float32'),case['pcm']]
         # The authored sound times/clocks/labels remain unchanged.
         case['pcm']+=np.random.default_rng(seed+100).normal(0,noise,len(case['pcm'])).astype('float32')
+    dest.mkdir(parents=True,exist_ok=True)
     pcm_path=dest/'self-made.f32';case['pcm'].astype('<f4').tofile(pcm_path)
     write(dest/'gold.json',{k:v for k,v in case.items() if k!='pcm'})
     manifest=dict(pcm=str(pcm_path),sampleRate=sr,bpm=case['bpm'],startTime=2.,subdivision=4,events=case['events'],clicks=case['clicks'],latencySeconds=calibration_ms/1000,output=str(dest/'output.json'))

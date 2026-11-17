@@ -25,7 +25,7 @@ def progress(stage, detail, immediate=''):
     content = path.read_text(encoding='utf-8') if path.exists() else '| 시각(KST) | 단계·작업명 | 모델 | 상태·완료 근거 / 남은 작업·재개 방법 | 다음 보고 |\n|---|---|---|---|---|\n'
     if immediate: content = '즉시 보고: '+immediate+'\n\n'+content[content.index('| 시각'):]
     used = read(OUT/'confirmation.json')['status'] if (OUT/'confirmation.json').exists() else '미사용'
-    content += f'| {now:%Y-%m-%d %H:%M} | {stage} | Codex | {detail.replace(chr(124),"/")} 확인용 E·아니 근데 진짜: {used}. | {(now+timedelta(minutes=30)):%H:%M} |\n'
+    content += f'| {now:%Y-%m-%d %H:%M} | {stage} | Codex | {detail.replace(chr(124),"/")} 확인용 F·Letter: {used}. | {(now+timedelta(minutes=30)):%H:%M} |\n'
     path.parent.mkdir(parents=True,exist_ok=True); path.write_text(content,encoding='utf-8')
     assert '\ufffd' not in content
 

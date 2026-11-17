@@ -1,0 +1,39 @@
+"""Build OFL-only recognition assets from upstream fonts, never user scores."""
+from io import BytesIO
+from pathlib import Path
+import hashlib
+from fontTools.ttLib import TTFont
+from scripts.round11_fonts import fetch
+from scripts.round11_convert import glyph_path
+from scripts.round11_probe import write, OUT
+
+SOURCES = [
+    ('Bravura', 'https://raw.githubusercontent.com/steinbergmedia/bravura/master/redist/otf/Bravura.otf',
+     'https://raw.githubusercontent.com/steinbergmedia/bravura/master/LICENSE.txt'),
+    ('BravuraText', 'https://raw.githubusercontent.com/steinbergmedia/bravura/master/redist/otf/BravuraText.otf',
+     'https://raw.githubusercontent.com/steinbergmedia/bravura/master/LICENSE.txt'),
+    ('Edwin', 'https://raw.githubusercontent.com/MuseScoreFonts/Edwin/main/Edwin-Roman.otf',
+     'https://raw.githubusercontent.com/MuseScoreFonts/Edwin/main/LICENSE.txt'),
+]
+
+def main():
+    from backend.app.scores.importer import KNOWN
+    dest=Path('backend/app/scores/data');dest.mkdir(parents=True,exist_ok=True)
+    rows=[];sources=[]
+    for family,url,lic in SOURCES:
+        try:raw=fetch(url);license_text=fetch(lic).decode('utf-8')
+        except Exception as exc:print(family,exc);continue
+        if 'SIL OPEN FONT LICENSE' not in license_text.upper():raise ValueError('OFL required')
+        font=TTFont(BytesIO(raw));upem=font['head'].unitsPerEm;cmap=font.getBestCmap()
+        (OUT/'fonts').mkdir(parents=True,exist_ok=True);(OUT/'fonts'/f'{family}.otf').write_bytes(raw)
+        (dest/f'{family}-OFL.txt').write_text(license_text,encoding='utf-8')
+        codes=KNOWN|set(range(32,127))
+        for code in sorted(codes):
+            if code not in cmap:continue
+            name=cmap[code];path=glyph_path(font,name)
+            if path:rows.append(dict(family=family,code=code,path=[(op,*[tuple(v/upem for v in p) for p in pts]) for op,*pts in path],advance=font['hmtx'][name][0]/upem))
+        sources.append(dict(family=family,url=url,license=lic,sha256=hashlib.sha256(raw).hexdigest()))
+        print(family,len(rows),flush=True)
+    write(dest/'outline-glyphs.json',dict(license='OFL-1.1; see adjacent font notices',sources=sources,glyphs=rows))
+
+if __name__=='__main__':main()

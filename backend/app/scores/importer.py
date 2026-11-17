@@ -310,6 +310,14 @@ def _score_mapping(bars):
                               prompt='이 악보의 X 음표(맨 윗줄)는 하이햇인가요, 라이드인가요?',
                               choices=['closed_hat','ride'],answer=None,
                               reason='두 높이를 쓰지만 윗줄 X에도 하이햇 열기/닫기 표시가 있어요'))
+    elif basis=='two_positions' and any(b.get('rhythm') for b in bars):
+        # Two X pitches are a convention, not proof of two instruments.
+        # Keep the automatic reading visible, but let one document answer
+        # repair scores that use both pitches for hi-hat (no title rules).
+        questions.append(dict(id='x_top',head='0xe0a9',step=0,
+                              prompt='이 악보의 X 음표(맨 윗줄)는 하이햇인가요, 라이드인가요?',
+                              choices=['closed_hat','ride'],answer=None,
+                              reason='두 높이만으로는 악기를 확정할 수 없어요. 현재 자동 판독은 라이드예요'))
     for bar in bars:
         for hit in [*bar['hits'],*bar.get('tie_continuations',[])]:
             if hit.get('source_head')=='0xe0a9' and hit['source_step'] in (-1,0):

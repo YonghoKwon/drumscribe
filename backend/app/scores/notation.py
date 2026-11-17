@@ -74,7 +74,11 @@ def write_score(score,path):
                     element(note,'stem','up' if voice==1 else 'down')
                     element(note,'notehead',spec.head,**({'parentheses':'yes'} if h.get('ghost') else {}))
                     if h.get('accent'):element(element(element(note,'notations'),'articulations'),'accent')
-                    if chord==0 and duration<F(1):beams.setdefault(int(position),[]).append((note,int(position*32),int(duration*32)))
+                    # Tuplet duration alone does not imply a beamable glyph.
+                    # E.g. a quarter-note triplet lasts 2/3 quarters, but
+                    # VexFlow correctly rejects a beam on its quarter head.
+                    if chord==0 and note.findtext('type') in ('eighth','16th','32nd'):
+                        beams.setdefault(int(position),[]).append((note,int(position*32),int(duration*32)))
                 position+=duration
             _beams(beams,unit=8)
     ET.indent(root);ET.ElementTree(root).write(path,encoding='utf-8',xml_declaration=True)

@@ -1,5 +1,5 @@
 {
-  "code_commit": "ce9ca23c030429f4bfd370d4f787a18d52a31a8b",
+  "code_commit": "da5ccc08c75923e0d2e57cebef35f6540a141750",
   "files": {
     "backend/app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "backend/app/__main__.py": "9095a0ca9b465b7f13de280f76b5a4c4baeea26ab147447968f16904b7ac002f",
@@ -55,7 +55,7 @@
     "frontend/live-worklet.mjs": "18ed38a42f2ef807c54eaaec0965c0c5b84aa68838c915eaf61d639f551da077",
     "frontend/live.css": "2ced4ef90af9de8dc30b53bcce9dd262573cd781d8bec178617edc22b2f19d7c",
     "frontend/live.html": "badb55d1f6cfb379cde1ae6f54d269f3fa4eb3fb12b2ed6c61ac22866ad579ca",
-    "frontend/live.js": "4c4bf16cee24a3c04f872eb54f48a12e7b82043b5657fa5a892c91aa1ea36521",
+    "frontend/live.js": "276e8ef46c13ab5f291f7e7d00c47c92a8dfbc0530b09b41bb3e803128d02e0a",
     "frontend/practice-log.mjs": "8c789fb0c875b68df5b532534980f97761a91f022f96e459464caf2102b4d3df",
     "frontend/scores.css": "94099d034f29999b1deb933f42bb94894b00642273d62e4c9c44731cea3fece8",
     "frontend/scores.html": "4ffa3592ff2f81a086155df6c4f612a8cd0d5b1b16ecf1e3a4dc4c5bb76ef2bc",
@@ -178,14 +178,14 @@
     "scripts/round08_wait.py": "d55204d8f7347a64917e0fc4e2bd90bf7c614408cf747e1d6988c01fbf95d61b",
     "scripts/round09_browser.py": "afd49741c8d9909d8ff34c8d8e486478a4e39273c8b3ca83683b2f7a4f2682e8",
     "scripts/round09_common.py": "e25b0bb034e690e96d9fde1714d88ca99d9e531fc828991296100dd1f9d72ee6",
-    "scripts/round09_confirmation.py": "a14f5f49d6ca74827d5879ccf701de7b73a8a9b07fc6bdb55f51bc0d92d466ec",
-    "scripts/round09_eval.mjs": "8b1b263099c7180d9d10085c3ea498c500fcfffcd00b590f6e0a596362cb9b28",
+    "scripts/round09_confirmation.py": "b4657ec1bd92d2c27329cf855aa1d61426b788b38403b5f3492c656c6b7cfe3e",
+    "scripts/round09_eval.mjs": "ad3511162174b9db340309c472794c6c264d715c92da164635d03f7db5f7d500",
     "scripts/round09_latency.py": "c42fa9854a30311b95276098e814f909a1da7f700fd1ce4b89243f11f790919d",
     "scripts/round09_measure.py": "7816f8b7336cc9ee524342f51a17ae84696636ca10570a67dbea2cce51f51da3",
     "scripts/round09_onset.py": "bcbfcb89d1d2d6a3792ae41032df9c57c166b9fb33bd770a6fb3baeab019f3bf",
     "scripts/round09_pdf.py": "12506bf24ad13e535c08c2ba6f6f38c99d7001cd80b6fbcad1f74ae9716cbd03",
     "scripts/round09_real.py": "ce7e88fb133b7c08416ba0744aa72ae10e88094f53f1b6d7d299ac91745219e3",
-    "scripts/round09_report.py": "f69b787014bdfe7291592e696cf742e6b1fbc08cd140b38fb30f00dddc4be31a",
+    "scripts/round09_report.py": "cb95fe1ce04affce891ab806ca62c9d55273a54cc2b5d7240bb736f8dfc459ed",
     "scripts/round09_synthetic.py": "534799aa70197928ea684468f22541bd0a177b7d32508525efe299c15bdd800c",
     "scripts/run_fix_a_checks.py": "558cc26abf3b493779d9c077fdecededd6a89fed38a3cf9cf9e375ee2cc9421c",
     "scripts/smoke_models.py": "57335c912718e8d9f19cd60d45b053c1206bc0e3622bcbcdf18ce5c0c234aa78",
@@ -230,7 +230,7 @@
     "tests/test_training.py": "74142f2ebfa9d2dac156ce57d7d9daa9d293019ec786c0df5a7c9b579db37f6d",
     "tests/test_training_input_guard.py": "23a08a3b4ddaf93b47bb6aa7d46ee761dc0fb16f0ea1694c68f8da3c39108589",
     "tests/test_velocity.py": "cc272dc4671c4d7fa87306139f23bc57b00d5aa36b05df951611660c89d62a25",
-    "tests/timing_engine_test.mjs": "3efa1aad661d9f71e1ffe38e6cf234f0a10d28d195c4524fc92866e8d49f424d"
+    "tests/timing_engine_test.mjs": "6e976d3a0256d8e6b9a0af151f7b978b777a32bbbd3d4555148fd438559f4806"
   },
   "seeds_C": [
     9091,
@@ -293,5 +293,5 @@
     "L3_bpm": 2,
     "P2": 0.98
   },
-  "at": "2026-11-17T03:18:30.591348+00:00"
+  "at": "2026-11-17T03:22:22.287078+00:00"
 }

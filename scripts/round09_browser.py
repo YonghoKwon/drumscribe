@@ -17,6 +17,7 @@ class Headless(PreviousHeadless):
         self.process=subprocess.Popen(['C:/Program Files/Google/Chrome/Application/chrome.exe','--headless=new','--user-data-dir='+str(self.profile),
             '--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--no-first-run','--no-default-browser-check',
             '--disable-background-networking','--disable-sync','--autoplay-policy=no-user-gesture-required','--use-fake-device-for-media-stream',
+            '--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows',
             '--use-fake-ui-for-media-stream','--window-size=1280,1000','about:blank'],stdout=self.log,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
         active=self.profile/'DevToolsActivePort'
         for _ in range(100):

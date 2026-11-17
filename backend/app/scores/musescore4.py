@@ -199,9 +199,9 @@ def align_voices(voices, space):
             if not valid:continue
             if end<expected:gaps.append(dict(position=str(end),duration=str(expected-end),implicit=True,heads=0,beams=0,voice=positioned[-1][0]['voice'],x=positioned[-1][0]['x']))
             for r,start in positioned:
-                old=F(r['position'])*4
                 for h in [*b['hits'],*b.get('tie_continuations',[])]:
-                    if abs(h['source_xy'][0]-r['x'])<space*.1 and F(str(h['tick']))==old:
+                    if h.get('group_x',h['source_xy'][0])==r['x']:
+                        h['nominal_start']=str(start)
                         h['tick']=float(start*4)
                         if h['tick'].is_integer():h['tick']=int(h['tick'])
                 r['position']=str(start)
@@ -270,12 +270,16 @@ def directions(page, staffs, bars):
 def apply_mapping(bars):
     """Default drumset plus positioned, bounded passage/one-note directions."""
     state=None
+    uncertain_section=False
+    passage_step=None
     for bar in bars:
         # A named musical section terminates an open-hat passage. A later
         # explicit direction on that same bar can start it again.
-        # An interlude can continue the same accompaniment. Keep the explicit
-        # passage there; named verse/chorus/bridge/outro boundaries reset it.
-        if bar.get('section','').lower() not in ('','int.','interlude'):state=None
+        # An interlude without a renewed marking leaves its playback intent uncertain.
+        if bar.get('section'):
+            uncertain_section=state=='open_hat' and bar['section'].lower() in ('int.','interlude')
+            state=None
+            passage_step=None
         hits=sorted([*bar['hits'],*bar.get('tie_continuations',[])],key=lambda h:(h['source_xy'][0],h['voice']))
         controls=sorted([g for g in bar['symbols'] if g['code'] in (0xE5E5,0xE5E7)],key=lambda g:g['x'])
         ds=sorted(bar.get('cymbal_directions',[]),key=lambda d:d['x'])
@@ -292,16 +296,50 @@ def apply_mapping(bars):
             x=h['source_xy'][0]
             while ds and ds[0]['x']<=x+3.5:
                 d=ds.pop(0)
-                if d['persistent']:state=d['instrument']
-            if state:h['instrument']=state
+                if d['persistent']:
+                    state=d['instrument']
+                    passage_step=h.get('source_step')
+                    uncertain_section=False
+            if state and (passage_step is None or passage_step==h.get('source_step')):
+                h['instrument']=state
             if id(h) in local:h['instrument']=local[id(h)]
             near=[g for g in controls if abs(g['x']-x)<3.5]
-            if near and h['instrument'] in ('closed_hat','open_hat'):
+            if near:
+                h['hat_mark_xy']=[[g['x'],g['y']] for g in near]
+                h['hat_marks']=['+' if g['code']==0xE5E5 else '○' for g in near]
+                if len(set(h['hat_marks']))>1:
+                    bar['review'].append(dict(reason='동시에 인쇄된 ○와 +의 연주법을 확인해 주세요',x=x))
                 h['instrument']='closed_hat' if any(g['code']==0xE5E5 for g in near) else 'open_hat'
             h.pop('close_hat',None)
+        by_xy={tuple(h['source_xy']):h for h in hits}
+        for h in list(bar.get('tie_continuations',[])):
+            left=by_xy.get(tuple(h.get('tie_from_xy',[])))
+            hat_closure=left and left['instrument']=='open_hat' and '+' in h.get('hat_marks',[])
+            if hat_closure:h['action']='close_hat'
+            if left and (left['instrument']==h['instrument'] or hat_closure):
+                left['tie_start']=True
+            elif left:
+                bar['tie_continuations'].remove(h)
+                h.pop('new_attack',None)
+                bar['hits'].append(h)
+        if bar.get('engraved'):
+            rows=[r for r in bar['rhythm'] if not r.get('implicit')]
+            for r in rows:
+                if any(other['voice']!=r['voice'] and abs(other['x']-r['x'])<.5 and
+                       other['position']!=r['position'] for other in rows):
+                    bar['review'].append(dict(reason='같은 열의 두 성부에서 시작 박이 달라요',x=r['x']))
+                    break
+            if uncertain_section or (state=='open_hat' and any('tom' in h['instrument'] for h in hits)
+                                     and any(h['instrument']=='open_hat' for h in hits)):
+                bar['review'].append(dict(reason='단락·필인에서 이전 하이햇 지시가 계속되는지 확인해 주세요'))
+            from .engraving import audit_controls
+            audit_controls(bar)
         # Text may start before the next measure's first timekeeping hit.
         for d in ds:
-            if d['persistent']:state=d['instrument']
+            if d['persistent']:
+                state=d['instrument']
+                passage_step=None
+                uncertain_section=False
     version=next((g['musescore4_version'] for b in bars for g in b['symbols'] if 'musescore4_version' in g),(4,6))
     return dict(basis='MuseScore 4 default drumset + positioned cymbal directions',x_top='ride',
                 default_drumset_version=list(version),normal_step_gm=DEFAULT_46 if tuple(version)>=(4,6) else DEFAULT_41),[]

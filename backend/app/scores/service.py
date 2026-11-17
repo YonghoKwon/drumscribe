@@ -78,7 +78,9 @@ def edit(score_id,patch):
         data=score(score_id)
         if patch.bpm is not None:data['bpm']=patch.bpm
         if patch.time_signature is not None:
-            for b in data['bars']:b['time_signature']=patch.time_signature
+            for b in data['bars']:
+                if b['time_signature']!=patch.time_signature:b.pop('engraved',None)
+                b['time_signature']=patch.time_signature
         if patch.operation=='add':
             if len(data['bars'])>=10000:raise ValueError('마디는 10000개까지 저장할 수 있어요')
             index=patch.measure
@@ -93,7 +95,22 @@ def edit(score_id,patch):
             bar=data['bars'][patch.measure-1]
             n,d=map(int,bar['time_signature'].split('/'))
             if any(h.tick>=n*16/d for h in patch.hits):raise ValueError('타격이 마디 길이를 벗어났어요')
-            bar['hits']=[h.model_dump(exclude_defaults=True) for h in patch.hits]
+            hits=[h.model_dump(exclude_defaults=True) for h in patch.hits]
+            if bar.get('engraved'):
+                # The grid submits only editable fields, even for a BPM-only save.
+                from collections import defaultdict,deque
+                original=defaultdict(deque)
+                for h in bar['hits']:original[h['instrument'],h['tick']].append(h)
+                for i,h in enumerate(hits):
+                    matches=original[h['instrument'],h['tick']]
+                    if matches:
+                        saved=matches.popleft()
+                        fields=type(patch.hits[i]).model_fields
+                        hits[i]={**{k:v for k,v in saved.items() if k not in fields},**h}
+                if hits!=bar['hits']:
+                    bar.pop('engraved')
+                    bar.pop('tie_continuations',None)
+            bar['hits']=hits
         if patch.reviewed and patch.measure and 1<=patch.measure<=len(data['bars']):data['bars'][patch.measure-1]['review']=[]
         data['time_signature']=data['bars'][0]['time_signature']
         for b in data['bars']:
@@ -108,6 +125,17 @@ def mapping(score_id,revision,question_id,instrument):
         answer_mapping(data,question_id,instrument)
         label='하이햇' if instrument=='closed_hat' else '라이드'
         return snapshot(score_id,data,f'악보 전체 X 음표: {label}',revision)
+
+
+def kit(score_id,revision,answers):
+    with jobs.LOCK:
+        data=score(score_id)
+        expected={q['id'] for q in data.get('questions',[]) if q.get('example') and not q['answer']}
+        if not expected or set(answers)!=expected:
+            raise ValueError('모든 탐 위치의 악기를 선택해 주세요')
+        for question_id,instrument in answers.items():
+            answer_mapping(data,question_id,instrument)
+        return snapshot(score_id,data,'악보 전체 탐 위치 확정',revision)
 
 
 def confirm(score_id,revision):

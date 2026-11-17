@@ -40,7 +40,31 @@ async function load(id, preferred) {
 }
 function mappingQuestions() {
   const container=$('pdfQuestions');container.replaceChildren();
-  for(const question of pdfScore.questions||[]) {
+  const questions=pdfScore.questions||[], toms=questions.filter(q=>q.example);
+  if(toms.length) {
+    const kit=document.createElement('div');kit.className='pdf-kit';container.append(kit);
+    const choices={high_tom:'하이 탐',mid_tom:'미들 탐',floor_tom:'플로어 탐'};
+    for(const q of toms) {
+      const label=document.createElement('label');kit.append(label);label.textContent=q.prompt;
+      const canvas=document.createElement('canvas');canvas.width=160;canvas.height=100;label.append(canvas);
+      const {page,xy,staff}=q.example, img=new Image(), pageWidth=pdfScore.pages[page-1].width;
+      img.onload=()=>{const scale=img.naturalWidth/pageWidth,space=(staff[3]-staff[1])/4;
+        canvas.getContext('2d').drawImage(img,(xy[0]-space*1.4)*scale,(staff[1]-space)*scale,space*4.4*scale,space*6*scale,42,0,76,100);};
+      img.src=`/api/scores/${pdfId}/assets/page-${page}.png`;
+      if(q.answer){label.append(choices[q.answer]);continue;}
+      const select=document.createElement('select');select.dataset.question=q.id;
+      for(const name of q.choices)select.add(new Option(choices[name],name,false,name===q.default));
+      label.append(select);
+    }
+    if(toms.some(q=>!q.answer)){
+      const save=document.createElement('button');save.textContent='이 악보의 탐 배치 확정';save.className='btn';save.id='pdfKitSave';
+      save.onclick=()=>action(async()=>{if(!navigationAllowed())return;
+        const answers=Object.fromEntries([...kit.querySelectorAll('select')].map(s=>[s.dataset.question,s.value]));
+        await request(`/api/scores/${pdfId}/kit`,{revision:pdfState.revision,answers});await load(pdfId,pdfBar);});
+      container.append(save);
+    }
+  }
+  for(const question of questions.filter(q=>!q.example)) {
     const line=document.createElement('p');line.className='hint';
     if(question.answer){line.textContent=`확인 완료: X 음표는 ${question.answer==='ride'?'라이드':'하이햇'} · 악보 전체에 적용했습니다`;container.append(line);continue;}
     line.textContent=`확인 필요: ${question.prompt}`;container.append(line);
@@ -55,17 +79,54 @@ function mappingQuestions() {
     container.append(actions);
   }
 }
+function drawEngraving(bar, atlas) {
+  const container=$('pdfNotation');
+  const add=(parent,name,attrs)=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg',name);
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+    parent.append(node);return node;
+  };
+  const [x0,y0,x1,y1]=bar.source_rect;
+  container.replaceChildren();
+  const svg=add(container,'svg',{viewBox:[x0,y0,x1-x0,y1-y0].join(' '),width:'100%',role:'img','aria-label':'가져온 마디 표기'});
+  const byPosition=new Map(bar.symbols.map(g=>[[g.x,g.y].join(','),g]));
+  const heads=new Set([0xe0a2,0xe0a3,0xe0a4,0xe0a9,0xe0b3,0xe0be,0xe0bf,0xe0db]);
+  const glyph=(code,x,y,size)=>{
+    if(!atlas[code])return;
+    const [units,d]=atlas[code],scale=size/units;
+    add(svg,'path',{d,transform:`translate(${x} ${y}) scale(${scale} ${-scale})`});
+  };
+  for(const p of bar.paths)add(svg,'path',{d:p.d,fill:p.fill?'currentColor':'none',stroke:p.stroke===null?'none':'currentColor','stroke-width':p.stroke??0});
+  for(const g of bar.symbols)if(!heads.has(g.code))glyph(g.code,g.x,g.y,g.size);
+  const space=(bar.staff_rect[3]-bar.staff_rect[1])/4;
+  for(const h of [...bar.hits,...bar.tie_continuations||[]]){
+    for(const item of [h,...h.graces||[]]){
+      const g=byPosition.get(item.source_xy.join(','));
+      if(g)glyph(Number(item.source_head),item.source_xy[0],bar.staff_rect[1]+item.source_step*space/2,g.size);
+    }
+  }
+  for(const t of bar.engraving_text){
+    const key=t.font+'/'+t.text.codePointAt(0);
+    if(atlas[key]){glyph(key,t.x,t.y,t.size);continue;}
+    const node=add(svg,'text',{x:t.x,y:t.y,'font-size':t.size,'font-family':'serif'});node.textContent=t.text;
+  }
+}
 async function selectBar(index) {
   pdfBar=index;const bar=pdfScore.bars[index];pdfDraft=bar.hits.map(cleanHit);pdfDirty=false;$('pdfMeasure').value=String(index);$('pdfReviewed').checked=false;
   $('pdfReview').textContent=bar.review.length?`확인 필요: ${[...new Set(bar.review.map(r=>r.reason))].join(' / ')}`:'자동으로 읽은 마디입니다. 원본과 대조해 주세요.';
   $('pdfSpecial').textContent=pdfDraft.some(h=>!Number.isInteger(h.tick)||h.flam)?'셋잇단·32분·꾸밈음 표시는 악보에 보존됩니다. 격자 바깥 위치는 이 편집기에서 바꾸지 않습니다.':'';
   grid(); const version=++drawVersion;
+  const atlas=pdfScore.pages[bar.page-1]?.glyph_atlas;
+  if(bar.engraved&&atlas&&bar.symbols.every(g=>atlas[g.code])){
+    pdfRenderer=null;drawEngraving(bar,atlas);
+  }else{
   const xml=pdfXml.cloneNode(true), measures=[...xml.querySelectorAll('part > measure')], selected=measures[index];
   const inherited=measures.slice(0,index+1).reverse().find(m=>m.querySelector('attributes'))?.querySelector('attributes')?.cloneNode(true);
   for (const m of measures) if(m!==selected)m.remove();
   if(!selected.querySelector('attributes')&&inherited)selected.prepend(inherited);selected.setAttribute('number',String(index+1));
   if(!pdfRenderer) pdfRenderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('pdfNotation'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false});
   await pdfRenderer.load(xml);if(version!==drawVersion)return;pdfRenderer.render();
+  }
   if(bar.source_rect&&bar.page) {
     const img=new Image();img.src=`/api/scores/${pdfId}/assets/page-${bar.page}.png`;
     await img.decode();if(version!==drawVersion)return;

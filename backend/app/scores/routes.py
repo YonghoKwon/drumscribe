@@ -153,6 +153,17 @@ class MappingAnswer(Revision):
     instrument:str
 
 
+class KitAnswer(Revision):
+    answers:dict[str,str]
+
+
+@router.post('/scores/{score_id}/kit')
+def kit(score_id:str,body:KitAnswer):
+    state_or_404(score_id)
+    try:return service.kit(score_id,body.revision,body.answers)
+    except ValueError as exc:raise HTTPException(409,str(exc))
+
+
 @router.post('/scores/{score_id}/mapping')
 def mapping(score_id:str,body:MappingAnswer):
     state=state_or_404(score_id)

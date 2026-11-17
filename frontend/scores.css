@@ -23,3 +23,7 @@
 .pdf-library article span { flex: 1; }
 [hidden] { display: none !important; }
 @media (max-width: 720px) { .pdf-comparison { grid-template-columns: 1fr; } .pdf-actions { gap: 8px; } }
+
+.pdf-kit {display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.45rem}
+.pdf-kit label {min-width:0;font-size:.88rem}
+.pdf-kit canvas,.pdf-kit select {display:block;width:100%}

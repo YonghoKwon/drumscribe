@@ -180,7 +180,7 @@ def recover_page(page):
         matched=matcher.match(path)
         if not matched:return False
         best,f=matched
-        if best is None:
+        if best is None or (best[1]['code']<128 and best[0]>.04):
             # Legacy fonts also use a rounded, oblique diamond. Recognise its
             # area/convexity rather than distributing a GPL font outline.
             parts=contours(path)
@@ -262,12 +262,14 @@ def recover_page(page):
     for c in result.chars:
         code=ord(c['text']);y=page.height-c['matrix'][5]
         if code==0xE044:c['text']=chr(0xE1E7)
-        if c['text'] in ('o','O','0','+'):
+        if c['text'] in ('o','O','0','Q','q','+'):
             near=min(staffs,key=lambda s:abs(c['bottom']-s['top']))
             below=[h for h in heads if abs(h['x0']-c['x0'])<space and space*3<(page.height-h['matrix'][5])-c['bottom']<space*7]
             if c['bottom']>near['top']-space*2.5:below=[]
             height=c['bottom']-c['top'];ratio=c['outline_ratio']
             shape_ok=(.7<ratio<.9 and space*.9<height<space*1.1) if c['text']!='+' else (.85<ratio<1.15 and space*.9<height<space*1.3)
+            adjacent=any(d is not c and d['text'].isascii() and d['text'].isalpha() and abs(page.height-d['matrix'][5]-y)<space*.5 and abs(d['x0']-c['x0'])<space*1.5 for d in result.chars)
+            if adjacent:shape_ok=False
             if below and shape_ok:
                 c['text']=chr(0xE5E5 if c['text']=='+' else 0xE5E7)
     # A pair of dots next to a drawn bar is a repeat; isolated dots augment.
@@ -297,6 +299,15 @@ def recover_page(page):
         if ord(c['text'])<128 and 'outline_descent' in c:
             y=page.height-c['matrix'][5];descent=c['outline_descent']
             c['top']=y-(1+descent)*c['size'];c['bottom']=y-descent*c['size']
+    rows=[]
+    ordinary=sorted([c for c in result.chars if ord(c['text'])<128],key=lambda c:page.height-c['matrix'][5])
+    for c in ordinary:
+        y=page.height-c['matrix'][5]
+        if rows and abs(y-rows[-1][0])<space*.2:rows[-1][1].append(c)
+        else:rows.append((y,[c]))
+    for _,members in rows:
+        top=float(np.median([c['top'] for c in members]));bottom=float(np.median([c['bottom'] for c in members]))
+        for c in members:c['top']=top;c['bottom']=bottom
     # A small separator in H.H. is indistinguishable from an augmentation dot
     # without context. Restore the conventional label only with two adjacent H
     # letters and the geometric Open/Close word on their common baseline.

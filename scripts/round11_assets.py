@@ -24,7 +24,7 @@ def main():
     rows=[];sources=[]
     for family,url,lic in SOURCES:
         try:raw=fetch(url);license_text=fetch(lic).decode('utf-8')
-        except Exception as exc:print(family,exc);continue
+        except Exception as exc:raise RuntimeError(f'Required OFL source unavailable: {family}') from exc
         if 'SIL OPEN FONT LICENSE' not in license_text.upper():raise ValueError('OFL required')
         font=TTFont(BytesIO(raw));upem=font['head'].unitsPerEm;cmap=font.getBestCmap()
         (OUT/'fonts').mkdir(parents=True,exist_ok=True);(OUT/'fonts'/f'{family}.otf').write_bytes(raw)

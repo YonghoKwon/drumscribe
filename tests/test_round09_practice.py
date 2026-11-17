@@ -23,3 +23,20 @@ def test_timing_engine():
     root=Path(__file__).resolve().parents[1]
     result=subprocess.run(['node','tests/timing_engine_test.mjs'],cwd=root,capture_output=True,text=True)
     assert result.returncode==0,result.stdout+result.stderr
+
+def test_separate_x_passages_can_be_corrected_once():
+    from backend.app.scores.importer import _score_mapping,answer_mapping
+    def hit(step):return dict(source_head='0xe0a9',source_step=step,instrument='closed_hat')
+    bars=[dict(text='',hits=[hit(-1)]),dict(text='',hits=[hit(0)])]
+    mapping,questions=_score_mapping(bars)
+    assert mapping['x_top']=='ride' and len(questions)==1
+    score=dict(bars=bars,questions=questions);answer_mapping(score,'x_top','closed_hat')
+    assert all(h['instrument']=='closed_hat' for b in bars for h in b['hits'])
+
+def test_quarter_tuplet_is_not_beamed(tmp_path):
+    from backend.app.scores.notation import write_score
+    import xml.etree.ElementTree as ET
+    score=dict(bpm=120,bars=[dict(time_signature='4/4',hits=[dict(instrument='closed_hat',tick=0),dict(instrument='closed_hat',tick=8/3)])])
+    path=tmp_path/'self-authored.musicxml';write_score(score,path);tree=ET.parse(path)
+    assert any(n.findtext('type')=='quarter' and n.find('time-modification') is not None for n in tree.findall('.//note'))
+    assert all(n.findtext('type') in ('eighth','16th','32nd') for n in tree.findall('.//note') if n.find('beam') is not None)

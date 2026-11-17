@@ -310,10 +310,13 @@ def _score_mapping(bars):
                               prompt='이 악보의 X 음표(맨 윗줄)는 하이햇인가요, 라이드인가요?',
                               choices=['closed_hat','ride'],answer=None,
                               reason='두 높이를 쓰지만 윗줄 X에도 하이햇 열기/닫기 표시가 있어요'))
-    elif basis=='two_positions' and any(b.get('rhythm') for b in bars):
+    elif basis=='two_positions' and any(
+            {h.get('source_step') for h in b['hits'] if h.get('source_head')=='0xe0a9' and h.get('source_step') in (-1,0)}=={0}
+            for b in bars):
         # Two X pitches are a convention, not proof of two instruments.
-        # Keep the automatic reading visible, but let one document answer
-        # repair scores that use both pitches for hi-hat (no title rules).
+        # Separate passages that switch X height are ambiguous even though
+        # simultaneous use in a bar supports two instruments. Keep the
+        # automatic reading visible and allow one document-wide answer.
         questions.append(dict(id='x_top',head='0xe0a9',step=0,
                               prompt='이 악보의 X 음표(맨 윗줄)는 하이햇인가요, 라이드인가요?',
                               choices=['closed_hat','ride'],answer=None,

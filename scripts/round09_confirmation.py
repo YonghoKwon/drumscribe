@@ -85,6 +85,13 @@ def confirmation():
                     barrier();real_rows.append(measure(item,sr));ledger['completed'].append(f'T2/{item["song"]}/{item["level"]}/{sr}')
                 except Exception as e:ledger['errors'].append(dict(phase='T2',song=item['song'],level=item['level'],sr=sr,error=repr(e),trace=traceback.format_exc()))
                 write(path,ledger);write(OUT/'real-confirmation.json',real_rows)
+        # Tuning's existing full-file clients may still occupy our isolated
+        # port. Wait for their own server to exit; never stop/reuse it.
+        import socket
+        while True:
+            with socket.socket() as connection:busy=connection.connect_ex(('127.0.0.1',8770))==0
+            if not busy:break
+            time.sleep(3)
         with Session() as session:
             jobs=[]
             for item in prepared:

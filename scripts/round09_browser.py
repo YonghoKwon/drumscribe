@@ -24,7 +24,9 @@ class Headless(PreviousHeadless):
             if active.exists():break
             time.sleep(.1)
         port=active.read_text().splitlines()[0]
-        tab=httpx.put(f'http://127.0.0.1:{port}/json/new?{BASE}/live.html').json()
+        try:tab=httpx.put(f'http://127.0.0.1:{port}/json/new?{BASE}/live.html',timeout=60).json()
+        except BaseException:
+            self.process.terminate();self.process.wait(timeout=20);self.log.close();raise
         self.ws=websocket.create_connection(tab['webSocketDebuggerUrl'],timeout=60,suppress_origin=True)
         self.command('Runtime.enable');self.command('Page.enable');self.wait("document.readyState==='complete'&&!!window.liveTest")
     def wait(self,expression,seconds=120):
@@ -37,9 +39,13 @@ class Headless(PreviousHeadless):
         raise TimeoutError(expression)
 
 class Session:
+    def __init__(self,port=8770):
+        self.port=port
     def __enter__(self):
+        global BASE
+        BASE=f'http://127.0.0.1:{self.port}'
         self.dest=OUT/'browser';self.dest.mkdir(parents=True,exist_ok=True);self.log=(self.dest/'server.log').open('ab')
-        self.server=subprocess.Popen([sys.executable,'scripts/isolated_server.py','--port','8770','--job-root',str(self.dest/'api')],
+        self.server=subprocess.Popen([sys.executable,'scripts/isolated_server.py','--port',str(self.port),'--job-root',str(self.dest/f'api-{self.port}')],
             stdout=self.log,stderr=subprocess.STDOUT,env={**os.environ,'PYTHONUTF8':'1','PYTHONDONTWRITEBYTECODE':'1','HF_HUB_OFFLINE':'1'},creationflags=subprocess.CREATE_NO_WINDOW)
         for _ in range(150):
             if self.server.poll() is not None:raise RuntimeError('Port 8770 unavailable; no existing process stopped')
@@ -48,7 +54,10 @@ class Session:
             except httpx.HTTPError:pass
             time.sleep(.1)
         browser_lib.OUT=self.dest;browser_lib.BASE=BASE
-        self.browser=Headless(self.dest);return self
+        try:self.browser=Headless(self.dest)
+        except BaseException:
+            self.server.terminate();self.server.wait(timeout=30);self.log.close();raise
+        return self
     def __exit__(self,*exc):
         try:self.browser.close()
         finally:self.server.terminate();self.server.wait(timeout=30);self.log.close()
@@ -85,12 +94,15 @@ def core(session):
         b.wait("document.querySelectorAll('#liveMarks .live-current').length===2")
         check[f'live_{width}_two_bars']=b.js("document.querySelector('.live-reference').getAttribute('d')!==null&&document.querySelector('.live-performance').getAttribute('d')!==null")
         check[f'live_{width}_rests']=b.js("window.liveTest.renderer.Sheet.SourceMeasures.length===5")
+        check[f'live_{width}_lead_motion']=b.js("(()=>{const a=window.liveTest.position(window.liveTest.follower.baseTick-32),b=window.liveTest.position(window.liveTest.follower.baseTick-28);return window.liveTest.renderer.GraphicSheet.MeasureList.length===5&&a.y===b.y&&b.x>a.x;})()")
+        b.js("document.querySelector('#liveMarks .live-reference').scrollIntoView({block:'center',inline:'center'});true");time.sleep(.15)
+        check[f'live_{width}_visible_cursors']=b.js("[...document.querySelectorAll('#liveMarks .live-current')].every(e=>{const r=e.getBoundingClientRect();return r.x>=0&&r.x<innerWidth&&r.y>=0&&r.y<innerHeight;})")
         b.screen(f'core-live-{width}.png');report['screens'].append(str(session.dest/f'core-live-{width}.png'))
         b.wait('window.liveTelemetry.finished',30)
         check[f'live_{width}_played']=b.js('window.liveTest.timing.hits.length>0')
         check[f'live_{width}_no_lead_judgment']=b.js('window.liveTest.timing.hits.every(h=>h.time>=window.liveTest.timing.startTime)')
         b.command('Page.navigate',dict(url=BASE+'/beat.html'));b.wait('!!window.beatTest')
-        for _ in range(4):b.js("document.getElementById('beatTap').click();true");time.sleep(.25)
+        b.js("new Promise(resolve=>{let n=0;const timer=setInterval(()=>{document.getElementById('beatTap').click();if(++n===4){clearInterval(timer);resolve(true);}},250);})")
         check[f'tap_{width}']=b.js("Number(document.getElementById('beatBpm').value)>200&&Number(document.getElementById('beatBpm').value)<280")
         b.js("document.getElementById('beatBpm').value=120;document.getElementById('beatLead').value=0;document.getElementById('beatMode').value='local';true")
         b.upload('#beatFile',audio);b.js("document.getElementById('beatPlay').click();true");b.wait('window.beatTest.running');b.wait('window.beatTelemetry.finished',30)
@@ -129,6 +141,7 @@ def extra(session):
     return report
 
 if __name__=='__main__':
-    with Session() as session:
+    port=int(sys.argv[sys.argv.index('--port')+1]) if '--port' in sys.argv else 8770
+    with Session(port) as session:
         core(session)
         if '--extra' in sys.argv:extra(session)

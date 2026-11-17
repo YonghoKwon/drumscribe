@@ -4,7 +4,7 @@ import {savePractice,showPractice,silenceSummary,trainingOptions} from './practi
 let beatClock, referenceTick=0, performanceTick=0;
 let beatPlan,clickScheduler;
 let lapTimer,runOptions,cycle=0,cycleReports=[];
-let displayBase=0,displayLeadTicks=0;
+let displayBase=0,displayLeadTicks=0,measureGeometry=[];
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 let reference,scoreData,xmlDocument,renderer,geometry=[],barStarts=[],selectedFile,ctx,source,node,mute,micStream,recorder,recordChunks=[],inputFile;
 let running=false,follower,runToken=0,frame,timer,nextClick=0,startAt=0,lastRow=null,uploading=false,recordDone,resolveRecord;
@@ -26,7 +26,8 @@ async function loadReference(id){
   const r=await fetch(`/api/jobs/${id}/score.musicxml`);if(!r.ok)throw new Error('기준 악보를 불러오지 못했어요');
   xmlDocument=new DOMParser().parseFromString(await r.text(),'application/xml');for(const words of xmlDocument.querySelectorAll('direction words'))words.closest('direction').remove();
   if(!renderer)renderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('liveScore'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false,followCursor:false,newSystemFromXML:true});
-  await renderer.load(xmlDocument);renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=4;renderer.render();mapScore();
+  renderer.EngravingRules.AutoGenerateMultipleRestMeasuresFromRestMeasures=false;
+  await renderer.load(xmlDocument);renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.render();mapScore();
   let sum=0,beats=4,beatType=4;barStarts=[...xmlDocument.querySelectorAll('part > measure')].map(m=>{beats=Number(m.querySelector('attributes time beats')?.textContent)||beats;beatType=Number(m.querySelector('attributes time beat-type')?.textContent)||beatType;const entry={tick:sum,length:beats*16/beatType};sum+=entry.length;return entry;});
   $('liveControls').hidden=false;$('liveStartBpm').value=scoreData.notation.bpm;$('livePercent').value=100;$('liveMeasure').max=barStarts.length;$('liveEndMeasure').max=barStarts.length;$('liveEndMeasure').value=barStarts.length;$('liveScoreBpm').textContent=Number(scoreData.notation.bpm.toFixed(1));
   $('liveBpm').textContent='—';$('livePosition').textContent='시작할 준비가 됐어요';$('liveFinal').hidden=true;
@@ -38,6 +39,15 @@ function mapScore(){
   cursor.show();cursor.reset();for(let guard=0;guard<40000&&!cursor.iterator.EndReached;guard++){
     const r=cursor.cursorElement.getBoundingClientRect();geometry.push({tick:cursor.iterator.currentTimeStamp.RealValue*16,x:r.left-box.left+r.width/2,y:r.top-box.top,h:r.height});cursor.next();
   }cursor.hide();
+  measureGeometry=[];const baseIndex=barStarts.findIndex(b=>b.tick===displayBase),baseBar=barStarts[baseIndex];
+  if(baseBar){const leads=Math.round(displayLeadTicks/baseBar.length);
+    for(const [i,staves] of renderer.GraphicSheet.MeasureList.entries()){
+      const m=staves[0],s=m?.stave,b=i<leads?{tick:i*baseBar.length,length:baseBar.length}:barStarts[baseIndex+i-leads];if(!s||!b)continue;
+      const tick=i<leads?b.tick:displayLeadTicks+b.tick-displayBase,point=geometry.find(p=>p.tick>=tick-1e-6&&p.tick<tick+b.length-1e-6);if(!point)continue;
+      const zoom=renderer.Zoom||1,svg=m.svgGElement?.ownerSVGElement,offset=(svg?.getBoundingClientRect().left??box.left)-box.left;
+      measureGeometry.push({tick,length:b.length,x:(s.getNoteStartX?.()??s.x+12)*zoom+offset,right:(s.getNoteEndX?.()??s.x+s.width-6)*zoom+offset,y:point.y,h:point.h,empty:m.hasOnlyRests,lead:i<leads});
+    }
+  }
 }
 async function preview(){
   if(!xmlDocument||running)return;
@@ -57,13 +67,17 @@ async function preview(){
     n.append(r,d);m.append(n);part.insertBefore(m,first);
   }
   displayBase=bar.tick;displayLeadTicks=lead*bar.length;
-  await renderer.load(doc);renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=4;renderer.render();mapScore();visibleNotes.clear();drawMarks();
+  await renderer.load(doc);renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.render();mapScore();visibleNotes.clear();drawMarks();
   $('livePreparation').textContent=`준비 ${lead}마디 → ${measure}마디부터 · 저장된 악보는 그대로예요`;
 }
 function locate(tick){
   tick=tick-displayBase+displayLeadTicks;
+  const bar=measureGeometry.findLast(b=>b.tick<=tick+1e-6);
+  if(bar&&(bar.lead||bar.empty))return {...bar,x:bar.x+(bar.right-bar.x)*Math.max(0,Math.min(1,(tick-bar.tick)/bar.length))};
   if(!geometry.length)return null;let low=0,high=geometry.length-1;while(low<high){const mid=(low+high+1)>>1;if(geometry[mid].tick<=tick+1e-6)low=mid;else high=mid-1;}
-  const here=geometry[low],next=geometry[low+1];let x=here.x;if(next&&here.y===next.y&&next.tick>here.tick)x+=(next.x-here.x)*Math.max(0,Math.min(1,(tick-here.tick)/(next.tick-here.tick)));return {...here,x};
+  const here=geometry[low],next=geometry[low+1];let x=here.x;if(next&&here.y===next.y&&next.tick>here.tick)x+=(next.x-here.x)*Math.max(0,Math.min(1,(tick-here.tick)/(next.tick-here.tick)));
+  else if(bar&&here.tick<bar.tick+bar.length)x+=(bar.right-here.x)*Math.max(0,Math.min(1,(tick-here.tick)/(bar.tick+bar.length-here.tick)));
+  return {...here,x};
 }
 function shape(status,x,y){if(status==='ok')return `<circle class="m-ok" cx="${x}" cy="${y}" r="2.6"/>`;if(status==='missed')return `<circle class="m-missed" cx="${x}" cy="${y}" r="3"/>`;return `<path class="m-${status}" d="${status==='early'?`M${x+3} ${y-3.6}L${x-3.8} ${y}L${x+3} ${y+3.6}Z`:`M${x-3} ${y-3.6}L${x+3.8} ${y}L${x-3} ${y+3.6}Z`}"/>`;}
 function drawMarks(tick=null){
@@ -172,9 +186,9 @@ $('livePlay').onclick=()=>action(()=>begin(false).catch(async e=>{if(running)awa
 $('liveMic').onclick=()=>action(()=>begin(true).catch(async e=>{if(running)await finish(false);else{micStream?.getTracks().forEach(t=>t.stop());await ctx?.close();ctx=null;}throw e;}));
 $('liveStop').onclick=()=>action(()=>finish(true));
 $('liveMicHint').textContent=isSecureContext&&navigator.mediaDevices?.getUserMedia?'PC의 localhost에서는 마이크를 바로 쓸 수 있어요.':'아이폰에서 마이크를 쓰려면 https 연결이 필요해요. 지금은 녹음 파일로 볼 수 있어요';
-window.addEventListener('resize',()=>{if(renderer){renderer.render();mapScore();drawMarks(follower?.snapshot(ctx?.currentTime||0).tick);}});
+window.addEventListener('resize',()=>{if(renderer){renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.render();mapScore();drawMarks(follower?.snapshot(ctx?.currentTime||0).tick);}});
 window.addEventListener('pagehide',()=>{if(running){running=false;clearInterval(timer);source?.disconnect();micStream?.getTracks().forEach(t=>t.stop());ctx?.close();}});
-window.liveTest={get timing(){return beatClock;},get plan(){return beatPlan;},get cycles(){return cycleReports;},get follower(){return follower;},get context(){return ctx;},get running(){return running;},get renderer(){return renderer;},begin,finish};
+window.liveTest={position:locate,get timing(){return beatClock;},get plan(){return beatPlan;},get cycles(){return cycleReports;},get follower(){return follower;},get context(){return ctx;},get running(){return running;},get renderer(){return renderer;},begin,finish};
 action(references);
 
 

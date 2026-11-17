@@ -1,19 +1,23 @@
 """Exclusive one-shot campaign. Never retry or reselect after opening data."""
 import argparse
+from copy import deepcopy
 from datetime import datetime, timezone
 import os
 import subprocess
 import time
 import traceback
+import socket
 import httpx
 from scripts.round08_common import *
 
 FREEZE=ROOT/'docs/ai/results/ROUND-08-freeze.json'
 
 def code_files():
+    measurement=['round08_common.py','round08_pdf.py','round08_live.py','round08_live_eval.mjs',
+                 'round08_reference.py','round08_browser.py','round08_confirmation.py']
     return sorted({*ROOT.glob('backend/app/scores/*.py'),*ROOT.glob('frontend/live*'),*ROOT.glob('frontend/scores*'),
-                   *ROOT.glob('scripts/round08*.py'),*ROOT.glob('scripts/round08*.mjs'),
-                   ROOT/'backend/app/pipeline/checkpoints.py',ROOT/'backend/app/practice/compare.py',ROOT/'evaluation/real.py'})
+                   *(ROOT/'scripts'/name for name in measurement),*ROOT.glob('backend/app/pipeline/*.py'),
+                   ROOT/'backend/app/practice/compare.py',ROOT/'evaluation/real.py',ROOT/'docs/runtime-config.json',ROOT/'docs/model-lock.json'})
 
 def freeze():
     paths=[str(p.relative_to(ROOT)).replace('\\','/') for p in code_files() if p.is_file()]
@@ -74,6 +78,13 @@ def prepare(song,level):
     overlay=SOURCE/song/f'lv{level}/round06/clock/reference-overlay.json'
     if not overlay.exists():overlay=SOURCE/song/f'lv{level}.reference.json'
     ref=read(overlay);assert isinstance(ref.get('first_downbeat_seconds'),(int,float)),'PREP acoustic clock missing'
+    clock_path=SOURCE/song/f'lv{level}.clock.json'
+    if clock_path.exists():
+        clock=read(clock_path)
+        assert isinstance(clock.get('new_first_downbeat'),(int,float)),'PREP acoustic clock field missing'
+        if ref['first_downbeat_seconds']!=clock['new_first_downbeat']:
+            adjusted=deepcopy(ref);adjusted['first_downbeat_seconds']=clock['new_first_downbeat']
+            overlay=dest/'reference-overlay.json';write(overlay,adjusted)
     wait_gpu();audio=separate(source,dest/'separated')
     wait_gpu();os.environ['DRUMSCRIBE_TRANSCRIBER']='original';raw=transcribe(audio)
     precise=dest/'current-precise-raw.json';write(precise,dict(identity=dict(audio_sha256=digest(audio),inference=inference_signature()),raw=raw))
@@ -82,13 +93,14 @@ def prepare(song,level):
     write(dest/'meta.json',meta);return meta
 
 def browser_metrics(song,level,score,telemetry,meta):
-    from scripts.round08_live import coalesce,union_times,match_times
+    from scripts.round08_live import coalesce,match_times
+    from scripts.round08_reference import union_times,selected_time
     from backend.app.scores.importer import events as score_events
     from backend.app.practice.compare import compare
     ref=read(meta['reference_overlay']);first=ref['first_downbeat_seconds'];tick=15/ref['bpm'];selected=set(ref['selected_measures'])
     offset=max(0,first);epoch=telemetry['audioStarted']
     onsets=[{**e,'time':e['time']-epoch+offset} for e in telemetry['onsets']]
-    predicted=coalesce(e['time'] for e in onsets if e['time']>=first-.05 and int((e['time']-first)/tick//16)+1 in selected)
+    predicted=coalesce(e['time'] for e in onsets if selected_time(ref,e['time']))
     detection=match_times(union_times(ref),predicted)
     precise=compare(score_events(score),score['bpm'],read(meta['precise_cache'])['raw']['events'])
     notes=[{**n,'played_time':n['played_time']-epoch+offset if n['played_time'] is not None else None} for n in telemetry['notes']]
@@ -112,12 +124,28 @@ def confirmation():
     from scripts.round08_pdf import evaluate,BASE,PATTERNS
     from scripts.round08_live import real,synthetic
     from scripts.round08_browser import Session,latency
-    pdf_rows=[];live_rows=[];ui_rows=[]
+    pdf_rows=[];live_rows=[];ui_rows=[];prepared={}
     try:
+        # Tuning's remaining full-speed browser runs use CPU only after its
+        # Cheongrok I2 job completes. GPU preparation is serialized here; the
+        # headless port is never reused until the tuning server releases it.
+        for song,level in CONFIRMATION:
+            try:prepared[song,level]=prepare(song,level)
+            except Exception as exc:
+                ledger['errors'].append(dict(song=song,level=level,phase='prepare',error=str(exc),trace=traceback.format_exc()))
+                write(ledger_path,ledger)
+            progress('확인용, 1회',f'{song} Lv{level}: 고정 분리·정밀 점검 입력 준비 처리. 아직 가져오기/실시간 수치 재선택 없음.')
+        waiting=time.monotonic()
+        while True:
+            with socket.socket() as connection:busy=connection.connect_ex(('127.0.0.1',8769))==0
+            if not busy:break
+            if time.monotonic()-waiting>3*3600:raise RuntimeError('Isolated tuning port still busy; no process stopped')
+            time.sleep(5)
         with Session() as session:
             for song,level in CONFIRMATION:
+                if (song,level) not in prepared:continue
                 try:
-                    barrier();meta=prepare(song,level)
+                    barrier();meta=prepared[song,level]
                     sid=session.upload(next(BASE.glob(PATTERNS[song].format(level=level))));jid,score=session.exercise(sid)
                     pdf_rows.append(evaluate(song,level,score))
                     ref=read(meta['reference_overlay']);offset=max(0,ref['first_downbeat_seconds'])

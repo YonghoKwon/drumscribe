@@ -34,6 +34,9 @@ def evaluate(song,level,score=None):
         if not path.exists():continue
         before=digest(path);ref=read(path)
         row['references'][version]=dict(sha256=before,automatic=metric(score,ref),answered_ride=metric(answered,ref))
+        if (song,level) in TUNING:
+            old=runtime.VAR/'qa/round07/pdf'/song/f'lv{level}/import.json'
+            if old.exists():row['references'][version]['round07']=metric(read(old),ref)
         assert digest(path)==before
     row['gate_reference']='v2' if 'v2' in row['references'] else 'v1'
     selected=row['references'].get(row['gate_reference'],{}).get('automatic',{})

@@ -45,9 +45,11 @@ def progress(stage, detail, immediate=''):
         content = f'즉시 보고: {immediate}\n\n'+content
     ledger = OUT/'confirmation.json'
     used = read(ledger).get('status','미사용') if ledger.exists() else '미사용'
-    content += f'| {now:%Y-%m-%d %H:%M} | {stage} | Codex | {detail.replace(chr(124),"/")} 확인용: {used}. | {(now+timedelta(minutes=30)):%H:%M} |\n'
-    path.write_text(content,encoding='utf-8')
-    assert path.read_text(encoding='utf-8')==content and '\ufffd' not in content
+    row=f'| {now:%Y-%m-%d %H:%M} | {stage} | Codex | {detail.replace(chr(124),"/")} 확인용: {used}. | {(now+timedelta(minutes=30)):%H:%M} |\n'
+    if immediate:path.write_text(content+row,encoding='utf-8')
+    else:
+        with path.open('a',encoding='utf-8') as f:f.write(row)
+    assert '\ufffd' not in path.read_text(encoding='utf-8')
 
 if __name__ == '__main__':
     progress(*sys.argv[1:])

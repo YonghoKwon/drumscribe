@@ -7,7 +7,8 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 from scripts.round08_common import *
-from scripts.round07_live_prepare import stem, union_times, match_times
+from scripts.round07_live_prepare import stem, match_times
+from scripts.round08_reference import union_times,selected_time
 from backend.app.scores.importer import events as score_events
 from backend.app.practice.compare import compare
 
@@ -40,7 +41,7 @@ def real(song,level,sr=44100,method='hmm',detector='bands'):
                   output=str(dest/f'{label}-output.json'),method=method,detector=detector)
     result=run(manifest,dest/f'{label}-input.json')
     selected=set(ref['selected_measures']);first=ref['first_downbeat_seconds'];sixteenth=15/ref['bpm']
-    predicted=coalesce(e['time'] for e in result['onsets'] if int((e['time']-first)/sixteenth//16)+1 in selected and e['time']>=first-.05)
+    predicted=coalesce(e['time'] for e in result['onsets'] if selected_time(ref,e['time']))
     detection=match_times(union_times(ref),predicted)
     precise_path=dest/'precise.json'
     if precise_path.exists():precise=read(precise_path)

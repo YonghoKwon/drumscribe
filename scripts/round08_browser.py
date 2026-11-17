@@ -8,7 +8,8 @@ import httpx
 import numpy as np
 from scripts.round08_common import *
 from scripts.round08_pdf import BASE as PDF_BASE, PATTERNS, evaluate
-from scripts.round07_live_prepare import stem,union_times
+from scripts.round07_live_prepare import stem
+from scripts.round08_reference import union_times
 from scripts.round07_fixture import vector_pdf,audio_fixture
 from scripts import round06_browser_smoke as browser_lib
 from scripts.round07_browser_smoke import Headless

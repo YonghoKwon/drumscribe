@@ -1,0 +1,203 @@
+{
+  "unchanged": {
+    "docs/ai/instructions/ROUND-01.md": true,
+    "docs/ai/instructions/ROUND-02.md": true,
+    "docs/ai/instructions/ROUND-06.md": true,
+    "backend/app/notation": true,
+    "backend/app/practice": true,
+    "frontend/style.css": true,
+    "frontend/app.js": true,
+    "docs/runtime-config.json": true,
+    "evaluation/real.py": true,
+    "evaluation/metrics": true,
+    "evaluation/datasets": true,
+    "evaluation/PROTOCOL.md": true,
+    "training/manifest.json": true,
+    "training/selection.json": true,
+    "training/round05-selection.json": true
+  },
+  "existing_test_expectations_unchanged": true,
+  "instructions_first_commit_unchanged": true,
+  "references": [
+    {
+      "path": "cheongrok\\lv1.reference.json",
+      "sha256": "d6bca1abc5a0ed7390404558f494ad34914636bd55d83afb67c2746c8f4adbe9"
+    },
+    {
+      "path": "cheongrok\\lv2.reference.json",
+      "sha256": "f88eabf4771d5e2454ed3bc355618e2c9579373bd707367a5409c089a322a8fe"
+    },
+    {
+      "path": "gaehwa\\lv1.reference.json",
+      "sha256": "319e08d24095707f11380e3e3cf46b19e5521fd03f66624e038aad219cbc6fb4"
+    },
+    {
+      "path": "gaehwa\\lv2.reference.json",
+      "sha256": "8a335fa98fc1db8a48699c43b067f29dc892cdadc133f15cd694f4746b013c0b"
+    },
+    {
+      "path": "gaehwa\\lv3.reference.json",
+      "sha256": "9e54eae0c10423e0d2fc33901101fc9fb4916e1c14fadb3ea8f00ab9b8a41769"
+    },
+    {
+      "path": "pichailban\\lv1.reference.json",
+      "sha256": "0f58138d5ff60e0cd0ddaacbea9c0cf512a2a4d64de619adfe24b7dee5015ea7"
+    },
+    {
+      "path": "pichailban\\lv2.reference.json",
+      "sha256": "db7b928ef383811e549c04e6f3c80e804d49e8f09ecd0647c3a897bea7758c9f"
+    },
+    {
+      "path": "pichailban\\lv3.reference.json",
+      "sha256": "de80ab26ad88d540c1b957fc8d54985634d85ff1e46dbcbffe7ecc10d0050bb9"
+    },
+    {
+      "path": "shutdown\\lv1.reference.json",
+      "sha256": "20610f43b75e12c751cae5b07fa6907dd258cd45e075055672c137d5efe95ecb"
+    },
+    {
+      "path": "shutdown\\lv2.reference.json",
+      "sha256": "8398ed256de8b7a10bb81d273dada7964d28f935ba49d8da16fec6ff3bd5c7a0"
+    }
+  ],
+  "freeze_checks": [
+    {
+      "song": "gaehwa",
+      "file": "lv1.reference.json",
+      "sha256": "319e08d24095707f11380e3e3cf46b19e5521fd03f66624e038aad219cbc6fb4",
+      "match": true
+    },
+    {
+      "song": "gaehwa",
+      "file": "lv2.reference.json",
+      "sha256": "8a335fa98fc1db8a48699c43b067f29dc892cdadc133f15cd694f4746b013c0b",
+      "match": true
+    },
+    {
+      "song": "gaehwa",
+      "file": "lv3.reference.json",
+      "sha256": "9e54eae0c10423e0d2fc33901101fc9fb4916e1c14fadb3ea8f00ab9b8a41769",
+      "match": true
+    },
+    {
+      "song": "pichailban",
+      "file": "lv1.reference.json",
+      "sha256": "0f58138d5ff60e0cd0ddaacbea9c0cf512a2a4d64de619adfe24b7dee5015ea7",
+      "match": true
+    },
+    {
+      "song": "pichailban",
+      "file": "lv2.reference.json",
+      "sha256": "db7b928ef383811e549c04e6f3c80e804d49e8f09ecd0647c3a897bea7758c9f",
+      "match": true
+    },
+    {
+      "song": "pichailban",
+      "file": "lv3.reference.json",
+      "sha256": "de80ab26ad88d540c1b957fc8d54985634d85ff1e46dbcbffe7ecc10d0050bb9",
+      "match": true
+    }
+  ],
+  "weights": [
+    {
+      "file": "setting-tau-0.8/adt_config.yaml",
+      "matches_lock": true
+    },
+    {
+      "file": "setting-tau-0.8/config.json",
+      "matches_lock": true
+    },
+    {
+      "file": "setting-tau-0.8/model.safetensors",
+      "matches_lock": true
+    }
+  ],
+  "no_user_media_derivatives_or_weights_added": true,
+  "added_files": [
+    "backend/app/scores/__init__.py",
+    "backend/app/scores/importer.py",
+    "backend/app/scores/notation.py",
+    "backend/app/scores/routes.py",
+    "backend/app/scores/service.py",
+    "docs/ai/instructions/ROUND-07.md",
+    "docs/ai/progress/ROUND-07.md",
+    "docs/ai/results/ROUND-07-freeze.json",
+    "docs/ai/results/ROUND-07-method.md",
+    "docs/ai/results/ROUND-07.md",
+    "docs/verification/round-07-confirmation.json",
+    "docs/verification/round-07-gates.json",
+    "docs/verification/round-07-live.json",
+    "docs/verification/round-07-pdf.json",
+    "docs/verification/round-07-protections.json",
+    "frontend/live-engine.mjs",
+    "frontend/live-worklet.mjs",
+    "frontend/live.css",
+    "frontend/live.html",
+    "frontend/live.js",
+    "frontend/scores.css",
+    "frontend/scores.html",
+    "frontend/scores.js",
+    "scripts/round07_acceptance.py",
+    "scripts/round07_assets.py",
+    "scripts/round07_browser_smoke.py",
+    "scripts/round07_debug.py",
+    "scripts/round07_disagreements.py",
+    "scripts/round07_final.py",
+    "scripts/round07_finish_checks.py",
+    "scripts/round07_fixture.py",
+    "scripts/round07_format_audit.py",
+    "scripts/round07_headless_debug.py",
+    "scripts/round07_inspect.py",
+    "scripts/round07_live_eval.mjs",
+    "scripts/round07_live_prepare.py",
+    "scripts/round07_measure_development.py",
+    "scripts/round07_pdf_eval.py",
+    "scripts/round07_precise.py",
+    "scripts/round07_probe.py",
+    "scripts/round07_progress.py",
+    "scripts/round07_protect.py",
+    "scripts/round07_public_scores.py",
+    "scripts/round07_report.py",
+    "scripts/round07_robustness.py",
+    "tests/live_engine_test.mjs",
+    "tests/test_live_engine.py",
+    "tests/test_pdf_scores.py"
+  ],
+  "korean": {
+    "docs/ai/progress/ROUND-07.md": {
+      "utf8": true,
+      "replacement_chars": 0,
+      "hangul": 308,
+      "sha256": "3ee429117d20943032cade9765afbdf514405e334391f56e74150f27efa4e4ad"
+    },
+    "docs/ai/results/ROUND-07.md": {
+      "utf8": true,
+      "replacement_chars": 0,
+      "hangul": 3624,
+      "sha256": "f2b4a275054156f1cfc7ebe0de506f9ead92bc6d94728f009345e06e498d8270"
+    }
+  },
+  "main": {
+    "branch": "main",
+    "head": "ffd5030af3aca5e66dbaa89d5f2f7c4220f9d188",
+    "expected_initial_head": "ffd5030af3aca5e66dbaa89d5f2f7c4220f9d188"
+  },
+  "user_server": {
+    "pid": 63008,
+    "initial_observed_pid": 63008,
+    "same_pid": true,
+    "health": {
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "transcriber": "adt-str",
+        "beat_tracker": "drum-refine",
+        "notation": "xml.etree"
+      }
+    }
+  },
+  "current_branch": "feat/round-07-pdf-live",
+  "no_merges": true,
+  "frozen_code_commit": "b094e0ee40d7c630d888e3bfb068a9da7c9ae53a",
+  "scope": "Only ROUND-07 worktree writes, except approved drumscribe conda installs; model junctions read only; GPU inference serialized; no system settings/desktop automation/PR/merge"
+}

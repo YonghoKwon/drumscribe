@@ -12,6 +12,9 @@ for(let i=0;i<48;i++)faster.hit({time:1+i*.25/1.08});
 assert.ok(Math.abs(faster.snapshot(12).bpm-129.6)<1);
 assert.ok(faster.snapshot(12).gapBeats>0);
 assert.ok(faster.snapshot(12).gapMs<0);
+const correction=new BeatClock({bpm:120,startTime:0});
+correction.correct(1.1,.5);assert.ok(correction.snapshot(.5).beat>1&&correction.snapshot(.5).beat<1.1);
+const phase=correction.origin;correction.correct(8,.5);assert.equal(correction.origin,phase);
 for(const leadBars of [0,1,2,3,4])for(const subdivision of [1,2,4]){
   const p=new BeatPlan({bpm:120,startTime:10,leadBars,startBar:33,subdivision,soundBars:1,silentBars:3});
   assert.equal(p.at(p.first).time,10-leadBars*2);

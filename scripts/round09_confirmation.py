@@ -15,7 +15,7 @@ def code_files():
 def freeze():
     protection();paths=[p.relative_to(ROOT).as_posix() for p in code_files()]
     assert not subprocess.check_output(['git','diff','HEAD','--',*paths],cwd=ROOT,text=True).strip(),'Commit implementation and measurement before freezing'
-    for p in paths:subprocess.run(['git','ls-files','--error-unmatch',p],cwd=ROOT,check=True,capture_output=True)
+    subprocess.run(['git','ls-files','--error-unmatch','--',*paths],cwd=ROOT,check=True,capture_output=True)
     value=dict(code_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),files={p:digest(ROOT/p) for p in paths},
         seeds_C=list(SEEDS_C),seeds_D=list(SEEDS_D),confirmation=[dict(song=s,level=n,pattern=p) for s,n,p in CONFIRMATION],
         sample_rates=[44100,48000],one_shot=True,offline_method='scripts/round09_onset.py committed before tuning video T2',

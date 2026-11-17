@@ -139,7 +139,13 @@ async function begin(microphone,continuation=false){
   // separate in the large readout and tolerance follows the player's clock.
   follower.tickSeconds=15/bpm;if(count)follower.offset=startAt-follower.baseTick*follower.tickSeconds;
   beatClock=new BeatClock({bpm,startTime:startAt,subdivision:2,barBeats:barStarts[measure-1].length/4});
-  node.port.onmessage=e=>{if(token!==runToken||!running||e.data.type!=='onsets')return;for(const onset of e.data.events)if(onset.time>=startAt-.050){window.liveTelemetry.onsets.push(onset);const hit=beatClock.hit(onset);if(hit)pendingPaint.push({index:beatClock.hits.length,played_time:onset.time,status:hit.status,expected_time:onset.time-hit.offset_ms/1000});accept(follower.hit(onset,ctx.currentTime));}};
+  node.port.onmessage=e=>{if(token!==runToken||!running||e.data.type!=='onsets')return;for(const onset of e.data.events)if(onset.time>=startAt-.050){
+    window.liveTelemetry.onsets.push(onset);const hit=beatClock.hit(onset);
+    if(hit)pendingPaint.push({index:beatClock.hits.length,played_time:onset.time,status:hit.status,expected_time:onset.time-hit.offset_ms/1000});
+    const before=follower.resyncs.length,notes=follower.hit(onset,ctx.currentTime);accept(notes);
+    const reliable=notes.find(n=>n.played_time===onset.time&&n.status==='ok');
+    if(hit&&reliable&&!follower.lost&&follower.confidence>=.8&&follower.resyncs.length===before)beatClock.correct((reliable.grid_tick-follower.baseTick)/4,onset.time);
+  }};
   visibleNotes.clear();pendingPaint=[];lastRow=null;markRevision=-1;running=true;busy(true);$('liveFinal').hidden=true;$('liveStatus').textContent=count?'카운트인 뒤 시작합니다':'첫 타격을 기다리고 있습니다';
   source.connect(node);
   if(!microphone){source.connect(ctx.destination);window.liveTelemetry.audioStarted=startAt;source.start(startAt,offset);source.onended=()=>{if(running&&token===runToken)action(()=>finish(true));};}

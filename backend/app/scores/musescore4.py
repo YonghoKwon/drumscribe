@@ -8,21 +8,55 @@ from fractions import Fraction as F
 import re
 
 
-NORMAL = {0:'high_tom', 1:'high_tom', 2:'mid_tom', 3:'snare',
-          4:'mid_tom', 5:'floor_tom', 6:'floor_tom', 7:'kick', 8:'kick'}
+# Resolve the default kit's GM numbers with the application's GM_PITCH map.
+# MuseScore 4.1 and 4.6 do not have the same default drumset: e.g. GM47
+# moved from step 1 to 2, and GM48 from 0 to 1. Keep that evidence explicit.
+DEFAULT_41={0:50,1:47,2:45,3:38,5:41,7:36}
+DEFAULT_46={0:50,1:48,2:47,3:38,4:45,5:43,6:41,7:36,8:35}
+
+
+def bracket_tuplets(page, staff, groups):
+    """Number plus hooked bracket, including split brackets and lower voices."""
+    s=staff['space'];result=[]
+    for c in page.chars:
+        if c['text'] not in ('3','5','6','7'):continue
+        cx=(c['x0']+c['x1'])/2;cy=page.height-c['matrix'][5]
+        if not staff['x0']<cx<staff['x1'] or not staff['top']-s*8<cy<staff['bottom']+s*8:continue
+        horizontals=[l for l in page.lines if l['width']>s and l['height']<.2
+                     and abs(l['top']-cy)<s*2.5 and staff['x0']<=l['x0']<l['x1']<=staff['x1']]
+        for line in horizontals:
+            nearby=[l for l in horizontals if abs(l['top']-line['top'])<.2
+                    and min(abs(l['x0']-line['x1']),abs(l['x1']-line['x0']))<s*3]
+            left=min(l['x0'] for l in [line,*nearby]);right=max(l['x1'] for l in [line,*nearby])
+            if not left<=cx<=right:continue
+            hooks=[l for l in page.lines if l['width']<.2 and s*.3<l['height']<s*2
+                   and min(abs(l['x0']-left),abs(l['x0']-right))<s*.2
+                   and min(abs(l['top']-line['top']),abs(l['bottom']-line['top']))<s*.2]
+            if not hooks:continue
+            members=[g for g in groups if left-s*1.5<=g['x']<=right+s*.1]
+            count=int(c['text'])
+            if len(members)==count:
+                item=(members[0]['x']-.1,members[-1]['x']+.1,F(2 if count==3 else 4,count))
+                if item not in result:result.append(item)
+    return result
 
 
 def instrument(h, staff):
     step=round((h['y']-staff['top'])/(staff['space']/2));code=h['code']
+    modern=tuple(h.get('musescore4_version',(4,6)))>=(4,6)
     if code==0xE0A9:
         if step>=9:return 'pedal_hat'
         if step==3:return 'side_stick'
-        if step<=-2:return 'crash'
+        if step==-4:return 'splash'
+        if step==-3:return 'crash' if modern else 'china'
+        if step==-2:return 'crash'
+        if step==1 and not modern:return 'open_hat'
         return 'closed_hat' if step==-1 else 'ride'
     if code==0xE0B3:return 'open_hat' if step==-1 else 'crash'
     if code in (0xE0BE,0xE0BF):return 'ride_bell'
     if code==0xE0DB:return 'ride_bell' if step<=0 else None
-    return NORMAL.get(step)
+    from backend.app.notation.instruments import GM_PITCH
+    return GM_PITCH.get((DEFAULT_46 if modern else DEFAULT_41).get(step))
 
 
 def prepare_page(page):
@@ -184,7 +218,23 @@ def directions(page, staffs, bars):
         if not any(0xE000<=ord(t)<=0xF8FF for t in c['text']):rows[round(c['top'],0)].append(c)
     for chars in rows.values():
         chars.sort(key=lambda c:c['x0']);text=''.join(c['text'] for c in chars)
-        section=re.search(r'(?:pre[- ]?)?chorus|verse\s*\d*|intro|bridge|outro|interlude',text,re.I)
+        navigation=re.search(r'(?:D\.[SC]\.\s*(?:al\s*(?:Coda|Fine))?|To\s+Coda|Fine)',text,re.I)
+        if navigation:
+            x=chars[navigation.start()]['x0'];y=chars[navigation.start()]['top']
+            back=navigation.group().lower().startswith(('d.s.','d.c.','fine'))
+            candidates=[(st,b) for st,b in zip(staffs,bars)
+                        if (0<y-st['bottom']<st['space']*10 if back else 0<st['top']-y<st['space']*10)
+                        and st['x0']<=x<st['x1']+st['space']*8]
+            if candidates:
+                _,b=min(candidates,key=lambda pair:abs((pair[0]['bottom'] if back else pair[0]['top'])-y))
+                nav=re.sub(r'\s+','',navigation.group().lower())
+                if nav.startswith('d.s.'):b['dal_segno']=True
+                if nav.startswith('d.c.'):b['da_capo']=True
+                if nav.startswith('tocoda'):b['to_coda']=True
+                if nav.startswith('fine'):b['fine']=True
+                if 'alcoda' in nav:b['al_coda']=True
+                b.setdefault('navigation_text',[]).append(navigation.group())
+        section=re.search(r'(?:pre[- ]?)?chorus|verse\s*\d*|intro|bridge|outro|interlude|int\.',text,re.I)
         if section:
             x=chars[section.start()]['x0'];y=max(c['bottom'] for c in chars[section.start():section.end()])
             candidates=[(st,b) for st,b in zip(staffs,bars) if st['top']-st['space']*12<y<st['top']
@@ -207,6 +257,14 @@ def directions(page, staffs, bars):
             arrow='->' in before[-5:] or '->' in after[:5] or '→' in before[-3:]+after[:3]
             if '->' in before[-5:]:x=chars[before.rfind('->')]['x0']
             b.setdefault('cymbal_directions',[]).append(dict(instrument=kind,x=x,y=y,persistent=arrow,text=match.group()))
+    from .importer import _glyphs
+    for g in _glyphs(page):
+        if g['code'] not in (0xE047,0xE048):continue
+        candidates=[(st,b) for st,b in zip(staffs,bars) if st['top']-st['space']*8<g['y']<st['top']
+                    and st['x0']-st['space']*4<g['x']<st['x1']]
+        if candidates:
+            _,b=min(candidates,key=lambda pair:pair[0]['top']-g['y'])
+            b['segno' if g['code']==0xE047 else 'coda']=True
 
 
 def apply_mapping(bars):
@@ -215,7 +273,9 @@ def apply_mapping(bars):
     for bar in bars:
         # A named musical section terminates an open-hat passage. A later
         # explicit direction on that same bar can start it again.
-        if bar.get('section'):state=None
+        # An interlude can continue the same accompaniment. Keep the explicit
+        # passage there; named verse/chorus/bridge/outro boundaries reset it.
+        if bar.get('section','').lower() not in ('','int.','interlude'):state=None
         hits=sorted([*bar['hits'],*bar.get('tie_continuations',[])],key=lambda h:(h['source_xy'][0],h['voice']))
         controls=sorted([g for g in bar['symbols'] if g['code'] in (0xE5E5,0xE5E7)],key=lambda g:g['x'])
         ds=sorted(bar.get('cymbal_directions',[]),key=lambda d:d['x'])
@@ -242,4 +302,6 @@ def apply_mapping(bars):
         # Text may start before the next measure's first timekeeping hit.
         for d in ds:
             if d['persistent']:state=d['instrument']
-    return dict(basis='MuseScore 4 default drumset + positioned cymbal directions',x_top='ride'),[]
+    version=next((g['musescore4_version'] for b in bars for g in b['symbols'] if 'musescore4_version' in g),(4,6))
+    return dict(basis='MuseScore 4 default drumset + positioned cymbal directions',x_top='ride',
+                default_drumset_version=list(version),normal_step_gm=DEFAULT_46 if tuple(version)>=(4,6) else DEFAULT_41),[]

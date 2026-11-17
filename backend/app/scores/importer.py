@@ -113,6 +113,9 @@ def _head_duration(page, heads, symbols, stems, space):
     for s in symbols:
         if s['code'] in FLAGS and abs(s['x']-stem['x0'])<space*.6 and stem['top']-space<s['y']<stem['bottom']+space:
             if getattr(page,'musescore4',False):
+                anchor=min(heads,key=lambda h:min(abs(stem['top']-h['y']),abs(stem['bottom']-h['y'])))
+                down=abs(stem['top']-anchor['y'])<abs(stem['bottom']-anchor['y'])
+                if s['code']%2!=int(down):continue
                 endpoint=stem['bottom'] if s['code']%2 else stem['top']
                 if abs(s['y']-endpoint)>space*.6:continue
             beams=max(beams,FLAGS[s['code']])
@@ -204,6 +207,9 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             count=int(c['text'])
             if len(members)==count:
                 tuplet_ranges.append((members[0]['x']-.1,members[-1]['x']+.1,F(2 if count==3 else 4,count)))
+    if getattr(page,'musescore4',False):
+        from .musescore4 import bracket_tuplets
+        tuplet_ranges.extend(bracket_tuplets(page,staff,groups))
     cursor=F(0); grace=[]
     for group in groups:
         hs=group['heads']; x=group['x']
@@ -439,6 +445,7 @@ def read_pdf(path, render_dir=None):
         if len(pdf.pages)>30: raise UnsupportedPDF('PDF는 30쪽까지 올릴 수 있어요')
         creator=str(pdf.metadata.get('Creator',''))
         ms4=bool(re.search(r'MuseScore(?: Studio)? Version:\s*4\.',creator))
+        ms4_version=tuple(map(int,re.search(r'Version:\s*(4)\.(\d+)',creator).groups())) if ms4 else None
         for page in pdf.pages:
             # Phone scans often store one page as a large photo (page size in pixels).
             if not page.chars and page.images:
@@ -452,7 +459,8 @@ def read_pdf(path, render_dir=None):
                 page=prepare_page(page)
             staffs=_staffs(page); symbols=_glyphs(page)
             if ms4:
-                for symbol in symbols:symbol['musescore4']=True
+                for symbol in symbols:
+                    symbol['musescore4']=True;symbol['musescore4_version']=ms4_version
             fonts.update(c['fontname'].split('+')[-1] for c in page.chars)
             inventory.update(hex(s['code']) for s in symbols)
             if not staffs or not any(s['code'] in HEADS|set(RESTS) for s in symbols):

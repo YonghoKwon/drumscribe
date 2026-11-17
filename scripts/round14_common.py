@@ -31,7 +31,7 @@ def progress(stage, evidence, next_step):
     p = Path('docs/ai/progress/ROUND-14.md')
     s = p.read_text(encoding='utf-8')
     s += f'| {datetime.now().isoformat(timespec="seconds")} | {stage} | {evidence} | {next_step} |\n'
-    p.write_text(s, encoding='utf-8')
+    p.write_text(s, encoding='utf-8', newline='\n')
     assert p.read_text(encoding='utf-8') == s and '진행' in s and '\ufffd' not in s
 
 

@@ -84,7 +84,7 @@ function grid() {
       button.onclick=()=>{if(on)pdfDraft=pdfDraft.filter(h=>!(h.instrument===name&&h.tick===tick));else pdfDraft.push({instrument:name,tick});pdfDirty=true;grid();};cell.append(button);}}
 }
 $('pdfForm').onsubmit=event=>{event.preventDefault();action(async()=>{
-  if(!navigationAllowed())return;const file=$('pdfFile').files[0];if(!file)return;
+  if(!navigationAllowed())return;const file=$('pdfFile').files[0];if(!file){message('PDF 파일을 먼저 골라 주세요',true);return};
   const form=new FormData();form.append('file',file);$('pdfUpload').disabled=true;message('PDF를 읽고 있습니다');
   try {const r=await fetch('/api/scores',{method:'POST',body:form}),started=await r.json();if(!r.ok)throw new Error(started.detail);
     for(;;){const state=await request(started.status_url);if(state.status==='failed')throw new Error(state.error);if(state.status==='ready'){await load(state.id);break;}await new Promise(r=>setTimeout(r,350));}
@@ -102,3 +102,9 @@ $('pdfConfirm').onclick=()=>action(async()=>{if(!navigationAllowed())return;pdfS
 window.addEventListener('resize',()=>{if(pdfRenderer)pdfRenderer.render();});
 window.addEventListener('beforeunload',e=>{if(pdfDirty){e.preventDefault();e.returnValue='';}});
 action(async()=>{await library();const id=new URLSearchParams(location.search).get('score');if(id)await load(id);});
+
+// Show which PDF was picked (the native control is hidden behind a label button).
+$('pdfFile').addEventListener('change', () => {
+  const file = $('pdfFile').files[0];
+  $('pdfFileName').textContent = file ? file.name : '아직 고른 파일이 없어요';
+});

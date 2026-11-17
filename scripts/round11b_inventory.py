@@ -1,5 +1,4 @@
 """Read actual printer geometry; private crops and contours stay under var/."""
-from collections import Counter
 import json
 import numpy as np
 import pdfplumber

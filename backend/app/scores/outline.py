@@ -176,10 +176,21 @@ def recover_page(page):
         percussion=percussion_staffs(page,staffs)
         if percussion:
             rejected=[s for s in staffs if s not in percussion]
+            # In a combined lead sheet, empty percussion staves can be hidden
+            # for a system. A connector pairs visible melody+drum staves;
+            # an unpaired system preserves elapsed silent drum measures.
+            silent=[]
+            for s in rejected:
+                paired=any(abs(l['x0']-s['x0'])<.6 and l['width']<.3
+                           and abs(l['top']-s['top'])<.6 and abs(l['bottom']-d['bottom'])<.6
+                           for d in percussion if d['top']>s['top'] for l in page.lines)
+                if not paired:silent.append(s)
+            result.outline_silent=silent
+            rejected=[s for s in rejected if s not in silent]
             result.lines=[l for l in result.lines if not any(l['width']>25 and l['height']<.15
                           and abs(l['x0']-s['x0'])<.2 and abs(l['x1']-s['x1'])<.2
                           and s['top']-.2<=l['top']<=s['bottom']+.2 for s in rejected)]
-            staffs=percussion
+            staffs=sorted([*percussion,*silent],key=lambda s:s['top'])
     # Microsoft prints full-system staff lines; expose measure segments to the
     # existing importer, using actual vertical bar geometry (never equal slices).
     for s in staffs:
@@ -193,6 +204,18 @@ def recover_page(page):
                 for n in range(5):result.lines.append(dict(x0=left,x1=right,width=right-left,height=0,top=s['top']+n*space,bottom=s['top']+n*space))
 
     def symbol(path):
+        if full_system:
+            from .outline_printer import is_beam
+            f=feature(path)
+            if f is not None and not any(p[0]=='c' for p in path):
+                lo=f['lo'];span=f['span']
+                ledgers=[l for l in page.lines if l['height']<.15 and abs(l['width']-span[0])<space*.5
+                         and abs(l['x0']-lo[0])<space*.3
+                         and min(abs(l['top']-lo[1]),abs(l['top']-lo[1]-span[1]))<space*.1]
+                if is_beam(path,page.lines,space) and not ledgers:
+                    result.curves.append(dict(x0=float(lo[0]),x1=float(lo[0]+span[0]),top=float(lo[1]),bottom=float(lo[1]+span[1]),
+                                              width=float(span[0]),height=float(span[1]),path=path,pts=[p[-1] for p in path if len(p)>1],fill=True,stroke=False))
+                    return True
         matched=matcher.match(path)
         if not matched:return False
         best,f=matched
@@ -222,6 +245,7 @@ def recover_page(page):
                 code=0xE1E7;x=lo[0];y=lo[1]+span[1]/2;size=space*4
         if full_system and y<staff['top']-space*.5:
             fat_lines=[l for l in page.lines if l['width']>space*5 and l['height']<.15
+                       and l.get('linewidth',0)>space*.3
                        and abs(l['top']-(staff['top']+staff['bottom'])/2)<space*.3
                        and l['x0']<x<l['x1']]
             if fat_lines:
@@ -265,7 +289,7 @@ def recover_page(page):
                 # Hundredth-point origins remove sub-pixel printer noise;
                 # staff-relative pitch and grace scale remain independent.
                 x=round(float(lo[0]),2);size=space*(2.8 if span[1]<space*.85 else 4)
-                stems=[l for l in page.lines if l['width']<.3 and space*1.6<l['height']<space*12
+                stems=[l for l in (result.lines if full_system else page.lines) if l['width']<.3 and space*1.6<l['height']<space*12
                        and min(abs(l['x0']-x),abs(l['x0']-x-span[0]))<space*.5
                        and l['top']-space*.7<y<l['bottom']+space*.7]
                 whole_cross=full_system and code==0xE0B3 and span[1]>space*1.3 and f['parts']>1
@@ -285,7 +309,12 @@ def recover_page(page):
         return True
 
     for index,shape in enumerate(coalesce_nested(device.shapes,space)):
-        path=shape['path'];f=feature(path)
+        path=shape['path']
+        if full_system and shape['fill']:
+            from .outline_printer import separate_stem
+            path,stem=separate_stem(path,space)
+            if stem and not any(abs(l['x0']-stem['x0'])<.1 and abs(l['top']-stem['top'])<.2 and abs(l['bottom']-stem['bottom'])<.2 for l in result.lines):result.lines.append(stem)
+        f=feature(path)
         if f is None:continue
         span=f['span'];lo=f['lo']
         curved=any(p[0]=='c' for p in path)

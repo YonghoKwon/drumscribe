@@ -34,6 +34,7 @@ def _glyphs(page):
             result.append(dict(code=code, x=c['x0'], y=page.height-c['matrix'][5],
                                size=c['size'], width=c['width']))
             if c.get('outline_whole'):result[-1]['outline_whole']=True
+            if getattr(page,'outline_printer',False):result[-1]['printer']=True
     return result
 
 
@@ -89,13 +90,20 @@ def _beam_count(page, stem, space):
 
 
 def _head_duration(page, heads, symbols, stems, space):
-    candidates=[]
+    candidates=[];fallback=[]
     for h in heads:
         for stem in stems:
             dx=min(abs(stem['x0']-h['x']),abs(stem['x0']-(h['x']+h['width'])))
             dy=min(abs(stem['top']-h['y']),abs(stem['bottom']-h['y']))
             if dx<space*.5 and dy<space*.7:
-                candidates.append((dx+dy*.3,stem))
+                fallback.append((dx+dy*.3,stem))
+                if getattr(page,'outline_printer',False):
+                    # In dense beams, a neighbouring head can overlap a stem
+                    # on its wrong side. Up stems attach right, down left.
+                    up=abs(stem['top']-h['y'])>abs(stem['bottom']-h['y'])
+                    dx=abs(stem['x0']-(h['x']+h['width'] if up else h['x']))
+                if dx<space*.5:candidates.append((dx+dy*.3,stem))
+    if not candidates:candidates=fallback
     hollow = any(h['code'] in (0xE0A2,0xE0A3) or h.get('outline_whole') for h in heads)
     if not candidates:
         return F(4) if hollow else F(1), 0, None
@@ -114,6 +122,7 @@ def _instrument(h, staff, hat_position):
     if code == 0xE0DB: return 'closed_hat' if step <= 0 else 'ride_bell'
     if code in (0xE0BE,0xE0BF): return 'ride_bell'
     if code == 0xE0A9:
+        if h.get('printer') and step<=-2:return 'crash'
         if step >= 9: return 'pedal_hat'
         if step == 3: return 'side_stick'
         # Initial neutral family; document mapping runs after all pages and
@@ -130,6 +139,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
     space=staff['space']; width=staff['x1']-staff['x0']
     bar=dict(page=page.page_number, source_rect=[staff['x0'], max(0,staff['top']-space*9),staff['x1'],staff['bottom']+space*5],
              staff_rect=[staff['x0'],staff['top'],staff['x1'],staff['bottom']], hits=[], review=[], rhythm=[], time_signature=signature)
+    if getattr(page,'outline_printer',False):bar['outline_printer']=True
     symbols=[s for s in symbols if staff['x0']-.1<=s['x']<staff['x1']-.1 and staff['top']-space*10<s['y']<staff['bottom']+space*6]
     symbols=[s for s in symbols if s['code'] not in HEADS|set(RESTS) or staff['top']-space*3<=s['y']<=staff['bottom']+space*3]
     symbols=[s for s in symbols if s['code'] not in (0xE5E5,0xE5E7) or staff['top']-space*8<s['y']<staff['top']+space*1.5]
@@ -440,10 +450,18 @@ def read_pdf(path, render_dir=None):
     if not 20<=bpm<=400:raise UnsupportedPDF('읽은 BPM이 허용 범위(20~400)를 벗어났어요')
     mapping,questions=_score_mapping(bars)
     _cross_bar_ties(bars)
-    state='closed_hat'
+    state='closed_hat';printer_cymbal='closed_hat'
     for i,bar in enumerate(bars):
         bar['source_measure']=i+1
         text=bar['text'].lower()
+        if bar.get('outline_printer'):
+            # Legacy charts use the same top X for hat and ride, with a
+            # passage-level word above the staff. Preserve that direction.
+            if 'ride' in text:printer_cymbal='ride'
+            elif any(label in text for label in ('h.h','h,h','hihat','hi-hat')):printer_cymbal='closed_hat'
+            if printer_cymbal=='ride':
+                for hit in bar['hits']:
+                    if hit.get('source_head')=='0xe0a9' and hit.get('source_step') in (-1,0):hit['instrument']='ride'
         if 'h.h' in text or 'h,h' in text or 'hihat' in text or 'hi-hat' in text:
             if 'open' in text:state='open_hat'
             if 'clos' in text:state='closed_hat'

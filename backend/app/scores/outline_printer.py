@@ -42,6 +42,66 @@ def geometric_glyph(path, f, space):
     return .03,dict(code=code,lo=-span/2,span=span,advance=float(span[0]),family='printer-geometric')
 
 
+def is_beam(path, lines, space):
+    """Measure quadrilateral thickness, independently of its slope/bbox height."""
+    if any(p[0]=='c' for p in path):return False
+    pts=[p[1] for p in path if len(p)>1]
+    if len(pts)>1 and np.linalg.norm(np.array(pts[0])-pts[-1])<.01:pts=pts[:-1]
+    if len(pts)!=4:return False
+    pts=sorted(pts);left=pts[:2];right=pts[2:]
+    if abs(left[0][0]-left[1][0])>.02 or abs(right[0][0]-right[1][0])>.02:return False
+    width=right[0][0]-left[0][0]
+    if width<space*.8:return False
+    if not all(space*.3<abs(pair[0][1]-pair[1][1])<space*.8 for pair in (left,right)):return False
+    ly=sum(p[1] for p in left)/2;ry=sum(p[1] for p in right)/2
+    if abs(ry-ly)/width>.5:return False
+    for l in lines:
+        if l['width']>=.3 or l['height']<=space*1.6 or not left[0][0]-.5<l['x0']<right[0][0]+.5:continue
+        cy=ly+(ry-ly)*(l['x0']-left[0][0])/width
+        if min(abs(l['top']-cy),abs(l['bottom']-cy))<space*3:return True
+    return False
+
+
+def separate_stem(path, space):
+    """Clip a straight protruding stem off a curved head in one filled path.
+
+    The curved portion must occupy only one head-height. Curved flags or
+    multiple heads outside that band remain unresolved instead of being cut.
+    """
+    from .outline import contours
+    curves=[p for op,*ps in path if op=='c' for p in ps]
+    if not curves:return path,None
+    points=np.array(curves);low=points.min(axis=0);high=points.max(axis=0)
+    if not .35*space<high[1]-low[1]<1.4*space:return path,None
+    long=[];previous=None
+    for op,*ps in path:
+        if op=='l' and previous is not None and abs(ps[0][0]-previous[0])<space*.03 and abs(ps[0][1]-previous[1])>space*1.6:
+            long.append((previous,ps[0]))
+        if ps:previous=ps[-1]
+    if not long:return path,None
+    xs=[p[0] for pair in long for p in pair]
+    if max(xs)-min(xs)>space*.25:return path,None
+    ys=[p[1] for pair in long for p in pair]
+    if min(ys)>=low[1]-space*1.6 and max(ys)<=high[1]+space*1.6:return path,None
+    clipped=[]
+    for contour in contours(path):
+        poly=list(contour)
+        for bound,sign in ((low[1],1),(high[1],-1)):
+            out=[]
+            for a,b in zip(poly,poly[1:]+poly[:1]):
+                ai=(a[1]-bound)*sign>=0;bi=(b[1]-bound)*sign>=0
+                if ai:out.append(a)
+                if ai!=bi:
+                    t=(bound-a[1])/(b[1]-a[1]);out.append(a+t*(b-a))
+            poly=out
+            if not poly:break
+        if len(poly)>2:clipped.extend([('m',tuple(poly[0])),*[('l',tuple(p)) for p in poly[1:]],('h',)])
+    if not clipped:return path,None
+    x=float(np.mean(xs));center=float((low[1]+high[1])/2)
+    top=min(min(ys),center);bottom=max(max(ys),center)
+    return clipped,dict(x0=x,x1=x,top=top,bottom=bottom,width=0,height=bottom-top)
+
+
 def multirest(page, staff):
     """Count above an H-shaped rest, supported by its two vertical end caps."""
     s=staff['space'];middle=(staff['top']+staff['bottom'])/2
@@ -49,13 +109,13 @@ def multirest(page, staff):
            and r['height']<s*.8 and abs((r['top']+r['bottom'])/2-middle)<s*.25
            and staff['x0']<r['x0']<r['x1']<staff['x1']]
     for beam in beams:
-        caps=[l for l in page.lines if l['width']<.3 and s*.7<l['height']<s*2
+        caps=[l for l in page.lines if l['width']<.3 and s*.7<l['height']<s*2.2
               and abs((l['top']+l['bottom'])/2-middle)<s*.3
               and min(abs(l['x0']-beam['x0']),abs(l['x0']-beam['x1']))<s*.2]
         if len(caps)<2:continue
         digits=sorted([c for c in page.chars if c['text'].isdigit()
                        and beam['x0']<c['x0']<beam['x1']
-                       and staff['top']-s*5<c['bottom']<staff['top']],key=lambda c:c['x0'])
+                       and staff['top']-s*5<page.height-c['matrix'][5]<staff['top']],key=lambda c:c['x0'])
         if digits:
             count=int(''.join(c['text'] for c in digits))
             if 1<count<=128:return count
@@ -67,6 +127,18 @@ def read_bar(page, staff, symbols, hat_position, signature):
     from .importer import _read_bar, _stems, _head_duration, HEADS, RESTS
     from fractions import Fraction as F
     s=staff['space'];stems=_stems(page,staff)
+    silent=any(abs(staff['top']-r['top'])<.3 for r in getattr(page,'outline_silent',[]))
+    count=multirest(page,staff)
+    if silent or count:
+        bar=_read_bar(page,staff,[],hat_position,signature)
+        n,d=map(int,signature.split('/'));duration=F(n*4,d)
+        bar.update(duration_quarters=str(duration),duration_valid=True,
+                   rhythm=[dict(x=(staff['x0']+staff['x1'])/2,position='0',duration=str(duration),beams=0,heads=0,voice=1)],review=[])
+        if count:bar['multi_measure_rest']=count
+        if silent:
+            bar['hidden_percussion_staff']=True
+            bar['review'].append(dict(reason='드럼 오선이 생략된 구간의 쉼표를 확인해 주세요'))
+        return bar
     local=[h for h in symbols if staff['x0']-.1<=h['x']<staff['x1']-.1
            and staff['top']-s*3<=h['y']<=staff['bottom']+s*3]
     partitions={0:[],1:[]}
@@ -101,9 +173,8 @@ def read_bar(page, staff, symbols, hat_position, signature):
             item={**r,'voice':voice} if r['reason']=='음길이 합이 박자표와 달라요' else r
             if item not in review:review.append(item)
     base['review']=review
+    base['symbols']=[h for h in symbols if staff['x0']-.1<=h['x']<staff['x1']-.1
+                     and staff['top']-s*10<h['y']<staff['bottom']+s*6]
     continuations=[h for _,b in voices for h in b.get('tie_continuations',[])]
     if continuations:base['tie_continuations']=continuations
-    count=multirest(page,staff)
-    if count:
-        base['multi_measure_rest']=count
     return base

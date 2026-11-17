@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 import time
 from backend.app.scores.importer import read_pdf
-from scripts.round11_measure import load,metric,grid,inventory,set_score
+from scripts.round11_measure import load,metric,grid,set_score
 from scripts.round11_corpus import digest
 from scripts.round11_probe import BASE,SOURCE,write,OUT as PREVIOUS
 

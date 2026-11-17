@@ -20,13 +20,13 @@ def main():
             a=mix[t*rate:(t+1)*rate];b=stem[t*rate:(t+1)*rate]
             curve=correlate(b,a,mode='full',method='fft');coordinates=correlation_lags(len(b),len(a),mode='full');mask=np.abs(coordinates)<=.1*rate
             lags.append(float(coordinates[mask][np.argmax(curve[mask])]/rate*1000))
-        from evaluation.clock import envelopes,correlate
-        tx,energy=envelopes(mix,rate);alignment=correlate(ref,tx,energy)
+        from evaluation.clock import envelopes,correlate as clock_correlate
+        tx,energy=envelopes(mix,rate);alignment=clock_correlate(ref,tx,energy)
         signed=(np.array(mix_starts)-truth)*1000;separated=(np.array(stem_starts)-truth)*1000
-        row=dict(level=level,spectral_template_offset_ms=alignment['best_offset_seconds']*1000,spectral_band_offsets=alignment['band_offsets'],mix_sound_grid_median_ms=float(np.median(signed)),stem_sound_grid_median_ms=float(np.median(separated)),
+        row=dict(level=level,legacy_applied_ms=alignment['applied_offset_seconds']*1000,legacy_half_sixteenth_ms=alignment['half_sixteenth_seconds']*1000,spectral_template_offset_ms=alignment['best_offset_seconds']*1000,spectral_band_offsets=alignment['band_offsets'],mix_sound_grid_median_ms=float(np.median(signed)),stem_sound_grid_median_ms=float(np.median(separated)),
             mix_stem_lag_median_ms=float(np.median(lags)),mix_stem_lags_ms=lags,mix_unresolved=unresolved,stem_unresolved=stem_unresolved,
             reference_sha256=digest(refpath),evidence='same +offset in mix and stem, near-zero raw mix/stem lag indicates score clock, not separation delay')
-        rows.append(row);write(MEDIA/f'clock/pichailban-lv{level}-correction.json',dict(**row,correction_seconds=row['mix_sound_grid_median_ms']/1000,apply_to='separate diagnostic overlay only; main T2 score matching unchanged'))
+        rows.append(row);write(MEDIA/f'clock/pichailban-lv{level}-correction.json',dict(**row,correction_seconds=row['spectral_template_offset_ms']/1000,apply_to='separate diagnostic overlay only; main T2 score matching unchanged'))
         print(row,flush=True)
     write(OUT/'pichailban-clock.json',rows)
 if __name__=='__main__':main()

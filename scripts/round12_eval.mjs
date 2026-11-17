@@ -11,14 +11,15 @@ const local=new BeatClock({bpm:m.bpm,startTime:m.startTime,subdivision:m.subdivi
 const performanceClock=new BeatClock({bpm:m.bpm,startTime:m.startTime,subdivision:m.subdivision||4,mode:'local'});
 const follower=new FlowFollower(m.events||[],m.bpm,{startTime:m.startTime,clock:performanceClock});
 const ideal=new IdealClock({bpm:m.bpm,startTime:m.startTime,subdivision:m.subdivision||4});
+const estimated=new IdealClock({bpm:m.bpm,startTime:m.startTime,subdivision:m.subdivision||4,estimatePhase:true});
 const onsets=[],trace=[];let nextTrace=0;const started=performance.now();
 for(let i=0;i<pcm.length;i+=128){const now=(i+128)/m.sampleRate;
   for(const raw of detector.process(pcm.subarray(i,i+128))){
     const e={...raw,rawTime:raw.time,time:raw.time-latency};
-    onsets.push(e);target.hit(e);local.hit(e);ideal.hit(e);follower.hit(e,now);
+    onsets.push(e);target.hit(e);local.hit(e);ideal.hit(e);estimated.hit(e);follower.hit(e,now);
   }
   follower.advance(now);
   if(now>=nextTrace){trace.push({time:now,...performanceClock.snapshot(now),displayBpm:target.snapshot(now).displayBpm,follower:follower.snapshot(now)});nextTrace+=.02;}
 }
 follower.advance(pcm.length/m.sampleRate+.3);
-fs.writeFileSync(m.output,JSON.stringify({onsets,ideal:ideal.hits,target:target.hits,local:local.hits,trace,notes:follower.notes,resyncs:follower.resyncs,seconds:(performance.now()-started)/1000}));
+fs.writeFileSync(m.output,JSON.stringify({onsets,ideal:ideal.hits,estimated_phase:estimated.hits,target:target.hits,local:local.hits,trace,notes:follower.notes,resyncs:follower.resyncs,seconds:(performance.now()-started)/1000}));

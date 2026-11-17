@@ -34,9 +34,9 @@ def run(manifest,dest):
 def timing_metrics(case,result):
     truth=sorted(t for t,_,_ in case['sounds']);modes={}
     def clock_at(t):
-        bar=max(0,next((i-1 for i,b in enumerate(case['clocks']) if b['start']>t),31));b=case['clocks'][bar]
+        bar=max(0,next((i-1 for i,b in enumerate(case['clocks']) if b['start']>t),len(case['clocks'])-1));b=case['clocks'][bar]
         return bar*4+(t-b['start'])*b['bpm']/60,b['bpm']
-    for mode in ('target','local','ideal'):
+    for mode in ('target','local','ideal','estimated_phase'):
         predicted=result[mode];matched=pairs(truth,[h['time'] for h in predicted]);errors=[];agree=0
         for i,j in matched:
             t=truth[i];phase,bpm=((t-2)*case['bpm']/60,case['bpm']) if mode=='target' else clock_at(t)
@@ -50,17 +50,18 @@ def timing_metrics(case,result):
         row=dict(**stats(errors),agreement=agree/denominator if denominator else 0,matched=len(matched),truth=len(truth),predicted=len(predicted))
         steady=[]
         for bar in (2,3,6,7,14,15,18,19,22,23,26,27,30,31):
+            if bar>=len(case['clocks']):continue
             b=case['clocks'][bar];trace=min(result['trace'],key=lambda s:abs(s['time']-b['start']))
             steady.append(abs(trace['bpm']-case['clocks'][bar-1]['bpm']))
         legacy=max(steady);steady=[]
         for s in result['trace']:
             phase,rate=clock_at(s['time']);bar=int(phase//4)
-            segment=max(0,min(7,bar//4))*4;b=case['clocks'][segment]
+            segment=max(0,min((len(case['clocks'])-1)//4,bar//4))*4;b=case['clocks'][segment]
             if s['time']>=b['start']+8*60/b['bpm'] and s['time']<case['clocks'][-1]['start']+240/case['clocks'][-1]['bpm']:
                 steady.append(abs(s.get('displayBpm',s['bpm'])-rate))
         row['legacy_boundary_bpm_error']=legacy
         row['steady_bpm_max_error']=max(steady) if steady else float('inf');row['pass']=row['median_ms'] is not None and row['median_ms']<=5 and row['p95_ms']<=15 and row['agreement']>=.97 and row['steady_bpm_max_error']<=1
-        if mode=='ideal':
+        if mode in ('ideal','estimated_phase'):
             row['predictor_pass']=row['median_ms'] is not None and row['median_ms']<=5 and row['p95_ms']<=15 and row['agreement']>=.97
         modes[mode]=row
     return modes
@@ -84,7 +85,7 @@ def synthetic(seed,sr,delay_ms=0,calibration_ms=0,noise=0,room_condition=False):
     manifest=dict(pcm=str(pcm_path),sampleRate=sr,bpm=case['bpm'],startTime=2.,subdivision=4,events=case['events'],clicks=case['clicks'],latencySeconds=calibration_ms/1000,output=str(dest/'output.json'))
     result=run(manifest,dest);modes=timing_metrics(case,result)
     def clock_at(t):
-        bar=max(0,next((i-1 for i,b in enumerate(case['clocks']) if b['start']>t),31));b=case['clocks'][bar]
+        bar=max(0,next((i-1 for i,b in enumerate(case['clocks']) if b['start']>t),len(case['clocks'])-1));b=case['clocks'][bar]
         return bar*4+(t-b['start'])*b['bpm']/60,b['bpm']
     position=[];sign=[]
     for i,b in enumerate(case['clocks']):

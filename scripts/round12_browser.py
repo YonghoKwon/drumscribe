@@ -9,9 +9,14 @@ from scripts.round07_fixture import vector_pdf,audio_fixture
 from scripts.round07_browser_smoke import Headless as PreviousHeadless
 from scripts import round06_browser_smoke as browser_lib
 
+import threading
+_START_LOCK=threading.Lock()
+
 BASE='http://127.0.0.1:8812'
 class Headless(PreviousHeadless):
     def __init__(self,dest):
+        with _START_LOCK:self._initialize(dest)
+    def _initialize(self,dest):
         import socket
         debug_port=None
         for port in range(8820,8890):

@@ -14,7 +14,7 @@ def main():
     rows=[];baseline=[]
     for i in items:
         gold=read(ROOT/f'var/qa/round10/synthetic/{i["seed"]}/{i["sr"]}/gold.json')
-        result=read(i['output']);before=read(i['source']);before['ideal']=result['ideal']
+        result=read(i['output']);before=read(i['source']);before['ideal']=result['ideal'];before['estimated_phase']=result['estimated_phase']
         rows.append(dict(seed=i['seed'],sample_rate=i['sr'],T1=timing_metrics(gold,result)))
         baseline.append(dict(seed=i['seed'],sample_rate=i['sr'],T1=timing_metrics(gold,before)))
     write(OUT/'clock-tuning.json',rows);write(OUT/'baseline-fixed.json',baseline)

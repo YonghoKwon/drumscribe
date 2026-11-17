@@ -1,4 +1,4 @@
-"""Unchanged ROUND-09 distribution for tuning C/D; E requires frozen ledger.
+"""ROUND-09 distribution over all prior tuning seeds; F requires a frozen ledger.
 
 All attacks, misses and insertions are scored; no quiet/tempo/rest exclusions.
 The same distribution, audio and matching apply to C and D.

@@ -5,6 +5,8 @@
 #liveScore { position: relative; }
 #liveScore .live-current { stroke: var(--brass-deep); stroke-width: 2; }
 #liveStatus { margin: 12px 0; }
+.beat-count { padding: 12px 16px; display: flex; align-items: center; gap: 24px; background: var(--floor); border: 1px solid var(--line); }
+.beat-count strong { font-size: 48px; font-variant-numeric: tabular-nums; }
 #liveFinal { margin: 16px 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); }
 
 #liveScore .live-performance { stroke: var(--early); stroke-width: 3; stroke-dasharray: 6 3; }

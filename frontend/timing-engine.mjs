@@ -2,6 +2,36 @@
 // headless evaluation. Nothing here has access to score notes or ground truth.
 import {toleranceMs} from './live-engine.mjs';
 export const median=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+export function countLabel(index,subdivision=1){
+  const beat=Math.floor(index/subdivision)+1,part=((index%subdivision)+subdivision)%subdivision;
+  return subdivision===1||part===0?String(beat):subdivision===2?'&':['','e','&','a'][part];
+}
+export class BeatPlan {
+  constructor({bpm=120,startTime=0,leadBars=1,barBeats=4,startBar=1,subdivision=1,audible=true,soundBars=0,silentBars=0}={}){
+    Object.assign(this,{bpm,startTime,leadBars,barBeats,startBar,subdivision,audible,soundBars,silentBars});
+    this.step=60/bpm/subdivision;this.first=-Math.round(leadBars*barBeats*subdivision);
+  }
+  silent(bar){const cycle=this.soundBars+this.silentBars;return bar>=0&&cycle>0&&this.silentBars>0&&bar%cycle>=this.soundBars;}
+  at(index){
+    const time=this.startTime+index*this.step,beat=index/this.subdivision,bar=Math.floor(beat/this.barBeats);
+    const size=Math.round(this.barBeats*this.subdivision),inBar=((index%size)+size)%size;
+    return {time,index,bar,measure:bar<0?bar:this.startBar+bar,lead:bar<0,strong:inBar===0,label:countLabel(inBar,this.subdivision),silent:this.silent(bar),audible:bar<0||this.audible&&!this.silent(bar)};
+  }
+  now(time){return this.at(Math.floor((time-this.startTime)/this.step+1e-7));}
+}
+export function scheduleClick(ctx,event){
+  const oscillator=ctx.createOscillator(),gain=ctx.createGain();oscillator.frequency.value=event.strong?2520:2400;
+  gain.gain.setValueAtTime(event.strong?.06:.035,event.time);gain.gain.exponentialRampToValueAtTime(.0001,event.time+.012);
+  oscillator.connect(gain).connect(ctx.destination);oscillator.start(event.time);oscillator.stop(event.time+.015);return oscillator;
+}
+export class ClickScheduler {
+  constructor(ctx,plan,exclude=()=>{}){this.ctx=ctx;this.plan=plan;this.exclude=exclude;this.index=plan.first;this.events=[];this.nodes=[];}
+  pump(){while(this.plan.at(this.index).time<this.ctx.currentTime+.15){
+    const event=this.plan.at(this.index++);if(event.time<this.ctx.currentTime)continue;this.events.push(event);
+    if(event.audible){this.exclude(event.time);this.nodes.push(scheduleClick(this.ctx,event));}
+  }}
+  stop(){for(const node of this.nodes)try{node.stop();}catch{}this.nodes=[];}
+}
 export class BeatClock {
   constructor({bpm=120,startTime=0,subdivision=2,barBeats=4,mode='target'}={}){
     this.targetBpm=bpm;this.seconds=60/bpm;this.origin=startTime;this.startTime=startTime;

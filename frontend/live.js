@@ -1,6 +1,7 @@
 ﻿import {LiveFollower,family} from './live-engine.mjs';
-import {BeatClock} from './timing-engine.mjs';
+import {BeatClock,BeatPlan,ClickScheduler} from './timing-engine.mjs';
 let beatClock, referenceTick=0, performanceTick=0;
+let beatPlan,clickScheduler;
 let displayBase=0,displayLeadTicks=0;
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 let reference,scoreData,xmlDocument,renderer,geometry=[],barStarts=[],selectedFile,ctx,source,node,mute,micStream,recorder,recordChunks=[],inputFile;
@@ -73,6 +74,7 @@ function accept(notes){for(const n of notes){visibleNotes.set(n.index,n);if(n.pl
 function paint(){
   if(!running)return;const now=ctx.currentTime;accept(follower.advance(now));const state=follower.snapshot(now);const timing=beatClock.snapshot(now);referenceTick=follower.baseTick+timing.targetBeat*4;performanceTick=follower.baseTick+timing.beat*4;
   $('liveGap').textContent=`${Math.abs(timing.gapBeats).toFixed(2)}박 · ${Math.abs(timing.gapMs).toFixed(0)}ms ${timing.gapMs<0?'빠름':'늦음'}`;$('liveGap').dataset.direction=timing.gapMs<0?'early':'late';
+  const count=beatPlan.now(now);$('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?`준비 ${count.bar+beatPlan.leadBars+1}마디`:`${count.measure}마디`;
   $('liveBpm').textContent=state.started?state.bpm.toFixed(1):'—';$('livePosition').dataset.lost=String(state.lost);
   if(state.started)$('liveStatus').textContent='박자 위주의 빠른 표시 · 연주를 따라가고 있습니다';
   if(state.lost!==lastLost){window.liveTelemetry.trackerEvents.push({time:now,tick:state.tick,lost:state.lost});lastLost=state.lost;}
@@ -87,7 +89,7 @@ function paint(){
 function click(time,strong=false){
   node.port.postMessage({type:'click',time});const osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=2400;gain.gain.setValueAtTime(strong?.06:.035,time);gain.gain.exponentialRampToValueAtTime(.0001,time+.012);osc.connect(gain).connect(ctx.destination);osc.start(time);osc.stop(time+.015);
 }
-function scheduleClicks(){if(!running)return;const bpm=Number($('liveStartBpm').value),beat=60/bpm;while(nextClick<ctx.currentTime+.12){if(nextClick>=ctx.currentTime&&($('liveMetronome').checked||nextClick<startAt))click(nextClick);nextClick+=beat;}}
+function scheduleClicks(){if(!running)return;beatPlan.audible=$('liveMetronome').checked;clickScheduler.pump();}
 async function begin(microphone){
   if(running||uploading)return;if(!reference)throw new Error('기준 악보를 골라 주세요');
   const measure=Number($('liveMeasure').value),bpm=Number($('liveStartBpm').value),offset=Number($('liveOffset').value);
@@ -106,6 +108,8 @@ async function begin(microphone){
   const lead=Number($('liveLead').value);if(!Number.isInteger(lead)||lead<0||lead>4)throw new Error('준비 마디는 0~4개로 골라 주세요');
   await preview();const count=true,countSeconds=lead*barStarts[measure-1].length/4*60/bpm;
   startAt=ctx.currentTime+.2+countSeconds;nextClick=startAt-countSeconds;
+  beatPlan=new BeatPlan({bpm,startTime:startAt,leadBars:lead,barBeats:barStarts[measure-1].length/4,startBar:measure,subdivision:Number($('liveSubdivision').value),audible:$('liveMetronome').checked});
+  clickScheduler=new ClickScheduler(ctx,beatPlan,time=>node.port.postMessage({type:'click',time}));
   follower=new LiveFollower(scoreData.events,scoreData.notation.bpm,{startTick:barStarts[measure-1].tick,startTime:count?startAt:null,barTicks:barStarts[measure-1].length});
   // A user-entered count-in BPM is the initial player tempo; score BPM stays
   // separate in the large readout and tolerance follows the player's clock.
@@ -129,7 +133,7 @@ async function detail(file){
   }finally{uploading=false;busy(false);}
 }
 async function finish(submit){
-  if(!running)return;running=false;runToken++;clearInterval(timer);cancelAnimationFrame(frame);
+  if(!running)return;running=false;runToken++;clearInterval(timer);cancelAnimationFrame(frame);clickScheduler?.stop();
   try{source?.stop?.();}catch{}source?.disconnect();node?.port.postMessage({type:'stop'});node?.disconnect();mute?.disconnect();
   if(recorder?.state==='recording'){recorder.stop();await recordDone;}micStream?.getTracks().forEach(t=>t.stop());
   accept(follower.advance(ctx.currentTime+.25));drawMarks();window.liveTelemetry.finished=true;window.liveTelemetry.finalBpm=follower.bpm;

@@ -42,6 +42,7 @@ async function begin(microphone){
   node.port.onmessage=e=>{if(!running||e.data.type!=='onsets')return;for(const onset of e.data.events){const hit=clock.hit(onset);if(hit)window.beatTelemetry.onsets.push({...onset});}};
   source.connect(node);running=true;busy();$('beatSummary').hidden=true;$('beatTarget').textContent=bpm;
   if(!microphone){source.connect(context.destination);source.start(startTime);source.onended=()=>{if(running)action(stop);};}
+  await context.resume();
   timer=setInterval(()=>{plan.audible=$('beatClick').checked;scheduler.pump();},25);scheduler.pump();paint();
 }
 function results(){

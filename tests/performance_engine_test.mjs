@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {BeatClock} from '../frontend/timing-engine.mjs';
+import {FlowFollower} from '../frontend/performance-engine.mjs';
+const events=Array.from({length:32},(_,i)=>({grid_tick:i*2,instrument:i%4===0?'kick':i%4===2?'snare':'closed_hat'}));
+const clock=new BeatClock({bpm:120,startTime:1,subdivision:4,mode:'local'}),follower=new FlowFollower(events,120,{startTime:1,clock});
+const fam=i=>i%4===0?'kick':i%4===2?'snare':'cymbal';
+for(let i=0;i<32;i++)follower.hit({time:1+i*.25,family:fam(i)});
+assert.equal(follower.notes.filter(n=>n.status==='ok').length,32);
+assert.equal(follower.clock,clock);assert.ok(Math.abs(follower.snapshot(8).bpm-120)<.001);
+assert.equal(follower.resyncs.length,0,'ordinary score matches cannot reset the clock');
+const chords=[{grid_tick:0,instrument:'kick'},{grid_tick:0,instrument:'closed_hat'}];
+const both=new FlowFollower(chords,120,{startTime:1});both.hit({time:1,family:'kick'});both.hit({time:1.001,family:'cymbal'});
+assert.equal(both.notes.filter(n=>n.status==='ok').length,2);assert.equal(both.clock.hits.length,1);
+console.log('shared flow, independent cursor and coarse simultaneous groups: PASS');

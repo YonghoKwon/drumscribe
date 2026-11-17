@@ -1,5 +1,6 @@
 ﻿import {LiveFollower,family} from './live-engine.mjs';
 import {BeatClock,BeatPlan,ClickScheduler} from './timing-engine.mjs';
+import {FlowFollower} from './performance-engine.mjs';
 import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs';
 import {attachCalibration} from './calibration.mjs';
 let beatClock, referenceTick=0, performanceTick=0;
@@ -136,22 +137,20 @@ async function begin(microphone,continuation=false){
   beatPlan=new BeatPlan({bpm,startTime:startAt,leadBars:lead,barBeats:barStarts[measure-1].length/4,startBar:measure,subdivision:Number($('liveSubdivision').value),audible:$('liveMetronome').checked,...training});
   clickScheduler=new ClickScheduler(ctx,beatPlan,time=>node.port.postMessage({type:'click',time}));
   const endTick=barStarts[runOptions.end-1].tick+barStarts[runOptions.end-1].length;
-  follower=new LiveFollower(scoreData.events.filter(e=>e.grid_tick<endTick),scoreData.notation.bpm,{startTick:barStarts[measure-1].tick,startTime:count?startAt:null,barTicks:barStarts[measure-1].length});
+  beatClock=new BeatClock({bpm,startTime:startAt,subdivision:4,barBeats:barStarts[measure-1].length/4,mode:'local'});
+  follower=new FlowFollower(scoreData.events.filter(e=>e.grid_tick<endTick),scoreData.notation.bpm,{clock:beatClock,startTick:barStarts[measure-1].tick,startTime:count?startAt:null,barTicks:barStarts[measure-1].length});
   // A user-entered count-in BPM is the initial player tempo; score BPM stays
   // separate in the large readout and tolerance follows the player's clock.
   follower.tickSeconds=15/bpm;if(count)follower.offset=startAt-follower.baseTick*follower.tickSeconds;
-  beatClock=new BeatClock({bpm,startTime:startAt,subdivision:2,barBeats:barStarts[measure-1].length/4});
   node.port.onmessage=e=>{if(token!==runToken||!running||e.data.type!=='onsets')return;for(const onset of e.data.events)if(onset.time>=startAt-.050){
-    window.liveTelemetry.onsets.push(onset);const hit=beatClock.hit(onset);
+    window.liveTelemetry.onsets.push(onset);const notes=follower.hit(onset,ctx.currentTime),hit=follower.lastTimingHit;accept(notes);
     if(hit)pendingPaint.push({index:beatClock.hits.length,played_time:onset.time,status:hit.status,expected_time:onset.time-hit.offset_ms/1000});
-    const before=follower.resyncs.length,notes=follower.hit(onset,ctx.currentTime);accept(notes);
-    const reliable=notes.find(n=>n.played_time===onset.time&&n.status==='ok');
-    if(hit&&reliable&&!follower.lost&&follower.confidence>=.8&&follower.resyncs.length===before)beatClock.correct((reliable.grid_tick-follower.baseTick)/4,onset.time);
   }};
   visibleNotes.clear();pendingPaint=[];lastRow=null;markRevision=-1;running=true;busy(true);$('liveFinal').hidden=true;$('liveStatus').textContent=count?'카운트인 뒤 시작합니다':'첫 타격을 기다리고 있습니다';
   source.connect(node);
   if(!microphone){source.connect(ctx.destination);window.liveTelemetry.audioStarted=startAt;source.start(startAt,offset);source.onended=()=>{if(running&&token===runToken)action(()=>finish(true));};}
   else window.liveTelemetry.audioStarted=startAt;
+  await ctx.resume();
   timer=setInterval(scheduleClicks,25);scheduleClicks();paint();
   const seconds=loop?(endTick-barStarts[measure-1].tick)/4*60/bpm:600;
   lapTimer=setTimeout(()=>{if(running&&token===runToken)action(()=>finish(!loop,loop));},(startAt-ctx.currentTime+seconds)*1000);

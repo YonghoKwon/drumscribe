@@ -35,13 +35,25 @@ class Headless(PreviousHeadless):
             self.process.terminate();self.process.wait(timeout=20);self.log.close();raise
         self.ws=websocket.create_connection(tab['webSocketDebuggerUrl'],timeout=60,suppress_origin=True)
         self.command('Runtime.enable');self.command('Page.enable');self.wait("document.readyState==='complete'&&!!window.liveTest")
+        # Windows headless Chrome occasionally leaves its first hardware
+        # renderer at time=0 although state='running'. Establish a real clock
+        # before any measurement; never substitute a virtual audio clock.
+        self.audio_warmup=self.js("""(async()=>{const rows=[];for(let attempt=0;attempt<3;attempt++){
+          const c=new AudioContext({sampleRate:44100}),o=c.createOscillator(),g=c.createGain();g.gain.value=.000001;o.connect(g).connect(c.destination);o.start();await c.resume();
+          for(let i=0;i<10&&c.currentTime===0;i++)await new Promise(r=>setTimeout(r,100));
+          rows.push({attempt,time:c.currentTime,state:c.state});const ok=c.currentTime>0;await c.close();if(ok)return rows;
+        }throw new Error('Headless audio renderer clock did not start: '+JSON.stringify(rows));})()""")
     def wait(self,expression,seconds=120):
         end=time.monotonic()+seconds
         while time.monotonic()<end:
             if self.js(expression):return
+            if self.exceptions:
+                write(OUT/'browser-exceptions.json',self.exceptions)
+                raise RuntimeError(self.exceptions)
             err=self.js("['pdfError','liveError','beatError'].map(id=>document.getElementById(id)).filter(e=>e&&!e.hidden).map(e=>e.textContent).join(' / ')")
             if err:raise RuntimeError(err)
             time.sleep(.1)
+        write(OUT/'browser-timeout.json',dict(expression=expression,state=self.js("({liveRunning:window.liveTest?.running,liveTime:window.liveTest?.context?.currentTime,liveContext:window.liveTest?.context?.state,telemetry:window.liveTelemetry,beatRunning:window.beatTest?.running,errors:['liveError','beatError'].map(id=>document.getElementById(id)?.textContent),body:document.body.innerText.slice(0,2000)})"),exceptions=self.exceptions))
         raise TimeoutError(expression)
 
 class Session:

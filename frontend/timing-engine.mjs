@@ -78,7 +78,7 @@ export class BeatClock {
     const nominal=60/this.targetBpm;
     // Judge first with past observations only, then update the next prediction.
     // Reject an ambiguous nearest-grid assignment beyond 35% of one cell.
-    this.anchors.push({time});
+    this.anchors.push({time,assignedBeat:beat});
     this.anchors=this.anchors.filter(a=>time-a.time<=nominal*8);
     if(this.anchors.length>=6&&time-this.anchors[0].time>=nominal*2){
       // Search the recent half-beat backbone before the fine-grid regression.
@@ -98,6 +98,10 @@ export class BeatClock {
       }
       const points=this.anchors.map(a=>({...a,beat:Math.round((a.time-best.origin)/best.seconds*this.subdivision)/this.subdivision}))
         .filter(a=>Math.abs(a.time-best.origin-a.beat*best.seconds)<best.seconds/this.subdivision*.35);
+      // Retain the beat numbers agreed by existing observations. Periodic
+      // phase estimates alone can silently jump by an eighth at a wrap.
+      const shift=Math.round(median(points.map(a=>a.assignedBeat-a.beat))*division)/division;
+      for(const point of points)point.beat+=shift;
       const fit=points.length>=6?fitGrid(points,nominal):null;
       if(fit&&Math.abs(Math.log(fit.seconds/best.seconds))<.02){this.seconds=fit.seconds;this.origin=fit.origin;}
     }

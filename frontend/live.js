@@ -1,6 +1,7 @@
-import {LiveFollower,family} from './live-engine.mjs';
+﻿import {LiveFollower,family} from './live-engine.mjs';
 import {BeatClock} from './timing-engine.mjs';
 let beatClock, referenceTick=0, performanceTick=0;
+let displayBase=0,displayLeadTicks=0;
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 let reference,scoreData,xmlDocument,renderer,geometry=[],barStarts=[],selectedFile,ctx,source,node,mute,micStream,recorder,recordChunks=[],inputFile;
 let running=false,follower,runToken=0,frame,timer,nextClick=0,startAt=0,lastRow=null,uploading=false,recordDone,resolveRecord;
@@ -10,7 +11,7 @@ window.liveTelemetry={paintEvents:[],onsets:[],audioStarted:null,finished:false}
 async function request(url,options){const r=await fetch(url,options),data=await r.json();if(!r.ok)throw new Error(typeof data.detail==='string'?data.detail:'입력값을 확인해 주세요');return data;}
 function error(e){$('liveError').textContent=e.message||String(e);$('liveError').hidden=false;}
 async function action(fn){try{$('liveError').hidden=true;await fn();}catch(e){error(e);}}
-function busy(value){for(const id of ['liveReference','liveMeasure','liveStartMode','liveStartBpm','livePercent','liveOffset','liveFile','liveMic','liveReload'])$(id).disabled=value;$('livePlay').disabled=value||!selectedFile;$('liveStop').disabled=!running;}
+function busy(value){for(const id of ['liveReference','liveMeasure','liveStartMode','liveStartBpm','livePercent','liveLead','liveOffset','liveFile','liveMic','liveReload'])$(id).disabled=value;$('livePlay').disabled=value||!selectedFile;$('liveStop').disabled=!running;}
 async function references(){
   const rows=await request('/api/practice-scores'),wanted=new URLSearchParams(location.search).get('job')||$('liveReference').value;
   $('liveReference').replaceChildren(new Option('기준 악보를 골라 주세요',''),...rows.map(r=>new Option(`${r.kind} · ${r.title}`,r.id)));
@@ -27,7 +28,7 @@ async function loadReference(id){
   $('liveControls').hidden=false;$('liveStartBpm').value=scoreData.notation.bpm;$('livePercent').value=100;$('liveMeasure').max=barStarts.length;$('liveScoreBpm').textContent=Number(scoreData.notation.bpm.toFixed(1));
   $('liveBpm').textContent='—';$('livePosition').textContent='시작할 준비가 됐어요';$('liveFinal').hidden=true;
   $('liveRecovery').textContent='';
-  visibleNotes.clear();drawMarks();history.replaceState({},'',`/live.html?job=${id}`);
+  visibleNotes.clear();await preview();history.replaceState({},'',`/live.html?job=${id}`);
 }
 function mapScore(){
   geometry=[];const box=$('liveScore').getBoundingClientRect(),cursor=renderer.cursor;
@@ -35,7 +36,28 @@ function mapScore(){
     const r=cursor.cursorElement.getBoundingClientRect();geometry.push({tick:cursor.iterator.currentTimeStamp.RealValue*16,x:r.left-box.left+r.width/2,y:r.top-box.top,h:r.height});cursor.next();
   }cursor.hide();
 }
+async function preview(){
+  if(!xmlDocument||running)return;
+  const measure=Number($('liveMeasure').value),lead=Number($('liveLead').value);
+  if(!Number.isInteger(measure)||!barStarts[measure-1]||!Number.isInteger(lead)||lead<0||lead>4)return;
+  const doc=xmlDocument.cloneNode(true),part=doc.querySelector('part'),all=[...part.children];
+  const attrs=all[0].querySelector('attributes')?.cloneNode(true),divisions=Number(attrs?.querySelector('divisions')?.textContent)||4;
+  all.slice(0,measure-1).forEach(m=>m.remove());
+  const first=part.querySelector('measure');
+  if(attrs){first.querySelector('attributes')?.remove();first.prepend(attrs.cloneNode(true));}
+  const bar=barStarts[measure-1];
+  for(let i=0;i<lead;i++){
+    const m=doc.createElement('measure');m.setAttribute('number',String(i-lead));
+    if(i===0&&attrs)m.append(attrs.cloneNode(true));
+    const n=doc.createElement('note'),r=doc.createElement('rest'),d=doc.createElement('duration');r.setAttribute('measure','yes');d.textContent=bar.length/4*divisions;
+    n.append(r,d);m.append(n);part.insertBefore(m,first);
+  }
+  displayBase=bar.tick;displayLeadTicks=lead*bar.length;
+  await renderer.load(doc);renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=4;renderer.render();mapScore();visibleNotes.clear();drawMarks();
+  $('livePreparation').textContent=`준비 ${lead}마디 → ${measure}마디부터 · 저장된 악보는 그대로예요`;
+}
 function locate(tick){
+  tick=tick-displayBase+displayLeadTicks;
   if(!geometry.length)return null;let low=0,high=geometry.length-1;while(low<high){const mid=(low+high+1)>>1;if(geometry[mid].tick<=tick+1e-6)low=mid;else high=mid-1;}
   const here=geometry[low],next=geometry[low+1];let x=here.x;if(next&&here.y===next.y&&next.tick>here.tick)x+=(next.x-here.x)*Math.max(0,Math.min(1,(tick-here.tick)/(next.tick-here.tick)));return {...here,x};
 }
@@ -81,7 +103,8 @@ async function begin(microphone){
   }else{
     const decoded=await ctx.decodeAudioData(await selectedFile.arrayBuffer());if(offset>=decoded.duration)throw new Error('파일 시작 위치가 녹음 길이를 벗어났어요');source=ctx.createBufferSource();source.buffer=decoded;
   }
-  const count=$('liveStartMode').value==='count',countSeconds=count?barStarts[measure-1].length/4*60/bpm:0;
+  const lead=Number($('liveLead').value);if(!Number.isInteger(lead)||lead<0||lead>4)throw new Error('준비 마디는 0~4개로 골라 주세요');
+  await preview();const count=true,countSeconds=lead*barStarts[measure-1].length/4*60/bpm;
   startAt=ctx.currentTime+.2+countSeconds;nextClick=startAt-countSeconds;
   follower=new LiveFollower(scoreData.events,scoreData.notation.bpm,{startTick:barStarts[measure-1].tick,startTime:count?startAt:null,barTicks:barStarts[measure-1].length});
   // A user-entered count-in BPM is the initial player tempo; score BPM stays
@@ -114,6 +137,7 @@ async function finish(submit){
   if(submit&&$('liveDetailed').checked&&inputFile)await detail(inputFile);
 }
 $('livePercent').oninput=()=>{$('liveStartBpm').value=(scoreData.notation.bpm*Number($('livePercent').value)/100).toFixed(1);};
+$('liveLead').onchange=()=>action(preview);$('liveMeasure').onchange=()=>action(preview);
 $('liveStartBpm').oninput=()=>{if(scoreData)$('livePercent').value=(Number($('liveStartBpm').value)/scoreData.notation.bpm*100).toFixed(1);};
 $('liveReload').onclick=()=>action(references);$('liveReference').onchange=()=>action(()=>loadReference($('liveReference').value));
 $('liveFile').onchange=()=>{selectedFile=$('liveFile').files[0];$('liveFileName').textContent=selectedFile?.name||'';$('livePlay').disabled=!selectedFile;};
@@ -125,3 +149,4 @@ window.addEventListener('resize',()=>{if(renderer){renderer.render();mapScore();
 window.addEventListener('pagehide',()=>{if(running){running=false;clearInterval(timer);source?.disconnect();micStream?.getTracks().forEach(t=>t.stop());ctx?.close();}});
 window.liveTest={get timing(){return beatClock;},get follower(){return follower;},get context(){return ctx;},get running(){return running;},get renderer(){return renderer;},begin,finish};
 action(references);
+

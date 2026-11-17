@@ -103,5 +103,31 @@ def core(session):
     write(OUT/'core-ui.json',report);print(report,flush=True)
     return report
 
+def extra(session):
+    b=session.browser;checks={};jid=session.upload_pdf(vector_pdf(session.dest/'repeat.pdf'))
+    audio=session.dest/'repeat.wav';audio_fixture(audio,measures=4)
+    for width in (1280,390):
+        b.command('Emulation.setDeviceMetricsOverride',dict(width=width,height=900,deviceScaleFactor=1,mobile=width==390))
+        b.command('Page.navigate',dict(url=BASE+f'/live.html?job={jid}'));b.wait("!!window.liveTest&&!document.getElementById('liveControls').hidden")
+        b.js("document.getElementById('liveLoop').checked=true;document.getElementById('liveEndMeasure').value=1;document.getElementById('liveLoopPercent').value=100;document.getElementById('liveLead').value=1;document.getElementById('liveSoundBars').value=1;document.getElementById('liveSilentBars').value=1;document.getElementById('liveMetronome').checked=true;document.getElementById('liveDetailed').checked=false;true")
+        b.upload('#liveFile',audio);b.js("document.getElementById('livePlay').click();true");b.wait('window.liveTest.cycles.length>=1&&window.liveTest.running',30)
+        checks[f'repeat_{width}']=b.js('window.liveTest.cycles[0].ok_ratio>=.9&&window.liveTest.timing.targetBpm===125&&window.liveTest.plan.leadBars===1')
+        b.screen(f'extra-live-{width}.png');b.js('window.liveTest.finish(false)');b.wait('!window.liveTest.running')
+        b.command('Page.navigate',dict(url=BASE+'/beat.html'));b.wait('!!window.beatTest')
+        b.js("document.getElementById('beatLead').value=0;document.getElementById('beatSoundBars').value=1;document.getElementById('beatSilentBars').value=1;document.getElementById('beatClick').checked=true;true")
+        b.upload('#beatFile',audio);b.js("document.getElementById('beatPlay').click();true");b.wait('window.beatTelemetry.finished',30)
+        b.wait("document.querySelectorAll('#beatLog button').length>0")
+        checks[f'silence_{width}']=b.js("window.beatTest.clock.hits.some(h=>window.beatTest.plan.now(h.time).silent)&&document.getElementById('beatSilentResult').textContent.includes('타격')")
+        checks[f'log_{width}']=b.js("document.getElementById('beatLog').textContent.includes('회차별 맞음')&&document.getElementById('beatLog').textContent.includes('BPM')")
+        before=len(httpx.get(BASE+'/api/practice-log').json());b.js("document.querySelector('#beatLog button').click();true")
+        b.wait(f"document.querySelectorAll('#beatLog button').length==={before-1}")
+        checks[f'delete_{width}']=len(httpx.get(BASE+'/api/practice-log').json())==before-1
+        b.screen(f'extra-beat-{width}.png')
+    report=dict(checks=checks,exceptions=b.exceptions,passed=all(checks.values()) and not b.exceptions)
+    write(OUT/'extra-ui.json',report);print(report,flush=True)
+    return report
+
 if __name__=='__main__':
-    with Session() as session:core(session)
+    with Session() as session:
+        core(session)
+        if '--extra' in sys.argv:extra(session)

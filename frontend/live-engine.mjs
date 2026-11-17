@@ -210,7 +210,11 @@ export class OnsetDetector {
       this.pendingEvents=this.pendingEvents.filter(event=>{
         if(time-event.time<.020)return true;
         if(!clickOnly&&powerByBand[event.band]>=Math.max(...powerByBand)*.02){
-          const {band,...publicEvent}=event;events.push({...publicEvent,detectedAt:this.samples/this.sampleRate});
+          // The first rising Hann-window flux peak precedes the physical
+          // attack by roughly a quarter analysis window. Report its attack
+          // coordinate, not that early window-centre coordinate. This is a
+          // sample-rate-derived timestamp correction, not a judge tolerance.
+          const {band,...publicEvent}=event;events.push({...publicEvent,time:publicEvent.time+this.p.fftSize/(4*this.sampleRate),detectedAt:this.samples/this.sampleRate});
         }
         return false;
       });

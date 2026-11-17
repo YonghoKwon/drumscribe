@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {BeatClock} from '../frontend/timing-engine.mjs';
+import {BeatClock,BeatPlan,countLabel} from '../frontend/timing-engine.mjs';
 const clock=new BeatClock({bpm:120,startTime:1,subdivision:2});
 assert.equal(clock.hit({time:.9}),null);
 for(let i=0;i<32;i++)clock.hit({time:1+i*.25});
@@ -12,4 +12,14 @@ for(let i=0;i<48;i++)faster.hit({time:1+i*.25/1.08});
 assert.ok(Math.abs(faster.snapshot(12).bpm-129.6)<1);
 assert.ok(faster.snapshot(12).gapBeats>0);
 assert.ok(faster.snapshot(12).gapMs<0);
+for(const leadBars of [0,1,2,3,4])for(const subdivision of [1,2,4]){
+  const p=new BeatPlan({bpm:120,startTime:10,leadBars,startBar:33,subdivision,soundBars:1,silentBars:3});
+  assert.equal(p.at(p.first).time,10-leadBars*2);
+  assert.equal(p.at(0).measure,33);
+  assert.equal(p.at(0).strong,true);
+  assert.deepEqual([0,1,2,3,4].map(b=>p.at(b*4*subdivision).audible),[true,false,false,false,true]);
+  for(let i=p.first;i<0;i++)assert.equal(p.at(i).audible,true);
+}
+assert.deepEqual(Array.from({length:8},(_,i)=>countLabel(i,2)),['1','&','2','&','3','&','4','&']);
+assert.deepEqual(Array.from({length:4},(_,i)=>countLabel(i,4)),['1','e','&','a']);
 console.log('independent beat clock, silence and signed bars: PASS');

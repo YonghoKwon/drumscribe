@@ -6,6 +6,8 @@
 <p id="liveError" class="error" role="alert" hidden></p>
 <div class="pdf-actions"><label>기준 악보 <select id="liveReference" aria-label="연주 점검 기준 악보"></select></label><button id="liveReload" class="btn" type="button">목록 새로고침</button></div>
 <section id="liveControls" hidden>
+  <div class="pdf-actions"><label>클릭 들림 <input id="liveSoundBars" type="number" min="1" max="16" value="2"> 마디</label><label>클릭 끊김 <input id="liveSilentBars" type="number" min="0" max="16" value="0"> 마디</label></div>
+  <div class="pdf-actions"><label><input id="liveLoop" type="checkbox"> 구간 반복</label><label>끝 마디 <input id="liveEndMeasure" type="number" min="1" value="1"></label><label>반복 시작 % <input id="liveLoopPercent" type="number" min="50" max="120" value="70"></label><label>통과 뒤 +BPM <input id="liveStepBpm" type="number" min="0" max="40" value="5"></label><label>통과 맞음 % <input id="livePassRatio" type="number" min="0" max="100" value="90"></label><p id="liveLoopStatus" class="hint"></p></div>
   <div class="pdf-actions"><label>세는 단위 <select id="liveSubdivision"><option value="1">4분음표</option><option value="2">8분음표</option><option value="4">16분음표</option></select></label></div>
   <div class="pdf-actions"><label>준비 마디 <input id="liveLead" type="number" min="0" max="4" step="1" value="1"></label><span id="livePreparation" class="hint">준비 1마디 뒤 시작해요</span></div>
   <div class="pdf-actions"><label>시작 마디 <input id="liveMeasure" type="number" min="1" step="1" value="1"></label><label>시작 방법 <select id="liveStartMode"><option value="count">준비 마디 뒤 선택 마디부터</option></select></label><label>시작 BPM <input id="liveStartBpm" type="number" min="20" max="400" step=".1"></label><label>악보 빠르기 % <input id="livePercent" type="number" min="50" max="120" value="100" step="1"></label></div>
@@ -20,5 +22,6 @@
 <p class="hint">기준 막대 ┃ · 연주 막대 ┆ (타격이 쉬어도 박 흐름은 이어집니다)</p>
 <ul class="mark-key"><li>● 맞음</li><li>◀ 빠름</li><li>▶ 늦음</li><li>○ 안 침</li></ul>
 <div class="score-scroll"><div class="sheet"><div id="liveScore"></div></div></div>
+<p id="liveSilentResult" class="hint"></p><section><h2>연습 기록</h2><button id="liveLogReload" class="btn">목록 새로고침</button><div id="liveLog"></div></section>
 </main></body></html>
 

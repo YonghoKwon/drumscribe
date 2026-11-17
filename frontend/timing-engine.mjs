@@ -53,20 +53,37 @@ export class BeatClock {
       status:Math.abs(error)<=tolerance?'ok':error<0?'early':'late',bpm:60/this.seconds,
       detectedAt:onset.detectedAt??time};
     this.hits.push(hit);
-    // An insertion at the same grid point is judged, but cannot move tempo.
-    if(beat>this.lastBeat&&Math.abs(localMs)<this.seconds/this.subdivision*.40*1000){
-      this.anchors.push({beat,time});this.anchors=this.anchors.filter(a=>a.beat>=beat-8);
-      const slopes=[];
-      for(let i=0;i<this.anchors.length;i++)for(let j=i+1;j<this.anchors.length;j++){
-        const span=this.anchors[j].beat-this.anchors[i].beat;
-        if(span>=2)slopes.push((this.anchors[j].time-this.anchors[i].time)/span);
-      }
-      if(slopes.length){
-        const nominal=60/this.targetBpm;this.seconds=Math.max(nominal/1.5,Math.min(nominal/.6,median(slopes)));
-        this.origin=median(this.anchors.map(a=>a.time-a.beat*this.seconds));
-      }
-      this.lastBeat=beat;
+    // Estimate tempo from interval consensus, not from the latest hit's
+    // quantized phase (which can walk by a subdivision after a tempo change).
+    // Half-beat backbone consensus tolerates sparse 16ths, misses and extras;
+    // the chosen grid is still used, unchanged, for every timing judgment.
+    this.anchors.push({time});this.anchors=this.anchors.filter(a=>time-a.time<=this.seconds*8);
+    const slopes=[];
+    for(let i=0;i<this.anchors.length;i++)for(let j=i+1;j<this.anchors.length;j++){
+      const dt=this.anchors[j].time-this.anchors[i].time,span=Math.round(dt/this.seconds*2)/2;
+      if(span>=1.5&&span<=6)slopes.push(dt/span);
     }
+    if(slopes.length>=4){
+      const at=this.beatAt(time),nominal=60/this.targetBpm;
+      const intervals=[];
+      for(let i=0;i<this.anchors.length;i++)for(let j=i+1;j<this.anchors.length;j++){
+        const dt=this.anchors[j].time-this.anchors[i].time;
+        if(dt>=this.seconds*1.5&&dt<=this.seconds*6)intervals.push(dt);
+      }
+      let best={cost:Infinity,seconds:this.seconds};
+      for(let k=-120;k<=120;k++){
+        const candidate=this.seconds*(1+k/1000);
+        if(candidate<nominal/1.5||candidate>nominal/.6)continue;
+        const residual=intervals.map(dt=>Math.abs(dt/candidate-Math.round(dt/candidate*2)/2));
+        const cost=median(residual)+.12*Math.abs(candidate/this.seconds-1);
+        if(cost<best.cost)best={cost,seconds:candidate};
+      }
+      this.seconds=best.seconds;
+      this.origin=time-at*this.seconds;
+      const residuals=this.anchors.map(a=>a.time-(this.origin+Math.round(this.beatAt(a.time)*2)/2*this.seconds));
+      this.origin+=median(residuals);
+    }
+    this.lastBeat=beat;
     this.trace.push({time,bpm:60/this.seconds,beat:this.beatAt(time)});return hit;
   }
   correct(beat,time){

@@ -1,6 +1,7 @@
 from backend.app import runtime
 from backend.app.api.routes import router
 from backend.app.scores.routes import router as scores_router
+from backend.app.practice.log import router as practice_log_router
 from backend.app.jobs import service
 from backend.app.api.limits import RequestLimits
 from contextlib import asynccontextmanager
@@ -35,4 +36,5 @@ def health():
 
 app.include_router(router)
 app.include_router(scores_router)
+app.include_router(practice_log_router)
 app.mount('/',StaticFiles(directory=runtime.ROOT/'frontend',html=True),name='frontend')

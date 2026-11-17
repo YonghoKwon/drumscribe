@@ -58,7 +58,8 @@ def _staffs(page):
 
 
 def _stems(page, staff):
-    return [l for l in page.lines if l['width']<.3 and staff['space']*1.6<l['height']<staff['space']*12
+    minimum=.8 if getattr(page,'musescore4',False) else 1.6
+    return [l for l in page.lines if l['width']<.3 and staff['space']*minimum<l['height']<staff['space']*12
             and staff['x0']<l['x0']<staff['x1']
             and l['bottom']>staff['top']-staff['space']*8 and l['top']<staff['bottom']+staff['space']*6]
 
@@ -97,7 +98,7 @@ def _head_duration(page, heads, symbols, stems, space):
             dy=min(abs(stem['top']-h['y']),abs(stem['bottom']-h['y']))
             if dx<space*.5 and dy<space*.7:
                 fallback.append((dx+dy*.3,stem))
-                if getattr(page,'outline_printer',False):
+                if getattr(page,'outline_printer',False) or getattr(page,'musescore4',False):
                     # In dense beams, a neighbouring head can overlap a stem
                     # on its wrong side. Up stems attach right, down left.
                     up=abs(stem['top']-h['y'])>abs(stem['bottom']-h['y'])
@@ -111,11 +112,20 @@ def _head_duration(page, heads, symbols, stems, space):
     beams=_beam_count(page,stem,space)
     for s in symbols:
         if s['code'] in FLAGS and abs(s['x']-stem['x0'])<space*.6 and stem['top']-space<s['y']<stem['bottom']+space:
+            if getattr(page,'musescore4',False):
+                anchor=min(heads,key=lambda h:min(abs(stem['top']-h['y']),abs(stem['bottom']-h['y'])))
+                down=abs(stem['top']-anchor['y'])<abs(stem['bottom']-anchor['y'])
+                if s['code']%2!=int(down):continue
+                endpoint=stem['bottom'] if s['code']%2 else stem['top']
+                if abs(s['y']-endpoint)>space*.6:continue
             beams=max(beams,FLAGS[s['code']])
     return (F(2) if hollow else F(1,2**beams)),beams,stem
 
 
 def _instrument(h, staff, hat_position):
+    if h.get('musescore4'):
+        from .musescore4 import instrument
+        return instrument(h,staff)
     step=round((h['y']-staff['top'])/(staff['space']/2))
     code=h['code']
     if code == 0xE0B3: return 'crash'
@@ -169,11 +179,15 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             nearby_stems=[s for s in stems if min(abs(s['top']-h['y']),abs(s['bottom']-h['y']))<space*3 and h['x']-space*.5<s['x0']<h['x']+space*1.8]
             shared=any(min(abs(s['x0']-a['x']),abs(s['x0']-a['x']-a['width']))<space*.5 for s in nearby_stems for a in groups[-1]['heads'])
         else: shared=False
-        if groups and getattr(page,'outline_printer',False):
+        if groups and (getattr(page,'outline_printer',False) or getattr(page,'musescore4',False)):
             stem=_head_duration(page,[h],symbols,stems,space)[2]
             previous_stems=[_head_duration(page,[a],symbols,stems,space)[2] for a in groups[-1]['heads']]
             shared=stem is not None and any(other is stem for other in previous_stems)
         close=groups and abs(groups[-1]['x']-h['x'])<space*.48
+        if getattr(page,'musescore4',False) and groups:
+            # Simultaneous heads can be displaced, but adjacent notes on
+            # different stems must never become a chord by x alone.
+            close=close and abs(groups[-1]['x']-h['x'])<space*.1
         if groups and (close or shared):
             groups[-1]['heads'].append(h)
         else: groups.append(dict(x=h['x'],heads=[h]))
@@ -193,6 +207,9 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             count=int(c['text'])
             if len(members)==count:
                 tuplet_ranges.append((members[0]['x']-.1,members[-1]['x']+.1,F(2 if count==3 else 4,count)))
+    if getattr(page,'musescore4',False):
+        from .musescore4 import bracket_tuplets
+        tuplet_ranges.extend(bracket_tuplets(page,staff,groups))
     cursor=F(0); grace=[]
     for group in groups:
         hs=group['heads']; x=group['x']
@@ -427,6 +444,8 @@ def read_pdf(path, render_dir=None):
     with pdfplumber.open(path) as pdf:
         if len(pdf.pages)>30: raise UnsupportedPDF('PDF는 30쪽까지 올릴 수 있어요')
         creator=str(pdf.metadata.get('Creator',''))
+        ms4=bool(re.search(r'MuseScore(?: Studio)? Version:\s*4\.',creator))
+        ms4_version=tuple(map(int,re.search(r'Version:\s*(4)\.(\d+)',creator).groups())) if ms4 else None
         for page in pdf.pages:
             # Phone scans often store one page as a large photo (page size in pixels).
             if not page.chars and page.images:
@@ -435,7 +454,13 @@ def read_pdf(path, render_dir=None):
             if not page.chars:
                 from .outline import recover_page
                 page=recover_page(page)
+            if ms4:
+                from .musescore4 import prepare_page
+                page=prepare_page(page)
             staffs=_staffs(page); symbols=_glyphs(page)
+            if ms4:
+                for symbol in symbols:
+                    symbol['musescore4']=True;symbol['musescore4_version']=ms4_version
             fonts.update(c['fontname'].split('+')[-1] for c in page.chars)
             inventory.update(hex(s['code']) for s in symbols)
             if not staffs or not any(s['code'] in HEADS|set(RESTS) for s in symbols):
@@ -452,8 +477,12 @@ def read_pdf(path, render_dir=None):
                     if h['code']==0xE0A9 and staff['x0']<=h['x']<staff['x1'] and staff['top']-staff['space']*3<h['y']<=staff['top']+staff['space']*.2:
                         positions[round((h['y']-staff['top'])/(staff['space']/2))]+=1
             hat_position=positions.most_common(1)[0][0] if positions else -1
+            page_bars=[]
             for staff in staffs:
-                if getattr(page,'outline_printer',False):
+                if ms4:
+                    from .musescore4 import read_bar
+                    bar=read_bar(page,staff,symbols,hat_position,signature)
+                elif getattr(page,'outline_printer',False):
                     from .outline_printer import read_bar
                     bar=read_bar(page,staff,symbols,hat_position,signature)
                 else:bar=_read_bar(page,staff,symbols,hat_position,signature)
@@ -461,6 +490,11 @@ def read_pdf(path, render_dir=None):
                     from .outline import review_unknown
                     review_unknown(page,bar)
                 signature=bar['time_signature']
+                page_bars.append(bar)
+            if ms4:
+                from .musescore4 import directions
+                directions(page,staffs,page_bars)
+            for bar in page_bars:
                 count=bar.get('multi_measure_rest',1)
                 for rest_index in range(count):
                     expanded_bar=deepcopy(bar)
@@ -470,7 +504,10 @@ def read_pdf(path, render_dir=None):
     if bpm is None:
         bpm=120.;_review(bars[0],'빠르기를 읽지 못했어요. BPM을 확인해 주세요')
     if not 20<=bpm<=400:raise UnsupportedPDF('읽은 BPM이 허용 범위(20~400)를 벗어났어요')
-    mapping,questions=_score_mapping(bars)
+    if ms4:
+        from .musescore4 import apply_mapping
+        mapping,questions=apply_mapping(bars)
+    else:mapping,questions=_score_mapping(bars)
     _cross_bar_ties(bars)
     state='closed_hat';printer_cymbal='closed_hat'
     for i,bar in enumerate(bars):
@@ -484,7 +521,7 @@ def read_pdf(path, render_dir=None):
             if printer_cymbal=='ride':
                 for hit in bar['hits']:
                     if hit.get('source_head')=='0xe0a9' and hit.get('source_step') in (-1,0):hit['instrument']='ride'
-        if 'h.h' in text or 'h,h' in text or 'hihat' in text or 'hi-hat' in text:
+        if not ms4 and ('h.h' in text or 'h,h' in text or 'hihat' in text or 'hi-hat' in text):
             if 'open' in text:state='open_hat'
             if 'clos' in text:state='closed_hat'
         close_controls=sorted(s['x'] for s in bar['symbols'] if s['code']==0xE5E5)

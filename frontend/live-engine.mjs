@@ -1,5 +1,5 @@
 // Browser/AudioWorklet/Node share this exact module. No DOM, network or model.
-export const LIVE_PARAMETERS = Object.freeze({version:1,fftSize:1024,hop:256,refractorySeconds:.045,historyFrames:96,thresholdRatio:2.8,peakDecay:.992,peakFraction:.15,minimumFlux:.012,clickExclusionSeconds:.035,clickFrequency:2400,localWindowTicks:32});
+export const LIVE_PARAMETERS = Object.freeze({version:2,fftSize:2048,hop:256,refractorySeconds:.045,historyFrames:96,thresholdRatio:2.8,peakDecay:.97,peakFraction:.5,minimumFlux:.012,clickExclusionSeconds:.035,clickFrequency:2400,localWindowTicks:32,tracker:'hmm',beamWidth:24,energyRatio:1.5});
 export const toleranceMs = sixteenthSeconds => Math.min(40, .18*sixteenthSeconds*1000);
 export const family = name => name==='kick'||name==='pedal_hat'?'kick':(/hat|crash|ride|china|splash/.test(name)?'cymbal':'snare');
 const median = values => { if(!values.length)return 0; const a=[...values].sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2; };
@@ -24,7 +24,7 @@ class Spectrum {
   }
 }
 
-export class OnsetDetector {
+export class SingleFluxDetector {
   constructor(sampleRate, parameters={}) {
     this.sampleRate=sampleRate;this.p={...LIVE_PARAMETERS,...parameters};this.fft=new Spectrum(this.p.fftSize);
     this.ring=new Float32Array(this.p.fftSize);this.previous=new Float64Array(this.p.fftSize/2);
@@ -74,7 +74,7 @@ export class OnsetDetector {
   }
 }
 
-export class LiveFollower {
+export class LocalFollower {
   constructor(events,bpm,{startMeasure=1,startTick=null,startTime=null,barTicks=16}={}) {
     this.scoreBpm=bpm;this.tickSeconds=15/bpm;this.baseTick=startTick??(startMeasure-1)*barTicks;this.barTicks=barTicks;
     const grouped=new Map();events.forEach((event,index)=>{
@@ -156,4 +156,152 @@ export class LiveFollower {
       tick:this.offset===null?this.baseTick:Math.max(this.baseTick,(now-this.offset)/this.tickSeconds),
       matched:this.notes.filter(n=>n.status!=='missed').length,revision:this.revision};
   }
+}
+
+// Independent adaptive novelty streams. Simultaneous kick and cymbal attacks
+// remain two observations; the follower coalesces their rhythmic timestamp.
+export class OnsetDetector {
+  constructor(sampleRate,parameters={}) {
+    this.sampleRate=sampleRate;this.p={...LIVE_PARAMETERS,...parameters};this.fft=new Spectrum(this.p.fftSize);
+    this.ring=new Float32Array(this.p.fftSize);this.previous=new Float64Array(this.p.fftSize/2);
+    this.samples=0;this.offset=0;this.clicks=[];this.pendingEvents=[];
+    this.bands=Array.from({length:3},()=>({history:[],powerHistory:[],previous:0,previousPower:0,peak:0,pending:null,last:-Infinity}));
+  }
+  excludeClick(time){this.clicks.push(time);}
+  process(samples) {
+    const events=[],names=['kick','snare','cymbal'];
+    for(const value of samples){
+      this.ring[this.offset]=Number.isFinite(value)?value:0;this.offset=(this.offset+1)%this.ring.length;this.samples++;
+      if(this.samples<this.ring.length||this.samples%this.p.hop)continue;
+      this.fft.transform(this.ring,this.offset);
+      const novelty=[0,0,0],powerByBand=[0,0,0],time=(this.samples-this.ring.length/2)/this.sampleRate;
+      const clicking=this.clicks.some(t=>Math.abs(t-time)<=this.p.clickExclusionSeconds);
+      let clickPower=0,totalPower=0;
+      for(let k=1;k<this.previous.length;k++){
+        const frequency=k*this.sampleRate/this.ring.length;
+        if(frequency<30||frequency>Math.min(14000,this.sampleRate*.48))continue;
+        const magnitude=Math.sqrt(Math.hypot(this.fft.real[k],this.fft.imag[k])/this.ring.length);
+        const delta=Math.max(0,magnitude-this.previous[k]);this.previous[k]=magnitude;
+        const power=magnitude**4;totalPower+=power;
+        if(Math.abs(frequency-this.p.clickFrequency)<300){clickPower+=power;if(clicking)continue;}
+        const band=frequency<180?0:frequency<2500?1:2;
+        novelty[band]+=delta;powerByBand[band]+=power;
+      }
+      const clickOnly=clicking&&clickPower>totalPower*.60;
+      for(let b=0;b<3;b++){
+        const state=this.bands[b],audible=powerByBand[b]>=Math.max(...powerByBand)*[.02,.02,.005][b];
+        const flux=clickOnly||!audible?0:novelty[b]*[12,2,1][b];
+        const threshold=Math.max(this.p.minimumFlux,median(state.history)*this.p.thresholdRatio,state.peak*this.p.peakFraction);
+        state.peak=Math.max(flux,state.peak*this.p.peakDecay);
+        if(state.pending&&state.pending.strength>=flux){
+          const event=state.pending;
+          if(event.time-state.last>=this.p.refractorySeconds){state.last=event.time;this.pendingEvents.push({...event,band:b});}
+          state.pending=null;
+        }
+        const sortedPower=[...state.powerHistory].sort((a,b)=>a-b);
+        const noiseFloor=sortedPower[Math.floor(sortedPower.length*.2)]||0;
+        const risingEnergy=powerByBand[b]>noiseFloor*this.p.energyRatio;
+        if(flux>threshold&&flux>state.previous&&risingEnergy)state.pending={time,family:names[b],bands:[names[b]],strength:flux};
+        state.previous=flux;state.history.push(flux);if(state.history.length>this.p.historyFrames)state.history.shift();
+        state.powerHistory.push(powerByBand[b]);if(state.powerHistory.length>this.p.historyFrames)state.powerHistory.shift();
+      }
+      // A partial FFT window at a low drum's leading edge is broadband. Wait
+      // 20ms for stable band energy before publishing its independent events.
+      this.pendingEvents=this.pendingEvents.filter(event=>{
+        if(time-event.time<.020)return true;
+        if(!clickOnly&&powerByBand[event.band]>=Math.max(...powerByBand)*.02){
+          const {band,...publicEvent}=event;events.push({...publicEvent,detectedAt:this.samples/this.sampleRate});
+        }
+        return false;
+      });
+      this.clicks=this.clicks.filter(t=>t>time-1);
+    }
+    return events.sort((a,b)=>a.time-b.time);
+  }
+}
+
+// A bounded Viterbi beam over score positions and player-tempo hypotheses.
+// Every score position is eligible during global recovery. DTW is an explicit
+// alternative with a fixed tempo and no tempo transition lattice.
+export class LiveFollower extends LocalFollower {
+  constructor(events,bpm,options={}) {
+    super(events,bpm,options);this.method=options.method||LIVE_PARAMETERS.tracker;
+    this.beam=[];this.lastObservation=-Infinity;this.lastTarget=-1;this.stateChanges=[];this.confidence=1;
+  }
+  setLost(value,time){
+    if(value!==this.lost){this.stateChanges.push({time,lost:value});this.lost=value;}
+  }
+  initialize(){
+    if(this.beam.length)return;
+    const ratios=this.method==='dtw'?[1]:[.92,.96,1,1.04,1.08];
+    this.beam=ratios.map(r=>({index:this.cursor-1,seconds:this.tickSeconds/r,offset:this.offset,cost:Math.abs(1-r)*20,anchors:[]}));
+  }
+  advance(now){
+    const emitted=super.advance(now);
+    if(this.lastMatchedTime!==null&&now-this.lastMatchedTime>this.tickSeconds*this.barTicks*2&&this.cursor<this.targets.length)this.setLost(true,now);
+    return emitted;
+  }
+  hit(onset,decisionTime=onset.detectedAt??onset.time){
+    if(!this.targets.length)return [];
+    // Distinct band events within 30ms of one rhythmic target do not advance
+    // the score twice. They still remain separate in detector telemetry.
+    if(onset.time-this.lastObservation<=.030&&this.lastTarget>=0)return [];
+    this.lastObservation=onset.time;
+    if(this.offset===null)this.offset=onset.time-this.baseTick*this.tickSeconds;
+    this.initialize();const candidates=[];
+    const nominal=15/this.scoreBpm;
+    for(const state of this.beam){
+      candidates.push({...state,cost:state.cost+2.4,matched:false}); // insertion
+      let indices=[];
+      for(let j=Math.max(0,state.index+1);j<Math.min(this.targets.length,state.index+17);j++)indices.push(j);
+      // Global states are scored on every observation after loss; a sparse
+      // restart lattice is also retained while tracking to detect bar skips.
+      if(this.lost||this.unmatched>=2){for(let j=0;j<this.targets.length;j++)if(!indices.includes(j))indices.push(j);}
+      else if(state===this.beam[0]){for(let j=0;j<this.targets.length;j++)if(j%4===0&&!indices.includes(j))indices.push(j);}
+      for(const j of indices){
+        const target=this.targets[j],jump=this.lost||j<=state.index||j-state.index>16;
+        const predicted=state.offset+target.tick*state.seconds,error=onset.time-predicted;
+        if(!jump&&Math.abs(error)>Math.max(.24,state.seconds*1.9))continue;
+        if(jump&&!this.lost&&Math.abs(error)<state.seconds*this.barTicks*.8)continue;
+        const compatible=target.families.has(onset.family)||(onset.bands||[]).some(f=>target.families.has(f));
+        const residual=jump?0:Math.abs(error)/state.seconds;
+        const cost=state.cost+Math.min(residual*residual,3)+(!compatible?.85:0)
+          +(jump?Math.max(.4,5-this.unmatched*1.2)+Math.abs(j-state.index)*.003:Math.max(0,j-state.index-1)*.32);
+        const anchors=jump?[]:state.anchors.filter(a=>a.tick>=target.tick-32);
+        let seconds=state.seconds,offset=state.offset;
+        if(jump){offset=onset.time-target.tick*seconds;}
+        else if(Math.abs(error)<Math.max(.055,seconds*.45)){
+          anchors.push({tick:target.tick,time:onset.time});
+          const slopes=[];
+          if(this.method!=='dtw'&&anchors.length>=8)for(let a=0;a<anchors.length;a++)for(let b=a+1;b<anchors.length;b++){
+            const dt=anchors[b].tick-anchors[a].tick;if(dt>=16)slopes.push((anchors[b].time-anchors[a].time)/dt);
+          }
+          if(slopes.length)seconds=Math.max(nominal/1.5,Math.min(nominal/.6,median(slopes)));
+          if(anchors.length>=4)offset=median(anchors.map(a=>a.time-a.tick*seconds));
+        }
+        candidates.push({index:j,seconds,offset,cost,anchors,matched:true,error,jump});
+      }
+    }
+    candidates.sort((a,b)=>a.cost-b.cost);
+    const seen=new Set();this.beam=[];
+    for(const c of candidates){const key=`${c.index}:${Math.round(c.seconds/nominal*80)}`;if(seen.has(key))continue;seen.add(key);this.beam.push(c);if(this.beam.length>=LIVE_PARAMETERS.beamWidth)break;}
+    const best=this.beam[0];if(!best)return [];
+    const floor=best.cost;for(const s of this.beam)s.cost-=floor;
+    this.confidence=this.beam.length<2?1:Math.min(1,Math.max(0,(this.beam[1].cost-best.cost)/2));
+    if(!best.matched){if(++this.unmatched>=4)this.setLost(true,onset.time);return this.advance(onset.time);}
+    const emitted=[];const previousExpected=this.expected(this.targets[best.index].tick);
+    if(best.jump){
+      this.resyncs.push({time:onset.time,tick:this.targets[best.index].tick,method:this.method});
+      this.cursor=best.index;
+    }
+    while(this.cursor<best.index)emitted.push(...this.emit(this.targets[this.cursor++],'missed',null,null,decisionTime));
+    const target=this.targets[best.index];
+    const error=best.jump?0:best.error,ms=error*1000;
+    const status=Math.abs(ms)<=toleranceMs(this.tickSeconds)?'ok':ms<0?'early':'late';
+    emitted.push(...this.emit(target,status,onset.time,ms,decisionTime));
+    this.cursor=Math.max(this.cursor,best.index+1);this.lastTarget=best.index;
+    this.tickSeconds=best.seconds;this.offset=best.offset;this.lastMatchedTime=onset.time;this.unmatched=0;this.setLost(false,onset.time);
+    return emitted;
+  }
+  snapshot(now){return {...super.snapshot(now),confidence:this.confidence,resyncCount:this.resyncs.length,lastResync:this.resyncs.at(-1)||null,method:this.method};}
 }

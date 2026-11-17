@@ -1,5 +1,5 @@
 {
-  "code_commit": "d005b20eed90e38df26a7d970e9c85cc6d9b2678",
+  "code_commit": "30665dd7c653f20b5bcdb7782d5aad3febc11365",
   "files": {
     "backend/app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "backend/app/__main__.py": "9095a0ca9b465b7f13de280f76b5a4c4baeea26ab147447968f16904b7ac002f",
@@ -197,13 +197,13 @@
     "scripts/round10_calibration.py": "969057862d9ad24be7ce813bb99e2dc5ed0c468fd57eb0e22400548f447c516d",
     "scripts/round10_calibration_ui.py": "1e45da5bc6fa38b163afad28b3702734870695eaf9762df69c7fcdc2908dc78f",
     "scripts/round10_common.py": "29b041ed6c881a1d635c9852696abd446756b125e5f7afdaca959b7896798040",
-    "scripts/round10_confirmation.py": "56035a5243f997a14b9f3801006edda06799f443dff3c178dc7f7e0925421b96",
+    "scripts/round10_confirmation.py": "830d3c47dfe3a9e552b91c0175b3ea840aeecef48fe745e46fc71e62c93a5f7e",
     "scripts/round10_eval.mjs": "109273e7946e88d69a0dd5a6b52affbf5c8d426dc7f9ff4493f27893547ddade",
     "scripts/round10_latency.py": "5e005b7b6e8a0304daecf4fcefc6a20953324b83473fa9dc535fce96da23686f",
     "scripts/round10_measure.py": "9f00f1ba8bae5f10cc36074196813b657a10db39deca402acdc311b8d89be358",
     "scripts/round10_pdf.py": "b6e533e5ec221e0fad368a484cc6ead0620d2ae13cf69195b93d261a677e68b3",
     "scripts/round10_real.py": "04b8ae7cce66b448aa5d54d14841466956b8f3b4508ee0f5473b910e9acd95b9",
-    "scripts/round10_report.py": "61f93c2108963ccd982c549c14f43b6253931b701d1027f248cafea30582e4b0",
+    "scripts/round10_report.py": "9b6777f88178b5b3136462f0567d32cb580bab3e739fb394db4b92e43d3b6f79",
     "scripts/round10_synthetic.py": "34316278e2aa0ba6750a5eaa8c3ac982c118b1565ca2ba4faeb80b3d4c8fc87c",
     "scripts/round10_ui.py": "de98b179e86da686c8f46e2896faa4bb9ecd05e6fabadcef181874c292e49763",
     "scripts/run_fix_a_checks.py": "558cc26abf3b493779d9c077fdecededd6a89fed38a3cf9cf9e375ee2cc9421c",
@@ -302,5 +302,5 @@
     "P2": 0.98,
     "C1_ms": 3
   },
-  "at": "2026-11-17T05:54:14.839705+00:00"
+  "at": "2026-11-17T05:59:51.277308+00:00"
 }

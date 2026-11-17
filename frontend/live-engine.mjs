@@ -168,6 +168,19 @@ export class OnsetDetector {
     this.bands=Array.from({length:3},()=>({history:[],powerHistory:[],previous:0,previousPower:0,peak:0,pending:null,last:-Infinity}));
   }
   excludeClick(time){this.clicks.push(time);}
+  attackTime(estimate){
+    // Causal waveform leading edge inside the already available FFT ring.
+    // This refines coordinates only; detection thresholds are unchanged.
+    const sr=this.sampleRate,lo=Math.max(this.samples-this.ring.length,Math.floor((estimate-.008)*sr));
+    const hi=Math.min(this.samples-1,Math.ceil((estimate+.008)*sr));
+    let power=0,count=0,peak=0;
+    for(let i=Math.max(this.samples-this.ring.length,Math.floor((estimate-.016)*sr));i<lo;i++){power+=this.ring[i%this.ring.length]**2;count++;}
+    for(let i=lo;i<=hi;i++)peak=Math.max(peak,Math.abs(this.ring[i%this.ring.length]));
+    const threshold=Math.max(Math.sqrt(power/Math.max(1,count))*4,peak*.06,1e-6);
+    if(threshold>=peak)return estimate;
+    for(let i=lo+1;i<=hi;i++)if(Math.abs(this.ring[i%this.ring.length])>=threshold&&Math.abs(this.ring[(i-1)%this.ring.length])<threshold)return i/sr;
+    return estimate;
+  }
   process(samples) {
     const events=[],names=['kick','snare','cymbal'];
     for(const value of samples){
@@ -191,7 +204,7 @@ export class OnsetDetector {
       for(let b=0;b<3;b++){
         const state=this.bands[b],audible=powerByBand[b]>=Math.max(...powerByBand)*[.02,.02,.005][b];
         const flux=clickOnly||!audible?0:novelty[b]*[12,2,1][b];
-        const threshold=Math.max(this.p.minimumFlux,median(state.history)*this.p.thresholdRatio,state.peak*this.p.peakFraction);
+        const threshold=Math.max(this.p.minimumFluxByBand?.[b]??this.p.minimumFlux,median(state.history)*this.p.thresholdRatio,state.peak*this.p.peakFraction);
         state.peak=Math.max(flux,state.peak*this.p.peakDecay);
         if(state.pending&&state.pending.strength>=flux){
           const event=state.pending;
@@ -214,7 +227,7 @@ export class OnsetDetector {
           // attack by roughly a quarter analysis window. Report its attack
           // coordinate, not that early window-centre coordinate. This is a
           // sample-rate-derived timestamp correction, not a judge tolerance.
-          const {band,...publicEvent}=event;events.push({...publicEvent,time:publicEvent.time+this.p.fftSize/(4*this.sampleRate),detectedAt:this.samples/this.sampleRate});
+          const {band,...publicEvent}=event;events.push({...publicEvent,time:this.attackTime(publicEvent.time+this.p.fftSize/(4*this.sampleRate)),detectedAt:this.samples/this.sampleRate});
         }
         return false;
       });

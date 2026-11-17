@@ -2,6 +2,28 @@
 // headless evaluation. Nothing here has access to score notes or ground truth.
 import {toleranceMs} from './live-engine.mjs';
 export const median=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+// Theil-Sen initialization followed by Huber IRLS. Grid numbers are fixed
+// before fitting; intervals, missing notes and isolated extras are not beats.
+export function fitGrid(points,nominal){
+  const slopes=[];
+  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+    const dx=points[j].beat-points[i].beat;
+    if(dx>=2)slopes.push((points[j].time-points[i].time)/dx);
+  }
+  if(!slopes.length)return null;
+  let seconds=median(slopes),origin=median(points.map(a=>a.time-a.beat*seconds));
+  if(seconds<nominal/1.5||seconds>nominal/.6)return null;
+  for(let k=0;k<4;k++){
+    const residuals=points.map(a=>a.time-origin-a.beat*seconds);
+    const scale=Math.max(.004,1.4826*median(residuals.map(Math.abs))),limit=1.345*scale;
+    const weights=residuals.map(r=>Math.min(1,limit/Math.max(1e-9,Math.abs(r))));
+    const total=weights.reduce((a,b)=>a+b,0);
+    const x=points.reduce((s,p,i)=>s+weights[i]*p.beat,0)/total,y=points.reduce((s,p,i)=>s+weights[i]*p.time,0)/total;
+    const den=points.reduce((s,p,i)=>s+weights[i]*(p.beat-x)**2,0);
+    seconds=points.reduce((s,p,i)=>s+weights[i]*(p.beat-x)*(p.time-y),0)/den;origin=y-seconds*x;
+  }
+  return {seconds,origin};
+}
 export function countLabel(index,subdivision=1){
   const beat=Math.floor(index/subdivision)+1,part=((index%subdivision)+subdivision)%subdivision;
   return subdivision===1||part===0?String(beat):subdivision===2?'&':['','e','&','a'][part];
@@ -53,25 +75,31 @@ export class BeatClock {
       status:Math.abs(error)<=tolerance?'ok':error<0?'early':'late',bpm:60/this.seconds,
       detectedAt:onset.detectedAt??time};
     this.hits.push(hit);
-    // Circular phase concentration estimates tempo without assigning each
-    // onset an accumulating grid index. A target-tempo prior resolves octave
-    // aliases, while a recent-tempo prior keeps changes continuous. Try a
-    // sparse half-beat backbone as well as the chosen fine subdivision.
     const nominal=60/this.targetBpm;
-    this.anchors.push({time});this.anchors=this.anchors.filter(a=>time-a.time<=nominal*6);
+    // Judge first with past observations only, then update the next prediction.
+    // Reject an ambiguous nearest-grid assignment beyond 35% of one cell.
+    this.anchors.push({time});
+    this.anchors=this.anchors.filter(a=>time-a.time<=nominal*8);
     if(this.anchors.length>=6&&time-this.anchors[0].time>=nominal*2){
-      const at=this.beatAt(time);let best={cost:Infinity,seconds:this.seconds,division:this.subdivision};
-      const divisions=[...new Set([Math.min(2,this.subdivision),this.subdivision])];
-      for(const division of divisions)for(const k of [1000,...Array.from({length:501},(_,i)=>667+i*2)]){
-        const candidate=nominal*k/1000,period=candidate/division;let re=0,im=0;
-        for(const a of this.anchors){const phase=2*Math.PI*(a.time-time)/period;re+=Math.cos(phase);im+=Math.sin(phase);}
-        const strength=Math.hypot(re,im)/this.anchors.length;
-        const cost=1-strength+2*Math.log(candidate/nominal)**2+.08*Math.abs(Math.log(candidate/this.seconds))+(division>2?.03:0);
-        if(cost<best.cost)best={cost,seconds:candidate,division};
+      // Search the recent half-beat backbone before the fine-grid regression.
+      // A rare sixteenth or a missed eighth must not select a tempo alias.
+      const division=Math.min(2,this.subdivision),at=this.beatAt(time);let best=null;
+      for(let k=850;k<=1150;k+=2){
+        const seconds=nominal*k/1000,period=seconds/division;
+        const reference=time-at*seconds;
+        let re=0,im=0;
+        for(const a of this.anchors){const angle=2*Math.PI*(a.time-reference)/period;re+=Math.cos(angle);im+=Math.sin(angle);}
+        let phase=Math.atan2(im,re)/(2*Math.PI)*period;
+        phase+=median(this.anchors.map(a=>{const x=a.time-reference-phase;return x-Math.round(x/period)*period;}));
+        const origin=reference+phase;
+        const residuals=this.anchors.map(a=>Math.abs(a.time-origin-Math.round((a.time-origin)/period)*period));
+        const cost=residuals.reduce((s,r)=>s+Math.min(r,.035)**2,0)/residuals.length+.01*Math.log(seconds/this.seconds)**2;
+        if(!best||cost<best.cost)best={seconds,origin,cost};
       }
-      this.seconds=.65*this.seconds+.35*best.seconds;this.origin=time-at*this.seconds;
-      const residuals=this.anchors.map(a=>a.time-(this.origin+Math.round(this.beatAt(a.time)*best.division)/best.division*this.seconds));
-      this.origin+=median(residuals);
+      const points=this.anchors.map(a=>({...a,beat:Math.round((a.time-best.origin)/best.seconds*this.subdivision)/this.subdivision}))
+        .filter(a=>Math.abs(a.time-best.origin-a.beat*best.seconds)<best.seconds/this.subdivision*.35);
+      const fit=points.length>=6?fitGrid(points,nominal):null;
+      if(fit&&Math.abs(Math.log(fit.seconds/best.seconds))<.02){this.seconds=fit.seconds;this.origin=fit.origin;}
     }
     this.lastBeat=beat;
     this.trace.push({time,bpm:60/this.seconds,beat:this.beatAt(time)});return hit;

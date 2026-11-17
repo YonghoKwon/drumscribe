@@ -1,0 +1,15 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>박자 점검 · drumscribe</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/scores.css"><link rel="stylesheet" href="/live.css"><link rel="stylesheet" href="/beat.css"><script type="module" src="/beat.js"></script></head>
+<body><header class="topbar no-print"><a class="wordmark" href="/">drumscribe</a><a class="btn quiet" href="/live.html">연주 점검</a><a class="btn quiet" href="/scores.html">PDF 악보</a></header>
+<main class="pdf-main"><h1>박자 점검</h1><p class="hint">악보 없이, 정한 BPM대로 고르게 치는지 확인해요. 반주 없는 드럼 소리를 들려주세요.</p>
+<p id="beatError" class="error" role="alert" hidden></p>
+<section id="beatControls">
+<div class="pdf-actions"><label>목표 BPM <input id="beatBpm" type="number" min="20" max="400" value="120" step=".1"></label><button id="beatTap" class="btn">탭 템포</button><span id="beatTapHint" class="hint">4번 이상 일정하게 눌러 주세요</span></div>
+<div class="pdf-actions"><label>박 격자 <select id="beatGrid"><option value="1">4분음표</option><option value="2" selected>8분음표</option><option value="4">16분음표</option></select></label><label>판정 기준 <select id="beatMode"><option value="target">목표 BPM 기준</option><option value="local">내 흐름 기준</option></select></label><label>한 마디 <select id="beatMeter"><option value="4">4박</option><option value="3">3박</option></select></label><label>준비 마디 <input id="beatLead" type="number" min="0" max="4" value="1"></label><label><input id="beatClick" type="checkbox"> 연주 중 박자 세기</label></div>
+<div class="pdf-actions"><label class="btn" for="beatFile">녹음 파일 선택</label><input id="beatFile" class="visually-hidden" type="file" accept="audio/*,.mp4,.m4a,.webm"><span id="beatFileName" class="hint"></span><button id="beatPlay" class="btn primary" disabled>파일로 박자 점검</button><button id="beatMic" class="btn">마이크로 시작</button><button id="beatStop" class="btn" disabled>끝내기</button></div>
+<p class="hint">PC localhost 마이크와 녹음 파일을 쓸 수 있어요. 파일은 실제 속도로 재생합니다.</p></section>
+<div class="live-readout" role="status"><p>현재 <strong id="beatCurrent">—</strong> BPM</p><p>목표 <strong id="beatTarget">120</strong> BPM</p><p id="beatOffset">첫 타격을 기다려요</p><p>맞음 <strong id="beatRatio">—</strong></p></div>
+<div class="beat-count" role="status"><span id="beatBar">준비</span><strong id="beatCount">—</strong></div>
+<svg id="beatStrip" viewBox="0 0 640 100" role="img" aria-label="박 격자와 타격 위치"></svg><p id="beatStatus" class="status" role="status"></p>
+<section id="beatSummary" hidden><h2>이번 연습</h2><p id="beatSummaryText"></p><h3>BPM 흐름</h3><svg id="beatTempo" viewBox="0 0 640 180" role="img" aria-label="시간에 따른 BPM 흐름"></svg><h3>빠름·늦음 분포</h3><svg id="beatHistogram" viewBox="0 0 640 180" role="img" aria-label="타격 어긋남 분포"></svg><h3>박 위치별 평균 어긋남</h3><div id="beatPositions" class="beat-positions"></div></section>
+</main></body></html>

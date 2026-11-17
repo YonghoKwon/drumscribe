@@ -1,0 +1,13 @@
+#beatStrip, #beatTempo, #beatHistogram { width: 100%; min-height: 100px; margin: 16px 0; border: 1px solid var(--line); background: var(--floor); }
+#beatStrip line, #beatTempo line { stroke: var(--line); }
+#beatStrip circle { fill: var(--brass-deep); }
+#beatStrip circle[data-status=early] { fill: var(--early); }
+#beatStrip circle[data-status=late] { fill: var(--late); }
+#beatTempo polyline { fill: none; stroke: var(--brass-deep); stroke-width: 2; }
+#beatHistogram rect { fill: var(--brass-deep); }
+svg text { fill: var(--ink-soft); font-size: 12px; }
+.beat-positions { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 0; }
+.beat-positions span { padding: 8px 12px; border: 1px solid var(--line); }
+#beatOffset[data-direction=early] { color: var(--early); }
+#beatOffset[data-direction=late] { color: var(--late); }
+@media(max-width:500px) { .pdf-actions input[type=number] { max-width: 100px; } #beatControls .pdf-actions { gap: 10px; } }

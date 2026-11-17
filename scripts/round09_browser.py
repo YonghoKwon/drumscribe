@@ -1,0 +1,107 @@
+"""Real isolated HTTP + headless Chrome. No Computer Use or desktop browser."""
+import os,sys,time,subprocess,json,uuid
+from pathlib import Path
+import httpx
+import numpy as np
+import websocket
+from scripts.round09_common import *
+from scripts.round07_fixture import vector_pdf,audio_fixture
+from scripts.round07_browser_smoke import Headless as PreviousHeadless
+from scripts import round06_browser_smoke as browser_lib
+
+BASE='http://127.0.0.1:8770'
+class Headless(PreviousHeadless):
+    def __init__(self,dest):
+        self.counter=0;self.exceptions=[];self.profile=dest/('chrome-'+uuid.uuid4().hex);self.profile.mkdir(parents=True)
+        self.log=(dest/'chrome.log').open('ab')
+        self.process=subprocess.Popen(['C:/Program Files/Google/Chrome/Application/chrome.exe','--headless=new','--user-data-dir='+str(self.profile),
+            '--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--no-first-run','--no-default-browser-check',
+            '--disable-background-networking','--disable-sync','--autoplay-policy=no-user-gesture-required','--use-fake-device-for-media-stream',
+            '--use-fake-ui-for-media-stream','--window-size=1280,1000','about:blank'],stdout=self.log,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
+        active=self.profile/'DevToolsActivePort'
+        for _ in range(100):
+            if active.exists():break
+            time.sleep(.1)
+        port=active.read_text().splitlines()[0]
+        tab=httpx.put(f'http://127.0.0.1:{port}/json/new?{BASE}/live.html').json()
+        self.ws=websocket.create_connection(tab['webSocketDebuggerUrl'],timeout=60,suppress_origin=True)
+        self.command('Runtime.enable');self.command('Page.enable');self.wait("document.readyState==='complete'&&!!window.liveTest")
+    def wait(self,expression,seconds=120):
+        end=time.monotonic()+seconds
+        while time.monotonic()<end:
+            if self.js(expression):return
+            err=self.js("['pdfError','liveError','beatError'].map(id=>document.getElementById(id)).filter(e=>e&&!e.hidden).map(e=>e.textContent).join(' / ')")
+            if err:raise RuntimeError(err)
+            time.sleep(.1)
+        raise TimeoutError(expression)
+
+class Session:
+    def __enter__(self):
+        self.dest=OUT/'browser';self.dest.mkdir(parents=True,exist_ok=True);self.log=(self.dest/'server.log').open('ab')
+        self.server=subprocess.Popen([sys.executable,'scripts/isolated_server.py','--port','8770','--job-root',str(self.dest/'api')],
+            stdout=self.log,stderr=subprocess.STDOUT,env={**os.environ,'PYTHONUTF8':'1','PYTHONDONTWRITEBYTECODE':'1','HF_HUB_OFFLINE':'1'},creationflags=subprocess.CREATE_NO_WINDOW)
+        for _ in range(150):
+            if self.server.poll() is not None:raise RuntimeError('Port 8770 unavailable; no existing process stopped')
+            try:
+                if httpx.get(BASE+'/health').status_code==200:break
+            except httpx.HTTPError:pass
+            time.sleep(.1)
+        browser_lib.OUT=self.dest;browser_lib.BASE=BASE
+        self.browser=Headless(self.dest);return self
+    def __exit__(self,*exc):
+        try:self.browser.close()
+        finally:self.server.terminate();self.server.wait(timeout=30);self.log.close()
+    def upload_pdf(self,path):
+        b=self.browser;b.command('Page.navigate',dict(url=BASE+'/scores.html'));b.wait("typeof action==='function'&&!actionPending")
+        b.upload('#pdfFile',path);b.js("document.getElementById('pdfForm').requestSubmit();true");b.wait('!!pdfId&&!!pdfScore&&!actionPending')
+        b.js("document.getElementById('pdfConfirm').click();true");b.wait('pdfState.confirmed&&!actionPending');return b.js('pdfState.practice_job_id')
+
+def audio_render(b):
+    return b.js("""(async()=>{
+      const {BeatPlan,scheduleClick}=await import('/timing-engine.mjs');const {OnsetDetector}=await import('/live-engine.mjs');
+      const rows=[];
+      for(const sr of [44100,48000])for(const subdivision of [1,2,4]){
+        const plan=new BeatPlan({bpm:240,startTime:1.2,leadBars:1,startBar:33,subdivision,soundBars:2,silentBars:2});
+        const ctx=new OfflineAudioContext(1,sr*6,sr),events=[];
+        for(let i=plan.first;plan.at(i).time<5.8;i++){const e=plan.at(i);events.push(e);if(e.audible)scheduleClick(ctx,e);}
+        const rendered=await ctx.startRendering(),pcm=rendered.getChannelData(0),d=new OnsetDetector(sr),errors=[];
+        for(const e of events.filter(e=>e.audible)){d.excludeClick(e.time);let found=null;for(let j=Math.floor(e.time*sr);j<Math.min(pcm.length,(e.time+.012)*sr);j++)if(Math.abs(pcm[j])>.001){found=j/sr;break;}errors.push(found===null?null:(found-e.time)*1000);}
+        let hits=[];for(let j=0;j<pcm.length;j+=128)hits.push(...d.process(pcm.subarray(j,j+128)));
+        rows.push({sr,subdivision,errors_ms:errors,click_only_hits:hits.length,lead:events.filter(e=>e.lead).length,first_measure:plan.at(0).measure,pattern:events.filter(e=>e.index>=0&&e.strong).map(e=>e.audible)});
+      }return rows;
+    })()""")
+
+def core(session):
+    b=session.browser;report=dict(checks={},screens=[]);check=report['checks']
+    pdf=vector_pdf(session.dest/'한글 연습.pdf');jid=session.upload_pdf(pdf)
+    audio=session.dest/'self-made.wav';audio_fixture(audio,measures=2)
+    for width in (1280,390):
+        b.command('Emulation.setDeviceMetricsOverride',dict(width=width,height=900,deviceScaleFactor=1,mobile=width==390))
+        b.command('Page.navigate',dict(url=BASE+f'/live.html?job={jid}'));b.wait("!!window.liveTest&&!document.getElementById('liveControls').hidden")
+        b.js("document.getElementById('liveMeasure').value=2;document.getElementById('liveLead').value=2;document.getElementById('liveSubdivision').value=4;document.getElementById('liveDetailed').checked=false;document.getElementById('liveStartBpm').value=240;document.getElementById('liveMeasure').dispatchEvent(new Event('change'));true")
+        b.wait("document.getElementById('livePreparation').textContent.includes('2마디부터')")
+        b.upload('#liveFile',audio);b.js("document.getElementById('livePlay').click();true");b.wait('window.liveTest.running')
+        b.wait("document.querySelectorAll('#liveMarks .live-current').length===2")
+        check[f'live_{width}_two_bars']=b.js("document.querySelector('.live-reference').getAttribute('d')!==null&&document.querySelector('.live-performance').getAttribute('d')!==null")
+        check[f'live_{width}_rests']=b.js("window.liveTest.renderer.Sheet.SourceMeasures.length===5")
+        b.screen(f'core-live-{width}.png');report['screens'].append(str(session.dest/f'core-live-{width}.png'))
+        b.wait('window.liveTelemetry.finished',30)
+        check[f'live_{width}_played']=b.js('window.liveTest.timing.hits.length>0')
+        check[f'live_{width}_no_lead_judgment']=b.js('window.liveTest.timing.hits.every(h=>h.time>=window.liveTest.timing.startTime)')
+        b.command('Page.navigate',dict(url=BASE+'/beat.html'));b.wait('!!window.beatTest')
+        for _ in range(4):b.js("document.getElementById('beatTap').click();true");time.sleep(.25)
+        check[f'tap_{width}']=b.js("Number(document.getElementById('beatBpm').value)>200&&Number(document.getElementById('beatBpm').value)<280")
+        b.js("document.getElementById('beatBpm').value=120;document.getElementById('beatLead').value=0;document.getElementById('beatMode').value='local';true")
+        b.upload('#beatFile',audio);b.js("document.getElementById('beatPlay').click();true");b.wait('window.beatTest.running');b.wait('window.beatTelemetry.finished',30)
+        check[f'beat_{width}_results']=b.js("!document.getElementById('beatSummary').hidden&&!!document.querySelector('#beatTempo polyline')&&document.querySelectorAll('#beatPositions span').length===8&&window.beatTelemetry.summary.hits>0")
+        b.screen(f'core-beat-{width}.png');report['screens'].append(str(session.dest/f'core-beat-{width}.png'))
+    b.js("document.getElementById('beatMic').click();true");b.wait('window.beatTest.running',20)
+    check['localhost_fake_microphone']=b.js('window.beatTest.context.state==="running"');b.js('window.beatTest.stop()')
+    report['T4']=audio_render(b)
+    check['T4']=all(r['click_only_hits']==0 and r['first_measure']==33 and r['lead']==4*r['subdivision'] and all(e is not None and abs(e)<=5 for e in r['errors_ms']) and r['pattern'][:4]==[True,True,False,False] for r in report['T4'])
+    report['exceptions']=b.exceptions;report['pass']=all(check.values()) and not b.exceptions
+    write(OUT/'core-ui.json',report);print(report,flush=True)
+    return report
+
+if __name__=='__main__':
+    with Session() as session:core(session)

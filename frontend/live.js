@@ -74,8 +74,8 @@ function accept(notes){for(const n of notes){visibleNotes.set(n.index,n);if(n.pl
 function paint(){
   if(!running)return;const now=ctx.currentTime;accept(follower.advance(now));const state=follower.snapshot(now);const timing=beatClock.snapshot(now);referenceTick=follower.baseTick+timing.targetBeat*4;performanceTick=follower.baseTick+timing.beat*4;
   $('liveGap').textContent=`${Math.abs(timing.gapBeats).toFixed(2)}박 · ${Math.abs(timing.gapMs).toFixed(0)}ms ${timing.gapMs<0?'빠름':'늦음'}`;$('liveGap').dataset.direction=timing.gapMs<0?'early':'late';
-  const count=beatPlan.now(now);$('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?`준비 ${count.bar+beatPlan.leadBars+1}마디`:`${count.measure}마디`;
-  $('liveBpm').textContent=state.started?state.bpm.toFixed(1):'—';$('livePosition').dataset.lost=String(state.lost);
+  const count=beatPlan.now(Math.max(now,beatPlan.at(beatPlan.first).time));$('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?`준비 ${count.bar+beatPlan.leadBars+1}마디`:`${count.measure}마디`;
+  $('liveBpm').textContent=timing.bpm.toFixed(1);$('livePosition').dataset.lost=String(timing.lost);
   if(state.started)$('liveStatus').textContent='박자 위주의 빠른 표시 · 연주를 따라가고 있습니다';
   if(state.lost!==lastLost){window.liveTelemetry.trackerEvents.push({time:now,tick:state.tick,lost:state.lost});lastLost=state.lost;}
   if(state.lastResync){const resumed=state.lastResync;$('liveRecovery').textContent=`${Math.floor(resumed.tick/16)+1}마디에 다시 붙었어요 · 시작 후 ${Math.max(0,resumed.time-startAt).toFixed(1)}초`;}
@@ -83,7 +83,7 @@ function paint(){
   if(markRevision!==state.revision){drawMarks(state.started?state.tick:null);markRevision=state.revision;}
   else {for(const [kind,tick] of [['reference',referenceTick],['performance',performanceTick]]){const p=locate(tick),cursor=$('liveMarks')?.querySelector('.live-'+kind);if(p&&cursor)cursor.setAttribute('d',`M${p.x} ${p.y}v${p.h}`);}}
   if(pendingPaint.length){const drawn=pendingPaint;pendingPaint=[];requestAnimationFrame(()=>{const paintedAt=ctx?.currentTime??now;for(const note of drawn)window.liveTelemetry.paintEvents.push({index:note.index,onsetTime:note.played_time,paintedAt,status:note.status,expectedTime:note.expected_time});});}
-  const spot=locate(state.tick);if(spot&&spot.y!==lastRow){lastRow=spot.y;const box=$('liveScore').getBoundingClientRect();if(box.top+spot.y<100||box.top+spot.y+spot.h>innerHeight-40)window.scrollBy({top:box.top+spot.y-160,behavior:'smooth'});}
+  const spot=locate(performanceTick);if(spot&&spot.y!==lastRow){lastRow=spot.y;const box=$('liveScore').getBoundingClientRect();if(box.top+spot.y<100||box.top+spot.y+spot.h>innerHeight-40)window.scrollBy({top:box.top+spot.y-160,behavior:'smooth'});}
   frame=requestAnimationFrame(paint);
 }
 function click(time,strong=false){

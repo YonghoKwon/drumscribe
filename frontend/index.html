@@ -50,14 +50,14 @@
           <span>녹음 중 <span id="recTime" class="num">0:00</span></span>
           <button id="stop" type="button" class="btn" disabled>녹음 끝내기</button>
         </div>
-        <p id="fileName" class="file-name">WAV, MP3, M4A 파일을 여기에 끌어다 놓아도 됩니다</p>
+        <p id="fileName" class="file-name">영상(MP4)이나 음원(WAV, MP3, M4A)을 여기에 끌어다 놓아도 됩니다 · 최대 10분, 128MB</p>
       </div>
 
       <label class="fast-option"><input type="checkbox" name="mode" value="drums"><span>드럼만 녹음이라 빠르게 분석</span></label>
       <p id="modeHint" class="hint">드럼 소리를 골라 채보합니다.</p>
 
       <button id="submit" type="submit" class="btn primary wide" disabled>악보 만들기</button>
-      <p id="recordHint" class="hint">한 번에 10분, 128MB까지 올릴 수 있습니다. 분석은 이 PC 안에서만 이루어집니다.</p>
+      <p id="recordHint" class="hint"><strong>올릴 수 있는 크기: 한 번에 10분, 128MB까지.</strong> 분석은 이 PC 안에서만 이루어집니다.</p>
     </form>
   </section>
 
@@ -193,5 +193,9 @@
 </div>
 <audio id="audio" preload="none"></audio>
 
+<dialog id="limitDialog" class="settings limit-dialog" aria-labelledby="limitTitle">
+  <div class="sheet-head"><h2 id="limitTitle">파일을 올릴 수 없어요</h2><button class="btn quiet" type="button" data-close>닫기</button></div>
+  <div class="sheet-body"><p id="limitText"></p><p class="hint">분석 시간은 용량이 아니라 곡 길이로 정해져요. 4분 곡이면 약 45초 걸려요.</p></div>
+</dialog>
 </body>
 </html>

@@ -41,8 +41,9 @@
   .tabs a[aria-current="page"] { background: transparent; box-shadow: none; color: var(--ink); }
   .tabs a[aria-current="page"] svg { color: var(--brass-deep); }
   body.has-tabs { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
-  body[data-view="result"] .tabs, body[data-view="working"] .tabs { display: none; }
-  body.has-tabs[data-view="result"], body.has-tabs[data-view="working"] { padding-bottom: 0; }
+  /* Result view on a phone: the player sits right above the tab bar. */
+  body.has-tabs .player { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: 10px; }
+  body.has-tabs[data-view="result"] { padding-bottom: calc(var(--tabbar-h) + 150px + env(safe-area-inset-bottom)); }
 }
 
 /* Practice pages */
@@ -199,3 +200,13 @@ details.records .records-body { padding: 0 18px 16px; font-size: 14px; }
 html, body { overflow-x: clip; }
 .practice-page .score-scroll { max-width: 100%; overflow-x: auto; }
 .transport .btn.go:disabled, .transport .btn.stop:disabled { background: transparent; color: #6f7782; box-shadow: inset 0 0 0 1px #3a4049; }
+
+@media (max-width: 760px) {
+  .practice-page { padding-bottom: calc(var(--tabbar-h) + 120px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 560px) {
+  /* Fit the sheet to the phone instead of a 700px page that scrolls sideways. */
+  .score-scroll { margin: 0 -12px; padding: 0 0 20px; }
+  .score-scroll .sheet { min-width: 0; padding: 12px 2px; border-radius: 0; }
+}
+.limit-dialog .sheet-body p { font-size: 15px; line-height: 1.6; margin: 12px 0 0; }

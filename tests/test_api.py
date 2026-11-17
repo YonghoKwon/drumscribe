@@ -80,3 +80,13 @@ def test_listen_audio_is_compact_seekable_and_scoped(client):
         assert client.get('/api/jobs/'+'0'*32+'/audio/original').status_code == 404
     finally:
         service.release(job_id)
+
+
+def test_tailnet_https_proxy_is_same_origin(client):
+    host = 'desktop.example-tailnet.ts.net'
+    assert client.get('/health', headers={'Host': host}).status_code == 200
+    response = client.post('/api/jobs', headers={'Host': host, 'Origin': f'https://{host}'}, files={'file': ('x.txt', b'a')})
+    assert response.status_code == 415
+    response = client.post('/api/jobs', headers={'Host': host, 'Origin': 'https://other.example-tailnet.ts.net'}, files={'file': ('x.txt', b'a')})
+    assert response.status_code == 403
+    assert client.get('/health', headers={'Host': 'desktop.ts.net.attacker.example'}).status_code == 400

@@ -164,6 +164,22 @@ def recover_page(page):
             else:i+=1
     if not staffs:return result
     space=float(np.median([s['space'] for s in staffs]))
+    # Printer output can contain a vocal/melody staff above the drum staff.
+    # Select the actual percussion clef geometrically before measure splitting.
+    full_system=any(s['x1']-s['x0']>page.width*.65 for s in staffs)
+    result.outline_printer=full_system
+    if full_system:
+        # Keep exact beam rectangles, including short secondary hooks whose
+        # silhouette alone can resemble a rectangular rest.
+        result.rects=list(page.rects)
+        from .outline_printer import percussion_staffs
+        percussion=percussion_staffs(page,staffs)
+        if percussion:
+            rejected=[s for s in staffs if s not in percussion]
+            result.lines=[l for l in result.lines if not any(l['width']>25 and l['height']<.15
+                          and abs(l['x0']-s['x0'])<.2 and abs(l['x1']-s['x1'])<.2
+                          and s['top']-.2<=l['top']<=s['bottom']+.2 for s in rejected)]
+            staffs=percussion
     # Microsoft prints full-system staff lines; expose measure segments to the
     # existing importer, using actual vertical bar geometry (never equal slices).
     for s in staffs:
@@ -180,6 +196,10 @@ def recover_page(page):
         matched=matcher.match(path)
         if not matched:return False
         best,f=matched
+        if full_system:
+            from .outline_printer import geometric_glyph
+            geometric=geometric_glyph(path,f,space)
+            if geometric:best=geometric
         if best is None or (best[1]['code']<128 and best[0]>.04):
             # Legacy fonts also use a rounded, oblique diamond. Recognise its
             # area/convexity rather than distributing a GPL font outline.
@@ -191,8 +211,28 @@ def recover_page(page):
                     best=(.07,dict(code=0xE0DB,lo=-f['span']/2,span=f['span'],advance=f['span'][0],family='geometric-diamond'))
             if best is None:return False
         error,t=best;code=t['code'];lo=f['lo'];span=f['span']
+        if full_system and t['family']=='BravuraText' and code>=0xE000:
+            # BravuraText positions glyphs on a prose baseline. Geometry must
+            # use the corresponding music-font origin, not that text offset.
+            t=next((d for d in dictionary() if d['family']=='Bravura' and d['code']==code),t)
         size=max(span)/max(t['span']);x=lo[0]-t['lo'][0]*size;y=lo[1]-t['lo'][1]*size
         staff=min(staffs,key=lambda s:abs(y-(s['top']+s['bottom'])/2))
+        if full_system and f['parts']==1 and .8<f['ratio']<1.2 and space*.25<span[1]<space*.5:
+            if staff['top']-space*3<lo[1]<staff['bottom']+space*3:
+                code=0xE1E7;x=lo[0];y=lo[1]+span[1]/2;size=space*4
+        if full_system and y<staff['top']-space*.5:
+            fat_lines=[l for l in page.lines if l['width']>space*5 and l['height']<.15
+                       and abs(l['top']-(staff['top']+staff['bottom'])/2)<space*.3
+                       and l['x0']<x<l['x1']]
+            if fat_lines:
+                alternative=matcher.match(path,text_only=True)
+                if 0xE080<=code<=0xE089:
+                    code=ord('0')+code-0xE080
+                    t=dict(code=code,lo=[0,-1],span=[1,1],advance=span[0]/span[1],family='printer-geometric')
+                    size=span[1];x=lo[0];y=lo[1]+span[1]
+                elif alternative and alternative[0] and chr(alternative[0][1]['code']).isdigit():
+                    error,t=alternative[0];code=t['code'];size=max(span)/max(t['span'])
+                    x=lo[0]-t['lo'][0]*size;y=lo[1]-t['lo'][1]*size
         # Rounded rectangular whole/half rests can resemble an ordinary dash.
         # Their staff anchoring distinguishes them from short beams and text.
         near=min(staffs,key=lambda s:abs(lo[1]-s['top']-space))
@@ -201,6 +241,14 @@ def recover_page(page):
             if min(abs(lo[1]-whole),abs(lo[1]-half))<space*.15:
                 code=0xE4E3 if abs(lo[1]-whole)<abs(lo[1]-half) else 0xE4E4
                 x=lo[0];y=lo[1];size=space*4;staff=near
+        if full_system and not any(p[0]=='c' for p in path) and 1.7<f['ratio']<3.2 and space*.4<span[1]<space*.8:
+            ledgers=[l for l in page.lines if l['height']<.15 and abs(l['width']-span[0])<space*.5
+                     and abs(l['x0']-lo[0])<space*.3
+                     and min(abs(l['top']-lo[1]),abs(l['top']-lo[1]-span[1]))<space*.1]
+            if ledgers:
+                ledger=min(ledgers,key=lambda l:min(abs(l['top']-lo[1]),abs(l['top']-lo[1]-span[1])))
+                code=0xE4E3 if abs(ledger['top']-lo[1])<abs(ledger['top']-lo[1]-span[1]) else 0xE4E4
+                x=lo[0];y=lo[1];size=space*4
         if 0xE080<=code<=0xE089 and not (staff['x0']<=x<staff['x0']+space*8 and staff['top']-space*.2<lo[1]<staff['bottom'] and span[1]>space*1.3):
             alternative=matcher.match(path,text_only=True)
             if not alternative or alternative[0] is None:return False
@@ -220,9 +268,11 @@ def recover_page(page):
                 stems=[l for l in page.lines if l['width']<.3 and space*1.6<l['height']<space*12
                        and min(abs(l['x0']-x),abs(l['x0']-x-span[0]))<space*.5
                        and l['top']-space*.7<y<l['bottom']+space*.7]
-                if not stems and code not in (0xE0A2,0xE0A3):return False
-                if not stems and error>.025:return False
-            if code in RESTS and not staff['top']-space*.5<y<staff['bottom']+space*.5:return False
+                whole_cross=full_system and code==0xE0B3 and span[1]>space*1.3 and f['parts']>1
+                if not stems and code not in (0xE0A2,0xE0A3) and not whole_cross:return False
+                if not stems and error>(.04 if full_system else .025):return False
+            rest_margin=4 if full_system else .5
+            if code in RESTS and not staff['top']-space*rest_margin<y<staff['bottom']+space*rest_margin:return False
             if size>space*7:return False
         width=float(span[0]) if code>=0xE000 else float(t['advance']*size)
         if error>.04:
@@ -231,6 +281,7 @@ def recover_page(page):
                                  matrix=(1,0,0,1,float(x),float(page.height-y)),size=float(size),width=width,fontname='Outline-'+t['family']))
         result.chars[-1]['outline_ratio']=float(span[0]/span[1])
         result.chars[-1]['outline_descent']=t.get('descent',-.2)
+        if code in HEADS and full_system and not stems and (code in (0xE0A2,0xE0A3) or whole_cross):result.chars[-1]['outline_whole']=True
         return True
 
     for index,shape in enumerate(coalesce_nested(device.shapes,space)):
@@ -240,6 +291,10 @@ def recover_page(page):
         curved=any(p[0]=='c' for p in path)
         # Staffs, stems, bars and beam polygons remain original geometry.
         structural=not curved and (min(span)<space*.25 or (span[0]>space*1.6 and span[1]<space*.85))
+        if full_system and not curved and span[0]>space*.8 and space*.3<span[1]<space*.8:
+            # A filled beam/hook terminates on a stem; a rest has a ledger.
+            if any(l['width']<.3 and l['height']>space*1.6 and lo[0]-.5<l['x0']<lo[0]+span[0]+.5
+                   and min(abs(l['top']-lo[1]-span[1]/2),abs(l['bottom']-lo[1]-span[1]/2))<space*3 for l in page.lines):structural=True
         consumed=False
         if shape['fill'] and not structural:
             consumed=symbol(path)

@@ -33,6 +33,7 @@ def _glyphs(page):
         if 0xE000 <= code <= 0xF8FF:
             result.append(dict(code=code, x=c['x0'], y=page.height-c['matrix'][5],
                                size=c['size'], width=c['width']))
+            if c.get('outline_whole'):result[-1]['outline_whole']=True
     return result
 
 
@@ -95,7 +96,7 @@ def _head_duration(page, heads, symbols, stems, space):
             dy=min(abs(stem['top']-h['y']),abs(stem['bottom']-h['y']))
             if dx<space*.5 and dy<space*.7:
                 candidates.append((dx+dy*.3,stem))
-    hollow = any(h['code'] in (0xE0A2,0xE0A3) for h in heads)
+    hollow = any(h['code'] in (0xE0A2,0xE0A3) or h.get('outline_whole') for h in heads)
     if not candidates:
         return F(4) if hollow else F(1), 0, None
     stem=min(candidates,key=lambda x:x[0])[1]
@@ -158,7 +159,12 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             nearby_stems=[s for s in stems if min(abs(s['top']-h['y']),abs(s['bottom']-h['y']))<space*3 and h['x']-space*.5<s['x0']<h['x']+space*1.8]
             shared=any(min(abs(s['x0']-a['x']),abs(s['x0']-a['x']-a['width']))<space*.5 for s in nearby_stems for a in groups[-1]['heads'])
         else: shared=False
-        if groups and (abs(groups[-1]['x']-h['x'])<space*.48 or shared):
+        if groups and getattr(page,'outline_printer',False):
+            stem=_head_duration(page,[h],symbols,stems,space)[2]
+            previous_stems=[_head_duration(page,[a],symbols,stems,space)[2] for a in groups[-1]['heads']]
+            shared=stem is not None and any(other is stem for other in previous_stems)
+        close=groups and abs(groups[-1]['x']-h['x'])<space*.48
+        if groups and (close or shared):
             groups[-1]['heads'].append(h)
         else: groups.append(dict(x=h['x'],heads=[h]))
     for s in rests: groups.append(dict(x=s['x'],heads=[],rest=s))
@@ -184,7 +190,8 @@ def _read_bar(page, staff, symbols, hat_position, signature):
         if hs: duration,beams,stem=_head_duration(page,hs,symbols,stems,space)
         else: duration,beams,stem=RESTS[group['rest']['code']],0,None
         if not hs and group['rest']['code']==0xE4E3 and len(groups)==1: duration=expected
-        dots=[s for s in symbols if s['code']==0xE1E7 and space*.5<s['x']-x<space*2.7 and any(abs(s['y']-h['y'])<space for h in hs or [group.get('rest')])]
+        dot_limit=3.2 if getattr(page,'outline_printer',False) else 2.7
+        dots=[s for s in symbols if s['code']==0xE1E7 and space*.5<s['x']-x<space*dot_limit and any(abs(s['y']-h['y'])<space for h in hs or [group.get('rest')])]
         # Dots belonging to chord members occupy the same horizontal column.
         # Two distinct columns mean a double dot, not two chord noteheads.
         dot_columns=[]
@@ -414,11 +421,19 @@ def read_pdf(path, render_dir=None):
                         positions[round((h['y']-staff['top'])/(staff['space']/2))]+=1
             hat_position=positions.most_common(1)[0][0] if positions else -1
             for staff in staffs:
-                bar=_read_bar(page,staff,symbols,hat_position,signature)
+                if getattr(page,'outline_printer',False):
+                    from .outline_printer import read_bar
+                    bar=read_bar(page,staff,symbols,hat_position,signature)
+                else:bar=_read_bar(page,staff,symbols,hat_position,signature)
                 if hasattr(page,'outline_unknown'):
                     from .outline import review_unknown
                     review_unknown(page,bar)
-                signature=bar['time_signature'];bars.append(bar)
+                signature=bar['time_signature']
+                count=bar.get('multi_measure_rest',1)
+                for rest_index in range(count):
+                    expanded_bar=deepcopy(bar)
+                    if count>1:expanded_bar['multi_rest_index']=rest_index+1
+                    bars.append(expanded_bar)
             pages.append(dict(page=page.page_number,width=page.width,height=page.height,image=f'page-{page.page_number}.png'))
     if bpm is None:
         bpm=120.;_review(bars[0],'빠르기를 읽지 못했어요. BPM을 확인해 주세요')

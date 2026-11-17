@@ -1,0 +1,109 @@
+"""Geometry rules for full-system, textless printer output.
+
+Only scalar features/rules live here. No paths copied from user scores, font
+programs, filenames, reference annotations, or trained models are included.
+"""
+import numpy as np
+
+
+def percussion_staffs(page, staffs):
+    """A neutral percussion clef is two equal vertical rectangles on the staff."""
+    selected=[]
+    for staff in staffs:
+        space=staff['space']
+        marks=[r for r in page.rects if r.get('fill')
+               and .4*space<r['width']<.65*space and 1.8*space<r['height']<2.2*space
+               and staff['x0']<r['x0']<staff['x0']+space*4
+               and abs(r['top']-staff['top']-space)<space*.2]
+        if any(.6*space<abs(a['x0']-b['x0'])<space and abs(a['top']-b['top'])<.2
+               for a in marks for b in marks if a is not b):selected.append(staff)
+    return selected
+
+
+def geometric_glyph(path, f, space):
+    """Legacy angular X and rhythmic slash have a font-independent topology."""
+    if f['parts']!=1 or any(p[0]=='c' for p in path):return None
+    pts=np.array([p[1] for p in path if len(p)>1])
+    if len(pts)<4:return None
+    if np.linalg.norm(pts[0]-pts[-1])<.01:pts=pts[:-1]
+    span=f['span'];ratio=f['ratio']
+    area=abs(np.dot(pts[:,0],np.roll(pts[:,1],1))-np.dot(pts[:,1],np.roll(pts[:,0],1)))/2
+    density=area/np.prod(span)
+    code=None
+    # Four narrow diagonal arms, with four concave corners around the centre.
+    if len(pts)==12 and .8<ratio<1.1 and .9*space<span[1]<1.4*space and .15<density<.4:
+        a=np.roll(pts,-1,axis=0)-pts;b=np.roll(pts,-2,axis=0)-np.roll(pts,-1,axis=0)
+        turns=a[:,0]*b[:,1]-a[:,1]*b[:,0]
+        if min(sum(turns>1e-4),sum(turns < -1e-4))==4:code=0xE0A9
+    # Filled parallelogram used for a rhythmic slash, not a rest or a beam.
+    if len(pts)==4 and .55<ratio<.8 and 1.5*space<span[1]<2*space and .25<density<.45:
+        if abs(pts[0,0]-pts[3,0])<.01 and abs(pts[1,0]-pts[2,0])<.01:code=0xE0A4
+    if code is None:return None
+    return .03,dict(code=code,lo=-span/2,span=span,advance=float(span[0]),family='printer-geometric')
+
+
+def multirest(page, staff):
+    """Count above an H-shaped rest, supported by its two vertical end caps."""
+    s=staff['space'];middle=(staff['top']+staff['bottom'])/2
+    beams=[r for r in [*page.rects,*page.curves,*page.lines] if (r.get('fill') or r.get('linewidth',0)>s*.3) and r['width']>s*5
+           and r['height']<s*.8 and abs((r['top']+r['bottom'])/2-middle)<s*.25
+           and staff['x0']<r['x0']<r['x1']<staff['x1']]
+    for beam in beams:
+        caps=[l for l in page.lines if l['width']<.3 and s*.7<l['height']<s*2
+              and abs((l['top']+l['bottom'])/2-middle)<s*.3
+              and min(abs(l['x0']-beam['x0']),abs(l['x0']-beam['x1']))<s*.2]
+        if len(caps)<2:continue
+        digits=sorted([c for c in page.chars if c['text'].isdigit()
+                       and beam['x0']<c['x0']<beam['x1']
+                       and staff['top']-s*5<c['bottom']<staff['top']],key=lambda c:c['x0'])
+        if digits:
+            count=int(''.join(c['text'] for c in digits))
+            if 1<count<=128:return count
+    return None
+
+
+def read_bar(page, staff, symbols, hat_position, signature):
+    """Count independent stem-direction voices without summing concurrent time."""
+    from .importer import _read_bar, _stems, _head_duration, HEADS, RESTS
+    from fractions import Fraction as F
+    s=staff['space'];stems=_stems(page,staff)
+    local=[h for h in symbols if staff['x0']-.1<=h['x']<staff['x1']-.1
+           and staff['top']-s*3<=h['y']<=staff['bottom']+s*3]
+    partitions={0:[],1:[]}
+    controls=[h for h in symbols if h['code'] not in HEADS|set(RESTS)]
+    for h in local:
+        if h['code'] in HEADS:
+            _,_,stem=_head_duration(page,[h],symbols,stems,s)
+            voice=int(stem is not None and abs(stem['top']-h['y'])<abs(stem['bottom']-h['y']))
+            partitions[voice].append(h)
+        elif h['code'] in RESTS:
+            voice=int(h['y']>staff['top']+s*3)
+            partitions[voice].append(h)
+    voices=[]
+    for voice,notes in partitions.items():
+        if notes:
+            bar=_read_bar(page,staff,[*controls,*notes],hat_position,signature)
+            for hit in [*bar['hits'],*bar.get('tie_continuations',[])]:hit['voice']=voice+1
+            for rhythm in bar['rhythm']:rhythm['voice']=voice+1
+            voices.append((voice+1,bar))
+    if not voices:
+        return _read_bar(page,staff,symbols,hat_position,signature)
+    base=voices[0][1]
+    base['voice_durations']={str(v):b['duration_quarters'] for v,b in voices}
+    base['duration_valid']=all(b['duration_valid'] for _,b in voices)
+    base['duration_quarters']=str(max(F(b['duration_quarters']) for _,b in voices))
+    # Retain every voice's evidence, including incomplete/overlong voices.
+    base['hits']=sorted([h for _,b in voices for h in b['hits']],key=lambda h:(h['tick'],h['voice'],h['source_xy'][0]))
+    base['rhythm']=sorted([h for _,b in voices for h in b['rhythm']],key=lambda h:(F(h['position']),h['voice']))
+    review=[]
+    for voice,b in voices:
+        for r in b['review']:
+            item={**r,'voice':voice} if r['reason']=='음길이 합이 박자표와 달라요' else r
+            if item not in review:review.append(item)
+    base['review']=review
+    continuations=[h for _,b in voices for h in b.get('tie_continuations',[])]
+    if continuations:base['tie_continuations']=continuations
+    count=multirest(page,staff)
+    if count:
+        base['multi_measure_rest']=count
+    return base

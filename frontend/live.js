@@ -1,6 +1,8 @@
 ﻿import {LiveFollower,family} from './live-engine.mjs';
 import {BeatClock,BeatPlan,ClickScheduler} from './timing-engine.mjs';
+import {FlowFollower} from './performance-engine.mjs';
 import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs';
+import {attachCalibration} from './calibration.mjs';
 let beatClock, referenceTick=0, performanceTick=0;
 let beatPlan,clickScheduler;
 let lapTimer,runOptions,cycle=0,cycleReports=[];
@@ -9,6 +11,7 @@ const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 let reference,scoreData,xmlDocument,renderer,geometry=[],barStarts=[],selectedFile,ctx,source,node,mute,micStream,recorder,recordChunks=[],inputFile;
 let running=false,follower,runToken=0,frame,timer,nextClick=0,startAt=0,lastRow=null,uploading=false,recordDone,resolveRecord;
 let markRevision=-1,pendingPaint=[],visibleNotes=new Map(),lastLost=false;
+const calibration=attachCalibration(document.getElementById('liveSheet'),()=>running);
 // Explicit telemetry for headless latency measurement; no server round-trip.
 window.liveTelemetry={paintEvents:[],onsets:[],audioStarted:null,finished:false};
 async function request(url,options){const r=await fetch(url,options),data=await r.json();if(!r.ok)throw new Error(typeof data.detail==='string'?data.detail:'입력값을 확인해 주세요');return data;}
@@ -108,7 +111,7 @@ function click(time,strong=false){
 }
 function scheduleClicks(){if(!running)return;beatPlan.audible=$('liveMetronome').checked;clickScheduler.pump();}
 async function begin(microphone,continuation=false){
-  if(running||uploading)return;if(!reference)throw new Error('기준 악보를 골라 주세요');
+  if(running||uploading)return;if(calibration.busy)throw new Error('지연 보정이 끝난 뒤 시작해 주세요.');if(!reference)throw new Error('기준 악보를 골라 주세요');
   if(!continuation){cycle=0;cycleReports=[];if($('liveLoop').checked){$('liveStartBpm').value=(scoreData.notation.bpm*Number($('liveLoopPercent').value)/100).toFixed(1);$('livePercent').value=$('liveLoopPercent').value;}}
   const measure=Number($('liveMeasure').value),bpm=Number($('liveStartBpm').value),offset=Number($('liveOffset').value);
   if(!Number.isInteger(measure)||measure<1||measure>barStarts.length||!Number.isFinite(bpm)||bpm<20||bpm>400||!Number.isFinite(offset)||offset<0)throw new Error('시작 마디·BPM·파일 위치를 확인해 주세요');
@@ -122,7 +125,7 @@ async function begin(microphone,continuation=false){
   ctx=new AudioContext({latencyHint:'interactive',sampleRate:44100});await ctx.resume();await ctx.audioWorklet.addModule('/live-worklet.mjs');
   node=new AudioWorkletNode(ctx,'drum-onsets');mute=ctx.createGain();mute.gain.value=0;node.connect(mute).connect(ctx.destination);
   inputFile=selectedFile;runToken++;const token=runToken;lastLost=false;$('liveRecovery').textContent='';window.liveTelemetry={paintEvents:[],onsets:[],trackerEvents:[],audioStarted:null,finished:false,sampleRate:ctx.sampleRate};
-  if(microphone){micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});source=ctx.createMediaStreamSource(micStream);
+  if(microphone){micStream=await navigator.mediaDevices.getUserMedia(calibration.constraints());source=ctx.createMediaStreamSource(micStream);await calibration.configure(node,micStream,ctx);
     recorder=new MediaRecorder(micStream);recordChunks=[];recordDone=new Promise(resolve=>resolveRecord=resolve);
     recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data);};recorder.onstop=()=>{const type=recorder.mimeType;inputFile=new File(recordChunks,`practice.${type.includes('mp4')?'m4a':'webm'}`,{type});resolveRecord();};recorder.start();
   }else{
@@ -134,22 +137,20 @@ async function begin(microphone,continuation=false){
   beatPlan=new BeatPlan({bpm,startTime:startAt,leadBars:lead,barBeats:barStarts[measure-1].length/4,startBar:measure,subdivision:Number($('liveSubdivision').value),audible:$('liveMetronome').checked,...training});
   clickScheduler=new ClickScheduler(ctx,beatPlan,time=>node.port.postMessage({type:'click',time}));
   const endTick=barStarts[runOptions.end-1].tick+barStarts[runOptions.end-1].length;
-  follower=new LiveFollower(scoreData.events.filter(e=>e.grid_tick<endTick),scoreData.notation.bpm,{startTick:barStarts[measure-1].tick,startTime:count?startAt:null,barTicks:barStarts[measure-1].length});
+  beatClock=new BeatClock({bpm,startTime:startAt,subdivision:4,barBeats:barStarts[measure-1].length/4,mode:'local'});
+  follower=new FlowFollower(scoreData.events.filter(e=>e.grid_tick<endTick),scoreData.notation.bpm,{clock:beatClock,startTick:barStarts[measure-1].tick,startTime:count?startAt:null,barTicks:barStarts[measure-1].length});
   // A user-entered count-in BPM is the initial player tempo; score BPM stays
   // separate in the large readout and tolerance follows the player's clock.
   follower.tickSeconds=15/bpm;if(count)follower.offset=startAt-follower.baseTick*follower.tickSeconds;
-  beatClock=new BeatClock({bpm,startTime:startAt,subdivision:2,barBeats:barStarts[measure-1].length/4});
   node.port.onmessage=e=>{if(token!==runToken||!running||e.data.type!=='onsets')return;for(const onset of e.data.events)if(onset.time>=startAt-.050){
-    window.liveTelemetry.onsets.push(onset);const hit=beatClock.hit(onset);
+    window.liveTelemetry.onsets.push(onset);const notes=follower.hit(onset,ctx.currentTime),hit=follower.lastTimingHit;accept(notes);
     if(hit)pendingPaint.push({index:beatClock.hits.length,played_time:onset.time,status:hit.status,expected_time:onset.time-hit.offset_ms/1000});
-    const before=follower.resyncs.length,notes=follower.hit(onset,ctx.currentTime);accept(notes);
-    const reliable=notes.find(n=>n.played_time===onset.time&&n.status==='ok');
-    if(hit&&reliable&&!follower.lost&&follower.confidence>=.8&&follower.resyncs.length===before)beatClock.correct((reliable.grid_tick-follower.baseTick)/4,onset.time);
   }};
   visibleNotes.clear();pendingPaint=[];lastRow=null;markRevision=-1;running=true;busy(true);$('liveFinal').hidden=true;$('liveStatus').textContent=count?'카운트인 뒤 시작합니다':'첫 타격을 기다리고 있습니다';
   source.connect(node);
   if(!microphone){source.connect(ctx.destination);window.liveTelemetry.audioStarted=startAt;source.start(startAt,offset);source.onended=()=>{if(running&&token===runToken)action(()=>finish(true));};}
   else window.liveTelemetry.audioStarted=startAt;
+  await ctx.resume();
   timer=setInterval(scheduleClicks,25);scheduleClicks();paint();
   const seconds=loop?(endTick-barStarts[measure-1].tick)/4*60/bpm:600;
   lapTimer=setTimeout(()=>{if(running&&token===runToken)action(()=>finish(!loop,loop));},(startAt-ctx.currentTime+seconds)*1000);
@@ -194,7 +195,7 @@ $('liveStop').onclick=()=>action(()=>finish(true));
 $('liveMicHint').textContent=isSecureContext&&navigator.mediaDevices?.getUserMedia?'PC의 localhost에서는 마이크를 바로 쓸 수 있어요.':'아이폰에서 마이크를 쓰려면 https 연결이 필요해요. 지금은 녹음 파일로 볼 수 있어요';
 window.addEventListener('resize',()=>{const w=document.documentElement.clientWidth;if(Math.abs(w-(window.__liveLayoutWidth??0))<2)return;window.__liveLayoutWidth=w;if(renderer){renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.Zoom=innerWidth<500?.75:1;renderer.render();mapScore();drawMarks(follower?.snapshot(ctx?.currentTime||0).tick);}});
 window.addEventListener('pagehide',()=>{if(running){running=false;clearInterval(timer);source?.disconnect();micStream?.getTracks().forEach(t=>t.stop());ctx?.close();}});
-window.liveTest={position:locate,get timing(){return beatClock;},get plan(){return beatPlan;},get cycles(){return cycleReports;},get follower(){return follower;},get context(){return ctx;},get running(){return running;},get renderer(){return renderer;},begin,finish};
+window.liveTest={position:locate,calibration,get timing(){return beatClock;},get plan(){return beatPlan;},get cycles(){return cycleReports;},get follower(){return follower;},get context(){return ctx;},get running(){return running;},get renderer(){return renderer;},begin,finish};
 action(references);
 
 

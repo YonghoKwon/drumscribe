@@ -313,7 +313,21 @@ def _score_mapping(bars):
     questions=[]
     explicit_hat_top=any(h.get('source_head')=='0xe0a9' and h.get('source_step')==0
                          and (h['instrument']=='open_hat' or h.get('close_hat')) for b in bars for h in b['hits'])
+    # Two substantial, separate passages can use different engraving heights
+    # for the same timekeeping part. Repeated rhythmic vocabulary supports a
+    # hi-hat default, while a short contrasting ride passage stays distinct.
+    patterns={-1:Counter(),0:Counter()};mixed=0
+    for bar in bars:
+        heads=[h for h in bar['hits'] if h.get('source_head')=='0xe0a9' and h.get('source_step') in (-1,0)]
+        if {h['source_step'] for h in heads}=={-1,0}:mixed+=1
+        for step in (-1,0):
+            ticks=tuple(sorted(h['tick'] for h in heads if h['source_step']==step and h.get('tick') is not None))
+            if len(ticks)>=4:patterns[step][ticks]+=1
+    shared=sum((patterns[-1]&patterns[0]).values())
+    passage_hat=(len(positions)==2 and min(positions.values())>=sum(positions.values())*.25
+                 and shared>=4 and mixed<=max(1,len(bars)*.02) and not has_ride)
     if explicit_hat_top:top='closed_hat';basis='hi_hat_control'
+    elif passage_hat:top='closed_hat';basis='repeated_passage_height'
     elif -1 in positions and 0 in positions:top='ride';basis='two_positions'
     elif has_hat != has_ride:top='closed_hat' if has_hat else 'ride';basis='legend'
     else:
@@ -322,7 +336,12 @@ def _score_mapping(bars):
             questions.append(dict(id='x_top',head='0xe0a9',step=next(iter(positions)),
                                   prompt='이 악보의 X 음표(맨 윗줄)는 하이햇인가요, 라이드인가요?',
                                   choices=['closed_hat','ride'],answer=None))
-    if explicit_hat_top and len(positions)==2:
+    if passage_hat and not explicit_hat_top:
+        questions.append(dict(id='x_top',head='0xe0a9',step=0,
+                              prompt='이 악보의 X 음표(맨 윗줄)는 하이햇인가요, 라이드인가요?',
+                              choices=['closed_hat','ride'],answer=None,
+                              reason='두 높이에서 같은 반주 리듬이 반복돼 하이햇을 기본값으로 골랐어요. 라이드 구절인지 확인해 주세요'))
+    elif explicit_hat_top and len(positions)==2:
         questions.append(dict(id='x_top',head='0xe0a9',step=0,
                               prompt='이 악보의 X 음표(맨 윗줄)는 하이햇인가요, 라이드인가요?',
                               choices=['closed_hat','ride'],answer=None,

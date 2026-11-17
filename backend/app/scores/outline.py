@@ -230,6 +230,7 @@ def recover_page(page):
         result.chars.append(dict(text=chr(code),x0=float(x),x1=float(x+width),top=float(lo[1]),bottom=float(lo[1]+span[1]),
                                  matrix=(1,0,0,1,float(x),float(page.height-y)),size=float(size),width=width,fontname='Outline-'+t['family']))
         result.chars[-1]['outline_ratio']=float(span[0]/span[1])
+        result.chars[-1]['outline_descent']=t.get('descent',-.2)
         return True
 
     for index,shape in enumerate(coalesce_nested(device.shapes,space)):
@@ -290,6 +291,29 @@ def recover_page(page):
                 for code,origin in ((ord('='),x),(0xECA5,x-space)):
                     result.chars.append(dict(text=chr(code),x0=origin,x1=origin+space,width=space,top=baseline-space,bottom=baseline,matrix=(1,0,0,1,origin,page.height-baseline),size=space*2,fontname='Outline-geometry'))
                 break
+    # Ordinary PDF text uses an em box, not the individual ink bounds. Restore
+    # that box so upper/lowercase letters stay on the same text row downstream.
+    for c in result.chars:
+        if ord(c['text'])<128 and 'outline_descent' in c:
+            y=page.height-c['matrix'][5];descent=c['outline_descent']
+            c['top']=y-(1+descent)*c['size'];c['bottom']=y-descent*c['size']
+    # A small separator in H.H. is indistinguishable from an augmentation dot
+    # without context. Restore the conventional label only with two adjacent H
+    # letters and the geometric Open/Close word on their common baseline.
+    letters=sorted([c for c in result.chars if c['text'].isascii() and c['text'].isalpha()],key=lambda c:c['x0'])
+    additions=[];remove=set()
+    for a in letters:
+        if a['text']!='H':continue
+        ay=page.height-a['matrix'][5]
+        same=[c for c in letters if a['x0']<c['x0']<a['x0']+space*12 and abs(page.height-c['matrix'][5]-ay)<space*.25]
+        if len(same)<5 or same[0]['text']!='H' or same[0]['x0']-a['x0']>space*2:continue
+        word=''.join(c['text'] for c in same[1:]).lower()
+        if not word.startswith(('open','close')):continue
+        b=same[0];after=same[1]
+        remove.update(id(c) for c in result.chars if c['text'] in ('.',',') and a['x0']<c['x0']<b['x0'] and abs(page.height-c['matrix'][5]-ay)<space*.5)
+        for text,x in (('.',(a['x0']+b['x0'])/2),(' ',(b['x0']+after['x0'])/2)):
+            additions.append(dict(text=text,x0=x,x1=x,width=0,top=min(a['top'],b['top'],after['top']),bottom=max(a['bottom'],b['bottom'],after['bottom']),matrix=(1,0,0,1,x,page.height-ay),size=a['size'],fontname='Outline-notation-label'))
+    result.chars=[c for c in result.chars if id(c) not in remove]+additions
     return result
 
 

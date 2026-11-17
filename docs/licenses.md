@@ -37,6 +37,6 @@ ROUND-07에서 기존 conda FFmpeg 9.0.2의 `-L` 출력을 확인했다. `--enab
 
 ### ROUND-11 윤곽선 PDF
 
-새 패키지 설치 없음. 기존 fontTools 4.68.0(MIT), NumPy(BSD), SciPy(BSD), pdfminer/pdfplumber(MIT), pypdf(BSD), pypdfium2(Apache/BSD), Pillow(MIT-CMU)를 사용한다. 저장소의 `backend/app/scores/data/outline-glyphs.json`은 **OFL-1.1** Bravura·BravuraText·Edwin에서 만든 글리프 경로 사전이며, 인접 OFL 원문을 함께 배포한다. 폰트 전체 파일이나 사용자 악보는 포함하지 않는다. 다운로드 URL과 원본 폰트 SHA256은 사전에 들어 있다. 다이아몬드의 면적/볼록성 규칙은 자체 기하 코드다.
+새 패키지 설치 없음. 기존 fontTools 4.68.0(MIT), NumPy(BSD), SciPy(BSD), pdfminer/pdfplumber(MIT), pypdf(BSD), pypdfium2(Apache/BSD), Pillow(MIT-CMU)를 사용한다. 저장소의 `backend/app/scores/data/outline-glyphs.json`은 **OFL-1.1** Bravura·BravuraText·Edwin·[Tinos 4스타일](https://github.com/googlefonts/tinos/blob/main/OFL.txt)에서 만든 글리프 경로 사전이며, 인접 OFL 원문을 함께 배포한다. 폰트 전체 파일이나 사용자 악보는 포함하지 않는다. 다운로드 URL과 원본 폰트 SHA256은 사전에 들어 있다. 다이아몬드의 면적/볼록성 규칙은 자체 기하 코드다.
 
 원본 PDF 내 MScore는 GPLv3+ 글꼴 예외([원문](https://github.com/musescore/MuseScore/blob/v3.6.2/fonts/mscore/mscore.sfd)), FreeSerif는 GPLv3+ 글꼴 예외(내장 name table 13), Gulim은 Microsoft 문서용 포함 글꼴이다. 사용 전에 보고했으며 원본을 읽어 `var/`의 개인 시험 PDF로 변환하는 데만 사용한다. 이 글꼴의 경로·사전·파일은 저장소에 재배포하지 않는다. 기존 FFmpeg GPL 빌드의 전체 테스트 사용도 사전 보고했다. PyMuPDF/AGPL은 사용하지 않는다.

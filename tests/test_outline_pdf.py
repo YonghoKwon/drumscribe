@@ -27,3 +27,9 @@ def test_unknown_outline_is_retained_with_page_coordinates(tmp_path):
 def test_text_page_is_passed_through_unchanged():
     class Page:chars=[dict(text='x')]
     p=Page();assert recover_page(p) is p
+
+def test_ordinary_hat_labels_change_articulation_and_persist_across_bars(tmp_path):
+    score=read_pdf(outline_pdf(tmp_path/'labels.pdf',printer=True,hat_labels=True))
+    assert score['bpm']==120 and len(score['bars'])==4
+    assert all(b['duration_valid'] for b in score['bars'])
+    assert [[h['instrument'] for h in b['hits']] for b in score['bars']]==[['open_hat']*4]*2+[['closed_hat']*4]*2

@@ -1,0 +1,233 @@
+{
+  "gates": [
+    {
+      "gate": "G1",
+      "status": "PASS",
+      "evidence": "전체 118/118 · failures/errors/skips 0/0/0"
+    },
+    {
+      "gate": "G2",
+      "status": "PASS",
+      "evidence": "실제 격리8767 health200, headless/CDP 및 직접 HTTP"
+    },
+    {
+      "gate": "G5",
+      "status": "PASS",
+      "evidence": "공개 고정 28곡 재기보, 마디 길이 오류0; 기존 writer 불변"
+    },
+    {
+      "gate": "G6",
+      "status": "PASS",
+      "evidence": "전체 테스트의 실제 모델 drums/band/auto/auto_drums 업로드→MusicXML"
+    },
+    {
+      "gate": "P1",
+      "status": "미검증",
+      "evidence": "정답 있는 10/10 PASS; Shut down Lv3/청록 Lv3 정답 없음"
+    },
+    {
+      "gate": "P2",
+      "status": "FAIL",
+      "evidence": "측정 5/10 ≥.98; 정답 없는2레벨 미검증"
+    },
+    {
+      "gate": "P3",
+      "status": "FAIL",
+      "evidence": "53개 중 38개 ≥99%; 2개 읽기 불가; 읽은 마디 합계 5400/5519=0.978438; 파일별 기준 유지"
+    },
+    {
+      "gate": "P4",
+      "status": "PASS",
+      "evidence": "실제12개 레벨 각각 headless 업로드/대조/편집/저장/복원/확정/연습기준"
+    },
+    {
+      "gate": "L1",
+      "status": "PASS",
+      "evidence": "자기 제작4마디, 실제속도 AudioWorklet→SVG 다음 프레임 n=32, p95 42.686ms ≤250; 곡별 지연은 별도 미측정"
+    },
+    {
+      "gate": "L2",
+      "status": "FAIL",
+      "evidence": "분리 드럼 1/10 PASS; 2레벨 음원·정답 없음"
+    },
+    {
+      "gate": "L3",
+      "status": "FAIL",
+      "evidence": "83/176=0.471591; 쉼 뒤 6.806마디, 최대 BPM오차 7.558, 건너뛰기 재동기화 안 됨"
+    },
+    {
+      "gate": "L4",
+      "status": "FAIL",
+      "evidence": "같은 stem 현재 기본 original 정밀 점검과 4/10 PASS; 2레벨 미검증"
+    },
+    {
+      "gate": "I2",
+      "status": "PASS",
+      "evidence": "실제 청록 Lv1 전체 분리 WAV 실시간→자동 정밀 점검, 955개 표시, 최종 994/1034 맞음"
+    }
+  ],
+  "tests": {
+    "tests": 118,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 107.849
+  },
+  "latency": {
+    "n": 32,
+    "p50_ms": 40.74829931972768,
+    "p95_ms": 42.68594104308425,
+    "max_ms": 42.879818594103725,
+    "method": "known WAV attack to SVG update then following requestAnimationFrame, AudioContext clock, real-speed AudioWorklet"
+  },
+  "synthetic": {
+    "notes": 176,
+    "agree": 83,
+    "accuracy": 0.4715909090909091,
+    "L3_pass": false,
+    "seconds": 0.5610073,
+    "restart": "two written rest bars then resume; explicit unplanned skip stress is a separate test",
+    "final_bpm": 99.97558593750004,
+    "expected_final_bpm": 100,
+    "clicks": 97,
+    "onsets": 166,
+    "restart_delay_bars": 6.806009708737867,
+    "bpm_after_two_bars": [
+      {
+        "measure": 2,
+        "expected": 100,
+        "displayed": 100.0897756617172,
+        "error": 0.08977566171719786
+      },
+      {
+        "measure": 3,
+        "expected": 100,
+        "displayed": 99.81591018831482,
+        "error": 0.18408981168518324
+      },
+      {
+        "measure": 4,
+        "expected": 100,
+        "displayed": 100.02520161290323,
+        "error": 0.025201612903231307
+      },
+      {
+        "measure": 5,
+        "expected": 103.0,
+        "displayed": 99.38401442307693,
+        "error": 3.615985576923066
+      },
+      {
+        "measure": 6,
+        "expected": 103.0,
+        "displayed": 99.38401442307693,
+        "error": 3.615985576923066
+      },
+      {
+        "measure": 7,
+        "expected": 103.0,
+        "displayed": 99.38401442307693,
+        "error": 3.615985576923066
+      },
+      {
+        "measure": 8,
+        "expected": 103.0,
+        "displayed": 102.89634146341469,
+        "error": 0.10365853658531421
+      },
+      {
+        "measure": 9,
+        "expected": 108.0,
+        "displayed": 102.40843949044576,
+        "error": 5.591560509554242
+      },
+      {
+        "measure": 10,
+        "expected": 108.0,
+        "displayed": 100.93688964843751,
+        "error": 7.063110351562486
+      },
+      {
+        "measure": 11,
+        "expected": 108.0,
+        "displayed": 100.93688964843751,
+        "error": 7.063110351562486
+      },
+      {
+        "measure": 12,
+        "expected": 108.0,
+        "displayed": 100.93688964843751,
+        "error": 7.063110351562486
+      },
+      {
+        "measure": 13,
+        "expected": 97.0,
+        "displayed": 100.93688964843751,
+        "error": 3.936889648437514
+      },
+      {
+        "measure": 14,
+        "expected": 97.0,
+        "displayed": 100.93688964843751,
+        "error": 3.936889648437514
+      },
+      {
+        "measure": 15,
+        "expected": 97.0,
+        "displayed": 100.93688964843751,
+        "error": 3.936889648437514
+      },
+      {
+        "measure": 16,
+        "expected": 97.0,
+        "displayed": 99.01000684228538,
+        "error": 2.010006842285378
+      },
+      {
+        "measure": 17,
+        "expected": 92.0,
+        "displayed": 96.89941406249986,
+        "error": 4.899414062499858
+      },
+      {
+        "measure": 18,
+        "expected": 92.0,
+        "displayed": 98.79032258064503,
+        "error": 6.790322580645025
+      },
+      {
+        "measure": 19,
+        "expected": 92.0,
+        "displayed": 98.67243436754167,
+        "error": 6.672434367541669
+      },
+      {
+        "measure": 20,
+        "expected": 92.0,
+        "displayed": 99.55806698774073,
+        "error": 7.55806698774073
+      },
+      {
+        "measure": 21,
+        "expected": 100,
+        "displayed": 97.20317398119127,
+        "error": 2.79682601880873
+      },
+      {
+        "measure": 22,
+        "expected": 100,
+        "displayed": 99.97558593750013,
+        "error": 0.024414062499872102
+      },
+      {
+        "measure": 23,
+        "expected": 100,
+        "displayed": 99.89860200207148,
+        "error": 0.10139799792851534
+      }
+    ],
+    "bpm_max_error": 7.55806698774073,
+    "skip_resync_delay_bars": null,
+    "skip_resyncs": []
+  }
+}

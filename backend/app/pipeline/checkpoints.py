@@ -17,6 +17,10 @@ def _digest(path, size, mtime_ns):
 
 def file_digest(path):
     path=Path(path);s=path.stat()
+    # Small selection/config files can be rewritten with the same length and
+    # filesystem timestamp. Hash their actual bytes; retain the stat cache for
+    # large immutable checkpoints where rereading gigabytes would be costly.
+    if s.st_size<=1024*1024:return hashlib.sha256(path.read_bytes()).hexdigest()
     return _digest(str(path),s.st_size,s.st_mtime_ns)
 
 

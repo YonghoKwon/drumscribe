@@ -1,0 +1,1453 @@
+{
+  "levels": [
+    {
+      "song": "shutdown",
+      "level": 1,
+      "seconds": 0.04759179998654872,
+      "bpm": 89.0,
+      "time_signature": "4/4",
+      "written_measures": 105,
+      "measures": 105,
+      "duration_valid": 105,
+      "review_bars": 0,
+      "reference_sha256": "20610f43b75e12c751cae5b07fa6907dd258cd45e075055672c137d5efe95ecb",
+      "expected_bpm": 89.0,
+      "expected_measures": 105,
+      "P1": true,
+      "P2": {
+        "tp": 1025,
+        "fp": 49,
+        "fn": 73,
+        "reference": 1098,
+        "f1": 0.9438305709023941
+      },
+      "instruments": {
+        "crash": {
+          "tp": 17,
+          "fp": 2,
+          "fn": 0,
+          "reference": 17,
+          "f1": 0.9444444444444444
+        },
+        "floor_tom": {
+          "tp": 52,
+          "fp": 1,
+          "fn": 1,
+          "reference": 53,
+          "f1": 0.9811320754716981
+        },
+        "hat": {
+          "tp": 517,
+          "fp": 6,
+          "fn": 2,
+          "reference": 519,
+          "f1": 0.9923224568138196
+        },
+        "high_tom": {
+          "tp": 11,
+          "fp": 2,
+          "fn": 1,
+          "reference": 12,
+          "f1": 0.88
+        },
+        "kick": {
+          "tp": 257,
+          "fp": 35,
+          "fn": 62,
+          "reference": 319,
+          "f1": 0.8412438625204582
+        },
+        "mid_tom": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "reference": 3,
+          "f1": 1.0
+        },
+        "snare": {
+          "tp": 168,
+          "fp": 3,
+          "fn": 7,
+          "reference": 175,
+          "f1": 0.9710982658959537
+        }
+      },
+      "P4": true,
+      "score_id": "0206efede03b456f8d63a2f40a83642b",
+      "job_id": "335e83f865864803b6d307a22cb1483a",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    },
+    {
+      "song": "shutdown",
+      "level": 2,
+      "seconds": 0.0554450000054203,
+      "bpm": 89.0,
+      "time_signature": "4/4",
+      "written_measures": 105,
+      "measures": 105,
+      "duration_valid": 105,
+      "review_bars": 0,
+      "reference_sha256": "8398ed256de8b7a10bb81d273dada7964d28f935ba49d8da16fec6ff3bd5c7a0",
+      "expected_bpm": 89.0,
+      "expected_measures": 105,
+      "P1": true,
+      "P2": {
+        "tp": 918,
+        "fp": 71,
+        "fn": 149,
+        "reference": 1067,
+        "f1": 0.8929961089494164
+      },
+      "instruments": {
+        "crash": {
+          "tp": 24,
+          "fp": 3,
+          "fn": 0,
+          "reference": 24,
+          "f1": 0.9411764705882353
+        },
+        "floor_tom": {
+          "tp": 4,
+          "fp": 7,
+          "fn": 3,
+          "reference": 7,
+          "f1": 0.4444444444444444
+        },
+        "hat": {
+          "tp": 505,
+          "fp": 0,
+          "fn": 51,
+          "reference": 556,
+          "f1": 0.9519321394910462
+        },
+        "high_tom": {
+          "tp": 3,
+          "fp": 3,
+          "fn": 3,
+          "reference": 6,
+          "f1": 0.5
+        },
+        "kick": {
+          "tp": 214,
+          "fp": 58,
+          "fn": 89,
+          "reference": 303,
+          "f1": 0.7443478260869565
+        },
+        "snare": {
+          "tp": 168,
+          "fp": 0,
+          "fn": 3,
+          "reference": 171,
+          "f1": 0.9911504424778761
+        }
+      },
+      "P4": true,
+      "score_id": "eebff38338764fa69434d493cfb2c1bb",
+      "job_id": "b9a07a7176f942c69eae97e54610b613",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    },
+    {
+      "song": "shutdown",
+      "level": 3,
+      "seconds": 0.042119899997487664,
+      "bpm": 89.0,
+      "time_signature": "4/4",
+      "written_measures": 105,
+      "measures": 105,
+      "duration_valid": 99,
+      "review_bars": 6,
+      "P1": null,
+      "P2": null,
+      "reason": "frozen reference missing",
+      "P4": true,
+      "score_id": "06e3b0020e224a40bf1ac47b4e85e303",
+      "job_id": "a29face18e5941c79aa13ed8bc974c3a",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    },
+    {
+      "song": "cheongrok",
+      "level": 1,
+      "seconds": 0.04008139995858073,
+      "bpm": 103.0,
+      "time_signature": "4/4",
+      "written_measures": 88,
+      "measures": 88,
+      "duration_valid": 88,
+      "review_bars": 0,
+      "reference_sha256": "d6bca1abc5a0ed7390404558f494ad34914636bd55d83afb67c2746c8f4adbe9",
+      "expected_bpm": 103.0,
+      "expected_measures": 88,
+      "P1": true,
+      "P2": {
+        "tp": 1023,
+        "fp": 11,
+        "fn": 1,
+        "reference": 1024,
+        "f1": 0.9941690962099126
+      },
+      "instruments": {
+        "closed_hat": {
+          "tp": 634,
+          "fp": 10,
+          "fn": 1,
+          "reference": 635,
+          "f1": 0.9913995308835027
+        },
+        "crash": {
+          "tp": 17,
+          "fp": 1,
+          "fn": 0,
+          "reference": 17,
+          "f1": 0.9714285714285714
+        },
+        "floor_tom": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "reference": 3,
+          "f1": 1.0
+        },
+        "high_tom": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "reference": 1,
+          "f1": 1.0
+        },
+        "kick": {
+          "tp": 180,
+          "fp": 0,
+          "fn": 0,
+          "reference": 180,
+          "f1": 1.0
+        },
+        "snare": {
+          "tp": 188,
+          "fp": 0,
+          "fn": 0,
+          "reference": 188,
+          "f1": 1.0
+        }
+      },
+      "P4": true,
+      "score_id": "27029b62a90a413fa7a7d3d95cf5ebce",
+      "job_id": "56844b31a07d4a5da588014b05abd0ae",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    },
+    {
+      "song": "cheongrok",
+      "level": 2,
+      "seconds": 0.047662400000263005,
+      "bpm": 103.0,
+      "time_signature": "4/4",
+      "written_measures": 88,
+      "measures": 88,
+      "duration_valid": 88,
+      "review_bars": 0,
+      "reference_sha256": "f88eabf4771d5e2454ed3bc355618e2c9579373bd707367a5409c089a322a8fe",
+      "expected_bpm": 103.0,
+      "expected_measures": 88,
+      "P1": true,
+      "P2": {
+        "tp": 1243,
+        "fp": 13,
+        "fn": 18,
+        "reference": 1261,
+        "f1": 0.9876837504966229
+      },
+      "instruments": {
+        "closed_hat": {
+          "tp": 287,
+          "fp": 2,
+          "fn": 7,
+          "reference": 294,
+          "f1": 0.9845626072041166
+        },
+        "crash": {
+          "tp": 17,
+          "fp": 9,
+          "fn": 1,
+          "reference": 18,
+          "f1": 0.7727272727272727
+        },
+        "floor_tom": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "reference": 4,
+          "f1": 1.0
+        },
+        "kick": {
+          "tp": 328,
+          "fp": 0,
+          "fn": 0,
+          "reference": 328,
+          "f1": 1.0
+        },
+        "open_hat": {
+          "tp": 346,
+          "fp": 2,
+          "fn": 10,
+          "reference": 356,
+          "f1": 0.9829545454545454
+        },
+        "snare": {
+          "tp": 261,
+          "fp": 0,
+          "fn": 0,
+          "reference": 261,
+          "f1": 1.0
+        }
+      },
+      "P4": true,
+      "score_id": "0e8aad5c00b54104b5b0743cff4a8863",
+      "job_id": "e592a056ad0141cfb9623eca314b24c4",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    },
+    {
+      "song": "cheongrok",
+      "level": 3,
+      "seconds": 0.053924800013192,
+      "bpm": 103.0,
+      "time_signature": "4/4",
+      "written_measures": 88,
+      "measures": 88,
+      "duration_valid": 88,
+      "review_bars": 0,
+      "P1": null,
+      "P2": null,
+      "reason": "frozen reference missing",
+      "P4": true,
+      "score_id": "cc403820d398410fab20528cfa826c1f",
+      "job_id": "cca2ef378cae45a3aefb18478bc3fff4",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    },
+    {
+      "song": "gaehwa",
+      "level": 1,
+      "seconds": 0.025067900016438216,
+      "bpm": 130.0,
+      "time_signature": "4/4",
+      "written_measures": 134,
+      "measures": 134,
+      "duration_valid": 134,
+      "review_bars": 1,
+      "reference_sha256": "319e08d24095707f11380e3e3cf46b19e5521fd03f66624e038aad219cbc6fb4",
+      "expected_bpm": 130.0,
+      "expected_measures": 134,
+      "P1": true,
+      "P2": {
+        "tp": 919,
+        "fp": 0,
+        "fn": 0,
+        "reference": 919,
+        "f1": 1.0
+      },
+      "instruments": {
+        "closed_hat": {
+          "tp": 58,
+          "fp": 0,
+          "fn": 0,
+          "reference": 58,
+          "f1": 1.0
+        },
+        "crash": {
+          "tp": 46,
+          "fp": 0,
+          "fn": 0,
+          "reference": 46,
+          "f1": 1.0
+        },
+        "floor_tom": {
+          "tp": 52,
+          "fp": 0,
+          "fn": 0,
+          "reference": 52,
+          "f1": 1.0
+        },
+        "high_tom": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "reference": 11,
+          "f1": 1.0
+        },
+        "kick": {
+          "tp": 227,
+          "fp": 0,
+          "fn": 0,
+          "reference": 227,
+          "f1": 1.0
+        },
+        "mid_tom": {
+          "tp": 14,
+          "fp": 0,
+          "fn": 0,
+          "reference": 14,
+          "f1": 1.0
+        },
+        "open_hat": {
+          "tp": 296,
+          "fp": 0,
+          "fn": 0,
+          "reference": 296,
+          "f1": 1.0
+        },
+        "ride": {
+          "tp": 51,
+          "fp": 0,
+          "fn": 0,
+          "reference": 51,
+          "f1": 1.0
+        },
+        "snare": {
+          "tp": 164,
+          "fp": 0,
+          "fn": 0,
+          "reference": 164,
+          "f1": 1.0
+        }
+      },
+      "P4": true,
+      "score_id": "0c9829ef13294c8e8279897b532054ba",
+      "job_id": "10ac3c2cc40f4929bd183f423dcdf0b9",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    },
+    {
+      "song": "gaehwa",
+      "level": 2,
+      "seconds": 0.030415199988055974,
+      "bpm": 130.0,
+      "time_signature": "4/4",
+      "written_measures": 134,
+      "measures": 134,
+      "duration_valid": 134,
+      "review_bars": 0,
+      "reference_sha256": "8a335fa98fc1db8a48699c43b067f29dc892cdadc133f15cd694f4746b013c0b",
+      "expected_bpm": 130.0,
+      "expected_measures": 134,
+      "P1": true,
+      "P2": {
+        "tp": 1084,
+        "fp": 0,
+        "fn": 0,
+        "reference": 1084,
+        "f1": 1.0
+      },
+      "instruments": {
+        "closed_hat": {
+          "tp": 108,
+          "fp": 0,
+          "fn": 0,
+          "reference": 108,
+          "f1": 1.0
+        },
+        "crash": {
+          "tp": 62,
+          "fp": 0,
+          "fn": 0,
+          "reference": 62,
+          "f1": 1.0
+        },
+        "floor_tom": {
+          "tp": 58,
+          "fp": 0,
+          "fn": 0,
+          "reference": 58,
+          "f1": 1.0
+        },
+        "high_tom": {
+          "tp": 24,
+          "fp": 0,
+          "fn": 0,
+          "reference": 24,
+          "f1": 1.0
+        },
+        "kick": {
+          "tp": 261,
+          "fp": 0,
+          "fn": 0,
+          "reference": 261,
+          "f1": 1.0
+        },
+        "mid_tom": {
+          "tp": 29,
+          "fp": 0,
+          "fn": 0,
+          "reference": 29,
+          "f1": 1.0
+        },
+        "open_hat": {
+          "tp": 302,
+          "fp": 0,
+          "fn": 0,
+          "reference": 302,
+          "f1": 1.0
+        },
+        "ride": {
+          "tp": 37,
+          "fp": 0,
+          "fn": 0,
+          "reference": 37,
+          "f1": 1.0
+        },
+        "snare": {
+          "tp": 203,
+          "fp": 0,
+          "fn": 0,
+          "reference": 203,
+          "f1": 1.0
+        }
+      },
+      "P4": true,
+      "score_id": "a985560ae1b344aba44462c903a23ec1",
+      "job_id": "ce2ba497e77342c297408490a6c2982d",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    },
+    {
+      "song": "gaehwa",
+      "level": 3,
+      "seconds": 0.040312500030267984,
+      "bpm": 130.0,
+      "time_signature": "4/4",
+      "written_measures": 134,
+      "measures": 134,
+      "duration_valid": 128,
+      "review_bars": 7,
+      "reference_sha256": "9e54eae0c10423e0d2fc33901101fc9fb4916e1c14fadb3ea8f00ab9b8a41769",
+      "expected_bpm": 130.0,
+      "expected_measures": 134,
+      "P1": true,
+      "P2": {
+        "tp": 1096,
+        "fp": 5,
+        "fn": 0,
+        "reference": 1096,
+        "f1": 0.9977241693218024
+      },
+      "instruments": {
+        "closed_hat": {
+          "tp": 72,
+          "fp": 0,
+          "fn": 0,
+          "reference": 72,
+          "f1": 1.0
+        },
+        "crash": {
+          "tp": 74,
+          "fp": 2,
+          "fn": 0,
+          "reference": 74,
+          "f1": 0.9866666666666667
+        },
+        "floor_tom": {
+          "tp": 38,
+          "fp": 0,
+          "fn": 0,
+          "reference": 38,
+          "f1": 1.0
+        },
+        "high_tom": {
+          "tp": 24,
+          "fp": 0,
+          "fn": 0,
+          "reference": 24,
+          "f1": 1.0
+        },
+        "kick": {
+          "tp": 285,
+          "fp": 0,
+          "fn": 0,
+          "reference": 285,
+          "f1": 1.0
+        },
+        "mid_tom": {
+          "tp": 22,
+          "fp": 0,
+          "fn": 0,
+          "reference": 22,
+          "f1": 1.0
+        },
+        "open_hat": {
+          "tp": 250,
+          "fp": 1,
+          "fn": 0,
+          "reference": 250,
+          "f1": 0.998003992015968
+        },
+        "ride": {
+          "tp": 26,
+          "fp": 0,
+          "fn": 0,
+          "reference": 26,
+          "f1": 1.0
+        },
+        "snare": {
+          "tp": 305,
+          "fp": 2,
+          "fn": 0,
+          "reference": 305,
+          "f1": 0.9967320261437909
+        }
+      },
+      "P4": true,
+      "score_id": "31b5ddb88cf74873a4a9c87c8b604489",
+      "job_id": "a92fc2e597fd4ebe8f98bfcdfa92640d",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    },
+    {
+      "song": "pichailban",
+      "level": 1,
+      "seconds": 0.03642560000298545,
+      "bpm": 168.0,
+      "time_signature": "4/4",
+      "written_measures": 167,
+      "measures": 167,
+      "duration_valid": 167,
+      "review_bars": 0,
+      "reference_sha256": "0f58138d5ff60e0cd0ddaacbea9c0cf512a2a4d64de619adfe24b7dee5015ea7",
+      "expected_bpm": 168.0,
+      "expected_measures": 167,
+      "P1": true,
+      "P2": {
+        "tp": 1046,
+        "fp": 43,
+        "fn": 43,
+        "reference": 1089,
+        "f1": 0.960514233241506
+      },
+      "instruments": {
+        "closed_hat": {
+          "tp": 404,
+          "fp": 43,
+          "fn": 0,
+          "reference": 404,
+          "f1": 0.9494712103407755
+        },
+        "crash": {
+          "tp": 43,
+          "fp": 0,
+          "fn": 0,
+          "reference": 43,
+          "f1": 1.0
+        },
+        "floor_tom": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "reference": 17,
+          "f1": 1.0
+        },
+        "high_tom": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 0,
+          "reference": 19,
+          "f1": 1.0
+        },
+        "kick": {
+          "tp": 239,
+          "fp": 0,
+          "fn": 0,
+          "reference": 239,
+          "f1": 1.0
+        },
+        "mid_tom": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 0,
+          "reference": 19,
+          "f1": 1.0
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 43,
+          "reference": 43,
+          "f1": 0.0
+        },
+        "snare": {
+          "tp": 305,
+          "fp": 0,
+          "fn": 0,
+          "reference": 305,
+          "f1": 1.0
+        }
+      },
+      "P4": true,
+      "score_id": "60298a854e2b4546b487d964cda35ad6",
+      "job_id": "f0e3f1be039941fdb33b0e86290c1f09",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    },
+    {
+      "song": "pichailban",
+      "level": 2,
+      "seconds": 0.03245900000911206,
+      "bpm": 168.0,
+      "time_signature": "4/4",
+      "written_measures": 167,
+      "measures": 167,
+      "duration_valid": 167,
+      "review_bars": 0,
+      "reference_sha256": "db7b928ef383811e549c04e6f3c80e804d49e8f09ecd0647c3a897bea7758c9f",
+      "expected_bpm": 168.0,
+      "expected_measures": 167,
+      "P1": true,
+      "P2": {
+        "tp": 1210,
+        "fp": 51,
+        "fn": 51,
+        "reference": 1261,
+        "f1": 0.9595559080095163
+      },
+      "instruments": {
+        "closed_hat": {
+          "tp": 184,
+          "fp": 51,
+          "fn": 0,
+          "reference": 184,
+          "f1": 0.8782816229116945
+        },
+        "crash": {
+          "tp": 57,
+          "fp": 0,
+          "fn": 0,
+          "reference": 57,
+          "f1": 1.0
+        },
+        "floor_tom": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "reference": 3,
+          "f1": 1.0
+        },
+        "high_tom": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "reference": 12,
+          "f1": 1.0
+        },
+        "kick": {
+          "tp": 370,
+          "fp": 0,
+          "fn": 0,
+          "reference": 370,
+          "f1": 1.0
+        },
+        "mid_tom": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "reference": 6,
+          "f1": 1.0
+        },
+        "open_hat": {
+          "tp": 211,
+          "fp": 0,
+          "fn": 0,
+          "reference": 211,
+          "f1": 1.0
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 51,
+          "reference": 51,
+          "f1": 0.0
+        },
+        "snare": {
+          "tp": 367,
+          "fp": 0,
+          "fn": 0,
+          "reference": 367,
+          "f1": 1.0
+        }
+      },
+      "P4": true,
+      "score_id": "b28bd01333934139a7fcea3be97b6d12",
+      "job_id": "7254d9cb59214676af45bc59284b42ae",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    },
+    {
+      "song": "pichailban",
+      "level": 3,
+      "seconds": 0.03933609998784959,
+      "bpm": 168.0,
+      "time_signature": "4/4",
+      "written_measures": 167,
+      "measures": 167,
+      "duration_valid": 166,
+      "review_bars": 1,
+      "reference_sha256": "de80ab26ad88d540c1b957fc8d54985634d85ff1e46dbcbffe7ecc10d0050bb9",
+      "expected_bpm": 168.0,
+      "expected_measures": 167,
+      "P1": true,
+      "P2": {
+        "tp": 1496,
+        "fp": 60,
+        "fn": 59,
+        "reference": 1555,
+        "f1": 0.9617486338797814
+      },
+      "instruments": {
+        "closed_hat": {
+          "tp": 349,
+          "fp": 59,
+          "fn": 0,
+          "reference": 349,
+          "f1": 0.9220607661822986
+        },
+        "crash": {
+          "tp": 76,
+          "fp": 1,
+          "fn": 0,
+          "reference": 76,
+          "f1": 0.9934640522875817
+        },
+        "floor_tom": {
+          "tp": 26,
+          "fp": 0,
+          "fn": 0,
+          "reference": 26,
+          "f1": 1.0
+        },
+        "high_tom": {
+          "tp": 31,
+          "fp": 0,
+          "fn": 0,
+          "reference": 31,
+          "f1": 1.0
+        },
+        "kick": {
+          "tp": 399,
+          "fp": 0,
+          "fn": 0,
+          "reference": 399,
+          "f1": 1.0
+        },
+        "mid_tom": {
+          "tp": 27,
+          "fp": 0,
+          "fn": 0,
+          "reference": 27,
+          "f1": 1.0
+        },
+        "open_hat": {
+          "tp": 222,
+          "fp": 0,
+          "fn": 0,
+          "reference": 222,
+          "f1": 1.0
+        },
+        "ride": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 59,
+          "reference": 59,
+          "f1": 0.0
+        },
+        "snare": {
+          "tp": 366,
+          "fp": 0,
+          "fn": 0,
+          "reference": 366,
+          "f1": 1.0
+        }
+      },
+      "P4": true,
+      "score_id": "a0e58cf8ef314a60bf2de27fd3d5b0d1",
+      "job_id": "cb045d6df5be4811bef766af57aa8107",
+      "acceptance": "headless upload, same-bar PDF/OSMD, grid toggle/save, exact restore, confirm, practice reference"
+    }
+  ],
+  "robustness": [
+    {
+      "pdf": "10cm_-_너에게_닿기를_Lv1.pdf",
+      "measures": 79,
+      "duration_valid": 79,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.31407210003817454,
+      "P3": true
+    },
+    {
+      "pdf": "10cm_-_너에게_닿기를_Lv2.pdf",
+      "measures": 79,
+      "duration_valid": 79,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.34470020001754165,
+      "P3": true
+    },
+    {
+      "pdf": "10cm_-_너에게_닿기를_Lv3.pdf",
+      "measures": 79,
+      "duration_valid": 78,
+      "ratio": 0.9873417721518988,
+      "invalid_reviewed": true,
+      "review_bars": 1,
+      "seconds": 0.35885869996855035,
+      "P3": false
+    },
+    {
+      "pdf": "QWER_-_고민중독_Lv1.pdf",
+      "measures": 129,
+      "duration_valid": 129,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.3285889999824576,
+      "P3": true
+    },
+    {
+      "pdf": "QWER_-_고민중독_Lv2.pdf",
+      "measures": 129,
+      "duration_valid": 129,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 2,
+      "seconds": 0.39427679998334497,
+      "P3": true
+    },
+    {
+      "pdf": "QWER_-_고민중독_Lv3.pdf",
+      "measures": 129,
+      "duration_valid": 128,
+      "ratio": 0.9922480620155039,
+      "invalid_reviewed": true,
+      "review_bars": 1,
+      "seconds": 0.4672306000138633,
+      "P3": true
+    },
+    {
+      "pdf": "QWER_-_내_이름_맑음_Lv1.pdf",
+      "measures": 114,
+      "duration_valid": 114,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.3780247999820858,
+      "P3": true
+    },
+    {
+      "pdf": "QWER_-_내_이름_맑음_Lv2.pdf",
+      "measures": 114,
+      "duration_valid": 114,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.3955263000098057,
+      "P3": true
+    },
+    {
+      "pdf": "QWER_-_내_이름_맑음_Lv3.pdf",
+      "measures": 114,
+      "duration_valid": 114,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.47055529995122924,
+      "P3": true
+    },
+    {
+      "pdf": "너드커넥션_-_그대만_있다면_Lv1.pdf",
+      "measures": 67,
+      "duration_valid": 67,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.23345130000961944,
+      "P3": true
+    },
+    {
+      "pdf": "너드커넥션_-_그대만_있다면_Lv2.pdf",
+      "measures": 67,
+      "duration_valid": 67,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.2339648000197485,
+      "P3": true
+    },
+    {
+      "pdf": "너드커넥션_-_그대만_있다면_Lv3.pdf",
+      "measures": 67,
+      "duration_valid": 66,
+      "ratio": 0.9850746268656716,
+      "invalid_reviewed": true,
+      "review_bars": 2,
+      "seconds": 0.2511580000282265,
+      "P3": false
+    },
+    {
+      "pdf": "너드커넥션_-_좋은_밤_좋은_꿈_Lv1.pdf",
+      "measures": 70,
+      "duration_valid": 70,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.2756449000444263,
+      "P3": true
+    },
+    {
+      "pdf": "너드커넥션_-_좋은_밤_좋은_꿈_Lv2.pdf",
+      "measures": 70,
+      "duration_valid": 70,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.298297300003469,
+      "P3": true
+    },
+    {
+      "pdf": "루시(LUCY)_-_아니_근데_진짜_Lv1.pdf",
+      "measures": 137,
+      "duration_valid": 137,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.44771249999757856,
+      "P3": true
+    },
+    {
+      "pdf": "루시(LUCY)_-_아니_근데_진짜_Lv2.pdf",
+      "measures": 137,
+      "duration_valid": 137,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 6,
+      "seconds": 0.5399015999864787,
+      "P3": true
+    },
+    {
+      "pdf": "루시(LUCY)_-_아니_근데_진짜_Lv3.pdf",
+      "measures": 137,
+      "duration_valid": 137,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 6,
+      "seconds": 0.6872981999767944,
+      "P3": true
+    },
+    {
+      "pdf": "루시(LUCY)_-_전체관람가_Lv1.pdf",
+      "measures": 103,
+      "duration_valid": 103,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.311817699985113,
+      "P3": true
+    },
+    {
+      "pdf": "루시(LUCY)_-_전체관람가_Lv2.pdf",
+      "measures": 103,
+      "duration_valid": 95,
+      "ratio": 0.9223300970873787,
+      "invalid_reviewed": true,
+      "review_bars": 8,
+      "seconds": 0.39967140002408996,
+      "P3": false
+    },
+    {
+      "pdf": "루시(LUCY)_-_전체관람가_Lv3.pdf",
+      "measures": 103,
+      "duration_valid": 92,
+      "ratio": 0.8932038834951457,
+      "invalid_reviewed": true,
+      "review_bars": 11,
+      "seconds": 0.44288990000495687,
+      "P3": false
+    },
+    {
+      "pdf": "루시(LUCY)_-_하마_Lv1.pdf",
+      "measures": 149,
+      "duration_valid": 149,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.37289890000829473,
+      "P3": true
+    },
+    {
+      "pdf": "루시(LUCY)_-_하마_Lv2.pdf",
+      "measures": 149,
+      "duration_valid": 149,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.44804190000286326,
+      "P3": true
+    },
+    {
+      "pdf": "루시(LUCY)_-_하마_Lv3.pdf",
+      "measures": 149,
+      "duration_valid": 148,
+      "ratio": 0.9932885906040269,
+      "invalid_reviewed": true,
+      "review_bars": 1,
+      "seconds": 0.5291952000115998,
+      "P3": true
+    },
+    {
+      "pdf": "마치_-_Color_it_Lv1.pdf",
+      "measures": 76,
+      "duration_valid": 76,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.2780195999657735,
+      "P3": true
+    },
+    {
+      "pdf": "마치_-_Color_it_Lv2.pdf",
+      "measures": 76,
+      "duration_valid": 76,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.3702915000030771,
+      "P3": true
+    },
+    {
+      "pdf": "마치_-_Color_it_Lv3.pdf",
+      "measures": 76,
+      "duration_valid": 76,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.37750770000275224,
+      "P3": true
+    },
+    {
+      "pdf": "유다빈밴드_-_Letter_Lv1.pdf",
+      "measures": 57,
+      "duration_valid": 57,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.22839589999057353,
+      "P3": true
+    },
+    {
+      "pdf": "유다빈밴드_-_Letter_Lv2.pdf",
+      "measures": 57,
+      "duration_valid": 57,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.27659979998134077,
+      "P3": true
+    },
+    {
+      "pdf": "유다빈밴드_-_Letter_Lv3.pdf",
+      "measures": 57,
+      "duration_valid": 43,
+      "ratio": 0.7543859649122807,
+      "invalid_reviewed": true,
+      "review_bars": 14,
+      "seconds": 0.3575600999756716,
+      "P3": false
+    },
+    {
+      "pdf": "유다빈밴드_-_불_Lv1.pdf",
+      "measures": 146,
+      "duration_valid": 146,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.36399949999758974,
+      "P3": true
+    },
+    {
+      "pdf": "유다빈밴드_-_불_Lv2.pdf",
+      "measures": 146,
+      "duration_valid": 146,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.42564700002549216,
+      "P3": true
+    },
+    {
+      "pdf": "유다빈밴드_-_불_Lv3.pdf",
+      "measures": 146,
+      "duration_valid": 124,
+      "ratio": 0.8493150684931506,
+      "invalid_reviewed": true,
+      "review_bars": 22,
+      "seconds": 0.5720530999824405,
+      "P3": false
+    },
+    {
+      "pdf": "유다빈밴드_-_좋지_아니한가_Lv1.pdf",
+      "measures": 125,
+      "duration_valid": 124,
+      "ratio": 0.992,
+      "invalid_reviewed": true,
+      "review_bars": 1,
+      "seconds": 0.32591620000312105,
+      "P3": true
+    },
+    {
+      "pdf": "유다빈밴드_-_좋지_아니한가_Lv2.pdf",
+      "measures": 125,
+      "duration_valid": 124,
+      "ratio": 0.992,
+      "invalid_reviewed": true,
+      "review_bars": 4,
+      "seconds": 0.35906569997314364,
+      "P3": true
+    },
+    {
+      "pdf": "유다빈밴드_-_좋지_아니한가_Lv3.pdf",
+      "measures": 125,
+      "duration_valid": 122,
+      "ratio": 0.976,
+      "invalid_reviewed": true,
+      "review_bars": 8,
+      "seconds": 0.4300461999955587,
+      "P3": false
+    },
+    {
+      "pdf": "유다빈밴드_-_축배_Lv1.pdf",
+      "measures": 169,
+      "duration_valid": 169,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.4726084999856539,
+      "P3": true
+    },
+    {
+      "pdf": "유다빈밴드_-_축배_Lv2.pdf",
+      "measures": 169,
+      "duration_valid": 169,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.5297721999813803,
+      "P3": true
+    },
+    {
+      "pdf": "유다빈밴드_-_축배_Lv3.pdf",
+      "measures": 169,
+      "duration_valid": 168,
+      "ratio": 0.9940828402366864,
+      "invalid_reviewed": true,
+      "review_bars": 1,
+      "seconds": 0.734802299994044,
+      "P3": true
+    },
+    {
+      "pdf": "윤도현 - 너를 보내고.pdf",
+      "error": "이 PDF는 자동으로 읽을 수 없어요. MuseScore 벡터 드럼 악보가 필요합니다",
+      "P3": false,
+      "seconds": 1.0884402000228874
+    },
+    {
+      "pdf": "윤도현 - 너를 보내고_쉬운.pdf",
+      "error": "이 PDF는 자동으로 읽을 수 없어요. MuseScore 벡터 드럼 악보가 필요합니다",
+      "P3": false,
+      "seconds": 0.8581260000355542
+    },
+    {
+      "pdf": "윤하_-_사건의_지평선_lv1.pdf",
+      "measures": 120,
+      "duration_valid": 120,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.41872409998904914,
+      "P3": true
+    },
+    {
+      "pdf": "윤하_-_사건의_지평선_lv2.pdf",
+      "measures": 120,
+      "duration_valid": 116,
+      "ratio": 0.9666666666666667,
+      "invalid_reviewed": true,
+      "review_bars": 4,
+      "seconds": 0.5499959000153467,
+      "P3": false
+    },
+    {
+      "pdf": "윤하_-_사건의_지평선_Lv3.pdf",
+      "measures": 120,
+      "duration_valid": 100,
+      "ratio": 0.8333333333333334,
+      "invalid_reviewed": true,
+      "review_bars": 21,
+      "seconds": 0.6132055000052787,
+      "P3": false
+    },
+    {
+      "pdf": "윤하_-_오르트_구름_Lv1.pdf",
+      "measures": 108,
+      "duration_valid": 108,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.36640140000963584,
+      "P3": true
+    },
+    {
+      "pdf": "윤하_-_오르트_구름_Lv2 (Drum Solo ver.).pdf",
+      "measures": 108,
+      "duration_valid": 108,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.4373032000148669,
+      "P3": true
+    },
+    {
+      "pdf": "윤하_-_오르트_구름_Lv2.pdf",
+      "measures": 108,
+      "duration_valid": 108,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.449146400031168,
+      "P3": true
+    },
+    {
+      "pdf": "윤하_-_오르트_구름_Lv3.pdf",
+      "measures": 108,
+      "duration_valid": 108,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 2,
+      "seconds": 0.5147538000019267,
+      "P3": true
+    },
+    {
+      "pdf": "터치드(Touched) - Hi Bully Lv1.pdf",
+      "measures": 82,
+      "duration_valid": 81,
+      "ratio": 0.9878048780487805,
+      "invalid_reviewed": true,
+      "review_bars": 1,
+      "seconds": 0.3802877000416629,
+      "P3": false
+    },
+    {
+      "pdf": "터치드(Touched) - Hi Bully Lv2.pdf",
+      "measures": 82,
+      "duration_valid": 81,
+      "ratio": 0.9878048780487805,
+      "invalid_reviewed": true,
+      "review_bars": 1,
+      "seconds": 0.462520900007803,
+      "P3": false
+    },
+    {
+      "pdf": "터치드(Touched) - Hi Bully Lv3.pdf",
+      "measures": 82,
+      "duration_valid": 81,
+      "ratio": 0.9878048780487805,
+      "invalid_reviewed": true,
+      "review_bars": 1,
+      "seconds": 0.497540200012736,
+      "P3": false
+    },
+    {
+      "pdf": "터치드(Touched) - 야경 Lv1.pdf",
+      "measures": 96,
+      "duration_valid": 96,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.4482587000238709,
+      "P3": true
+    },
+    {
+      "pdf": "터치드(Touched) - 야경 Lv2.pdf",
+      "measures": 96,
+      "duration_valid": 96,
+      "ratio": 1.0,
+      "invalid_reviewed": true,
+      "review_bars": 0,
+      "seconds": 0.5186706999666058,
+      "P3": true
+    },
+    {
+      "pdf": "터치드(Touched) - 야경 Lv3.pdf",
+      "measures": 96,
+      "duration_valid": 69,
+      "ratio": 0.71875,
+      "invalid_reviewed": true,
+      "review_bars": 27,
+      "seconds": 0.5955199000309221,
+      "P3": false
+    }
+  ],
+  "format_audit": [
+    {
+      "pdf": "윤도현 - 너를 보내고.pdf",
+      "pages": 2,
+      "creator": null,
+      "producer": "Microsoft: Print To PDF",
+      "page_objects": [
+        {
+          "page": 1,
+          "chars": 0,
+          "lines": 400,
+          "rects": 122,
+          "curves": 1273,
+          "images": 0,
+          "fonts": []
+        },
+        {
+          "page": 2,
+          "chars": 0,
+          "lines": 251,
+          "rects": 87,
+          "curves": 664,
+          "images": 0,
+          "fonts": []
+        }
+      ]
+    },
+    {
+      "pdf": "윤도현 - 너를 보내고_쉬운.pdf",
+      "pages": 3,
+      "creator": null,
+      "producer": "Microsoft: Print To PDF",
+      "page_objects": [
+        {
+          "page": 1,
+          "chars": 0,
+          "lines": 314,
+          "rects": 120,
+          "curves": 963,
+          "images": 0,
+          "fonts": []
+        },
+        {
+          "page": 2,
+          "chars": 0,
+          "lines": 453,
+          "rects": 125,
+          "curves": 1043,
+          "images": 0,
+          "fonts": []
+        },
+        {
+          "page": 3,
+          "chars": 0,
+          "lines": 421,
+          "rects": 145,
+          "curves": 977,
+          "images": 0,
+          "fonts": []
+        }
+      ]
+    }
+  ]
+}

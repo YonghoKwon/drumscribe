@@ -1,0 +1,69 @@
+{
+  "code_commit": "86704e2fb9c29049d7e3c078d16538652cf88059",
+  "files": {
+    "backend/app/pipeline/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend/app/pipeline/__main__.py": "e91b90fcaaa6e05a3b64a55a5ee7b59bccca35f83f7755bcec0cf95658ea20f9",
+    "backend/app/pipeline/audio.py": "0001b00ba12f4f388e1725a68c0225d51be6c2f1fc6e1d90df98239899501da1",
+    "backend/app/pipeline/beats.py": "fa70900f524aad1b3b95c3489c5ed5f70d86895a01d47fe8f8af46517b7812a2",
+    "backend/app/pipeline/candidates.py": "e55f83226489c49f9d44d6d04e29325e76ff33aa59075cb73417c76b4514ec01",
+    "backend/app/pipeline/checkpoints.py": "231c02dcfb95239eb39cc3acd594a6a52684a18cd7189288b692fa4fc06d29e8",
+    "backend/app/pipeline/details.py": "2ba5e950a37e9f72ff96fefe9ce7b6230493f44e422551bbfd8e1d23ae118fb9",
+    "backend/app/pipeline/ensemble.py": "085dae80b1894787d8557e74943e832b61b9ad9be24b328b8d1c27405a2cdcfd",
+    "backend/app/pipeline/separate.py": "91858741dcd8aaea086d2b694261894c5f0627fec3e638d5a96c08058df5cc54",
+    "backend/app/pipeline/toms.py": "1e69c58cd5508ea89387f4694922f1dd454e20fcf0fdde6b256c0c50b27ce32f",
+    "backend/app/pipeline/transcribe.py": "fa922cef85ced2cf027734b1de6d5c8d4c8bc6cbdb800128dbd198f3fc66e3b2",
+    "backend/app/practice/compare.py": "02b15d3e4e40e25b37858fedefbe56b54e6d50029dbc09d0f607d012bed523f8",
+    "backend/app/scores/__init__.py": "edfffcb426cbe541aae2daca87da2cf5981db0160b1ffdfbd5577301f0aa2206",
+    "backend/app/scores/importer.py": "ebb6eb5ae435486c3c164fa36110d683d4195dc40a00625034c979338d89dcf7",
+    "backend/app/scores/notation.py": "defe28c29d2e4287579b1b7654b11d40a09722e9c80804ca22d5c9894d279fda",
+    "backend/app/scores/routes.py": "524b80e3e59b7850139be5f4dda70ebcb6883b6165b0ec7f02d20316c98eb797",
+    "backend/app/scores/service.py": "b5d103e6f00dff31cdc7139647040816e3ed216f2d3af6d91fdc810098d580c3",
+    "docs/model-lock.json": "f7c87642f9c6614dde33454330d600c81faa3e061dc3bf744b8f166129c65dad",
+    "docs/runtime-config.json": "9782ae5299edbb43f5916c2961691b232f8106632a7aaa28753acc98e8ac0690",
+    "evaluation/real.py": "5f1e676af816834558c9045140ce8d958b06734a0cdb99d5dfef7fcfed5453b9",
+    "frontend/live-engine.mjs": "6880866727766b35654e74777c289df416bb8920241b1d0a2ba51cc30a9dc261",
+    "frontend/live-worklet.mjs": "18ed38a42f2ef807c54eaaec0965c0c5b84aa68838c915eaf61d639f551da077",
+    "frontend/live.css": "93d045768c169b8a75bdc50eb5fbc51b8597db561d4b0eb48e8eefc5e4781186",
+    "frontend/live.html": "1bc8306b96ccd80aa1495d7da0ec86e34c3cfe9ed8e48055c6805fedcee3d070",
+    "frontend/live.js": "0d2e772ff996be9086083d596d036eb396fc86c1c2627a8acb9b0f5410380921",
+    "frontend/scores.css": "94099d034f29999b1deb933f42bb94894b00642273d62e4c9c44731cea3fece8",
+    "frontend/scores.html": "4ffa3592ff2f81a086155df6c4f612a8cd0d5b1b16ecf1e3a4dc4c5bb76ef2bc",
+    "frontend/scores.js": "b951ede8eea4ec7d97c3eeefa69e91b66533581b109ffcc0deb9af34722e8363",
+    "scripts/round08_browser.py": "192d3009efa259bd10b7936b5a2cc270567c4be96f236f41acf1730817fd0a89",
+    "scripts/round08_common.py": "31c17cdf263da11cba6363f80037dcf98febeae73030f4f77e23381426b81866",
+    "scripts/round08_confirmation.py": "fe7c605efbda158a1a64a2f959e2fc4e3493ffa37a4311d77aa5bfd4849e8f30",
+    "scripts/round08_live.py": "c73002277a12b0340f2c1cce0b0346e8bcaabbbd848b07804e9ec2606d41fb26",
+    "scripts/round08_live_eval.mjs": "845b57d644a88a1fce53f2442912450ce37a3a4802c1c598beace693989ffe44",
+    "scripts/round08_pdf.py": "54407c72c08d7e87de00a0459026cfbdf924de4c0cc15703a0ce319fd40cf0a5",
+    "scripts/round08_reference.py": "5becb7671425dbd16e504e7ffe986872ea83fda6b4f15c1bb416b85f152b5d6a"
+  },
+  "method": "hmm",
+  "sample_rates": [
+    44100,
+    48000
+  ],
+  "synthetic_A": [
+    8081,
+    8082,
+    8083
+  ],
+  "synthetic_B": [
+    808101,
+    808102,
+    808103
+  ],
+  "confirmation": "one campaign, automatic PDF gate, fixed ride reply alternative; full browser stream 44100 + Node stream 48000; B full and two-bar-skip stress",
+  "contamination": "hama Lv3 measure148 from old ROUND-07 import was accidentally exposed before freeze; hama is NOT independent confirmation",
+  "thresholds": {
+    "P2": 0.98,
+    "P3": 0.99,
+    "L1_p95_ms": 250,
+    "L2_recall": 0.9,
+    "L2_precision": 0.85,
+    "L3_accuracy": 0.95,
+    "L3_resync_bars": 2,
+    "L3_bpm_error": 2,
+    "L4": 0.85
+  },
+  "at": "2026-11-17T01:30:32.104374+00:00"
+}

@@ -16,8 +16,13 @@ if __name__ == '__main__':
     if not target.is_relative_to(runtime.VAR.resolve()):
         p.error('Verification data must stay under this checkout var/')
     from backend.app.jobs import service
+    from backend.app.scores import service as scores
     service.JOBS=target/'jobs'
     service.UPLOADS=target/'uploads'
+    scores.SCORES=target/'scores'
+    from backend.app.practice import log as practice_log
+    practice_log.LOGS=target/'practice-log'
+    scores.SCORES.mkdir(parents=True,exist_ok=True)
     service.JOBS.mkdir(parents=True,exist_ok=True)
     service.UPLOADS.mkdir(parents=True,exist_ok=True)
     import uvicorn

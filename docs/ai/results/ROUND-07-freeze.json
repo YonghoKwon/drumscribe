@@ -1,0 +1,112 @@
+{
+  "code_commit": "b094e0ee40d7c630d888e3bfb068a9da7c9ae53a",
+  "branch": "feat/round-07-pdf-live",
+  "created_at": "2026-11-17T00:11:30.689739+00:00",
+  "code_hash_policy": "SHA256 of UTF-8 bytes with CRLF normalized to LF; git diff must also be clean",
+  "files": {
+    "backend/app/scores/importer.py": "e74bf38b362e628ffb844f9e61f45ad950c0e4a42a1d20016ae8df51d02d6dd7",
+    "backend/app/scores/notation.py": "defe28c29d2e4287579b1b7654b11d40a09722e9c80804ca22d5c9894d279fda",
+    "backend/app/scores/routes.py": "d43724f5a0e22e15108f4668dc23831c8fd6ba2cc4e8fd76610e823389b13ab7",
+    "backend/app/scores/service.py": "9123f0236eaa1504b569b20e831e80c21208a625feeb20eb7eaa28ad28b34105",
+    "backend/app/scores/__init__.py": "edfffcb426cbe541aae2daca87da2cf5981db0160b1ffdfbd5577301f0aa2206",
+    "backend/app/practice/compare.py": "c8fa3f073dbd3ba5d5c6ee8ba09e8253cae3b0f9f0687a3fb5b2da987e91c39e",
+    "frontend/live-engine.mjs": "906476fa642e9e6e5e13d7d39163f745525a8a58394b59fd9728177aac00f111",
+    "frontend/live-worklet.mjs": "3e3489b267b14bb53fd677cfb969a85f44da6dfb19eeb4ab9cabcc393c86e7d5",
+    "frontend/live.js": "b255c11e0f482022be1d738cb07eb6e984f70006748cf5b404eff030e4239886",
+    "frontend/scores.js": "d8467cd7f718ad8be8ce1c3052ce7904dd31d6b5f30a9a0ac7fb500d338d3ca8",
+    "scripts/round07_pdf_eval.py": "dc0628b39d9622c8fd8a08f6e8ac2c00c37d6bebb8a2489816859f8af2bbf96c",
+    "scripts/round07_live_eval.mjs": "8c0607b5ce49b676c00c28720ba7fc8ac07505ca49eff8177f05e7d9b13589a6",
+    "scripts/round07_live_prepare.py": "03b431e76e4cdba6962bbbfabc79e51848eca1442f94f23d2b8a00a7b8421c5f",
+    "scripts/round07_precise.py": "e28ced6d9bf0322c36ee18611d6ffd231a512f9a898b0215361f219a042015cc",
+    "scripts/round07_acceptance.py": "5e96e8ff3318adc3322c9b180e5ea4175e19c4608c3f5ef75c5b35994d28bfd5",
+    "scripts/round07_final.py": "936290702516e67a2a2e0555b0eb6e23c8f5d0e2b3af44989387127fad72085e"
+  },
+  "references": {
+    "references": [
+      {
+        "path": "cheongrok\\lv1.reference.json",
+        "sha256": "d6bca1abc5a0ed7390404558f494ad34914636bd55d83afb67c2746c8f4adbe9"
+      },
+      {
+        "path": "cheongrok\\lv2.reference.json",
+        "sha256": "f88eabf4771d5e2454ed3bc355618e2c9579373bd707367a5409c089a322a8fe"
+      },
+      {
+        "path": "gaehwa\\lv1.reference.json",
+        "sha256": "319e08d24095707f11380e3e3cf46b19e5521fd03f66624e038aad219cbc6fb4"
+      },
+      {
+        "path": "gaehwa\\lv2.reference.json",
+        "sha256": "8a335fa98fc1db8a48699c43b067f29dc892cdadc133f15cd694f4746b013c0b"
+      },
+      {
+        "path": "gaehwa\\lv3.reference.json",
+        "sha256": "9e54eae0c10423e0d2fc33901101fc9fb4916e1c14fadb3ea8f00ab9b8a41769"
+      },
+      {
+        "path": "pichailban\\lv1.reference.json",
+        "sha256": "0f58138d5ff60e0cd0ddaacbea9c0cf512a2a4d64de619adfe24b7dee5015ea7"
+      },
+      {
+        "path": "pichailban\\lv2.reference.json",
+        "sha256": "db7b928ef383811e549c04e6f3c80e804d49e8f09ecd0647c3a897bea7758c9f"
+      },
+      {
+        "path": "pichailban\\lv3.reference.json",
+        "sha256": "de80ab26ad88d540c1b957fc8d54985634d85ff1e46dbcbffe7ecc10d0050bb9"
+      },
+      {
+        "path": "shutdown\\lv1.reference.json",
+        "sha256": "20610f43b75e12c751cae5b07fa6907dd258cd45e075055672c137d5efe95ecb"
+      },
+      {
+        "path": "shutdown\\lv2.reference.json",
+        "sha256": "8398ed256de8b7a10bb81d273dada7964d28f935ba49d8da16fec6ff3bd5c7a0"
+      }
+    ],
+    "freeze": [
+      {
+        "song": "gaehwa",
+        "file": "lv1.reference.json",
+        "sha256": "319e08d24095707f11380e3e3cf46b19e5521fd03f66624e038aad219cbc6fb4",
+        "match": true
+      },
+      {
+        "song": "gaehwa",
+        "file": "lv2.reference.json",
+        "sha256": "8a335fa98fc1db8a48699c43b067f29dc892cdadc133f15cd694f4746b013c0b",
+        "match": true
+      },
+      {
+        "song": "gaehwa",
+        "file": "lv3.reference.json",
+        "sha256": "9e54eae0c10423e0d2fc33901101fc9fb4916e1c14fadb3ea8f00ab9b8a41769",
+        "match": true
+      },
+      {
+        "song": "pichailban",
+        "file": "lv1.reference.json",
+        "sha256": "0f58138d5ff60e0cd0ddaacbea9c0cf512a2a4d64de619adfe24b7dee5015ea7",
+        "match": true
+      },
+      {
+        "song": "pichailban",
+        "file": "lv2.reference.json",
+        "sha256": "db7b928ef383811e549c04e6f3c80e804d49e8f09ecd0647c3a897bea7758c9f",
+        "match": true
+      },
+      {
+        "song": "pichailban",
+        "file": "lv3.reference.json",
+        "sha256": "de80ab26ad88d540c1b957fc8d54985634d85ff1e46dbcbffe7ecc10d0050bb9",
+        "match": true
+      }
+    ],
+    "instructions_sha256": "58300e45a7c1d9b127bdb0eff1b1fd1d3166c46aee28aaea02fd3fbfb0170339"
+  },
+  "data_roles": {
+    "development": "shutdown Lv1/2, cheongrok Lv1/2, gaehwa Lv1/2/3, self-made",
+    "confirmation": "pichailban Lv1/2/3, one pass after this code commit",
+    "robustness": "all other PDFs, no ZIP"
+  }
+}

@@ -1,0 +1,61 @@
+// Score-independent causal beat clock. Shared by both practice screens and
+// headless evaluation. Nothing here has access to score notes or ground truth.
+import {toleranceMs} from './live-engine.mjs';
+export const median=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+export class BeatClock {
+  constructor({bpm=120,startTime=0,subdivision=2,barBeats=4,mode='target'}={}){
+    this.targetBpm=bpm;this.seconds=60/bpm;this.origin=startTime;this.startTime=startTime;
+    this.subdivision=subdivision;this.barBeats=barBeats;this.mode=mode;
+    this.anchors=[];this.hits=[];this.trace=[];this.last=-Infinity;this.lastBeat=-Infinity;this.recoveries=[];
+  }
+  beatAt(time){return (time-this.origin)/this.seconds;}
+  hit(onset){
+    const time=onset.time;
+    if(time<this.startTime||time-this.last<=.030)return null;
+    this.last=time;
+    const predicted=this.beatAt(time),beat=Math.round(predicted*this.subdivision)/this.subdivision;
+    const targetBeat=Math.round((time-this.startTime)/(60/this.targetBpm)*this.subdivision)/this.subdivision;
+    const localMs=(time-(this.origin+beat*this.seconds))*1000;
+    const targetMs=(time-(this.startTime+targetBeat*60/this.targetBpm))*1000;
+    const error=this.mode==='local'?localMs:targetMs;
+    const tolerance=toleranceMs((this.mode==='local'?this.seconds:60/this.targetBpm)/4);
+    const hit={time,beat:this.mode==='local'?beat:targetBeat,local_ms:localMs,target_ms:targetMs,offset_ms:error,
+      status:Math.abs(error)<=tolerance?'ok':error<0?'early':'late',bpm:60/this.seconds,
+      detectedAt:onset.detectedAt??time};
+    this.hits.push(hit);
+    // An insertion at the same grid point is judged, but cannot move tempo.
+    if(beat>this.lastBeat&&Math.abs(localMs)<this.seconds/this.subdivision*.40*1000){
+      this.anchors.push({beat,time});this.anchors=this.anchors.filter(a=>a.beat>=beat-8);
+      const slopes=[];
+      for(let i=0;i<this.anchors.length;i++)for(let j=i+1;j<this.anchors.length;j++){
+        const span=this.anchors[j].beat-this.anchors[i].beat;
+        if(span>=2)slopes.push((this.anchors[j].time-this.anchors[i].time)/span);
+      }
+      if(slopes.length){
+        const nominal=60/this.targetBpm;this.seconds=Math.max(nominal/1.5,Math.min(nominal/.6,median(slopes)));
+        this.origin=median(this.anchors.map(a=>a.time-a.beat*this.seconds));
+      }
+      this.lastBeat=beat;
+    }
+    this.trace.push({time,bpm:60/this.seconds,beat:this.beatAt(time)});return hit;
+  }
+  correct(beat,time){
+    // Score alignment is optional bounded phase evidence, never the clock.
+    const error=beat-this.beatAt(time);
+    if(Math.abs(error)<.25)this.origin-=Math.max(-.02,Math.min(.02,error*this.seconds*.1));
+  }
+  snapshot(time){
+    const beat=this.beatAt(time),targetBeat=(time-this.startTime)*this.targetBpm/60;
+    return {beat,targetBeat,bpm:60/this.seconds,lost:time>=this.startTime&&time-this.last>this.seconds*this.barBeats*2,
+      gapBeats:beat-targetBeat,gapMs:-(beat-targetBeat)*60000/this.targetBpm};
+  }
+  summary(){
+    const values=this.hits.map(h=>h.offset_ms),ok=this.hits.filter(h=>h.status==='ok').length;
+    const positions=Array.from({length:Math.round(this.barBeats*this.subdivision)},(_,i)=>{
+      const a=this.hits.filter(h=>((Math.round(h.beat*this.subdivision)%Math.round(this.barBeats*this.subdivision))+Math.round(this.barBeats*this.subdivision))%Math.round(this.barBeats*this.subdivision)===i);
+      return {position:i,mean_ms:a.length?a.reduce((s,h)=>s+h.offset_ms,0)/a.length:null,count:a.length};
+    });
+    return {hits:values.length,ok_ratio:values.length?ok/values.length:0,mean_ms:values.length?values.reduce((a,b)=>a+b,0)/values.length:0,
+      positions,tempo_start:this.trace[0]?.bpm??this.targetBpm,tempo_end:this.trace.at(-1)?.bpm??this.targetBpm};
+  }
+}

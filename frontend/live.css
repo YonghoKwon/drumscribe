@@ -6,3 +6,8 @@
 #liveScore .live-current { stroke: var(--brass-deep); stroke-width: 2; }
 #liveStatus { margin: 12px 0; }
 #liveFinal { margin: 16px 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+
+#liveScore .live-performance { stroke: var(--early); stroke-width: 3; stroke-dasharray: 6 3; }
+#liveGap[data-direction=early] { color: var(--early); }
+#liveGap[data-direction=late] { color: var(--late); }
+@media(max-width: 500px) { .live-readout { gap: 6px 12px; padding: 8px; } .live-readout strong { font-size: 24px; } #liveGap { flex-basis: 100%; font-size: 18px; } }

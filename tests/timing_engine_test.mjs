@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {BeatClock} from '../frontend/timing-engine.mjs';
+const clock=new BeatClock({bpm:120,startTime:1,subdivision:2});
+assert.equal(clock.hit({time:.9}),null);
+for(let i=0;i<32;i++)clock.hit({time:1+i*.25});
+assert.ok(Math.abs(clock.snapshot(9).bpm-120)<.001);
+assert.equal(clock.summary().ok_ratio,1);
+assert.equal(clock.snapshot(10).lost,false);
+assert.equal(clock.snapshot(14).lost,true);
+const faster=new BeatClock({bpm:120,startTime:1,subdivision:2,mode:'local'});
+for(let i=0;i<48;i++)faster.hit({time:1+i*.25/1.08});
+assert.ok(Math.abs(faster.snapshot(12).bpm-129.6)<1);
+assert.ok(faster.snapshot(12).gapBeats>0);
+assert.ok(faster.snapshot(12).gapMs<0);
+console.log('independent beat clock, silence and signed bars: PASS');

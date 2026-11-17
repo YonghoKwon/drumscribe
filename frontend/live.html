@@ -6,14 +6,15 @@
 <p id="liveError" class="error" role="alert" hidden></p>
 <div class="pdf-actions"><label>기준 악보 <select id="liveReference" aria-label="연주 점검 기준 악보"></select></label><button id="liveReload" class="btn" type="button">목록 새로고침</button></div>
 <section id="liveControls" hidden>
-  <div class="pdf-actions"><label>시작 마디 <input id="liveMeasure" type="number" min="1" step="1" value="1"></label><label>시작 방법 <select id="liveStartMode"><option value="first">첫 타격을 첫 박으로</option><option value="count">한 마디 카운트인</option></select></label><label>시작 BPM <input id="liveStartBpm" type="number" min="20" max="400" step=".1"></label></div>
+  <div class="pdf-actions"><label>시작 마디 <input id="liveMeasure" type="number" min="1" step="1" value="1"></label><label>시작 방법 <select id="liveStartMode"><option value="first">첫 타격을 첫 박으로</option><option value="count">한 마디 카운트인</option></select></label><label>시작 BPM <input id="liveStartBpm" type="number" min="20" max="400" step=".1"></label><label>악보 빠르기 % <input id="livePercent" type="number" min="50" max="120" value="100" step="1"></label></div>
   <div class="pdf-actions"><label class="btn" for="liveFile">녹음 파일 선택</label><input id="liveFile" class="visually-hidden" type="file" accept="audio/*,.mp4,.m4a,.webm"><span id="liveFileName" class="hint"></span><button id="livePlay" class="btn primary" type="button" disabled>파일로 실시간 보기</button><button id="liveMic" class="btn" type="button">마이크로 시작</button><button id="liveStop" class="btn" type="button" disabled>끝내고 정밀 점검</button></div>
   <div class="pdf-actions"><label>파일에서 연주 시작 위치 (초) <input id="liveOffset" type="number" min="0" step=".01" value="0"></label><label><input id="liveMetronome" type="checkbox"> 메트로놈</label><label><input id="liveDetailed" type="checkbox" checked> 끝나면 정밀 점검</label></div>
   <p id="liveMicHint" class="hint"></p><p class="hint">실시간 표시는 시험 중입니다. 약한 소리·빠른 필인·큰 템포 변화에서는 놓치거나 위치가 틀릴 수 있어요. 반주 없이 드럼만 녹음해 주세요.</p>
 </section>
-<div class="live-readout" role="status" aria-live="polite"><p>현재 <strong id="liveBpm" class="num">—</strong> BPM</p><p>악보 <strong id="liveScoreBpm" class="num">—</strong> BPM</p><p id="livePosition">악보를 골라 주세요</p></div>
+<div class="live-readout" role="status" aria-live="polite"><p>현재 <strong id="liveBpm" class="num">—</strong> BPM</p><p>악보 <strong id="liveScoreBpm" class="num">—</strong> BPM</p><p id="liveGap" aria-label="두 막대 간격">—</p><p id="livePosition">악보를 골라 주세요</p></div>
 <p id="liveStatus" class="status" role="status"></p><p id="liveFinal" class="practice-summary" hidden></p>
 <p id="liveRecovery" class="hint" role="status" aria-live="polite"></p>
+<p class="hint">기준 막대 ┃ · 연주 막대 ┆ (타격이 쉬어도 박 흐름은 이어집니다)</p>
 <ul class="mark-key"><li>● 맞음</li><li>◀ 빠름</li><li>▶ 늦음</li><li>○ 안 침</li></ul>
 <div class="score-scroll"><div class="sheet"><div id="liveScore"></div></div></div>
 </main></body></html>

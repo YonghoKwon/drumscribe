@@ -33,6 +33,8 @@ def _glyphs(page):
         if 0xE000 <= code <= 0xF8FF:
             result.append(dict(code=code, x=c['x0'], y=page.height-c['matrix'][5],
                                size=c['size'], width=c['width']))
+            if c.get('outline_whole'):result[-1]['outline_whole']=True
+            if getattr(page,'outline_printer',False):result[-1]['printer']=True
     return result
 
 
@@ -88,14 +90,21 @@ def _beam_count(page, stem, space):
 
 
 def _head_duration(page, heads, symbols, stems, space):
-    candidates=[]
+    candidates=[];fallback=[]
     for h in heads:
         for stem in stems:
             dx=min(abs(stem['x0']-h['x']),abs(stem['x0']-(h['x']+h['width'])))
             dy=min(abs(stem['top']-h['y']),abs(stem['bottom']-h['y']))
             if dx<space*.5 and dy<space*.7:
-                candidates.append((dx+dy*.3,stem))
-    hollow = any(h['code'] in (0xE0A2,0xE0A3) for h in heads)
+                fallback.append((dx+dy*.3,stem))
+                if getattr(page,'outline_printer',False):
+                    # In dense beams, a neighbouring head can overlap a stem
+                    # on its wrong side. Up stems attach right, down left.
+                    up=abs(stem['top']-h['y'])>abs(stem['bottom']-h['y'])
+                    dx=abs(stem['x0']-(h['x']+h['width'] if up else h['x']))
+                if dx<space*.5:candidates.append((dx+dy*.3,stem))
+    if not candidates:candidates=fallback
+    hollow = any(h['code'] in (0xE0A2,0xE0A3) or h.get('outline_whole') for h in heads)
     if not candidates:
         return F(4) if hollow else F(1), 0, None
     stem=min(candidates,key=lambda x:x[0])[1]
@@ -113,6 +122,7 @@ def _instrument(h, staff, hat_position):
     if code == 0xE0DB: return 'closed_hat' if step <= 0 else 'ride_bell'
     if code in (0xE0BE,0xE0BF): return 'ride_bell'
     if code == 0xE0A9:
+        if h.get('printer') and step<=-2:return 'crash'
         if step >= 9: return 'pedal_hat'
         if step == 3: return 'side_stick'
         # Initial neutral family; document mapping runs after all pages and
@@ -129,6 +139,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
     space=staff['space']; width=staff['x1']-staff['x0']
     bar=dict(page=page.page_number, source_rect=[staff['x0'], max(0,staff['top']-space*9),staff['x1'],staff['bottom']+space*5],
              staff_rect=[staff['x0'],staff['top'],staff['x1'],staff['bottom']], hits=[], review=[], rhythm=[], time_signature=signature)
+    if getattr(page,'outline_printer',False):bar['outline_printer']=True
     symbols=[s for s in symbols if staff['x0']-.1<=s['x']<staff['x1']-.1 and staff['top']-space*10<s['y']<staff['bottom']+space*6]
     symbols=[s for s in symbols if s['code'] not in HEADS|set(RESTS) or staff['top']-space*3<=s['y']<=staff['bottom']+space*3]
     symbols=[s for s in symbols if s['code'] not in (0xE5E5,0xE5E7) or staff['top']-space*8<s['y']<staff['top']+space*1.5]
@@ -158,7 +169,12 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             nearby_stems=[s for s in stems if min(abs(s['top']-h['y']),abs(s['bottom']-h['y']))<space*3 and h['x']-space*.5<s['x0']<h['x']+space*1.8]
             shared=any(min(abs(s['x0']-a['x']),abs(s['x0']-a['x']-a['width']))<space*.5 for s in nearby_stems for a in groups[-1]['heads'])
         else: shared=False
-        if groups and (abs(groups[-1]['x']-h['x'])<space*.48 or shared):
+        if groups and getattr(page,'outline_printer',False):
+            stem=_head_duration(page,[h],symbols,stems,space)[2]
+            previous_stems=[_head_duration(page,[a],symbols,stems,space)[2] for a in groups[-1]['heads']]
+            shared=stem is not None and any(other is stem for other in previous_stems)
+        close=groups and abs(groups[-1]['x']-h['x'])<space*.48
+        if groups and (close or shared):
             groups[-1]['heads'].append(h)
         else: groups.append(dict(x=h['x'],heads=[h]))
     for s in rests: groups.append(dict(x=s['x'],heads=[],rest=s))
@@ -184,7 +200,8 @@ def _read_bar(page, staff, symbols, hat_position, signature):
         if hs: duration,beams,stem=_head_duration(page,hs,symbols,stems,space)
         else: duration,beams,stem=RESTS[group['rest']['code']],0,None
         if not hs and group['rest']['code']==0xE4E3 and len(groups)==1: duration=expected
-        dots=[s for s in symbols if s['code']==0xE1E7 and space*.5<s['x']-x<space*2.7 and any(abs(s['y']-h['y'])<space for h in hs or [group.get('rest')])]
+        dot_limit=3.2 if getattr(page,'outline_printer',False) else 2.7
+        dots=[s for s in symbols if s['code']==0xE1E7 and space*.5<s['x']-x<space*dot_limit and any(abs(s['y']-h['y'])<space for h in hs or [group.get('rest')])]
         # Dots belonging to chord members occupy the same horizontal column.
         # Two distinct columns mean a double dot, not two chord noteheads.
         dot_columns=[]
@@ -412,6 +429,9 @@ def read_pdf(path, render_dir=None):
         creator=str(pdf.metadata.get('Creator',''))
         for page in pdf.pages:
             if page.width>2000 or page.height>2000:raise UnsupportedPDF('PDF 쪽 크기가 너무 커요')
+            if not page.chars:
+                from .outline import recover_page
+                page=recover_page(page)
             staffs=_staffs(page); symbols=_glyphs(page)
             fonts.update(c['fontname'].split('+')[-1] for c in page.chars)
             inventory.update(hex(s['code']) for s in symbols)
@@ -430,18 +450,37 @@ def read_pdf(path, render_dir=None):
                         positions[round((h['y']-staff['top'])/(staff['space']/2))]+=1
             hat_position=positions.most_common(1)[0][0] if positions else -1
             for staff in staffs:
-                bar=_read_bar(page,staff,symbols,hat_position,signature)
-                signature=bar['time_signature'];bars.append(bar)
+                if getattr(page,'outline_printer',False):
+                    from .outline_printer import read_bar
+                    bar=read_bar(page,staff,symbols,hat_position,signature)
+                else:bar=_read_bar(page,staff,symbols,hat_position,signature)
+                if hasattr(page,'outline_unknown'):
+                    from .outline import review_unknown
+                    review_unknown(page,bar)
+                signature=bar['time_signature']
+                count=bar.get('multi_measure_rest',1)
+                for rest_index in range(count):
+                    expanded_bar=deepcopy(bar)
+                    if count>1:expanded_bar['multi_rest_index']=rest_index+1
+                    bars.append(expanded_bar)
             pages.append(dict(page=page.page_number,width=page.width,height=page.height,image=f'page-{page.page_number}.png'))
     if bpm is None:
         bpm=120.;_review(bars[0],'빠르기를 읽지 못했어요. BPM을 확인해 주세요')
     if not 20<=bpm<=400:raise UnsupportedPDF('읽은 BPM이 허용 범위(20~400)를 벗어났어요')
     mapping,questions=_score_mapping(bars)
     _cross_bar_ties(bars)
-    state='closed_hat'
+    state='closed_hat';printer_cymbal='closed_hat'
     for i,bar in enumerate(bars):
         bar['source_measure']=i+1
         text=bar['text'].lower()
+        if bar.get('outline_printer'):
+            # Legacy charts use the same top X for hat and ride, with a
+            # passage-level word above the staff. Preserve that direction.
+            if 'ride' in text:printer_cymbal='ride'
+            elif any(label in text for label in ('h.h','h,h','hihat','hi-hat')):printer_cymbal='closed_hat'
+            if printer_cymbal=='ride':
+                for hit in bar['hits']:
+                    if hit.get('source_head')=='0xe0a9' and hit.get('source_step') in (-1,0):hit['instrument']='ride'
         if 'h.h' in text or 'h,h' in text or 'hihat' in text or 'hi-hat' in text:
             if 'open' in text:state='open_hat'
             if 'clos' in text:state='closed_hat'
@@ -463,6 +502,8 @@ def read_pdf(path, render_dir=None):
                written_measure_count=len(bars),unfolded_order=[x+1 for x in order],creator=creator,
                fonts=dict(fonts),glyph_inventory=dict(inventory),mapping=mapping,questions=questions,
                method='SMuFL origins + staff/stem/beam geometry; no OCR or reference input')
+    if any(name.startswith('Outline-') for name in fonts):
+        score['method']='normalised vector contours + OFL glyph dictionary + staff/stem/beam geometry; no OCR or reference input'
     if render_dir:
         import pypdfium2
         render_dir.mkdir(parents=True,exist_ok=True)

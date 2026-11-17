@@ -34,3 +34,9 @@ PyMuPDF는 AGPL-3.0/상용 이중 라이선스이므로 ROUND-07 구현은 사�
 PDF 글리프 이름은 [W3C SMuFL 메타데이터](https://github.com/w3c/smufl/blob/gh-pages/metadata/glyphnames.json)의 공개 codepoint 정의를 참고했다. 실제 글꼴·사용자 PDF 글리프·음원은 저장소에 넣지 않는다. 테스트 PDF와 Type3 글리프 도형은 scripts/round07_fixture.py에서 직접 만든다. 외부 글꼴 파일을 포함하지 않는다.
 
 ROUND-07에서 기존 conda FFmpeg 9.0.2의 `-L` 출력을 확인했다. `--enable-gpl --enable-version3` 빌드로 GPL-3.0-or-later다. 정밀 점검·기존 E2E 실행 전에 즉시 보고했다. 실행 파일은 새로 설치하거나 재배포하지 않았다. 실시간 브라우저 엔진은 자체 JavaScript(Web Audio API)이며 외부 런타임 패키지를 추가하지 않는다. Node.js v22.15.0은 기존 설치를 테스트 실행에 사용한다(MIT 및 내장 제3자 고지).
+
+### ROUND-11 윤곽선 PDF
+
+새 패키지 설치 없음. 기존 fontTools 4.68.0(MIT), NumPy(BSD), SciPy(BSD), pdfminer/pdfplumber(MIT), pypdf(BSD), pypdfium2(Apache/BSD), Pillow(MIT-CMU)를 사용한다. 저장소의 `backend/app/scores/data/outline-glyphs.json`은 **OFL-1.1** Bravura·BravuraText·Edwin·[Tinos 4스타일](https://github.com/googlefonts/tinos/blob/main/OFL.txt)에서 만든 글리프 경로 사전이며, 인접 OFL 원문을 함께 배포한다. 폰트 전체 파일이나 사용자 악보는 포함하지 않는다. 다운로드 URL과 원본 폰트 SHA256은 사전에 들어 있다. 다이아몬드의 면적/볼록성 규칙은 자체 기하 코드다.
+
+원본 PDF 내 MScore는 GPLv3+ 글꼴 예외([원문](https://github.com/musescore/MuseScore/blob/v3.6.2/fonts/mscore/mscore.sfd)), FreeSerif는 GPLv3+ 글꼴 예외(내장 name table 13), Gulim은 Microsoft 문서용 포함 글꼴이다. 사용 전에 보고했으며 원본을 읽어 `var/`의 개인 시험 PDF로 변환하는 데만 사용한다. 이 글꼴의 경로·사전·파일은 저장소에 재배포하지 않는다. 기존 FFmpeg GPL 빌드의 전체 테스트 사용도 사전 보고했다. PyMuPDF/AGPL은 사용하지 않는다.

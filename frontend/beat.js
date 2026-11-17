@@ -1,7 +1,9 @@
 ﻿import {BeatClock,BeatPlan,ClickScheduler,median,countLabel} from './timing-engine.mjs';
 import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs';
+import {attachCalibration} from './calibration.mjs';
 const $=id=>document.getElementById(id);
 let context,node,source,stream,scheduler,plan,clock,frame,timer,running=false,file,taps=[];
+const calibration=attachCalibration(document.getElementById('beatSheet'),()=>running);
 window.beatTelemetry={onsets:[],paintEvents:[],finished:false};
 function error(e){$('beatError').textContent=e.message||String(e);$('beatError').hidden=false;}
 async function action(fn){try{$('beatError').hidden=true;await fn();}catch(e){if(running)await stop();else{stream?.getTracks().forEach(t=>t.stop());await context?.close();}error(e);}}
@@ -25,13 +27,13 @@ function paint(){if(!running)return;const now=context.currentTime,state=clock.sn
   frame=requestAnimationFrame(paint);
 }
 async function begin(microphone){
-  if(running)return;const bpm=Number($('beatBpm').value),lead=Number($('beatLead').value),barBeats=Number($('beatMeter').value),subdivision=Number($('beatGrid').value);
+  if(running)return;if(calibration.busy)throw new Error('지연 보정이 끝난 뒤 시작해 주세요.');const bpm=Number($('beatBpm').value),lead=Number($('beatLead').value),barBeats=Number($('beatMeter').value),subdivision=Number($('beatGrid').value);
   if(!Number.isFinite(bpm)||bpm<20||bpm>400||!Number.isInteger(lead)||lead<0||lead>4)throw new Error('BPM은 20~400, 준비 마디는 0~4개로 골라 주세요');
   const training=trainingOptions($('beatSoundBars').value,$('beatSilentBars').value);
   if(!microphone&&!file)throw new Error('녹음 파일을 골라 주세요');
   context=new AudioContext({latencyHint:'interactive',sampleRate:44100});await context.resume();await context.audioWorklet.addModule('/live-worklet.mjs');
   node=new AudioWorkletNode(context,'drum-onsets');const mute=context.createGain();mute.gain.value=0;node.connect(mute).connect(context.destination);
-  if(microphone){stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});source=context.createMediaStreamSource(stream);}
+  if(microphone){stream=await navigator.mediaDevices.getUserMedia(calibration.constraints());source=context.createMediaStreamSource(stream);await calibration.configure(node,stream,context);}
   else{source=context.createBufferSource();source.buffer=await context.decodeAudioData(await file.arrayBuffer());}
   const startTime=context.currentTime+.2+lead*barBeats*60/bpm;
   clock=new BeatClock({bpm,startTime,subdivision,barBeats,mode:$('beatMode').value});plan=new BeatPlan({bpm,startTime,subdivision,barBeats,leadBars:lead,audible:$('beatClick').checked,...training});
@@ -58,7 +60,7 @@ $('beatTap').onclick=tap;$('beatBpm').oninput=()=>{$('beatTarget').textContent=$
 $('beatFile').onchange=()=>{file=$('beatFile').files[0];$('beatFileName').textContent=file?.name||'';busy();};
 $('beatPlay').onclick=()=>action(()=>begin(false));$('beatMic').onclick=()=>action(()=>begin(true));$('beatStop').onclick=()=>action(stop);
 window.addEventListener('pagehide',()=>{if(running){running=false;clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());context?.close();}});
-window.beatTest={begin,stop,tap,results,get clock(){return clock;},get plan(){return plan;},get context(){return context;},get running(){return running;}};
+window.beatTest={begin,stop,tap,results,calibration,get clock(){return clock;},get plan(){return plan;},get context(){return context;},get running(){return running;}};
 
 $('beatLogReload').onclick=()=>action(()=>showPractice($('beatLog')));action(()=>showPractice($('beatLog')));
 

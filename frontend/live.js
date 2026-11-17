@@ -1,6 +1,7 @@
 ﻿import {LiveFollower,family} from './live-engine.mjs';
 import {BeatClock,BeatPlan,ClickScheduler} from './timing-engine.mjs';
 import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs';
+import {attachCalibration} from './calibration.mjs';
 let beatClock, referenceTick=0, performanceTick=0;
 let beatPlan,clickScheduler;
 let lapTimer,runOptions,cycle=0,cycleReports=[];
@@ -9,6 +10,7 @@ const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 let reference,scoreData,xmlDocument,renderer,geometry=[],barStarts=[],selectedFile,ctx,source,node,mute,micStream,recorder,recordChunks=[],inputFile;
 let running=false,follower,runToken=0,frame,timer,nextClick=0,startAt=0,lastRow=null,uploading=false,recordDone,resolveRecord;
 let markRevision=-1,pendingPaint=[],visibleNotes=new Map(),lastLost=false;
+const calibration=attachCalibration(document.getElementById('liveSheet'),()=>running);
 // Explicit telemetry for headless latency measurement; no server round-trip.
 window.liveTelemetry={paintEvents:[],onsets:[],audioStarted:null,finished:false};
 async function request(url,options){const r=await fetch(url,options),data=await r.json();if(!r.ok)throw new Error(typeof data.detail==='string'?data.detail:'입력값을 확인해 주세요');return data;}
@@ -108,7 +110,7 @@ function click(time,strong=false){
 }
 function scheduleClicks(){if(!running)return;beatPlan.audible=$('liveMetronome').checked;clickScheduler.pump();}
 async function begin(microphone,continuation=false){
-  if(running||uploading)return;if(!reference)throw new Error('기준 악보를 골라 주세요');
+  if(running||uploading)return;if(calibration.busy)throw new Error('지연 보정이 끝난 뒤 시작해 주세요.');if(!reference)throw new Error('기준 악보를 골라 주세요');
   if(!continuation){cycle=0;cycleReports=[];if($('liveLoop').checked){$('liveStartBpm').value=(scoreData.notation.bpm*Number($('liveLoopPercent').value)/100).toFixed(1);$('livePercent').value=$('liveLoopPercent').value;}}
   const measure=Number($('liveMeasure').value),bpm=Number($('liveStartBpm').value),offset=Number($('liveOffset').value);
   if(!Number.isInteger(measure)||measure<1||measure>barStarts.length||!Number.isFinite(bpm)||bpm<20||bpm>400||!Number.isFinite(offset)||offset<0)throw new Error('시작 마디·BPM·파일 위치를 확인해 주세요');
@@ -122,7 +124,7 @@ async function begin(microphone,continuation=false){
   ctx=new AudioContext({latencyHint:'interactive',sampleRate:44100});await ctx.resume();await ctx.audioWorklet.addModule('/live-worklet.mjs');
   node=new AudioWorkletNode(ctx,'drum-onsets');mute=ctx.createGain();mute.gain.value=0;node.connect(mute).connect(ctx.destination);
   inputFile=selectedFile;runToken++;const token=runToken;lastLost=false;$('liveRecovery').textContent='';window.liveTelemetry={paintEvents:[],onsets:[],trackerEvents:[],audioStarted:null,finished:false,sampleRate:ctx.sampleRate};
-  if(microphone){micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});source=ctx.createMediaStreamSource(micStream);
+  if(microphone){micStream=await navigator.mediaDevices.getUserMedia(calibration.constraints());source=ctx.createMediaStreamSource(micStream);await calibration.configure(node,micStream,ctx);
     recorder=new MediaRecorder(micStream);recordChunks=[];recordDone=new Promise(resolve=>resolveRecord=resolve);
     recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data);};recorder.onstop=()=>{const type=recorder.mimeType;inputFile=new File(recordChunks,`practice.${type.includes('mp4')?'m4a':'webm'}`,{type});resolveRecord();};recorder.start();
   }else{
@@ -194,7 +196,7 @@ $('liveStop').onclick=()=>action(()=>finish(true));
 $('liveMicHint').textContent=isSecureContext&&navigator.mediaDevices?.getUserMedia?'PC의 localhost에서는 마이크를 바로 쓸 수 있어요.':'아이폰에서 마이크를 쓰려면 https 연결이 필요해요. 지금은 녹음 파일로 볼 수 있어요';
 window.addEventListener('resize',()=>{if(renderer){renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:4;renderer.render();mapScore();drawMarks(follower?.snapshot(ctx?.currentTime||0).tick);}});
 window.addEventListener('pagehide',()=>{if(running){running=false;clearInterval(timer);source?.disconnect();micStream?.getTracks().forEach(t=>t.stop());ctx?.close();}});
-window.liveTest={position:locate,get timing(){return beatClock;},get plan(){return beatPlan;},get cycles(){return cycleReports;},get follower(){return follower;},get context(){return ctx;},get running(){return running;},get renderer(){return renderer;},begin,finish};
+window.liveTest={position:locate,calibration,get timing(){return beatClock;},get plan(){return beatPlan;},get cycles(){return cycleReports;},get follower(){return follower;},get context(){return ctx;},get running(){return running;},get renderer(){return renderer;},begin,finish};
 action(references);
 
 

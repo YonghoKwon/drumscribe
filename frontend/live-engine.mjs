@@ -204,7 +204,7 @@ export class OnsetDetector {
       for(let b=0;b<3;b++){
         const state=this.bands[b],audible=powerByBand[b]>=Math.max(...powerByBand)*[.02,.02,.005][b];
         const flux=clickOnly||!audible?0:novelty[b]*[12,2,1][b];
-        const threshold=Math.max(this.p.minimumFlux,median(state.history)*this.p.thresholdRatio,state.peak*this.p.peakFraction);
+        const threshold=Math.max(this.p.minimumFluxByBand?.[b]??this.p.minimumFlux,median(state.history)*this.p.thresholdRatio,state.peak*this.p.peakFraction);
         state.peak=Math.max(flux,state.peak*this.p.peakDecay);
         if(state.pending&&state.pending.strength>=flux){
           const event=state.pending;

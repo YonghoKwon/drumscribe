@@ -47,6 +47,25 @@ def mixed_beam_drums(bar):
                for left, middle, right in zip(rhythm, rhythm[1:], rhythm[2:]))
 
 
+def alternating_cymbal_kicks(bar):
+    """Locate adjacent kicks under a beamed change of cymbal head shape."""
+    chords = {}
+    for hit in heads(bar):
+        key = hit.get('voice'), hit.get('group_x')
+        chords.setdefault(key, set()).add((hit['instrument'], hit.get('source_head')))
+    previous = {}
+    for row in bar.get('rhythm', []):
+        voice = row.get('voice')
+        chord = chords.get((voice, row.get('x')), set())
+        shapes = {shape for _, shape in chord}
+        span = row.get('beam_spans')
+        if (span and previous.get(voice) == (span, True)
+                and ('kick', '0xe0a4') in chord and '0xe0a9' in shapes):
+            return True
+        previous[voice] = span, ('kick', '0xe0a4') in chord and '0xe0db' in shapes
+    return False
+
+
 def prepare_questions(bars, questions, mapping, ms4):
     by_id = {q['id']: q for q in questions}
     if 'x_top' in by_id:
@@ -220,6 +239,8 @@ def prepare_questions(bars, questions, mapping, ms4):
                 bar['review'].append(dict(reason=q['prompt'], question=q['id']))
         if mixed_beam_drums(bar):
             bar['review'].append(dict(reason='혼합 빔 아래 킥과 단독 스네어의 타격 순서를 확인해 주세요'))
+        if alternating_cymbal_kicks(bar):
+            bar['review'].append(dict(reason='같은 빔의 마름모와 다음 × 아래 킥이 연속으로 인쇄됐는지 확인해 주세요'))
         previous_pulses = pulses
 
     # Keep the full printed scope in the question panel. Only its first

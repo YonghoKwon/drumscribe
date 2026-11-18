@@ -305,7 +305,12 @@ def _matched_heads(binary, staff, stems, threshold=HEAD_SIMILARITY):
     band=binary[band_top:round(staff['top']+gap),left:right]
     thick_lines=cv2.morphologyEx(band,cv2.MORPH_OPEN,
                                  np.ones((max(3,round(.34*gap)),round(2.3*gap)),np.uint8))
-    for item,stroke in [(t,s) for t in templates() for s in ((0,1) if t['code'] in (0xE0A9,0xE0B3) else (0,))]:
+    # Some drum engravers use an oblique filled lozenge. Compare a sheared
+    # rounded rectangle as well as the symmetric OFL diamond.
+    yy,xx=np.mgrid[-1:1:32j,-1:1:32j]
+    lozenge=dict(code=0xE0DB,bbox=(0,-16,44,16),width=44,
+                 shape=np.float32((abs((xx+.43*yy)/.72)**5+abs(yy)**8)<=1))
+    for item,stroke in [(t,s) for t in (*templates(),lozenge) for s in ((0,1) if t['code'] in (0xE0A9,0xE0B3) else (0,))]:
         if item['code'] not in (0xE0A3,0xE0A4,0xE0A9,0xE0B3,0xE0DB):continue
         factors = (.9,1.,1.1,1.45,1.55) if item['code']==0xE0B3 and threshold>=HEAD_SIMILARITY else (.9,1.,1.1)
         for factor in factors:
@@ -374,7 +379,7 @@ def _matched_heads(binary, staff, stems, threshold=HEAD_SIMILARITY):
                         if not attached and item['code'] not in (0xE0A2,0xE0A3):continue
                         candidates.append(dict(code=item['code'],x=gx/3,y=gy/3,width=item['width']*scale/3,
                                                size=size/3,scan_error=1-float(quality[x]),scan_detector='masked-template',
-                                               ring_evidence=large_ring))
+                                               ring_evidence=large_ring,oblique=item is lozenge))
     kept=[]
     for item in sorted(candidates,key=lambda s:s['scan_error']-.12*s['ring_evidence']):
         neighbor=next((s for s in kept if abs(s['x']-item['x'])<gap*.6/3 and abs(s['y']-item['y'])<gap*.65/3),None)

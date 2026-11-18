@@ -137,7 +137,7 @@ def _instrument(h, staff, hat_position):
     code=h['code']
     if code == 0xE0CF and step == 3:return 'side_stick' if h.get('printer') else 'snare'
     if code == 0xE0B3: return 'crash'
-    if code == 0xE0DB: return 'closed_hat' if step <= 0 else 'ride_bell'
+    if code == 0xE0DB: return 'ride_bell' if h.get('oblique') or step>0 else 'closed_hat'
     if code in (0xE0BE,0xE0BF): return 'ride_bell'
     if code == 0xE0A9:
         if h.get('printer') and step<=-2:return 'crash'

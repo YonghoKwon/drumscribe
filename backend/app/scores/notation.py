@@ -37,6 +37,12 @@ def _printed_pitch(note, h):
 
 def _printed_bar(measure, bar, divisions):
     heads=[*bar['hits'],*bar.get('tie_continuations',[])]
+    for hand in bar.get('hand_directions', []):
+        placement = 'above' if hand['xy'][1] < bar['staff_rect'][1] else 'below'
+        direction = element(measure, 'direction', placement=placement)
+        element(element(direction, 'direction-type'), 'words', hand['text'])
+        element(direction, 'offset', int(F(hand['nominal']) * divisions))
+        element(direction, 'voice', hand['voice'])
     for mark in bar.get('dynamics', []):
         direction = element(measure, 'direction', placement='below')
         element(element(element(direction, 'direction-type'), 'dynamics'), mark['value'])

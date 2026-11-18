@@ -51,7 +51,7 @@ def wanted_heads(bar):
                              and not h["written_value"].startswith("triplet ") else h["written_value"]), h["tie"], marks(labels), parent["voice"] if parent else None)
 
 
-def read_heads(bar):
+def read_heads(bar, hand_directions_as_marks=True):
     rows = {(r["voice"], r["x"]): r for r in bar["rhythm"] if not r.get("implicit")}
     for h in [*bar["hits"], *bar.get("tie_continuations", [])]:
         row = rows[h["voice"], h["group_x"]]
@@ -68,6 +68,10 @@ def read_heads(bar):
         if h.get("new_attack") is not False:
             tie = "start" if h.get("tie_start") else None
         labels = [*h.get("hat_marks", []), *h.get("articulations", [])]
+        if hand_directions_as_marks:
+            labels.extend(d["text"] for d in bar.get("hand_directions", [])
+                          if (d["nominal"], d["step"], d["voice"]) ==
+                          (h["nominal_start"], h["source_step"], h["voice"]))
         if h.get("small_head"):
             labels.append("small_head")
         if h.get("accent"):
@@ -144,7 +148,7 @@ def compare_bar(bar, target):
     if bar["time_signature"] != target["meter"]:
         return "meter", "meter"
     try:
-        read, wanted = list(read_heads(bar)), list(wanted_heads(target))
+        read, wanted = list(read_heads(bar, "hand_directions" not in target)), list(wanted_heads(target))
     except (KeyError, ValueError, TypeError) as exc:
         return "unknown " + str(exc), "unknown " + str(exc)
     def played(heads):
@@ -161,6 +165,11 @@ def compare_bar(bar, target):
                     performance = "ambiguous instrument"
                 continue
             return performance, cause
+    if "hand_directions" in target:
+        printed = Counter((d["text"], fraction(d["nominal"]), fraction(d["nominal"]))
+                          for d in bar.get("hand_directions", []))
+        if printed != Counter(target["hand_directions"]):
+            return performance, "hand direction"
     if "rests" in target:
         try:
             if not compare_rests(bar,target):
@@ -171,7 +180,16 @@ def compare_bar(bar, target):
 
 
 def evaluate(score, ref):
+    hands = [d for d in ref.get("directions", []) if isinstance(d, dict) and d.get("text") in ("L", "R")]
     measures = ref["measures"]
+    if hands:
+        measures = [dict(m, hand_directions=[]) for m in measures]
+        by_number = {m["source_bar"]: m for m in measures}
+        for d in hands:
+            bar, start = d["from"]
+            end_bar, end = d["through"]
+            by_number[bar]["hand_directions"].append((d["text"], fraction(start),
+                                                       fraction(end) if end_bar == bar else (end_bar, fraction(end))))
     index = {m["source_bar"]: i for i, m in enumerate(measures)}
     unique = {b["source_measure"]: b for b in score["bars"]}
     states = [compare_bar(unique.get(i+1), measures[i] if i < len(measures) else None)
@@ -194,10 +212,16 @@ def evaluate(score, ref):
     p1 = (score["bpm"] == ref["bpm"] and score["written_measure_count"]==len(measures)
           and len(score["bars"])==len(ref["play_order"]))
     visits, wrong, unknown = [], [], []
+    position_onset = 0
     for i, (b, n) in enumerate(zip_longest(score["bars"], ref["play_order"]), 1):
         state = ("structure", "structure")
         if b and n in index and b["source_measure"] == index[n]+1:
-            state = compare_bar(b, measures[index[n]])
+            state = states[index[n]]
+            try:
+                position_onset += (Counter(h[:2] for h in read_heads(b)) ==
+                                   Counter((h["staff_step"], fraction(h["nominal"])) for h in measures[index[n]]["heads"]))
+            except (KeyError, TypeError, ValueError):
+                pass
             if n in tempo_words:
                 word = re.sub(r"[\s.]+", "", b.get("tempo_word", "").lower())
                 p1 &= word == tempo_words[n]
@@ -207,7 +231,7 @@ def evaluate(score, ref):
         visits.append(state)
         if b and not b["review"] and state[1] != "exact":
             (unknown if state[1].startswith(("unknown", "ambiguous")) else wrong).append(i)
-    return dict(p1=p1, performance=sum(a=="exact" for a,b in visits), notation=sum(b=="exact" for a,b in visits),
+    return dict(p1=p1, position_onset=position_onset, performance=sum(a=="exact" for a,b in visits), notation=sum(b=="exact" for a,b in visits),
                 total=len(visits), written_states=states, wrong_auto=wrong, unknown_auto=unknown,
                 normal=sum(b=="exact" for a,b in states),
                 flagged=sum(b=="exact" and bool(unique[i]["review"]) for i,(a,b) in enumerate(states,1)))

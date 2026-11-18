@@ -25,7 +25,7 @@ def reference_answers(score, references):
                     continue
                 for choice in q['choices']:
                     name = h['instrument'] if choice == 'as_read' else choice
-                    if q['id'] in ('arrow_break_scope','section_scope','reentry_scope','silence_scope','fill_scope','open_text_scope'):
+                    if q['id'] in ('arrow_break_scope','section_scope','reentry_scope','silence_scope','fill_scope','open_text_scope','fill_open_text_scope'):
                         name = 'open_hat' if choice == 'persistent' else 'closed_hat'
                     elif choice == 'closed_hat' and q['id'] != 'double_control' and h['instrument'] == 'open_hat':
                         name = 'open_hat'
@@ -73,6 +73,17 @@ def measure(score, ref):
             continue
         targets.append((i,printed))
     answers = reference_answers(score,targets)
+    if 'cue_cross' in answers:
+        votes = Counter()
+        unique = {b['source_measure']: b for b in score['bars']}
+        for i, m in enumerate(ref['measures'], 1):
+            printed = {(8-h['source_step'], fraction(h['nominal_start']), h['voice'])
+                       for h in heads(unique.get(i, {'hits': []})) if h.get('printed_small_cross')}
+            for h in m['heads']:
+                if (not h['grace_to'] and (h['staff_step'], fraction(h['nominal']),
+                        {'up': 1, 'down': 2}.get(h['voice'])) in printed):
+                    votes['cue_size' if 'small_head' in h['marks'] else 'normal_size'] += 1
+        answers['cue_cross'] = 'normal_size' if votes['normal_size'] > votes['cue_size'] else 'cue_size'
     if 'accent_scope' in answers:
         unique={b['source_measure']:b for b in score['bars']}
         votes=Counter()
@@ -90,5 +101,15 @@ def measure(score, ref):
     for key, choice in answers.items():
         answer_mapping(score,key,choice)
     after = evaluate(score,answered_reference(score,ref))
+    # A question on another printed bar cannot account for a silent mismatch.
+    # Credit the score question only when its answer actually resolves this visit.
+    scoped = {n for q in score['questions'] if q.get('answer')
+              for n in q.get('affected_measures', [])}
+    before['question_resolved'] = [
+        visit for visit in before['wrong_auto'] if visit <= min(len(score['bars']), len(ref['play_order']))
+        and (ordinal := score['bars'][visit-1]['source_measure']) in scoped
+        and after['written_states'][ordinal-1][1] == 'exact'
+        and ordinal <= len(ref['measures'])
+        and ref['measures'][ordinal-1]['source_bar'] == ref['play_order'][visit-1]]
     return dict(before=before,answers=answers,after=after,
                 source_bars=[m['source_bar'] for m in ref['measures']])

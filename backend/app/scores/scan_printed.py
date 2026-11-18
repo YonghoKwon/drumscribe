@@ -244,7 +244,7 @@ def align_voices(staff,voices):
                     elif (abs(hit['tick']/4-float(previous)) < 1e-6 and
                           abs(hit['source_xy'][0]-rhythm['x']) < staff['space']*1.5):
                         hit['tick'] = float(position*4)
-            bar['review'].append(dict(reason='보조 성부의 타격 위치를 완전한 성부의 같은 가로 열에 맞췄어요. 확인해 주세요',source='scan-voice'))
+
             rests=[];cursor=F(0)
             for r,t,dur in aligned:
                 if t>cursor:rests.append(dict(position=str(cursor),duration=str(t-cursor),voice=v,implicit=True))
@@ -254,7 +254,8 @@ def align_voices(staff,voices):
             bar['implicit_voice_rests']=rests
             bar['duration_valid']=True;bar['duration_quarters']=str(expected)
             bar['review']=[r for r in bar['review'] if r['reason']!='음길이 합이 박자표와 달라요']
-            bar['review'].append(dict(reason='생략된 보조 성부 쉼표를 완전한 성부의 가로 위치에 맞췄어요. 확인해 주세요',source='scan-voice'))
+            if any(F(r['duration']).denominator > 1 for r in rests):
+                bar['review'].append(dict(reason='보조 성부에서 나뉜 쉼표의 음가를 확인해 주세요',source='scan-voice'))
 
 
 def silence(binary,systems,music_digits=False):
@@ -357,32 +358,56 @@ def beam_count(binary,stem,space,heads):
     return min(3,max(counts))
 
 
-def open_controls(binary,systems,symbols):
-    from .scan import _components
-    result=[]
+def hat_controls(binary, systems, symbols):
+    """Read isolated rings and plus signs before staff/stem subtraction."""
+    from .scan import _classify, _components
+    result = []
     for staff in systems:
-        g=staff['space'];a=max(0,round(staff['top']-g*7));b=round(staff['top']-g*1.6)
-        left,right=round(staff['x0']),round(staff['x1'])
-        hats=[h for h in symbols if h['code']==0xE0A9 and abs(h['y']*3-staff['top']+g*.5)<g*.4]
-        rings=[]
-        for x,y,w,h,area,part in _components(binary[a:b,left:right]):
-            if not g*.5<h<g*1.4 or not .65<w/h<1.4:continue
-            contours,hierarchy=cv2.findContours(part,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_SIMPLE)
-            if hierarchy is None or not any(row[3]>=0 for row in hierarchy[0]):continue
-            cx=left+x+w/2;cy=a+y+h/2
-            nearby=[head for head in hats if abs((head['x']+head['width']/2)*3-cx)<g*.7 and g*1.8<head['y']*3-cy<g*6]
-            if nearby:
-                head=min(nearby,key=lambda head:abs((head['x']+head['width']/2)*3-cx))
-                if head['y']*3-cy >= g*4.5:
-                    pad=max(1,round(g*.35))
-                    band=binary[a+y:a+y+h]
-                    sides=[band[:,max(0,left+x-pad):left+x],band[:,left+x+w:left+x+w+pad]]
-                    if any(roi.size and np.mean(roi>0)>.035 for roi in sides):continue
-                rings.append((head,cx,cy,w))
-        for head,cx,cy,w in rings:
-            if head['y']*3-cy < g*4.5 or any(
-                    g < abs(cx-xx) < g*6 and abs(cy-yy)<g*.7 for _,xx,yy,_ in rings):
-                result.append(dict(code=0xE5E7,x=head['x'],y=cy/3,width=w/3,size=g*4/3,scan_error=0))
+        g = staff['space']
+        top = max(0, round(staff['top']-8*g))
+        left, right = round(staff['x0']), round(staff['x1'])
+        ink = binary[top:round(staff['top']-1.4*g), left:right]
+        hats = [s for s in symbols if s['code'] in (0xE0A9,0xE0B3)
+                and staff['top']-2*g <= s['y']*3 <= staff['top']+g]
+        heads = [s for s in symbols if s['code'] in (0xE0A4,0xE0A9)
+                 and staff['top']-g <= s['y']*3 <= staff['bottom']+g]
+        candidates = []
+        for x,y,w,h,_,part in _components(ink):
+            if not .48*g < h < 1.5*g or not .68 < w/h < 1.4:
+                continue
+            cx,cy = left+x+w/2, top+y+h/2
+            owners = [s for s in hats if abs((s['x']+s['width']/2)*3-cx)<.65*g
+                      and 1.5*g < s['y']*3-cy < 7*g]
+            contours, tree = cv2.findContours(part,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_SIMPLE)
+            ring = tree is not None and any(node[3]>=0 and cv2.contourArea(c)>.08*w*h
+                                           for node,c in zip(tree[0],contours))
+            code = 0xE5E7 if ring else 0xE5E5
+            match = _classify(part,g,{code})
+            if not match or match[0] > (.45 if ring else .23):
+                continue
+            pad = max(1,round(.35*g))
+            band = ink[y:y+h]
+            crowded = any(np.count_nonzero(side)>.04*h*pad for side in
+                          (band[:,max(0,x-pad):x],band[:,x+w:x+w+pad]))
+            candidates.append((cx,cy,w,code,match[0],owners,crowded))
+        for cx,cy,w,code,error,owners,crowded in candidates:
+            partner = next((other for other in candidates if other[3]!=code and
+                            .6*g < abs(other[0]-cx) < 2.3*g and abs(other[1]-cy)<.4*g),None)
+            if crowded and partner is None:
+                continue
+            if not owners and partner is not None:
+                owners = partner[5]
+            if not owners and code==0xE5E5 and error<.23:
+                # An isolated plus can ask for foot closure over a drum hit.
+                owners = [s for s in heads if abs((s['x']+s['width']/2)*3-cx)<.6*g
+                          and 2*g < s['y']*3-cy < 12*g]
+            if not owners:
+                continue
+            offsets = [(abs((s['x']+s['width']/2)*3-cx),s) for s in owners]
+            nearest = min(offset for offset,_ in offsets)
+            owner = min((s for offset,s in offsets if offset<=nearest+.22*g),key=lambda s:s['y'])
+            result.append(dict(code=code,x=owner['x'],y=cy/3,width=w/3,scan_ink_x=cx/3,
+                               size=4*g/3,scan_error=error,hat_owner=[owner['x'],owner['y']]))
     return result
 
 
@@ -393,7 +418,10 @@ def ties(binary,systems,symbols):
     for staff in systems:
         g=staff['space']
         heads=sorted([s for s in symbols if s['code'] in HEADS and staff['top']-g*2.5<s['y']*3<staff['bottom']+g],key=lambda s:s['x'])
-        incoming=[h for h in heads if h['code']==0xE0A9 and round((h['y']*3-staff['top'])*2/g)<=-2
+        marked = {tuple(s['hat_owner']) for s in symbols if 'hat_owner' in s}
+        hat_steps = {round((h['y']*3-staff['top'])*2/g) for h in heads if (h['x'],h['y']) in marked}
+        incoming=[h for h in heads if h['code'] in (0xE0A9,0xE0B3)
+                  and (round((h['y']*3-staff['top'])*2/g)<=-2 or (h['x'],h['y']) in marked)
                   and 0<h['x']*3-staff['x0']<g*5]
         for head in incoming:
             hx,hy=head['x']*3,head['y']*3
@@ -406,7 +434,7 @@ def ties(binary,systems,symbols):
         for step in sorted({round((h['y']*3-staff['top'])*2/g) for h in heads}):
             # Ties inside the staff remain reviewable; line crossings and
             # adjacent heads cannot safely prove an arc without more evidence.
-            if step>-2:continue
+            if step>-2 and step not in hat_steps:continue
             row=[h for h in heads if round((h['y']*3-staff['top'])*2/g)==step]
             pairs.extend(zip(row,row[1:]))
         for left,right in pairs:

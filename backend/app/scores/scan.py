@@ -53,6 +53,12 @@ def rectify(gray):
         contour = max(contours, key=cv2.contourArea)
         polygon = cv2.approxPolyDP(contour, cv2.arcLength(contour, True)*.015, True)
         fraction = cv2.contourArea(contour)/(h*w)
+        if len(polygon)!=4 and .4 < fraction < .985:
+            # A dark printed stroke reaching the paper edge can indent the
+            # component without changing any of the four camera corners.
+            hull=cv2.convexHull(contour)
+            if cv2.contourArea(contour)>.96*cv2.contourArea(hull):
+                polygon=cv2.approxPolyDP(hull,cv2.arcLength(hull,True)*.015,True)
         if len(polygon) == 4 and .4 < fraction < .985:
             corners = _ordered_quad(polygon)
             width = int(round((np.linalg.norm(corners[1]-corners[0])+np.linalg.norm(corners[2]-corners[3]))/2))
@@ -126,7 +132,7 @@ def templates():
     catalog = []
     codes = sorted(KNOWN | {0xE0A2, 0xE0A3, 0xE0A4, 0xE0A9})
     for name, characters in [('Bravura.otf', ''.join(chr(c) for c in codes)),
-                             ('Tinos-Regular.ttf', '0123456789=Hh.ROpenClosridecymDSFato,')]:
+                             ('Tinos-Regular.ttf', '0123456789=Hh.RLOpenClosridecymDSFato,')]:
         font = ImageFont.truetype(str(FONTS/name), 128)
         for char in sorted(set(characters)):
             bbox = font.getbbox(char, anchor='ls')
@@ -163,13 +169,16 @@ def templates():
     return catalog
 
 
+@lru_cache(maxsize=128)
+def _allowed_templates(codes):
+    return [item for item in templates() if item['code'] in codes]
+
+
 def _classify(mask, gap, allowed):
     h, w = mask.shape
     shape = _shape(mask)
     ranked = []
-    for item in templates():
-        if item['code'] not in allowed:
-            continue
+    for item in _allowed_templates(frozenset(allowed)):
         x0, y0, x1, y1 = item['bbox']
         ratio = (x1-x0)/(y1-y0)
         ratio_error = abs(math.log((w/h)/ratio))
@@ -216,8 +225,8 @@ def _components(mask):
             yield x, y, w, h, area, np.uint8(labels[y:y+h, x:x+w] == index)*255
 
 
-@lru_cache(maxsize=2)
-def _word_templates(printed_layout=False):
+@lru_cache(maxsize=3)
+def _word_templates(printed_layout=False, all_hat_styles=False):
     """Whole conventional directions retain evidence lost by tiny letter cuts."""
     import json
     from .outline import contours
@@ -228,7 +237,12 @@ def _word_templates(printed_layout=False):
         navigation = (('D.S.', 'D.C.', 'Fine', 'Coda', 'To Coda', 'al Coda',
                        'OPEN','open','CLOSE','close','CLOSED','closed')
                       if family in ('Tinos-Regular','Tinos-Bold','Edwin') else ())
-        for word in ('Open','Close','Closed','Ride','H.H','H,H')+(('Hi-Hat',) if printed_layout else navigation):
+        words = ('Open','Close','Closed','Ride','H.H','H,H','Hi-Hat')
+        if not printed_layout:
+            words += navigation or (('OPEN','CLOSE','CLOSED','open','close') if all_hat_styles else ())
+            if all_hat_styles:
+                words += ('Verse','Chorus','Intro','Bridge','Interlude','Int.','Outro')
+        for word in words:
             paths=[];cursor=0
             for char in word:
                 if char == ' ':
@@ -246,6 +260,7 @@ def _word_templates(printed_layout=False):
 
 
 def _labels(binary,systems,printed_layout=False):
+    from .scan_marks import paired_hat_words
     labels=[]
     for staff in systems:
         gap=staff['space'];left,right=int(staff['x0']),int(staff['x1'])
@@ -265,6 +280,7 @@ def _labels(binary,systems,printed_layout=False):
             regions.append((rx, ry, roi[ry:y+height+pad, rx:x+width+pad]))
         if not regions:
             continue
+        paired = paired_hat_words(roi,gap,left,top) if not printed_layout else []
         candidates=[]
         for word,mask in _word_templates(printed_layout):
             for factor in ((1.8,2.2,2.4,2.6,2.8,3.) if printed_layout else (1.2,1.4,1.6,1.8,2.)):
@@ -273,7 +289,7 @@ def _labels(binary,systems,printed_layout=False):
                 if h>=roi.shape[0] or w>=roi.shape[1]:continue
                 template=cv2.resize(mask,(w,h),interpolation=cv2.INTER_AREA)
                 for rx, ry, region in regions:
-                    if h > region.shape[0] or w > region.shape[1]:
+                    if h > region.shape[0] or w > region.shape[1] or h < .50*(region.shape[0]-2*pad):
                         continue
                     response=cv2.matchTemplate(region,template,cv2.TM_CCOEFF_NORMED)
                     threshold=({'Ride':.70,'Closed':.56,'Hi-Hat':.65}.get(word,.74) if printed_layout else .74)
@@ -285,10 +301,17 @@ def _labels(binary,systems,printed_layout=False):
             kept.append(item)
         for item in kept:
             if item['word'].startswith(('Open','Clos')):
-                if not any(c['word'] in (('H.H','H,H','Hi-Hat') if printed_layout else ('H.H','H,H')) and abs(c['y']-item['y'])<gap*.8
-                           and abs(c['x']-item['x'])<gap*12 for c in kept):continue
-            if item['word'] in ('H.H','H,H','Hi-Hat'):continue
+                prefixes = [c for c in kept if c['word'] in ('H.H','H,H','Hi-Hat')
+                            and abs(c['y']-item['y'])<gap*.8 and abs(c['x']-item['x'])<gap*12]
+                if not prefixes:
+                    continue
+                prefix=min(prefixes,key=lambda c:abs(c['x']-item['x']))
+                item['anchor']=min(item['x'],prefix['x'])
+                item['direction_first']=item['x']<prefix['x']
+            if item['word'] in ('H.H','H,H','Hi-Hat'):
+                continue
             labels.append(item)
+        labels.extend(w for w in paired if not any(abs(w['x']-q['x'])<gap and abs(w['y']-q['y'])<gap for q in labels))
     return labels
 
 
@@ -514,6 +537,13 @@ def _extract(binary, systems, horizontal, printed_layout=False):
             curves.append(dict(**_line((left+x)/3, (top+y)/3, (left+x+w)/3, (top+y+h)/3),
                                fill=True, pts=[(a/3, b/3) for a, b in points], path=[]))
             clean[y:y+h, x:x+w][component > 0] = 0
+        # Only an unexplained stem suggests that a rejected fragment may
+        # represent a missing rhythmic column.
+        unused_stems = [l for l in lines[line_start:] if l['height']*3 > gap*1.8
+                        and not any(min(abs(l['x0']*3-a), abs(l['x0']*3-c)) < .65*gap
+                                    and l['top']*3-gap*.5 < (b+d)/2 < l['bottom']*3+gap*.5
+                                    for a,b,c,d in head_boxes)
+                        and not any(abs(l['x0']*3-x)<gap*.5 for x in boundaries)]
         for x, y, w, h, area, component in _components(clean):
             px, py = left+x, top+y
             cy = py+h/2
@@ -553,19 +583,33 @@ def _extract(binary, systems, horizontal, printed_layout=False):
                         symbols.append(dict(code=geometric[1]['code'],x=px/3,y=cy/3,width=w/3,size=gap*4/3,scan_error=.03))
                         continue
             match = _classify(component, gap, allowed)
+            # A residual can hide a head only if it resembles a head in size,
+            # touches a stem, and has no whole-head match in that column.
+            possible_head = (note_zone and cy <= staff['bottom']+gap and attached_box and .6*gap < w < 1.8*gap
+                             and .5*gap < h < 1.6*gap and px > staff['clef_right']+gap
+                             and any(min(abs(l['x0']*3-px),abs(l['x0']*3-px-w)) < .6*gap
+                                     and min(abs(l['top']*3-cy),abs(l['bottom']*3-cy)) < .7*gap
+                                     for l in unused_stems)
+                             and not any(abs(hx-px)<gap and abs((hy+ey)/2-cy)<gap
+                                         for hx,hy,_,ey in head_boxes))
             if match is None or match[0] > .43:
+                if not possible_head:continue
                 unresolved.append(dict(x=px/3, y=py/3, width=w/3, height=h/3,
                                        reason='대조되지 않은 사진 기호'))
                 continue
             error, item, size = match
+            if item['code'] in (0xE4A0,0xE4A1) and error > .27:
+                continue
             if item['code'] in (0xE045,0xE046,0xE047,0xE048) and error>.24:
                 unresolved.append(dict(x=px/3,y=py/3,reason='반복·이동 기호를 확인해 주세요'))
                 continue
             if item['code'] in HEADS and error > .24:
+                if not possible_head:continue
                 unresolved.append(dict(x=px/3,y=py/3,reason='잘린 머리 모양을 확인해 주세요',
                                        proposed=hex(item['code']),error=error))
                 continue
             if item['code'] in RESTS and (error>.32 or not gap*3.2<size<gap*5):
+                if abs(cy-staff['top']-gap*2)>gap or not gap<w+h<gap*4:continue
                 unresolved.append(dict(x=px/3,y=py/3,reason='쉼표 모양과 크기를 확인해 주세요',proposed=hex(item['code']),error=error))
                 continue
             if item['code'] in (0xE5E5,0xE5E7):
@@ -596,7 +640,8 @@ def _extract(binary, systems, horizontal, printed_layout=False):
                 attached = any(min(abs(l['x0']*3-gx), abs(l['x0']*3-(gx+item['width']*size/128))) < gap*.7
                                and l['top']*3-gap*.6 <= gy <= l['bottom']*3+gap*.6 for l in lines[line_start:] if l['height'] > gap/3)
                 if not attached and item['code'] not in (0xE0A2, 0xE0A3):
-                    unresolved.append(dict(x=px/3, y=py/3, reason='기둥 연결을 확인해 주세요'))
+                    if possible_head:
+                        unresolved.append(dict(x=px/3, y=py/3, reason='기둥 연결을 확인해 주세요'))
                     continue
             if 0xE080<=item['code']<=0xE089 and py<staff['top']-gap*2.5:
                 chars.append(dict(text=str(item['code']-0xE080),x0=gx/3,x1=(px+w)/3,top=py/3,
@@ -608,7 +653,7 @@ def _extract(binary, systems, horizontal, printed_layout=False):
                 chars.append(dict(text=chr(item['code']), x0=gx/3, x1=(px+w)/3, top=py/3,
                                   bottom=(py+h)/3, size=size/3, width=w/3,
                                   matrix=[1, 0, 0, 1, gx/3, gy/3], fontname='Scan-Tinos'))
-            if error > .24:
+            if error > .24 and item['code'] in RESTS and note_zone:
                 unresolved.append(dict(x=px/3, y=py/3, reason='사진 기호 모양을 확인해 주세요',
                                        proposed=hex(item['code']), error=error))
     # Repeat dots require both members of the conventional pair *at* a bar
@@ -675,10 +720,12 @@ def _extract(binary, systems, horizontal, printed_layout=False):
                 if pairs[0] and [g['code'] for g in pairs[0]] == [g['code'] for g in pairs[1]]:
                     filtered.extend(pairs[0])
                     break
+        for boundary in staff['boundaries'][1:-1]:
+            _time_signature(binary,dict(staff,x0=boundary),filtered,.82,1.0,interior=True)
     return filtered, chars, lines, curves, unresolved
 
 
-def _time_signature(binary, staff, symbols, minimum_mean=.76, preceding_limit=.8):
+def _time_signature(binary, staff, symbols, minimum_mean=.76, preceding_limit=.8, interior=False):
     """Require two complete vertically aligned digits; stem fragments cannot vote."""
     gap = staff['space']
     font = ImageFont.truetype(str(FONTS/'Bravura.otf'), round(gap*4))
@@ -700,29 +747,30 @@ def _time_signature(binary, staff, symbols, minimum_mean=.76, preceding_limit=.8
         ImageDraw.Draw(image).text((0, gap*3), chr(0xE080+digit), font=font, anchor='ls', fill=255)
         lower = (np.asarray(image) > 100) & valid_rows
         patterns[digit] = upper, lower
-    candidates = []
-    for x in range(round(staff['x0']+gap*1.2), round(staff['x0']+gap*7)):
-        patch = binary[top:top+height, x:x+width] > 0
-        if patch.shape != valid_rows.shape:
-            continue
-        patch &= valid_rows
-        preceding = binary[top:top+height, max(0,x-4):x] > 0
-        preceding &= valid_rows[:, :preceding.shape[1]]
-        if np.count_nonzero(preceding) > gap*preceding_limit:
-            continue
-        up_region, down_region = np.indices(patch.shape)[0] < gap*2, np.indices(patch.shape)[0] >= gap*2
-        ranked = []
-        for region, index in [(up_region, 0), (down_region, 1)]:
-            observed = patch & region
-            choices = []
-            for digit, pattern in patterns.items():
-                expected = pattern[index] & region
-                denom = np.count_nonzero(expected)+np.count_nonzero(observed)
-                similarity = 2*np.count_nonzero(expected & observed)/denom if denom else 0
-                choices.append((similarity, digit))
-            ranked.append(max(choices))
-        if min(r[0] for r in ranked) >= .70 and sum(r[0] for r in ranked)/2 >= minimum_mean:
-            candidates.append((sum(r[0] for r in ranked), x, ranked[0][1], ranked[1][1]))
+    start = max(4, round(staff['x0']+gap*(.15 if interior else 1.2)))
+    stop = min(binary.shape[1]-width,round(staff['x0']+gap*(4 if interior else 7)))
+    if stop <= start:
+        return
+    # Slide all digit masks over the staff once. F1 uses the same staff-line
+    # exclusions in the observation and template.
+    ink = np.float32(binary[top:top+height,start:stop+width-1]>0)
+    preceding = np.float32(binary[top:top+height,start-4:stop-1]>0)
+    clear = cv2.matchTemplate(preceding,valid_rows[:,:4].astype(np.float32),cv2.TM_CCORR)[0] <= gap*preceding_limit+.01
+    ranked = []
+    for part in (0,1):
+        valid = valid_rows.copy()
+        valid[np.arange(height)>=gap*2 if part==0 else np.arange(height)<gap*2] = False
+        counts = cv2.matchTemplate(ink,valid.astype(np.float32),cv2.TM_CCORR)[0]
+        fits = []
+        for upper,lower in patterns.values():
+            pattern = np.float32((upper,lower)[part] & valid)
+            overlap = cv2.matchTemplate(ink,pattern,cv2.TM_CCORR)[0]
+            fits.append(2*overlap/(counts+pattern.sum()+1e-6))
+        fits = np.array(fits)
+        ranked.append((fits.max(axis=0),1+fits.argmax(axis=0)))
+    (up,ud),(down,dd) = ranked
+    valid = clear & (np.minimum(up,down)>= (.78 if interior else .70)) & ((up+down)>=2*minimum_mean)
+    candidates = [(float(up[n]+down[n]),int(n)+start,int(ud[n]),int(dd[n])) for n in np.flatnonzero(valid)]
     if not candidates:
         return
     _, x, upper, lower = max(candidates)
@@ -802,20 +850,36 @@ class ScanPage:
             binary,self.displacement=flatten(binary,systems)
             systems,horizontal=staff_systems(binary)
         rectified = time.perf_counter()
+        # Measure edge strength on the grayscale staff before thresholding.
+        # A blurred stem can disappear completely from the binary geometry.
+        gray_rect = cv2.warpPerspective(gray, matrix, binary.shape[::-1], borderValue=255)
+        gradient = cv2.magnitude(cv2.Sobel(gray_rect,cv2.CV_32F,1,0),
+                                 cv2.Sobel(gray_rect,cv2.CV_32F,0,1))
+        edges = cv2.Canny(gray_rect,60,180)
+        self.soft_bars = []
         self._beam_counts = {}
         self.binary = binary
         self.width, self.height = binary.shape[1]/3, binary.shape[0]/3
         self.symbols, self.chars, self.lines, self.curves, self.unresolved = _extract(binary, systems, horizontal,self.printed_layout)
+        for staff in systems:
+            a,b = round(staff['top']),round(staff['bottom'])+1
+            for left,right in zip(staff['boundaries'],staff['boundaries'][1:]):
+                x0,x1 = round(left),round(right)
+                samples = gradient[a:b,x0:x1][edges[a:b,x0:x1]>0]
+                if len(samples) and np.median(samples)<340:
+                    self.soft_bars.append(((left+right)/6,(a+b)/6))
         from .scan_printed import silence, matched_rests, ties
         self.multi_rests,whole=silence(binary,systems,music_digits=not self.printed_layout)
         if self.printed_layout:
-            from .scan_printed import clean_symbols,open_controls
+            from .scan_printed import clean_symbols
             self.symbols=clean_symbols(self.symbols,self.lines,systems)
         matched=matched_rests(binary,systems,self.symbols)
         self.symbols=[s for s in self.symbols if s['code'] not in RESTS or not any(
             abs(s['x']-r['x'])<r['size']*.25 and abs(s['y']-r['y'])<r['size']*.5 for r in matched)]+matched
+        from .scan_printed import hat_controls
+        self.symbols = [s for s in self.symbols if s['code'] not in (0xE5E5,0xE5E7)]
+        self.symbols.extend(hat_controls(binary,systems,self.symbols))
         if self.printed_layout:
-            self.symbols.extend(open_controls(binary,systems,self.symbols))
             for rest in whole:
                 staff=min(systems,key=lambda s:abs(s['top']/3-rest['y']))
                 boundaries=staff['boundaries']
@@ -823,6 +887,11 @@ class ScanPage:
                 if interval and not .25<(rest['x']-interval[0])/(interval[1]-interval[0])<.75:continue
                 if interval and any(s['code'] in HEADS and interval[0]<s['x']<interval[1] and staff['top']-staff['space']*3<s['y']*3<staff['bottom']+staff['space']*2 for s in self.symbols):continue
                 if not any(s['code']==rest['code'] and abs(s['x']-rest['x'])<2 for s in self.symbols):self.symbols.append(rest)
+        from .scan_marks import accents
+        for mark in accents(binary,systems,self.symbols):
+            if not any(s['code'] in (0xE4A0,0xE4A1) and abs(s['x']-mark['x'])<mark['width']/2
+                       and abs(s['y']-mark['y'])<mark['width']/2 for s in self.symbols):
+                self.symbols.append(mark)
         self.curves.extend(ties(binary,systems,self.symbols))
         for symbol in self.symbols:
             if symbol['code'] in HEADS:symbol['printer']=True
@@ -830,7 +899,10 @@ class ScanPage:
         for symbol in self.symbols:
             # A geometric detection without a template score stays provisional.
             symbol["scan_confidence"] = max(0., 1.-symbol.get("scan_error", .5))
+        from .scan_marks import navigation, sticking
+        self.sticking = sticking(binary,systems,self.symbols)
         self.labels=_labels(binary,systems,self.printed_layout)
+        self.labels.extend(navigation(binary,systems,self.symbols))
         from .scan_tempo import tempo_directions
         self.tempo_directions = tempo_directions(binary,systems)
         # Match ordinary labels on a shared baseline, not per-letter ink tops.
@@ -888,6 +960,12 @@ class ScanPage:
             self._beam_counts[key] = min(3,max(count,len(stack)))
         return self._beam_counts[key]
 
+    def hat_directions(self,staff):
+        return sorted({(c['anchor']/3,'open_hat' if c['word']=='Open' else 'closed_hat')
+                       for c in self.labels if 'anchor' in c and staff['x0']<=c['anchor']/3<staff['x1']
+                       and staff['top']-staff['space']*10<c['y']/3<staff['top']})
+
+
     def label_text(self,staff):
         return ' '.join(('H.H '+c['word']) if c['word'].startswith(('Open','Clos')) else c['word']
                         for c in self.labels if staff['x0']<=c['x']/3<staff['x1']
@@ -900,9 +978,6 @@ class ScanPage:
         return None
 
     def finish_bar(self, bar):
-        # Keep conservative review separate from duration validity; no scan is
-        # silently accepted merely because its reconstructed durations add up.
-        bar['review'].append(dict(reason='스캔한 악보는 틀릴 수 있으니 확인해 주세요', source='scan'))
         bar['scan_geometry']=True
         if bar.get('repeat_previous') and sum(r['heads']>0 for r in bar['rhythm'])>=2:
             # A whole-measure repeat would overwrite independently printed
@@ -913,11 +988,27 @@ class ScanPage:
         from collections import Counter
         claims = Counter(tuple(h['source_xy']) for h in [*bar['hits'],*bar.get('tie_continuations',[])])
         claims.update(tuple(g['source_xy']) for h in bar['hits'] for g in h.get('graces',[]))
-        unclaimed = [s for s in bar['symbols'] if s['code'] in HEADS and claims[s['x'],s['y']]!=1]
+        _, staff_top, _, staff_bottom = bar['staff_rect']
+        space = (staff_bottom-staff_top)/4
+        local_heads = [s for s in bar['symbols'] if s['code'] in HEADS
+                       and staff_top-3*space <= s['y'] <= staff_bottom+3*space]
+        for system,label,x,y in self.sticking:
+            if abs(system-staff_top)>.4*space or not bar['staff_rect'][0]<=x<bar['staff_rect'][2]:
+                continue
+            owners = [h for h in bar['hits'] if h['instrument'] not in ('kick','pedal_hat')
+                      and abs(h['source_xy'][0]+.5*space-x)<space]
+            if owners:
+                h = min(owners,key=lambda h:(abs(h['source_xy'][0]+.5*space-x),h['source_xy'][1]))
+                if 'nominal_start' in h:
+                    bar.setdefault('hand_directions',[]).append(dict(text=label,nominal=h['nominal_start'],
+                        step=h['source_step'],voice=h['voice'],xy=[x,y]))
+            else:
+                bar['review'].append(dict(reason='손순서 글자에 대응하는 음표 열을 확인해 주세요',x=x))
+        unclaimed = [s for s in local_heads if claims[s['x'],s['y']]!=1]
         if unclaimed:
             bar['review'].append(dict(reason='사용 횟수가 하나가 아닌 음표 머리를 확인해 주세요',
                                       source='scan',xy=[[s['x'],s['y']] for s in unclaimed]))
-        ambiguous=[s for s in bar['symbols'] if s.get('ambiguous_head')]
+        ambiguous=[s for s in local_heads if s.get('ambiguous_head') and not s.get('ring_evidence')]
         if ambiguous:
             bar['review'].append(dict(reason='머리 모양 후보가 비슷해요. 원 테두리와 대각선 획을 확인해 주세요',
                                       source='scan',xy=[[s['x'],s['y']] for s in ambiguous]))
@@ -925,13 +1016,25 @@ class ScanPage:
             bar['review'].append(dict(reason='박자표와 성부 길이를 대조해 주세요',source='scan',
                                       durations=bar.get('voice_durations',{})))
         rect = bar['source_rect']
-        weak = [s for s in bar['symbols'] if s.get('scan_confidence', 1.) < .76]
-        if weak:
-            bar['review'].append(dict(reason='사진에서 흐린 기호를 확인해 주세요', source='scan',
-                                      symbols=[dict(code=s['code'], x=s['x'], y=s['y'],
-                                                    confidence=s['scan_confidence']) for s in weak]))
+        if any(h.get('graces') and any(not g.get('slashed') for g in h['graces']) for h in bar['hits']):
+            bar['review'].append(dict(reason='꾸밈음의 빗금과 음가를 확인해 주세요', source='scan'))
+        if any(rect[0] <= x < rect[2] and bar['staff_rect'][1] <= y <= bar['staff_rect'][3]
+               for x,y in self.soft_bars):
+            bar['review'].append(dict(reason='오선의 획 경계가 흐려 박과 기호를 대조해 주세요',source='scan'))
         for item in self.unresolved:
             if rect[0] <= item['x'] < rect[2] and rect[1] <= item['y'] <= rect[3]:
+                # When both voices close, isolated rest fragments have no
+                # rhythmic deficit to explain.
+                if bar['duration_valid'] and item.get('proposed') and int(item['proposed'],16) in RESTS:
+                    continue
+                if item['reason'] in ('대조되지 않은 사진 기호','잘린 머리 모양을 확인해 주세요'):
+                    g = (bar['staff_rect'][3]-bar['staff_rect'][1])/4
+                    if any(r['code'] in RESTS and abs(r['x']-item['x'])<g
+                           and abs(r['y']-item['y'])<2*g for r in bar['symbols']):
+                        continue
+                    if any(r['x0']-g < item['x'] < r['x1']+g and abs(item['y']-r['top']-2*g)<g
+                           for r in self.multi_rests):
+                        continue
                 bar['review'].append(item)
         x0, y0, x1, y1 = rect
         points = np.float32([[[x0*3, y0*3], [x1*3, y0*3], [x1*3, y1*3], [x0*3, y1*3]]])

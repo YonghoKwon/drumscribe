@@ -161,6 +161,9 @@ def _read_bar(page, staff, symbols, hat_position, signature):
     symbols=[s for s in symbols if staff['x0']-.1<=s['x']<staff['x1']-.1 and staff['top']-space*10<s['y']<staff['bottom']+space*6]
     symbols=[s for s in symbols if s['code'] not in HEADS|set(RESTS) or staff['top']-space*3<=s['y']<=staff['bottom']+space*3]
     symbols=[s for s in symbols if s['code'] not in (0xE5E5,0xE5E7) or staff['top']-space*8<s['y']<staff['top']+space*1.5]
+    if getattr(page,'scan_geometry',False):
+        symbols=[s for s in symbols if abs(s.get('scan_staff_top',staff['top'])-staff['top'])<space*.4]
+    marked_heads = {tuple(s['hat_owner']) for s in symbols if 'hat_owner' in s}
     bar['symbols']=symbols
     # Read ordinary text geometrically, including persistent hi-hat directions.
     splash_labels=[]
@@ -193,6 +196,18 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                     break
             bar.setdefault('hat_directions',[]).append((anchor,
                 'open_hat' if match[1].lower()=='open' else 'closed_hat'))
+    if getattr(page,'scan_geometry',False) and not getattr(page,'musescore4',False):
+        for match in re.finditer(r'(open|clos(?:ed?)?)\s*h[.,\s]*h',line,re.I):
+            bar.setdefault('hat_directions',[]).append((letters[match.start()]['x0'],
+                'open_hat' if match[1].lower()=='open' else 'closed_hat'))
+            bar['direction_first'] = True
+    if hasattr(page,'hat_directions'):
+        directions = page.hat_directions(staff)
+        if directions:
+            bar['hat_directions'] = directions
+            if any(c.get('direction_first') and (c['anchor']/3,'open_hat') in directions
+                   and staff['top']-10*space<c['y']/3<staff['top'] for c in page.labels):
+                bar['direction_first'] = True
     if hasattr(page,'label_text'):bar['text']+=' '+page.label_text(staff)
     # Time signature digits have a common x and occupy two separate staff rows.
     digits=[s for s in symbols if 0xE080<=s['code']<=0xE089
@@ -348,9 +363,12 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                      and stem['top']<p['top']<p['bottom']<stem['bottom']]
         for h in hs:
             instrument=_instrument(h,staff,hat_position)
+            if (h['x'],h['y']) in marked_heads and h['code'] in (0xE0A9,0xE0B3) and -1 <= round((h['y']-staff['top'])*2/space) <= 0:
+                instrument = 'closed_hat'
             if instrument is None:
                 _review(bar,'악기 위치를 확인해 주세요',x=h['x'],y=h['y']); continue
-            nearby=[s for s in symbols if abs(s['x']-h['x'])<space*.9]
+            nearby=[s for s in symbols if abs(s['x']-h['x'])<space*.9
+                    and ('hat_owner' not in s or s['hat_owner']==[h['x'],h['y']])]
             hit=dict(instrument=instrument,tick=float(cursor*4),source_xy=[h['x'],h['y']],duration_quarters=str(duration),
                      source_head=hex(h['code']),source_step=round((h['y']-staff['top'])/(space/2)))
             if h['size'] < space*3.3:
@@ -393,6 +411,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             else:
                 _review(bar,'스플래시 지시의 음표를 확인해 주세요', x=x0)
         for char in page.chars:
+            if getattr(page,'scan_geometry',False) and char['text'] in ('L','R'):continue
             if char['text'] not in ('L','R','M') or not staff['x0']<=char['x0']<staff['x1']:continue
             if not (staff['bottom']<char['top']<staff['bottom']+space*4 or
                     staff['top']-space*6<char['bottom']<staff['top']):continue
@@ -421,6 +440,8 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                             and any(other['code'] in (0xE5E5,0xE5E7) and other['code']!=g['code']
                                     and abs(other['x']-g['x'])<space*2.3 and abs(other['y']-g['y'])<space*.6
                                     for other in symbols))]
+                if 'hat_owner' in g:
+                    nearby = [h for h in nearby if h['source_xy']==g['hat_owner']]
                 if not nearby:
                     _review(bar,'연결할 음표가 없는 하이햇 표지',x=g['x'],y=g['y'])
                 if nearby:
@@ -495,6 +516,8 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                     pairs.append((abs(curve['x0']-lx-space)+abs(curve['x1']-rx)+2*vertical,left,right))
             if pairs:
                 _,left,right=min(pairs,key=lambda p:p[0])
+                if getattr(page,'scan_geometry',False) and left['instrument']=='open_hat' and '+' in right.get('hat_marks',[]):
+                    right['action']='close_hat'
                 if not getattr(page,'musescore4',False):left['tie_start']=True
                 if getattr(page,'musescore4',False):
                     previous=[h for h in bar['hits'] if h['source_step']==right['source_step'] and h['tick']<right['tick']]
@@ -680,6 +703,8 @@ def _cross_bar_ties(bars):
                 continue
             if not current.get('engraved') and not current.get('tie_shapes'):
                 _review(current,'앞 마디에서 넘어오는 곡선의 새 타격 여부를 확인해 주세요',xy=hit['source_xy'])
+            if current.get('scan_geometry') and prior['instrument']=='open_hat' and '+' in hit.get('hat_marks',[]):
+                hit['action']='close_hat'
             prior['tie_start']=True
             ending.remove(prior)
             current.setdefault('tie_continuations',[]).append({**hit,'new_attack':False,'cross_bar':True})
@@ -921,6 +946,8 @@ def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None)
                 if len(continuation)==span-1 and all(not b['rhythm'] and not b.get('repeat_previous') for b in continuation):
                     for blank in continuation:blank['repeat_previous']=span
                     bar['review']=[r for r in bar['review'] if r['reason']!='여러 마디 반복 범위를 확인해 주세요']
+    bounded_hat_passage = False
+    passage_step = None
     for i,bar in enumerate(bars):
         bar['source_measure']=i+1
         text=bar['text'].lower()
@@ -956,6 +983,25 @@ def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None)
                 if mode=='closed_hat' and any(h['source_head']=='0xe0b3' and
                         abs(h['source_xy'][0]-x)<space for h in bar['hits']):
                     _review(bar,'닫힘 지시 바로 아래 원 안 ×의 악기를 확인해 주세요',x=x)
+        if bounded_hat_passage and state=='open_hat' and i and not directions:
+            previous = bars[i-1]['hits']
+            previous_hats = [h for h in previous if h['instrument']=='open_hat']
+            fill = (len(previous_hats)<=1 and any(h['instrument'].endswith('_tom') for h in previous))
+            new_pattern = fill and any(h['tick']==0 and h['instrument']=='crash' for h in bar['hits'])
+            section = re.search(r'verse|chorus|intro|bridge|interlude|outro|int\.',text,re.I)
+            crosses = [h['source_step'] for h in bar['hits'] if h['source_head']=='0xe0a9']
+            changed_register = passage_step is not None and passage_step not in crosses and len(crosses)>=2
+            if section or new_pattern or changed_register:
+                state='closed_hat'
+                bounded_hat_passage=False
+                if not section:
+                    _review(bar,'반주 패턴이 바뀐 뒤 하이햇 열림 지시의 범위를 확인해 주세요')
+        if directions:
+            bounded_hat_passage=bool(bar.get('direction_first'))
+            passage_step = None
+            candidates = [h for h in bar['hits'] if h['source_head']=='0xe0a9' and h['source_step'] in (-1,0)]
+            if bounded_hat_passage and candidates:
+                passage_step=min(candidates,key=lambda h:(abs(h['source_xy'][0]-directions[0][0]),h['source_step']))['source_step']
         if not ms4 and state=='open_hat' and re.search(r'verse|chorus|intro|bridge|interlude|ending',text,re.I):
             section_reset=True
         if directions:
@@ -985,12 +1031,16 @@ def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None)
                 state='closed_hat';silence_reset=False;close_controls.pop(0)
             if hit.pop('close_hat',False):state='closed_hat';silence_reset=False
             if (not ms4 and state=='open_hat' and hit['instrument']=='ride' and hit['source_head']=='0xe0a9'
-                    and hit['source_step'] in (-1,0) and not (bar.get('scan_geometry') and mapping['basis']=='two_positions')):
+                    and hit['source_step'] in (-1,0) and (not bounded_hat_passage or passage_step in (None,hit['source_step']))
+                    and not (bar.get('scan_geometry') and mapping['basis']=='two_positions')):
                 hit['instrument']='open_hat'
             if silence_reset and hit['instrument']=='closed_hat' and not hit.get('hat_marks'):
                 hit['silence_scope']=True
             if not ms4 and section_reset and state=='open_hat' and hit['instrument']=='closed_hat' and not hit.get('hat_marks'):
                 hit['section_scope']=True
+            if bounded_hat_passage and state=='open_hat' and (hit['source_head']!='0xe0a9' or
+                    (passage_step is not None and hit['source_step']!=passage_step)):
+                continue
             if hit['instrument']=='closed_hat':hit['instrument']=state
         if directions:state=directions[-1][1]
         if close_controls:state='closed_hat'

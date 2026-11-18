@@ -52,16 +52,15 @@ function showTime(current,total,measure){
 }
 function followRow(tick){
   const point=locate(tick), pane=document.querySelector('.score-scroll');
-  if(!point||point.y===lastRow)return;
-  lastRow=point.y;
+  if(!point)return;
   const y=$('liveScore').getBoundingClientRect().top-pane.getBoundingClientRect().top+point.y;
   if(y<0||y+point.h>pane.clientHeight)pane.scrollTop+=y-pane.clientHeight*.25;
 }
 function renderLayout(){
   const large=$('liveZoom').value==='large';
-  renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=innerWidth<500?1:large?2:4;
-  renderer.Zoom=(innerWidth<500?.75:1)*(large?1.24:1);
-  renderer.render();mapScore();mountTargets();lastRow=null;
+  renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=large ? (innerWidth < 500 ? 1 : 2) : (innerWidth < innerHeight ? 2 : 4);
+  renderer.Zoom=(innerWidth<500?.72:innerWidth<900?.84:1)*(large?1.24:1);
+  renderer.render();mapScore();mountTargets();
 }
 function syncTargets(){
   const first=Number($('liveMeasure').value),end=Number($('liveEndMeasure').value);
@@ -175,7 +174,7 @@ let runOptions,cycle=0,cycleReports=[];
 let displayBase=0,displayLeadTicks=0,measureGeometry=[];
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 let reference,scoreData,xmlDocument,renderer,geometry=[],barStarts=[],selectedFile,ctx,source,node,mute,micStream,recorder,recordChunks=[],inputFile;
-let running=false,follower,runToken=0,frame,timer,startAt=0,lastRow=null,uploading=false,recordDone,resolveRecord;
+let running=false,follower,runToken=0,frame,timer,startAt=0,uploading=false,recordDone,resolveRecord;
 let markRevision=-1,pendingPaint=[],visibleNotes=new Map(),lastLost=false;
 const calibration=attachCalibration(document.getElementById('liveSheet'),()=>running);
 // Explicit telemetry for headless latency measurement; no server round-trip.
@@ -184,21 +183,25 @@ async function request(url,options){const r=await fetch(url,options),data=await 
 function error(e){$('liveError').textContent=e.message||String(e);$('liveError').hidden=false;}
 async function action(fn){try{$('liveError').hidden=true;await fn();}catch(e){error(e);}}
 function busy(value){
+  document.body.classList.toggle('active-session',value);
+  $('quickPlay').hidden=running;
+  $('quickPlay').disabled=value;
   $('kitKind').disabled=value;
   document.querySelector('.timeline').hidden=!running||(!listening&&runOptions?.microphone);
   for(const id of ['liveListen','headphones','liveReference','liveMeasure','liveStartMode','liveStartBpm','livePercent','liveLead','liveSubdivision','liveSoundBars','liveSilentBars','liveLoop','liveEndMeasure','liveLoopPercent','liveStepBpm','livePassRatio','liveOffset','liveFile','liveMic','liveReload'])$(id).disabled=value;$('monitorScore').disabled=value||!$('headphones').checked;$('livePlay').disabled=value||!selectedFile;$('liveStop').disabled=!running;}
 async function references(){
   const rows=await request('/api/practice-scores'),wanted=new URLSearchParams(location.search).get('job')||$('liveReference').value;
   $('liveReference').replaceChildren(new Option('기준 악보를 골라 주세요',''),...rows.map(r=>new Option(`${r.kind} · ${r.title}`,r.id)));
+  $('emptyHint').textContent='';
   if(rows.some(r=>r.id===wanted)){$('liveReference').value=wanted;await loadReference(wanted);}
-  else if(!rows.length)$('liveStatus').textContent='PDF 악보를 올려 확정하거나, 녹음 파일로 악보를 먼저 만들어 주세요.';
+  else if(!rows.length)$('emptyHint').textContent='PDF 악보를 올려 확정하거나, 녹음 파일로 악보를 먼저 만들어 주세요.';
 }
 async function loadReference(id){
   if(!id){reference=null;xmlDocument=null;barStarts=[];renderer=null;$('liveScore').replaceChildren();$('liveControls').hidden=true;return;}
   reference=await request(`/api/jobs/${id}`);scoreData=await request(`/api/jobs/${id}/events.json`);
   const r=await fetch(`/api/jobs/${id}/score.musicxml`);if(!r.ok)throw new Error('기준 악보를 불러오지 못했어요');
   xmlDocument=new DOMParser().parseFromString(await r.text(),'application/xml');for(const words of xmlDocument.querySelectorAll('direction words'))words.closest('direction').remove();
-  if(!renderer)renderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('liveScore'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false,followCursor:false,newSystemFromXML:true,drawMetronomeMarks:false});
+  if(!renderer)renderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('liveScore'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false,followCursor:false,newSystemFromXML:false,drawMetronomeMarks:false});
   renderer.EngravingRules.AutoGenerateMultipleRestMeasuresFromRestMeasures=false;
   pendingEnd=false;
   let sum=0,beats=4,beatType=4;barStarts=[...xmlDocument.querySelectorAll('part > measure')].map((m,i)=>{beats=Number(m.querySelector('attributes time beats')?.textContent)||beats;beatType=Number(m.querySelector('attributes time beat-type')?.textContent)||beatType;const timing=scoreData.notation.bars?.[i];const entry={tick:sum,length:timing?.ticks??beats*16/beatType,bpm:timing?.bpm??scoreData.notation.bpm};sum+=entry.length;return entry;});
@@ -330,7 +333,7 @@ async function begin(microphone,continuation=false,seek=null){
     window.liveTelemetry.onsets.push(onset);const notes=follower.hit(onset,ctx.currentTime),hit=follower.lastTimingHit;accept(notes);
     if(hit)pendingPaint.push({index:beatClock.hits.length,played_time:onset.time,status:hit.status,expected_time:onset.time-hit.offset_ms/1000});
   }};
-  visibleNotes.clear();pendingPaint=[];lastRow=null;markRevision=-1;running=true;busy(true);$('liveFinal').hidden=true;$('liveStatus').textContent=count?'카운트인 뒤 시작합니다':'첫 타격을 기다리고 있습니다';
+  visibleNotes.clear();pendingPaint=[];markRevision=-1;running=true;busy(true);$('liveFinal').hidden=true;$('liveStatus').textContent=count?'카운트인 뒤 시작합니다':'첫 타격을 기다리고 있습니다';
   source.connect(node);
   if(!microphone){source.connect(ctx.destination);window.liveTelemetry.audioStarted=startAt;source.start(fileAt,fileStart);source.onended=()=>{if(running&&token===runToken)action(()=>finish(true));};}
   else window.liveTelemetry.audioStarted=startAt;
@@ -421,7 +424,7 @@ async function listen(seek=null){
       showTime(scoreSeconds(measure)+Math.max(0,now-beatPlan.startTime),scoreSeconds(barStarts.length+1),count.measure);
       frame=requestAnimationFrame(cursor);
     }
-    lastRow=null;running=true;busy(true);startLap(prepareLap(ctx.currentTime+.15-(seek===null?0:countTime+seek-scoreSeconds(measure))));
+    running=true;busy(true);startLap(prepareLap(ctx.currentTime+.15-(seek===null?0:countTime+seek-scoreSeconds(measure))));
     $('liveStatus').textContent='듣기 중에는 점검하지 않아요';$('liveFinal').hidden=true;$('liveGap').textContent='—';
     update();timer=setInterval(update,25);cursor();
   }catch(e){await stopListening();throw e;}
@@ -488,10 +491,18 @@ $('livePause').onclick=()=>transport(togglePause);
 $('liveSeek').oninput=()=>{scrubbing=true;};
 $('liveSeek').onpointerup=$('liveSeek').onpointercancel=()=>{scrubbing=false;};
 $('liveSeek').onchange=()=>{const position=Number($('liveSeek').value);scrubbing=false;transport(()=>seekTo(position));};
+$('quickPlay').onclick=()=>transport(()=>pedalMode==='listen'?listen():startPractice(pedalMode));
+const dockKey='drumscribe.practice.dockExpanded';
+function setDockExpanded(expanded){
+  $('dockOptions').hidden=!expanded;
+  $('dockToggle').textContent=expanded?'접기':'펼치기';
+  $('dockToggle').setAttribute('aria-expanded',String(expanded));
+}
+try {setDockExpanded(localStorage.getItem(dockKey)==='true');} catch {setDockExpanded(false);}
 $('dockToggle').onclick=()=>{
-  const folded=$('liveControls').classList.toggle('folded');
-  $('dockToggle').textContent=folded?'펼치기':'접기';
-  $('dockToggle').setAttribute('aria-expanded',String(!folded));
+  const expanded=$('dockOptions').hidden;
+  setDockExpanded(expanded);
+  try {localStorage.setItem(dockKey,String(expanded));} catch {}
 };
 window.liveTest={position:locate,calibration,get timing(){return beatClock;},get plan(){return beatPlan;},get cycles(){return cycleReports;},get follower(){return follower;},get context(){return ctx;},get running(){return running;},get renderer(){return renderer;},begin,finish};
 action(references);

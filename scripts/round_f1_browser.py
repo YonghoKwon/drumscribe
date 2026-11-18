@@ -103,6 +103,8 @@ def main():
                 dynamics:peak(.5)>0&&peak(1)>peak(.5)};
             })()""")
             assert row['audio_schedule']['count']==6 and row['audio_schedule']['max_ms']<=1 and row['audio_schedule']['dynamics']
+            if b.js("document.querySelector('#dockOptions')?.hidden===true"):
+                click('dockToggle')
             click('liveListen')
             b.wait("liveTest.running && liveLoopStatus.textContent.startsWith('2회차')",12)
             row['listening']=b.js("({judgments:liveTelemetry.paintEvents.length,onsets:liveTelemetry.onsets.length,follower:liveTest.follower,notice:liveStatus.textContent,cursor:!!document.querySelector('.live-reference')})")

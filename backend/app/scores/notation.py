@@ -23,6 +23,87 @@ def _rhythm(note, duration, voice):
         tm=element(note,'time-modification');element(tm,'actual-notes',ratio.numerator);element(tm,'normal-notes',ratio.denominator)
 
 
+PRINT_TYPES={F(4):'whole',F(2):'half',F(1):'quarter',F(1,2):'eighth',
+             F(1,4):'16th',F(1,8):'32nd',F(1,16):'64th'}
+HEAD_SHAPES={'0xe0cf':'slashed','0xe0a9':'x','0xe0b3':'circle-x','0xe0be':'triangle','0xe0bf':'triangle','0xe0db':'diamond'}
+
+
+def _printed_pitch(note, h):
+    octave,step=divmod(5*7+3-h['source_step'],7)  # top line F5
+    pitch=element(note,'unpitched')
+    element(pitch,'display-step','CDEFGAB'[step])
+    element(pitch,'display-octave',octave)
+
+
+def _printed_bar(measure, bar, divisions):
+    heads=[*bar['hits'],*bar.get('tie_continuations',[])]
+    for d in bar.get('cymbal_directions',[]):
+        direction=element(measure,'direction',placement='above')
+        element(element(direction,'direction-type'),'words',d['text'])
+        if heads:
+            anchor=min(heads,key=lambda h:abs(h['source_xy'][0]-d['x']))
+            element(direction,'offset',int(F(anchor['nominal_start'])*divisions))
+    previous_end=0
+    for voice in sorted({r.get('voice',1) for r in bar['rhythm']}):
+        if previous_end:
+            element(element(measure,'backup'),'duration',previous_end)
+        previous_end=0
+        rows=sorted((r for r in bar['rhythm'] if r.get('voice',1)==voice),key=lambda r:F(r['position']))
+        for row in rows:
+            start=int(F(row['position'])*divisions)
+            if start>previous_end:
+                element(element(measure,'forward'),'duration',start-previous_end)
+            units=int(F(row['duration'])*divisions)
+            previous_end=start+units
+            chord=[h for h in heads if h['voice']==voice and h['group_x']==row['x'] and h['nominal_start']==row['position']] if not row.get('implicit') else []
+            for h in chord:
+                for g in h.get('graces',[]):
+                    note=element(measure,'note')
+                    element(note,'grace',slash='yes')
+                    _printed_pitch(note,g)
+                    element(note,'instrument',id='I_'+h['instrument'])
+                    element(note,'voice',voice)
+                    element(note,'type',PRINT_TYPES.get(F(g['duration_quarters']),'eighth'))
+                    element(note,'stem','up' if voice==1 else 'down')
+                    element(note,'notehead',HEAD_SHAPES.get(g['source_head'],'normal'))
+            for i,h in enumerate(chord or [None]):
+                note=element(measure,'note',**({'print-object':'no'} if row.get('implicit') else {}))
+                if i:element(note,'chord')
+                if h:_printed_pitch(note,h)
+                else:element(note,'rest')
+                element(note,'duration',units)
+                if h and h.get('new_attack') is False:element(note,'tie',type='stop')
+                if h and h.get('tie_start'):element(note,'tie',type='start')
+                if h:element(note,'instrument',id='I_'+h['instrument'])
+                element(note,'voice',voice)
+                kind=PRINT_TYPES.get(F(row.get('base_duration',row['duration'])))
+                if kind:element(note,'type',kind)
+                for _ in range(row.get('dots',0)):element(note,'dot')
+                count=row.get('tuplet_count')
+                if count:
+                    tm=element(note,'time-modification')
+                    element(tm,'actual-notes',count)
+                    element(tm,'normal-notes',2 if count==3 else 4)
+                if h:
+                    element(note,'stem',('up' if voice==1 else 'down') if row['stem'] else 'none')
+                    element(note,'notehead',HEAD_SHAPES.get(h['source_head'],'normal'),**({'parentheses':'yes'} if h.get('ghost') else {}))
+                if h and not i:
+                    for level,(x0,x1,y) in enumerate(sorted(row['beam_spans'],key=lambda p: p[2],reverse=voice==2),1):
+                        x=row['stem'][0]
+                        status='begin' if abs(x-x0)<1 else 'end' if abs(x-x1)<1 else 'continue'
+                        element(note,'beam',status,number=str(level))
+                tuplet_mark=row.get('tuplet_mark') if not i else None
+                if h and (tuplet_mark or h.get('hat_marks') or h.get('accent') or h.get('new_attack') is False or h.get('tie_start')):
+                    marks=element(note,'notations')
+                    if h.get('new_attack') is False:element(marks,'tied',type='stop')
+                    if h.get('tie_start'):element(marks,'tied',type='start')
+                    if tuplet_mark:element(marks,'tuplet',type=tuplet_mark)
+                    if h.get('hat_marks'):
+                        tech=element(marks,'technical')
+                        for mark in h['hat_marks']:element(tech,'stopped' if mark=='+' else 'open-string')
+                    if h.get('accent'):element(element(marks,'articulations'),'accent')
+
+
 def write_score(score,path):
     root=ET.Element('score-partwise',version='4.0')
     info=element(element(root,'part-list'),'score-part',id='P1');element(info,'part-name','Drum kit')
@@ -30,18 +111,33 @@ def write_score(score,path):
         element(element(info,'score-instrument',id='I_'+name),'instrument-name',spec.label)
         midi=element(info,'midi-instrument',id='I_'+name);element(midi,'midi-channel',10);element(midi,'midi-unpitched',spec.gm+1)
     part=element(root,'part',id='P1');previous=None
+    from math import lcm
+    divisions=lcm(DIVISIONS,*(F(r[k]).denominator for b in score['bars'] if b.get('engraved') for r in b['rhythm'] for k in ('duration','position')))
+    previous_divisions=None
     for index,bar in enumerate(score['bars']):
         measure=element(part,'measure',number=str(index+1),width='260')
         if index and index%4==0:element(measure,'print',**{'new-system':'yes'})
         n,d=map(int,bar['time_signature'].split('/'));length=F(n*4,d)
-        if previous!=bar['time_signature']:
-            attrs=element(measure,'attributes');element(attrs,'divisions',DIVISIONS)
+        active_divisions=divisions if bar.get('engraved') else DIVISIONS
+        if previous!=bar['time_signature'] or active_divisions!=previous_divisions:
+            previous_divisions=active_divisions
+            attrs=element(measure,'attributes');element(attrs,'divisions',active_divisions)
             time=element(attrs,'time');element(time,'beats',n);element(time,'beat-type',d)
             element(element(attrs,'clef'),'sign','percussion');previous=bar['time_signature']
-        if index==0:
+        if bar.get('pickup_quarters'):measure.set('implicit','yes')
+        tempo=bar.get('bpm',score['bpm'])
+        if index==0 or tempo!=score['bars'][index-1].get('bpm',score['bpm']):
             direction=element(measure,'direction')
-            metronome=element(element(direction,'direction-type'),'metronome');element(metronome,'beat-unit','quarter');element(metronome,'per-minute',score['bpm'])
-            element(direction,'sound',tempo=str(score['bpm']))
+            metronome=element(element(direction,'direction-type'),'metronome');element(metronome,'beat-unit','quarter');element(metronome,'per-minute',tempo)
+            sound=element(direction,'sound',tempo=str(tempo))
+            if bar.get('swing_sixteenths'):
+                swing=element(sound,'swing')
+                element(swing,'first',2)
+                element(swing,'second',1)
+                element(swing,'swing-type','16th')
+        if bar.get('engraved'):
+            _printed_bar(measure,bar,divisions)
+            continue
         for voice in (1,2):
             if voice==2:element(element(measure,'backup'),'duration',int(length*DIVISIONS))
             slots={}

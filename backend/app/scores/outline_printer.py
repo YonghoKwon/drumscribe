@@ -104,6 +104,7 @@ def separate_stem(path, space):
 
 def multirest(page, staff):
     """Count above an H-shaped rest, supported by its two vertical end caps."""
+    if getattr(page,'printed_layout',False):return page.multi_rest_count(staff)
     s=staff['space'];middle=(staff['top']+staff['bottom'])/2
     beams=[r for r in [*page.rects,*page.curves,*page.lines] if (r.get('fill') or r.get('linewidth',0)>s*.3) and r['width']>s*5
            and r['height']<s*.8 and abs((r['top']+r['bottom'])/2-middle)<s*.25
@@ -147,6 +148,10 @@ def read_bar(page, staff, symbols, hat_position, signature):
         if h['code'] in HEADS:
             _,_,stem=_head_duration(page,[h],symbols,stems,s)
             voice=int(stem is not None and abs(stem['top']-h['y'])<abs(stem['bottom']-h['y']))
+            if stem is not None and getattr(page,'scan_geometry',False):
+                # A cymbal head can lie halfway along a shared up stem. Its
+                # left/right attachment is less ambiguous than endpoint range.
+                voice=int(abs(stem['x0']-h['x'])<abs(stem['x0']-h['x']-h['width']))
             partitions[voice].append(h)
         elif h['code'] in RESTS:
             voice=int(h['y']>staff['top']+s*3)
@@ -160,6 +165,9 @@ def read_bar(page, staff, symbols, hat_position, signature):
             voices.append((voice+1,bar))
     if not voices:
         return _read_bar(page,staff,symbols,hat_position,signature)
+    if getattr(page,'printed_layout',False):
+        from .scan_printed import align_voices
+        align_voices(staff,voices)
     base=voices[0][1]
     base['voice_durations']={str(v):b['duration_quarters'] for v,b in voices}
     base['duration_valid']=all(b['duration_valid'] for _,b in voices)
@@ -177,4 +185,6 @@ def read_bar(page, staff, symbols, hat_position, signature):
                      and staff['top']-s*10<h['y']<staff['bottom']+s*6]
     continuations=[h for _,b in voices for h in b.get('tie_continuations',[])]
     if continuations:base['tie_continuations']=continuations
+    implicit=[r for _,b in voices for r in b.get('implicit_voice_rests',[])]
+    if implicit:base['implicit_voice_rests']=implicit
     return base

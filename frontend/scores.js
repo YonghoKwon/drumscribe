@@ -40,7 +40,31 @@ async function load(id, preferred) {
 }
 function mappingQuestions() {
   const container=$('pdfQuestions');container.replaceChildren();
-  for(const question of pdfScore.questions||[]) {
+  const questions=pdfScore.questions||[], toms=questions.filter(q=>q.example);
+  if(toms.length) {
+    const kit=document.createElement('div');kit.className='pdf-kit';container.append(kit);
+    const choices={high_tom:'하이 탐',mid_tom:'미들 탐',floor_tom:'플로어 탐'};
+    for(const q of toms) {
+      const label=document.createElement('label');kit.append(label);label.textContent=q.prompt;
+      const canvas=document.createElement('canvas');canvas.width=160;canvas.height=100;label.append(canvas);
+      const {page,xy,staff}=q.example, img=new Image(), pageWidth=pdfScore.pages[page-1].width;
+      img.onload=()=>{const scale=img.naturalWidth/pageWidth,space=(staff[3]-staff[1])/4;
+        canvas.getContext('2d').drawImage(img,(xy[0]-space*1.4)*scale,(staff[1]-space)*scale,space*4.4*scale,space*6*scale,42,0,76,100);};
+      img.src=`/api/scores/${pdfId}/assets/page-${page}.png`;
+      if(q.answer){label.append(choices[q.answer]);continue;}
+      const select=document.createElement('select');select.dataset.question=q.id;
+      for(const name of q.choices)select.add(new Option(choices[name],name,false,name===q.default));
+      label.append(select);
+    }
+    if(toms.some(q=>!q.answer)){
+      const save=document.createElement('button');save.textContent='이 악보의 탐 배치 확정';save.className='btn';save.id='pdfKitSave';
+      save.onclick=()=>action(async()=>{if(!navigationAllowed())return;
+        const answers=Object.fromEntries([...kit.querySelectorAll('select')].map(s=>[s.dataset.question,s.value]));
+        await request(`/api/scores/${pdfId}/kit`,{revision:pdfState.revision,answers});await load(pdfId,pdfBar);});
+      container.append(save);
+    }
+  }
+  for(const question of questions.filter(q=>!q.example)) {
     const line=document.createElement('p');line.className='hint';
     if(question.answer){line.textContent=`확인 완료: X 음표는 ${question.answer==='ride'?'라이드':'하이햇'} · 악보 전체에 적용했습니다`;container.append(line);continue;}
     line.textContent=`확인 필요: ${question.prompt}`;container.append(line);
@@ -55,6 +79,38 @@ function mappingQuestions() {
     container.append(actions);
   }
 }
+const instrumentAbbreviations = {
+  closed_hat:'HH', open_hat:'OH', pedal_hat:'PH', snare:'S', kick:'K', side_stick:'SS',
+  high_tom:'T1', mid_tom:'T2', floor_tom:'FT', crash:'CR', ride:'RD', ride_bell:'RB',
+  china:'CH', splash:'SP'
+};
+function labelNoteheads() {
+  const container=$('pdfNotation');
+  container.querySelectorAll('.instrument-abbreviation').forEach(node=>node.remove());
+  if(!$('pdfLabels').checked || !pdfRenderer?.GraphicSheet)return;
+  for(const measure of pdfRenderer.GraphicSheet.MeasureList.flat()){
+    for(const entry of measure.staffEntries){
+      for(const voice of entry.graphicalVoiceEntries){
+        for(const note of voice.notes){
+          const instrument=note.sourceNote.PlaybackInstrumentId?.replace(/^I_/,'');
+          const head=note.getNoteheadSVGs()[note.vfnoteIndex];
+          if(!head || !instrument)continue;
+          const box=head.getBBox(), label=document.createElementNS(head.namespaceURI,'text');
+          label.setAttribute('class','instrument-abbreviation');
+          label.setAttribute('x',box.x+box.width/2);
+          label.setAttribute('y',box.y-1);
+          label.textContent=instrumentAbbreviations[instrument] || instrument;
+          head.parentNode.append(label);
+        }
+      }
+    }
+  }
+}
+function renderReading(){
+  pdfRenderer.render();
+  labelNoteheads();
+}
+$('pdfLabels').onchange=labelNoteheads;
 async function selectBar(index) {
   pdfBar=index;const bar=pdfScore.bars[index];pdfDraft=bar.hits.map(cleanHit);pdfDirty=false;$('pdfMeasure').value=String(index);$('pdfReviewed').checked=false;
   $('pdfReview').textContent=bar.review.length?`확인 필요: ${[...new Set(bar.review.map(r=>r.reason))].join(' / ')}`:'자동으로 읽은 마디입니다. 원본과 대조해 주세요.';
@@ -64,8 +120,8 @@ async function selectBar(index) {
   const inherited=measures.slice(0,index+1).reverse().find(m=>m.querySelector('attributes'))?.querySelector('attributes')?.cloneNode(true);
   for (const m of measures) if(m!==selected)m.remove();
   if(!selected.querySelector('attributes')&&inherited)selected.prepend(inherited);selected.setAttribute('number',String(index+1));
-  if(!pdfRenderer) pdfRenderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('pdfNotation'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false});
-  await pdfRenderer.load(xml);if(version!==drawVersion)return;pdfRenderer.render();
+  if(!pdfRenderer) pdfRenderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('pdfNotation'),{autoResize:false,backend:'svg',stretchLastSystemLine:true,drawTitle:false,drawPartNames:false,drawComposer:false});
+  await pdfRenderer.load(xml);if(version!==drawVersion)return;renderReading();
   if(bar.source_rect&&bar.page) {
     const img=new Image();img.src=`/api/scores/${pdfId}/assets/page-${bar.page}.png`;
     await img.decode();if(version!==drawVersion)return;
@@ -99,7 +155,7 @@ $('pdfSave').onclick=()=>action(async()=>{setBusy(true);try{const patch={revisio
 for(const [id,operation] of [['pdfAdd','add'],['pdfRemove','delete']])$(id).onclick=()=>action(async()=>{if(!navigationAllowed())return;await request(`/api/scores/${pdfId}/edit`,{revision:pdfState.revision,measure:pdfBar+1,operation});await load(pdfId,pdfBar);});
 $('pdfUndo').onclick=()=>action(async()=>{await request(`/api/scores/${pdfId}/restore`,{revision:Number($('pdfHistory').value)});await load(pdfId,pdfBar);message('이전 이력으로 되돌렸습니다');});
 $('pdfConfirm').onclick=()=>action(async()=>{if(!navigationAllowed())return;pdfState=await request(`/api/scores/${pdfId}/confirm`,{revision:pdfState.revision});await load(pdfId,pdfBar);message('PDF 악보를 확정했습니다. 연주 점검 열기로 연습해 보세요');});
-window.addEventListener('resize',()=>{if(pdfRenderer)pdfRenderer.render();});
+window.addEventListener('resize',()=>{if(pdfRenderer)renderReading();});
 window.addEventListener('beforeunload',e=>{if(pdfDirty){e.preventDefault();e.returnValue='';}});
 action(async()=>{await library();const id=new URLSearchParams(location.search).get('score');if(id)await load(id);});
 

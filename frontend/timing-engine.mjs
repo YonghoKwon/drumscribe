@@ -29,17 +29,36 @@ export function countLabel(index,subdivision=1){
   return subdivision===1||part===0?String(beat):subdivision===2?'&':['','e','&','a'][part];
 }
 export class BeatPlan {
-  constructor({bpm=120,startTime=0,leadBars=1,barBeats=4,startBar=1,subdivision=1,audible=true,soundBars=0,silentBars=0}={}){
+  constructor({bpm=120,startTime=0,leadBars=1,barBeats=4,startBar=1,subdivision=1,audible=true,soundBars=0,silentBars=0,bars=[]}={}){
     Object.assign(this,{bpm,startTime,leadBars,barBeats,startBar,subdivision,audible,soundBars,silentBars});
     this.step=60/bpm/subdivision;this.first=-Math.round(leadBars*barBeats*subdivision);
+    let time=startTime,index=0,beat=0;
+    this.segments=bars.map(({length,bpm},bar)=>{
+      const step=60/bpm/subdivision;
+      const segment={time,index,beat,bar,step,bpm};
+      time+=length/4*60/bpm;
+      beat+=length/4;
+      index+=Math.ceil(length/4*subdivision);
+      return segment;
+    });
+    this.endTime=time;
   }
   silent(bar){const cycle=this.soundBars+this.silentBars;return bar>=0&&cycle>0&&this.silentBars>0&&bar%cycle>=this.soundBars;}
   at(index){
+    const segment=this.segments.findLast(s=>s.index<=index);
+    if(segment){
+      const local=index-segment.index,bar=segment.bar;
+      return {time:segment.time+local*segment.step,index,bar,measure:this.startBar+bar,
+        lead:false,strong:local===0,label:countLabel(local,this.subdivision),silent:this.silent(bar),audible:this.audible&&!this.silent(bar)};
+    }
     const time=this.startTime+index*this.step,beat=index/this.subdivision,bar=Math.floor(beat/this.barBeats);
     const size=Math.round(this.barBeats*this.subdivision),inBar=((index%size)+size)%size;
     return {time,index,bar,measure:bar<0?bar:this.startBar+bar,lead:bar<0,strong:inBar===0,label:countLabel(inBar,this.subdivision),silent:this.silent(bar),audible:bar<0||this.audible&&!this.silent(bar)};
   }
-  now(time){return this.at(Math.floor((time-this.startTime)/this.step+1e-7));}
+  now(time){
+    const s=this.segments.findLast(s=>s.time<=time);
+    return this.at(s?s.index+Math.floor((time-s.time)/s.step+1e-7):Math.floor((time-this.startTime)/this.step+1e-7));
+  }
 }
 export function scheduleClick(ctx,event){
   const oscillator=ctx.createOscillator(),gain=ctx.createGain();oscillator.frequency.value=event.strong?2520:2400;
@@ -60,15 +79,23 @@ export class BeatClock {
     this.subdivision=subdivision;this.barBeats=barBeats;this.mode=mode;
     this.anchors=[];this.hits=[];this.trace=[];this.last=-Infinity;this.lastBeat=-Infinity;this.recoveries=[];
   }
+  followPlan(plan,time){
+    const s=plan.segments.findLast(s=>s.time<=time);
+    if(!s || this.planSegment===s)return;
+    const beat=this.beatAt(s.time),ratio=this.targetBpm/s.bpm;
+    this.seconds*=ratio;this.origin=s.time-beat*this.seconds;
+    this.targetBpm=s.bpm;this.targetOrigin=s.time-s.beat*60/s.bpm;
+    this.anchors=[];this.planSegment=s;
+  }
   beatAt(time){return (time-this.origin)/this.seconds;}
   hit(onset){
     const time=onset.time;
     if(time<this.startTime||time-this.last<=.030)return null;
     this.last=time;
     const predicted=this.beatAt(time),beat=Math.round(predicted*this.subdivision)/this.subdivision;
-    const targetBeat=Math.round((time-this.startTime)/(60/this.targetBpm)*this.subdivision)/this.subdivision;
+    const targetBeat=Math.round((time-(this.targetOrigin??this.startTime))/(60/this.targetBpm)*this.subdivision)/this.subdivision;
     const localMs=(time-(this.origin+beat*this.seconds))*1000;
-    const targetMs=(time-(this.startTime+targetBeat*60/this.targetBpm))*1000;
+    const targetMs=(time-((this.targetOrigin??this.startTime)+targetBeat*60/this.targetBpm))*1000;
     const error=this.mode==='local'?localMs:targetMs;
     const tolerance=toleranceMs((this.mode==='local'?this.seconds:60/this.targetBpm)/4);
     const hit={time,beat:this.mode==='local'?beat:targetBeat,local_ms:localMs,target_ms:targetMs,offset_ms:error,
@@ -114,7 +141,7 @@ export class BeatClock {
     if(Math.abs(error)<.25)this.origin-=Math.max(-.02,Math.min(.02,error*this.seconds*.1));
   }
   snapshot(time){
-    const beat=this.beatAt(time),targetBeat=(time-this.startTime)*this.targetBpm/60;
+    const beat=this.beatAt(time),targetBeat=(time-(this.targetOrigin??this.startTime))*this.targetBpm/60;
     return {beat,targetBeat,bpm:60/this.seconds,lost:time>=this.startTime&&time-this.last>this.seconds*this.barBeats*2,
       gapBeats:beat-targetBeat,gapMs:-(beat-targetBeat)*60000/this.targetBpm};
   }

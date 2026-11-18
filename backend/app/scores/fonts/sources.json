@@ -1,0 +1,30 @@
+[
+  {
+    "file": "Bravura.otf",
+    "url": "https://raw.githubusercontent.com/steinbergmedia/bravura/37b194378b710cc40e406ab6c4b07608bb9548ae/redist/otf/Bravura.otf",
+    "revision": "37b194378b710cc40e406ab6c4b07608bb9548ae",
+    "sha256": "cdf0f893ee1fdb64b7f6713d71ee0dcfc349c0ac01429a8e451b01a9e79f5f3b",
+    "license": "OFL-1.1"
+  },
+  {
+    "file": "Bravura-OFL.txt",
+    "url": "https://raw.githubusercontent.com/steinbergmedia/bravura/37b194378b710cc40e406ab6c4b07608bb9548ae/redist/OFL.txt",
+    "revision": "37b194378b710cc40e406ab6c4b07608bb9548ae",
+    "sha256": "c24929be7028026a65ee8894da1e3c36d2a4ccce0548d9ba8ba64509f46319ee",
+    "license": "OFL-1.1"
+  },
+  {
+    "file": "Tinos-Regular.ttf",
+    "url": "https://raw.githubusercontent.com/googlefonts/tinos/4106aab86ddefe26d58a69745e04ae9479d22993/fonts/ttf/Tinos-Regular.ttf",
+    "revision": "4106aab86ddefe26d58a69745e04ae9479d22993",
+    "sha256": "60a0e8ef0c04dd5dd69ffe91025fa2ae5836cbd35600a82ba031977557e2cb61",
+    "license": "OFL-1.1"
+  },
+  {
+    "file": "Tinos-OFL.txt",
+    "url": "https://raw.githubusercontent.com/googlefonts/tinos/4106aab86ddefe26d58a69745e04ae9479d22993/OFL.txt",
+    "revision": "4106aab86ddefe26d58a69745e04ae9479d22993",
+    "sha256": "cb3382d4643e8b02c12e322c220a3c76a5020d667e4fd4e7c75e744cca6caa6b",
+    "license": "OFL-1.1"
+  }
+]

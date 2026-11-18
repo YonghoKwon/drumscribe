@@ -37,4 +37,12 @@ def health():
 app.include_router(router)
 app.include_router(scores_router)
 app.include_router(practice_log_router)
-app.mount('/',StaticFiles(directory=runtime.ROOT/'frontend',html=True),name='frontend')
+class RevalidatingStaticFiles(StaticFiles):
+    """Make browsers (notably iOS Safari) revalidate app files after each deploy."""
+    def file_response(self,*args,**kwargs):
+        response=super().file_response(*args,**kwargs)
+        response.headers['Cache-Control']='no-cache'
+        return response
+
+
+app.mount('/',RevalidatingStaticFiles(directory=runtime.ROOT/'frontend',html=True),name='frontend')

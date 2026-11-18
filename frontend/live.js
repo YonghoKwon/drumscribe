@@ -219,10 +219,11 @@ function busy(value){
   document.querySelector('.timeline').hidden=!running||(!listening&&runOptions?.microphone);
   $('loopToggle').disabled=value&&!listening;
   if(value&&!listening)$('loopTools').hidden=true;
-  for(const id of ['liveListen','headphones','liveReference','liveMeasure','liveStartMode','liveStartBpm','livePercent','liveLead','liveSubdivision','liveSoundBars','liveSilentBars','liveLoop','liveEndMeasure','liveLoopPercent','liveStepBpm','livePassRatio','liveOffset','liveFile','liveMic','liveReload'])$(id).disabled=value;$('monitorScore').disabled=value||!$('headphones').checked;$('livePlay').disabled=value||!selectedFile;$('liveStop').disabled=!running;}
+  for(const id of ['liveListen','headphones','liveReference','liveMeasure','liveStartMode','liveStartBpm','livePercent','liveLead','liveSubdivision','liveSoundBars','liveSilentBars','liveLoop','liveEndMeasure','liveLoopPercent','liveStepBpm','livePassRatio','liveOffset','liveFile','liveMic','liveReload'])$(id).disabled=value;if(!value)syncDelete();else $('liveDelete').disabled=true;$('monitorScore').disabled=value||!$('headphones').checked;$('livePlay').disabled=value||!selectedFile;$('liveStop').disabled=!running;}
 async function references(){
   const rows=await request('/api/practice-scores'),wanted=new URLSearchParams(location.search).get('job')||$('liveReference').value;
   $('liveReference').replaceChildren(new Option('기준 악보를 골라 주세요',''),...rows.map(r=>new Option(`${r.kind} · ${r.title}`,r.id)));
+  practiceRows=new Map(rows.map(r=>[r.id,r]));syncDelete();
   $('emptyHint').textContent='';
   if(rows.some(r=>r.id===wanted)){$('liveReference').value=wanted;await loadReference(wanted);}
   else if(!rows.length)$('emptyHint').textContent='PDF 악보를 올려 확정하거나, 녹음 파일로 악보를 먼저 만들어 주세요.';
@@ -569,7 +570,7 @@ $('liveLoopPercent').onchange=syncTargets;
 $('liveLoop').onchange=syncLoop;$('liveEndMeasure').onchange=()=>action(preview);
 $('liveLogReload').onclick=()=>action(()=>showPractice($('liveLog')));action(()=>showPractice($('liveLog')));
 $('liveStartBpm').oninput=()=>{if(scoreData)$('livePercent').value=(Number($('liveStartBpm').value)/scoreData.notation.bpm*100).toFixed(1);};
-$('liveReload').onclick=()=>action(references);$('liveReference').onchange=()=>action(()=>loadReference($('liveReference').value));
+$('liveReload').onclick=()=>action(references);$('liveReference').onchange=()=>{syncDelete();action(()=>loadReference($('liveReference').value));};
 $('liveFile').onchange=()=>{decodedFile=null;selectedFile=$('liveFile').files[0];pedalMode=selectedFile?'file':'listen';$('liveFileName').textContent=selectedFile?.name||'';$('livePlay').disabled=!selectedFile;};
 async function startPractice(mode){
   pedalMode=mode;
@@ -665,3 +666,16 @@ function highlightNotes(tick){
   for(const el of next)el.classList.add('note-now');
   litNotes=next;
 }
+
+// Delete the chosen score from the practice list (PDF scores are removed from the 악보 tab too).
+let practiceRows=new Map();
+function syncDelete(){const b=$('liveDelete');if(b)b.disabled=running||!practiceRows.get($('liveReference').value);}
+$('liveDelete').onclick=()=>action(async()=>{
+  const row=practiceRows.get($('liveReference').value);if(!row||running)return;
+  const pdf=Boolean(row.score_id);
+  const note=pdf?'악보 탭의 PDF 악보와 연습 기록도 함께 지워져요.':'이 채보 결과와 연습 기록이 지워져요.';
+  if(!confirm(`「${row.title}」을(를) 지울까요?
+${note} 되돌릴 수 없어요.`))return;
+  await request(pdf?`/api/scores/${row.score_id}/delete`:`/api/jobs/${row.id}/delete`,{method:'POST'});
+  history.replaceState({},'','/live.html');location.reload();
+});

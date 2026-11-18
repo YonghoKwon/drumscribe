@@ -234,6 +234,7 @@ def _word_templates(printed_layout=False, all_hat_styles=False):
     result=[]
     for family in ('Tinos-Regular','Tinos-Bold','Tinos-Italic','Tinos-BoldItalic','Edwin'):
         letters={g['code']:g for g in data if g['family']==family}
+        outlines={}
         navigation = (('D.S.', 'D.C.', 'Fine', 'Coda', 'To Coda', 'al Coda',
                        'OPEN','open','CLOSE','close','CLOSED','closed')
                       if family in ('Tinos-Regular','Tinos-Bold','Edwin') else ())
@@ -249,7 +250,9 @@ def _word_templates(printed_layout=False, all_hat_styles=False):
                     cursor += .25
                     continue
                 glyph=letters[ord(char)]
-                paths.extend(contours([(op,*[((x+cursor)*128,-y*128) for x,y in ps]) for op,*ps in glyph['path']]))
+                if char not in outlines:
+                    outlines[char]=contours([(op,*[(x*128,-y*128) for x,y in ps]) for op,*ps in glyph['path']])
+                paths.extend(stroke+[cursor*128,0] for stroke in outlines[char])
                 cursor+=glyph['advance']
             pts=np.concatenate(paths);lo=np.floor(pts.min(axis=0));hi=np.ceil(pts.max(axis=0))
             mask=np.zeros(tuple((hi-lo).astype(int)[::-1]),np.uint8)
@@ -293,6 +296,8 @@ def _labels(binary,systems,printed_layout=False):
                         continue
                     response=cv2.matchTemplate(region,template,cv2.TM_CCOEFF_NORMED)
                     threshold=({'Ride':.70,'Closed':.56,'Hi-Hat':.65}.get(word,.74) if printed_layout else .74)
+                    if response.max()<threshold:
+                        continue
                     ys,xs=np.where((response>=threshold)&(response>=cv2.dilate(response,np.ones((3,5),np.uint8))-1e-6))
                     for x,y in zip(xs,ys):candidates.append(dict(word=word,x=left+rx+int(x),y=top+ry+int(y),width=w,height=h,quality=float(response[y,x])))
         kept=[]
@@ -313,6 +318,32 @@ def _labels(binary,systems,printed_layout=False):
             labels.append(item)
         labels.extend(w for w in paired if not any(abs(w['x']-q['x'])<gap and abs(w['y']-q['y'])<gap for q in labels))
     return labels
+
+
+def _filled_diamond(binary, head, gap):
+    """Check for a solid tapered center above and below the masked staff line."""
+    cx = round(3*(head['x']+head['width']/2))
+    cy = round(3*head['y'])
+    radius = round(.67*gap)
+    if cx-radius<0 or cx+radius>=binary.shape[1]:
+        return False
+    for sign in (-1,1):
+        widths = []
+        for depth in (.20,.35):
+            row = binary[cy+sign*round(depth*gap),cx-radius:cx+radius+1]
+            if not row[radius]:
+                return False
+            empty = np.flatnonzero(row==0)
+            near = empty[empty<radius]
+            far = empty[empty>radius]
+            a = near[-1]+1 if near.size else 0
+            b = far[0] if far.size else len(row)
+            if min(radius-a,b-1-radius)<.06*gap:
+                return False
+            widths.append(b-a)
+        if widths[0]<.49*gap or widths[1]>=widths[0] or widths[1]>.85*gap:
+            return False
+    return True
 
 
 def _matched_heads(binary, staff, stems, threshold=HEAD_SIMILARITY, unresolved=None):
@@ -346,7 +377,7 @@ def _matched_heads(binary, staff, stems, threshold=HEAD_SIMILARITY, unresolved=N
             # sample. Keep an OFL template, with an explicit stroke operation.
             if stroke:
                 kernel=cv2.dilate(kernel,np.ones((2,2),np.uint8))
-            steps=(-2,-1,0,3,9) if item['code']==0xE0A9 else (-3,-2,-1,0) if item['code']==0xE0B3 else (1,2,3,5,7)
+            steps=(-3,-2,-1,0,3,9) if item['code']==0xE0A9 else (-3,-2,-1,0) if item['code']==0xE0B3 else (1,2,3,5,7)
             if item['code']==0xE0DB:
                 steps=(0,)
             for step in steps:
@@ -382,11 +413,13 @@ def _matched_heads(binary, staff, stems, threshold=HEAD_SIMILARITY, unresolved=N
                         required=max(required,.91)
                     elif item['code']==0xE0DB:
                         required=max(required,.90)
+                    if item['code']==0xE0A9 and step==-3:
+                        required=max(required, HEAD_SIMILARITY)
                     crossed = item['code'] in (0xE0A9, 0xE0B3) and step <= 0
                     floor = required-.055 if crossed and unresolved is not None else required
                     peaks=np.flatnonzero((quality>=floor)&(quality>=cv2.dilate(quality[None,:],np.ones((1,5),np.uint8))[0]-1e-6))
                     for x in peaks:
-                        if large_ring:
+                        if item['code']==0xE0B3:
                             cx=x+width//2
                             part=thick_lines[max(0,top-band_top):max(0,top+height-band_top),cx]
                             if np.count_nonzero(part) >= .32*gap:
@@ -395,7 +428,14 @@ def _matched_heads(binary, staff, stems, threshold=HEAD_SIMILARITY, unresolved=N
                             # Require ink on both outer arcs away from staff lines.
                             patch=observed[:,x:x+width]
                             edge=max(2,round(width*.22))
-                            if any(np.sum(patch[:,side]*expected[:,side]) < .52*np.sum(expected[:,side])
+                            # The small template omits its sides during the peak search.
+                            # Validate those arcs on the original ink as well: a bare
+                            # stem beside a plain X can match the masked center.
+                            arcs = kernel.copy()
+                            for row in mask_rows:
+                                yy=round(row)-top
+                                arcs[max(0,yy-1):max(0,yy+2)] = 0
+                            if any(np.sum(patch[:,side]*arcs[:,side]) < .52*np.sum(arcs[:,side])
                                    for side in (slice(None,edge),slice(-edge,None))):
                                 continue
                         gx=left+x-a*scale; gy=origin+offset
@@ -442,7 +482,12 @@ def _matched_heads(binary, staff, stems, threshold=HEAD_SIMILARITY, unresolved=N
         cx=head['x']+head['width']/2
         return any(abs(cx-r['x']-r['width']/2)<r['width']*.42
                    and abs(head['y']-r['y'])<r['width']*.44 for r in rings)
-    return [s for s in kept if s['code']!=0xE0A9 or not inside_ring(s)]
+    kept = [s for s in kept if s['ring_evidence'] or s['code'] not in (0xE0A9,0xE0B3) or not inside_ring(s)]
+    for head in kept:
+        if (head['code'] in (0xE0A9,0xE0B3,0xE0DB) and not head['ring_evidence'] and not head['oblique']
+                and abs(head['y']*3-staff['top'])<.28*gap and _filled_diamond(binary,head,gap)):
+            head.update(code=0xE0DB, solid_bell=True)
+    return kept
 
 
 def _extract(binary, systems, horizontal, printed_layout=False):
@@ -943,6 +988,8 @@ class ScanPage:
         self.curves.extend(ties(binary,systems,self.symbols))
         for symbol in self.symbols:
             if symbol['code'] in HEADS:symbol['printer']=True
+            if symbol.get('oblique'):
+                symbol['head_shape'] = 'wavy_diamond'
         extracted = time.perf_counter()
         for symbol in self.symbols:
             # A geometric detection without a template score stays provisional.
@@ -1028,6 +1075,25 @@ class ScanPage:
                        for c in self.labels if 'anchor' in c and staff['x0']<=c['anchor']/3<staff['x1']
                        and staff['top']-staff['space']*10<c['y']/3<staff['top']})
 
+    def framed_direction(self,staff,anchor):
+        """A box before the kit direction moves its text away from the downbeat."""
+        g = staff['space']*3
+        x0 = max(0,round(staff['x0']*3-g))
+        x1 = round(anchor*3)
+        if x1-x0 < 2*g:
+            return False
+        top = max(0,round(staff['top']*3-10*g))
+        ink = self.binary[top:round(staff['top']*3-1.3*g),x0:x1]
+        for x,y,w,h,_,mask in _components(ink):
+            if not (2.5*g<w<18*g and 1.4*g<h<4.8*g and x1-x0-x-w<4*g):
+                continue
+            # Text and beams can supply one edge. A frame needs all four.
+            pad = max(2,round(.20*g))
+            if all(np.max(np.mean(edge>0,axis=axis))>.84 for edge,axis in
+                   ((mask[:pad],1),(mask[-pad:],1),(mask[:,:pad],0),(mask[:,-pad:],0))):
+                return True
+        return False
+
 
     def label_text(self,staff):
         return ' '.join(('H.H '+c['word']) if c['word'].startswith(('Open','Clos')) else c['word']
@@ -1051,6 +1117,11 @@ class ScanPage:
                                       source='scan'))
         from collections import Counter
         claims = Counter(tuple(h['source_xy']) for h in [*bar['hits'],*bar.get('tie_continuations',[])])
+        positions = Counter((h['voice'],h['source_step'],h['nominal_start'])
+                            for h in [*bar['hits'],*bar.get('tie_continuations',[])]
+                            if 'nominal_start' in h)
+        if any(count>1 for count in positions.values()):
+            bar['review'].append(dict(reason='같은 성부의 한 위치에 겹친 음표 머리를 확인해 주세요',source='scan'))
         claims.update(tuple(g['source_xy']) for h in bar['hits'] for g in h.get('graces',[]))
         _, staff_top, _, staff_bottom = bar['staff_rect']
         space = (staff_bottom-staff_top)/4

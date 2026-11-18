@@ -137,7 +137,7 @@ def _instrument(h, staff, hat_position):
     code=h['code']
     if code == 0xE0CF and step == 3:return 'side_stick' if h.get('printer') else 'snare'
     if code == 0xE0B3: return 'crash'
-    if code == 0xE0DB: return 'ride_bell' if h.get('oblique') or step>0 else 'closed_hat'
+    if code == 0xE0DB: return 'ride_bell' if h.get('oblique') or h.get('solid_bell') or step>0 else 'closed_hat'
     if code in (0xE0BE,0xE0BF): return 'ride_bell'
     if code == 0xE0A9:
         if h.get('printer') and step<=-2:return 'crash'
@@ -205,6 +205,8 @@ def _read_bar(page, staff, symbols, hat_position, signature):
         directions = page.hat_directions(staff)
         if directions:
             bar['hat_directions'] = directions
+            if hasattr(page,'framed_direction') and page.framed_direction(staff,directions[0][0]):
+                bar['boxed_section_direction'] = True
             if any(c.get('direction_first') and (c['anchor']/3,'open_hat') in directions
                    and staff['top']-10*space<c['y']/3<staff['top'] for c in page.labels):
                 bar['direction_first'] = True
@@ -601,9 +603,16 @@ def _score_mapping(bars):
                                and (h.get('close_hat') or h.get('hat_marks')) for h in b['hits'])
                            for b in bars if b.get('scan_geometry'))
     separate_hat_register=lower_hat_controls>=2 and not explicit_hat_top
+    bell_passages=sum(any(h['instrument']=='ride_bell' and h.get('source_step')==0 for h in b['hits'])
+                      and any(h.get('source_head')=='0xe0a9' and h.get('source_step')==0 for h in b['hits'])
+                      for b in bars if b.get('scan_geometry'))
     passage_hat=(len(positions)==2 and min(positions.values())>=sum(positions.values())*.25
                  and shared>=4 and mixed<=max(1,len(bars)*.02) and not has_ride and not separate_hat_register)
-    if explicit_hat_top:top='closed_hat';basis='hi_hat_control'
+    if bell_passages>=2 and len(positions)==2:
+        top='ride';basis='ride_bell_register'
+        questions.append(dict(id='x_top',head='0xe0a9',step=0,choices=['ride','closed_hat'],answer=None,
+                              prompt='라이드 벨과 같은 높이에 반복된 ×를 라이드로 연주하나요?'))
+    elif explicit_hat_top:top='closed_hat';basis='hi_hat_control'
     elif passage_hat:top='closed_hat';basis='repeated_passage_height'
     elif -1 in positions and 0 in positions:top='ride';basis='two_positions'
     elif has_hat != has_ride:top='closed_hat' if has_hat else 'ride';basis='legend'
@@ -618,7 +627,7 @@ def _score_mapping(bars):
                               prompt='이 악보의 X 음표(맨 윗줄)는 하이햇인가요, 라이드인가요?',
                               choices=['closed_hat','ride'],answer=None,
                               reason='두 높이에서 같은 반주 리듬이 반복돼 하이햇을 기본값으로 골랐어요. 라이드 구절인지 확인해 주세요'))
-    elif explicit_hat_top and len(positions)==2:
+    elif basis=='hi_hat_control' and len(positions)==2:
         questions.append(dict(id='x_top',head='0xe0a9',step=0,
                               prompt='이 악보의 X 음표(맨 윗줄)는 하이햇인가요, 라이드인가요?',
                               choices=['closed_hat','ride'],answer=None,
@@ -1042,7 +1051,7 @@ def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None)
             if hit.pop('close_hat',False):state='closed_hat';silence_reset=False
             if (not ms4 and state=='open_hat' and hit['instrument']=='ride' and hit['source_head']=='0xe0a9'
                     and hit['source_step'] in (-1,0) and (not bounded_hat_passage or passage_step in (None,hit['source_step']))
-                    and not (bar.get('scan_geometry') and mapping['basis']=='two_positions')):
+                    and not (bar.get('scan_geometry') and mapping['basis'] in ('two_positions','ride_bell_register'))):
                 hit['instrument']='open_hat'
             if silence_reset and hit['instrument']=='closed_hat' and not hit.get('hat_marks'):
                 hit['silence_scope']=True

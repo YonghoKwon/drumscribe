@@ -68,8 +68,35 @@ def alternating_cymbal_kicks(bar):
     return False
 
 
+def _scan_ring_mapping(bars):
+    """A circled X in the hat register can indicate an open stroke or a crash."""
+    register = [h for b in bars for h in heads(b) if h.get('source_step') == -1]
+    rings = [h for h in register if h.get('source_head') == '0xe0b3' and not h.get('named_cymbal')]
+    if not rings:
+        return False
+    if any(h.get('hat_marks') for h in rings):
+        # The same glyph carries explicit hat control in part of this score.
+        return True
+    if not any(h['instrument']=='open_hat' for h in register):
+        return False
+    high_crashes = sum(h['instrument']=='crash' and h.get('source_step',0)<-1
+                       for b in bars for h in heads(b))
+    def alternating(bar):
+        lane = [h['source_head'] for h in sorted(heads(bar),key=lambda h:h['tick'])
+                if h.get('source_step')==-1 and h.get('source_head') in ('0xe0a9','0xe0b3')]
+        return len(lane)>=3 and lane[0]==lane[-1]=='0xe0b3' and '0xe0a9' in lane
+    # A frequently used upper crash lane provides an independent kit voice.
+    # If rings dominate the crash vocabulary, leave the automatic crash intact.
+    if high_crashes>2*len(rings) and sum(alternating(b) for b in bars)>=2:
+        for hit in rings:
+            hit['instrument']='open_hat'
+        return True
+    return False
+
+
 def prepare_questions(bars, questions, mapping, ms4):
     by_id = {q['id']: q for q in questions}
+    review_rings = _scan_ring_mapping([b for b in bars if b.get('scan_geometry')])
     if 'x_top' in by_id:
         by_id['x_top']['default'] = mapping['x_top']
         if any(h.get('source_step')==by_id['x_top']['step'] and h.get('source_head')=='0xe0a9'
@@ -129,6 +156,13 @@ def prepare_questions(bars, questions, mapping, ms4):
                 key = f'kit_{code}_{step}'
                 by_id.setdefault(key, dict(id=key, head=code, step=step, prompt=prompt,
                                            choices=choices, default='as_read' if 'as_read' in choices else name if name in choices else choices[0], answer=None))
+                if (review_rings and bar.get('scan_geometry') and code=='0xe0b3' and step==-1
+                        and applies(by_id[key],hit)):
+                    q = by_id[key]
+                    q['review_reason'] = '같은 높이의 원 안 ×가 크래시인지 하이햇 개폐 표시인지 원본과 대조해 주세요.'
+                    scope = q.setdefault('review_measures', [])
+                    if not scope or scope[-1]!=bar['source_measure']:
+                        scope.append(bar['source_measure'])
             if applies({'id': 'double_control'}, hit):
                 by_id.setdefault('double_control', dict(id='double_control', prompt='한 머리에 ○와 +가 함께 있으면 어떤 상태로 타격하나요?',
                     choices=['closed_hat','open_hat'], default='closed_hat', answer=None))

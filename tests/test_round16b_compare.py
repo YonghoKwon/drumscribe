@@ -47,3 +47,16 @@ def test_repeated_visits_preserve_unknowns_and_meter():
     score["bars"][1]["bpm"] = 111
     assert not evaluate(score, target)["p1"]
 
+
+def test_scoped_scan_question_only_covers_its_printed_instrument():
+    from scripts.round_s6_measure import question_covers
+    bar, ref = fixture()
+    q = dict(id='kit_ring',step=-1,head='0xe0b3',choices=['crash','open_hat','as_read'])
+    ref['heads'][0]['conventional'] = '크래시 또는 오픈 하이햇'
+    assert question_covers(bar,ref,[q])
+    assert not question_covers(bar,ref,[dict(q,choices=['crash','ride'])])
+    assert not question_covers(bar,ref,[dict(q,step=0)])
+    ref['heads'][0]['marks'] = ['+']
+    assert not question_covers(bar,ref,[q])
+    assert bar['hits'][0]['instrument']=='crash' and 'answer' not in q
+

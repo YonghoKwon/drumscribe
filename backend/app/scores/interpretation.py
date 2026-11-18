@@ -5,6 +5,10 @@ def heads(bar):
 
 
 def applies(question, hit):
+    if question['id'] == 'cue_cross':
+        return hit.get('printed_small_cross', False)
+    if question['id'] == 'fill_open_text_scope':
+        return hit.get('after_fill_open_text', False)
     if question['id'] == 'accent_scope':
         return hit.get('shared_accent',False)
     if question['id'] == 'open_text_scope':
@@ -27,6 +31,22 @@ def applies(question, hit):
             hit.get('source_head') in question.get('heads', [question.get('head')]))
 
 
+def mixed_beam_drums(bar):
+    # Check a change of lower drum within the same secondary beam.
+    columns = {}
+    for hit in heads(bar):
+        symbol = hit.get('source_head')
+        lane = symbol if symbol in ('0xe0a9', '0xe0b3') else hit['instrument']
+        columns.setdefault(hit.get('group_x'), set()).add(lane)
+    rhythm = bar.get('rhythm', [])
+    return any(left.get('beams') == 1 and middle.get('beams') == right.get('beams') == 2
+               and middle.get('beam_spans') and middle['beam_spans'] == right.get('beam_spans')
+               and columns.get(left['x']) == {'0xe0b3', 'snare'}
+               and columns.get(middle['x']) == {'0xe0a9', 'kick'}
+               and columns.get(right['x']) == {'snare'}
+               for left, middle, right in zip(rhythm, rhythm[1:], rhythm[2:]))
+
+
 def prepare_questions(bars, questions, mapping, ms4):
     by_id = {q['id']: q for q in questions}
     if 'x_top' in by_id:
@@ -46,6 +66,13 @@ def prepare_questions(bars, questions, mapping, ms4):
                 h['reentry_scope']=True
             by_id.setdefault('reentry_scope', dict(id='reentry_scope', prompt='하이햇이 한 마디 빠지고 쉼표 뒤 다시 들어오면 어떻게 연주하나요?',
                 choices=['persistent','reentry'], default='persistent', answer=None))
+        if any(h['instrument'].endswith('_tom') for h in previous):
+            for h in notes:
+                if h.pop('before_open_text', False):
+                    h['after_fill_open_text'] = True
+                    by_id.setdefault('fill_open_text_scope', dict(id='fill_open_text_scope',
+                        prompt='탐 필인 다음 단락에서 열림 글자보다 앞선 하이햇도 열어 치나요?',
+                        choices=['persistent', 'from_text'], default='persistent', answer=None))
         previous=notes
         if len(toms) >= 2 and hats and all(h['tick'] <= max(n['tick'] for n in notes if n['instrument'] in toms) for h in hats):
             for h in hats:
@@ -74,6 +101,10 @@ def prepare_questions(bars, questions, mapping, ms4):
             if applies({'id': 'double_control'}, hit):
                 by_id.setdefault('double_control', dict(id='double_control', prompt='한 머리에 ○와 +가 함께 있으면 어떤 상태로 타격하나요?',
                     choices=['closed_hat','open_hat'], default='closed_hat', answer=None))
+            if hit.get('small_head') and code == '0xe0a9':
+                hit['printed_small_cross'] = True
+                by_id.setdefault('cue_cross', dict(id='cue_cross', prompt='작게 인쇄한 ×를 연주 악보에도 작은 머리로 표시할까요?',
+                    choices=['cue_size', 'normal_size'], default='cue_size', answer=None))
             if hit.get('shared_accent'):
                 by_id.setdefault('accent_scope', dict(id='accent_scope', prompt='원 안 × 위의 악센트는 같은 기둥의 다른 악기에도 적용하나요?',
                     choices=['whole_chord','upper_head'],default='whole_chord',answer=None))
@@ -185,8 +216,10 @@ def prepare_questions(bars, questions, mapping, ms4):
                 if not overlap and q['id'] in illustrated:
                     continue
                 illustrated.add(q['id'])
-            if q['id'] in ('arrow_break_scope','section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','accent_scope') and any(applies(q,h) for h in heads(bar)):
+            if q['id'] in ('arrow_break_scope','section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','fill_open_text_scope','cue_cross','accent_scope') and any(applies(q,h) for h in heads(bar)):
                 bar['review'].append(dict(reason=q['prompt'], question=q['id']))
+        if mixed_beam_drums(bar):
+            bar['review'].append(dict(reason='혼합 빔 아래 킥과 단독 스네어의 타격 순서를 확인해 주세요'))
         previous_pulses = pulses
 
     # Keep the full printed scope in the question panel. Only its first
@@ -204,7 +237,7 @@ def prepare_questions(bars, questions, mapping, ms4):
         for review in bar['review']:
             key = review.get('question')
             # Isolated fills and section boundaries have distinct local evidence.
-            uniform_kit = key and (key in ('x_top', 'section_scope', 'double_control', 'fill_scope', 'silence_scope') or key.startswith('kit_'))
+            uniform_kit = key and (key in ('x_top', 'section_scope', 'double_control', 'fill_scope', 'silence_scope', 'arrow_break_scope', 'accent_scope', 'reentry_scope', 'cue_cross', 'fill_open_text_scope') or key.startswith('kit_'))
             if (uniform_kit or key == 'open_text_scope') and key in by_id and review['reason'] == by_id[key]['prompt']:
                 # A displaced section heading applies to the same preceding
                 # subdivisions. A different boundary deserves its own example.
@@ -223,6 +256,9 @@ def apply_answer(score, question, choice):
         for hit in heads(bar):
             if not applies(question, hit):
                 continue
+            if question['id'] == 'cue_cross':
+                hit['small_head'] = choice == 'cue_size'
+                continue
             if question['id']=='accent_scope':
                 hit['accent']=choice=='whole_chord'
                 continue
@@ -230,12 +266,12 @@ def apply_answer(score, question, choice):
             instrument = base
             for q in score['questions']:
                 value = q.get('answer')
-                if value and value!='as_read' and applies(q, hit) and q['id'] not in ('arrow_break_scope','section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','accent_scope'):
+                if value and value!='as_read' and applies(q, hit) and q['id'] not in ('arrow_break_scope','section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','fill_open_text_scope','cue_cross','accent_scope'):
                     instrument = 'open_hat' if value == 'closed_hat' and base == 'open_hat' else value
             for q in score['questions']:
                 if not q.get('answer') or not applies(q, hit) or instrument not in ('closed_hat','open_hat'):
                     continue
-                if q['id']=='open_text_scope' and q['answer']=='from_text':
+                if q['id'] in ('open_text_scope', 'fill_open_text_scope') and q['answer']=='from_text':
                     instrument='closed_hat'
                 elif q['id'] in ('section_scope','arrow_break_scope') and q['answer'] == 'section':
                     instrument = 'closed_hat'

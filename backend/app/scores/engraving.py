@@ -101,6 +101,21 @@ def path_usage(page,staff,bar):
         if not role and obj['object_type']=='rect' and not obj.get('fill') and z<staff['top'] and b-a>space*2:
             role='text-frame'
         ops=[p[0] for p in obj.get('path',[])]
+        if not role and ops == ['m','c','l','c','l','c','l','c','l','h'] and b-a > 2*space:
+            if any(a < ch['x0'] < b and y < page.height-ch['matrix'][5] < z
+                   and any(letter.isalpha() for letter in ch['text']) for ch in page.chars):
+                role='text-frame'
+        if not role and ops == ['m','l'] and b-a > 4*space and 0 < z-y < space:
+            ends=obj['pts']
+            if any(other is not obj and abs(other['x0']-a)<.1 and abs(other['x1']-b)<.1
+                   and abs(other['height']-(z-y))<.1 and len(other['pts'])==2
+                   and sum(abs(v[1]-w[1])<.1 for v,w in zip(sorted(ends),sorted(other['pts'])))==1
+                   for other in page.lines):
+                role='hairpin'
+        if not role and ops == ['m','l','l','l','l','h'] and .8*space<b-a<1.6*space:
+            if any(h.get('tremolo_slashes') and abs((a+b)/2-st[0])<.15*space and st[1]<y<z<st[2]
+                   for h in bar['hits'] for st in stems if abs(h['group_x']-st[0])<space*2):
+                role='tremolo'
         if (not role and bar.get('ending') and ops in (['m','l','l'],['m','l','l','l'])
                 and z<staff['top'] and b-a>space*4 and space<z-y<space*4):
             role='volta-bracket'

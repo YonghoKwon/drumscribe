@@ -17,7 +17,7 @@ def marks(values):
     result = []
     for value in values:
         tremolo = re.fullmatch(r"tremolo(?:-| \()(\d+)(?: strokes?\))?", value)
-        result.append("tremolo-" + tremolo[1] if tremolo else value)
+        result.append("tremolo-" + tremolo[1] if tremolo else ">" if value == "accent" else value)
     return tuple(sorted(result))
 
 
@@ -44,7 +44,9 @@ def wanted_heads(bar):
             labels.append("slashed grace")
         yield (h["staff_step"], fraction(h["nominal"]), grace, h["parenthesized"], instruments,
                h["head_shape"].replace("circle-x", "circled_x"), h["voice"], fraction(h["written_beats"]),
-               written_value(h["written_value"]), h["tie"], marks(labels), parent["voice"] if parent else None)
+               written_value(h["written_value"] + " (" + h["tuplet"] + ")"
+                             if h.get("tuplet") in ("3:2","6:4") and "(" not in h["written_value"]
+                             and not h["written_value"].startswith("triplet ") else h["written_value"]), h["tie"], marks(labels), parent["voice"] if parent else None)
 
 
 def read_heads(bar):

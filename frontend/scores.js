@@ -40,44 +40,33 @@ async function load(id, preferred) {
 }
 function mappingQuestions() {
   const container=$('pdfQuestions');container.replaceChildren();
-  const questions=pdfScore.questions||[], toms=questions.filter(q=>q.example);
-  if(toms.length) {
+  const questions=pdfScore.questions||[];
+  if(questions.length) {
     const kit=document.createElement('div');kit.className='pdf-kit';container.append(kit);
-    const choices={high_tom:'하이 탐',mid_tom:'미들 탐',floor_tom:'플로어 탐'};
-    for(const q of toms) {
+    const choices={...Object.fromEntries(KIT),reentry:'다시 들어올 때 닫기',as_read:'기보 지시에 따른 현재 배정',silence:'쉰 뒤 닫기',fill:'필인 마디에서 닫기',section:'다음 단락에서 종료',persistent:'다음 지시까지 유지',high_tom:'하이 탐',mid_tom:'미들 탐',floor_tom:'플로어 탐'};
+    for(const q of questions) {
       const label=document.createElement('label');kit.append(label);label.textContent=q.prompt;
-      const canvas=document.createElement('canvas');canvas.width=160;canvas.height=100;label.append(canvas);
-      const {page,xy,staff}=q.example, img=new Image(), pageWidth=pdfScore.pages[page-1].width;
-      img.onload=()=>{const scale=img.naturalWidth/pageWidth,space=(staff[3]-staff[1])/4;
-        canvas.getContext('2d').drawImage(img,(xy[0]-space*1.4)*scale,(staff[1]-space)*scale,space*4.4*scale,space*6*scale,42,0,76,100);};
-      img.src=`/api/scores/${pdfId}/assets/page-${page}.png`;
+      if(q.example){
+        const canvas=document.createElement('canvas');canvas.width=160;canvas.height=100;label.append(canvas);
+        const {page,xy,staff}=q.example, img=new Image(), pageWidth=pdfScore.pages[page-1].width;
+        img.onload=()=>{const scale=img.naturalWidth/pageWidth,space=(staff[3]-staff[1])/4;
+          canvas.getContext('2d').drawImage(img,(xy[0]-space*1.4)*scale,(staff[1]-space)*scale,space*4.4*scale,space*6*scale,42,0,76,100);};
+        img.src=`/api/scores/${pdfId}/assets/page-${page}.png`;
+      }
       if(q.answer){label.append(choices[q.answer]);continue;}
       const select=document.createElement('select');select.dataset.question=q.id;
       for(const name of q.choices)select.add(new Option(choices[name],name,false,name===q.default));
       label.append(select);
     }
-    if(toms.some(q=>!q.answer)){
-      const save=document.createElement('button');save.textContent='이 악보의 탐 배치 확정';save.className='btn';save.id='pdfKitSave';
+    if(questions.some(q=>!q.answer)){
+      const save=document.createElement('button');save.textContent='이 악보의 해석 확정';save.className='btn';save.id='pdfKitSave';
       save.onclick=()=>action(async()=>{if(!navigationAllowed())return;
         const answers=Object.fromEntries([...kit.querySelectorAll('select')].map(s=>[s.dataset.question,s.value]));
         await request(`/api/scores/${pdfId}/kit`,{revision:pdfState.revision,answers});await load(pdfId,pdfBar);});
       container.append(save);
     }
   }
-  for(const question of questions.filter(q=>!q.example)) {
-    const line=document.createElement('p');line.className='hint';
-    if(question.answer){line.textContent=`확인 완료: X 음표는 ${question.answer==='ride'?'라이드':'하이햇'} · 악보 전체에 적용했습니다`;container.append(line);continue;}
-    line.textContent=`확인 필요: ${question.prompt}`;container.append(line);
-    if(question.reason){const reason=document.createElement('p');reason.className='hint';reason.textContent=question.reason;container.append(reason);}
-    const actions=document.createElement('div');actions.className='pdf-actions';
-    for(const [instrument,label] of [['closed_hat','하이햇'],['ride','라이드']]) {
-      const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=`${label} · 전체 적용`;
-      button.dataset.mapping=instrument;
-      button.onclick=()=>action(async()=>{if(!navigationAllowed())return;await request(`/api/scores/${pdfId}/mapping`,{revision:pdfState.revision,question_id:question.id,instrument});await load(pdfId,pdfBar);message('악보 전체에 적용하고 이력을 저장했습니다');});
-      actions.append(button);
-    }
-    container.append(actions);
-  }
+
 }
 const instrumentAbbreviations = {
   closed_hat:'HH', open_hat:'OH', pedal_hat:'PH', snare:'S', kick:'K', side_stick:'SS',

@@ -232,6 +232,20 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             count=int(c['text'])
             if len(members)==count:
                 tuplet_ranges.append((members[0]['x']-.1,members[-1]['x']+.1,F(2 if count==3 else 4,count)))
+        if not shapes and not getattr(page,'musescore4',False):
+            # MS3 exports each half of the bracket as a stroked L-shaped path.
+            halves=[p for p in page.curves if [op[0] for op in p.get('path',[])]==['m','l','l']
+                    and not p.get('fill') and .5*space<p['height']<1.5*space and p['width']>space
+                    and abs(cy-p['top'])<space*2]
+            for left in halves:
+                for right in halves:
+                    if not (cx-space*2<left['x1']<cx<right['x0']<cx+space*2
+                            and abs(left['top']-right['top'])<space*.3):continue
+                    members=[g for g in groups if left['x0']-space*.3<=g['x']<=right['x1']
+                             and (not g['heads'] or max(h['size'] for h in g['heads'])>=space*3.3)]
+                    if len(members)==int(c['text']):
+                        tuplet_ranges.append((members[0]['x']-.1,members[-1]['x']+.1,
+                                              F(2 if c['text']=='3' else 4,int(c['text']))))
     if getattr(page,'musescore4',False):
         from .musescore4 import bracket_tuplets
         tuplet_ranges.extend(bracket_tuplets(page,staff,groups))
@@ -279,15 +293,15 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             down=stem and hs and abs(stem['x0']-hs[0]['x'])<abs(stem['x0']-hs[0]['x']-hs[0]['width'])
             bar['rhythm'][-1].update(voice=2 if down else 1,base_duration=str(base_duration),
                                      dots=len(dot_columns),tuplet_count=tuplet_count)
-        if getattr(page,'musescore4',False):
+        if getattr(page,'musescore4',False) or getattr(page,'retain_notation',False):
             spans=[]
             if stem: _beam_count(page,stem,space,spans)
             bar['rhythm'][-1].update(base_duration=str(base_duration), dots=len(dot_columns),
                 dot_xy=[[d['x'],d['y']] for d in dots],tuplet_count=tuplet_count,tuplet_mark=tuplet_mark,stem=[stem['x0'],stem['top'],stem['bottom']] if stem else None,
                 beam_spans=spans)
         strokes=[]
-        if getattr(page,'musescore4',False) and stem and hs and not beams:
-            strokes=[p for p in page.curves if p.get('fill') and len(p['pts']) in (4,5)
+        if stem and hs and not beams:
+            strokes=[p for p in page.curves if p.get('fill') and len(p['pts']) in (4,5,6)
                      and space*.8<p['width']<space*1.6 and space*.5<p['height']<space*1.4
                      and abs((p['x0']+p['x1'])/2-stem['x0'])<space*.15
                      and stem['top']<p['top']<p['bottom']<stem['bottom']]
@@ -313,7 +327,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                         slashed=g['slashed'],stem=[grace_stem[k] for k in ('x0','top','bottom')] if grace_stem else None))
             if int(hit['tick'])==hit['tick']: hit['tick']=int(hit['tick'])
             if any(s['code'] in (0xE4A0,0xE4A1) and staff['top']-space*8<s['y']<staff['bottom']+space*3
-                   and h is min(hs,key=lambda a:abs(a['y']-s['y'])) for s in nearby):hit['accent']=True
+                   and (not getattr(page,'musescore4',False) or h is min(hs,key=lambda a:abs(a['y']-s['y']))) for s in nearby):hit['accent']=True
             if any(s['code']==0xE0F5 for s in symbols if 0<h['x']-s['x']<space*1.3): hit['ghost']=True
             if any(_instrument(g,staff,hat_position)==instrument for g in grace): hit['flam']=True
             if instrument=='closed_hat' and any(s['code']==0xE5E7 for s in nearby):hit['instrument']='open_hat'
@@ -342,6 +356,8 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             for g in symbols:
                 if g['code'] not in (0xE5E5,0xE5E7):continue
                 nearby=[h for h in bar['hits'] if abs(h['source_xy'][0]-g['x'])<space*1.35]
+                if not nearby:
+                    _review(bar,'연결할 음표가 없는 하이햇 표지',x=g['x'],y=g['y'])
                 if nearby:
                     owner=min(nearby,key=lambda h:(abs(h['group_x']-g['x']),
                               h['instrument']!='pedal_hat',h['source_xy'][1]))
@@ -380,9 +396,10 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                     if not -space*.5<curve['x0']-lx<space*2:continue
                     if not -space*1.2<curve['x1']-rx<space*1.2:continue
                     if min(abs(curve['top']-ry),abs(curve['bottom']-ry))>space*1.5:continue
-                    pairs.append((abs(curve['x0']-lx-space)+abs(curve['x1']-rx),right))
+                    pairs.append((abs(curve['x0']-lx-space)+abs(curve['x1']-rx),left,right))
             if pairs:
-                right=min(pairs,key=lambda p:p[0])[1]
+                _,left,right=min(pairs,key=lambda p:p[0])
+                if not getattr(page,'musescore4',False):left['tie_start']=True
                 if getattr(page,'musescore4',False):
                     previous=[h for h in bar['hits'] if h['source_step']==right['source_step'] and h['tick']<right['tick']]
                     if previous:
@@ -504,11 +521,8 @@ def _score_mapping(bars):
 def answer_mapping(score, question_id, instrument):
     question=next((q for q in score.get('questions',[]) if q['id']==question_id),None)
     if question is None or instrument not in question['choices']:raise ValueError('악기 질문과 답을 확인해 주세요')
-    for bar in score['bars']:
-        for hit in [*bar['hits'],*bar.get('tie_continuations',[])]:
-            if hit.get('source_head') in question.get('heads',[question.get('head')]) and hit.get('source_step')==question['step']:
-                hit['instrument']='open_hat' if instrument=='closed_hat' and hit['instrument']=='open_hat' else instrument
-    question['answer']=instrument
+    from .interpretation import apply_answer
+    apply_answer(score,question,instrument)
 
 
 def _cross_bar_ties(bars):
@@ -534,10 +548,9 @@ def _cross_bar_ties(bars):
             if incoming and ends:
                 if not current.get('engraved') and not current.get('tie_shapes'):
                     _review(current,'앞 마디에서 넘어오는 곡선의 새 타격 여부를 확인해 주세요',xy=[x,y])
-                if current.get('engraved'):
-                    for h in [*previous['hits'],*previous.get('tie_continuations',[])]:
-                        if same_pitch(h) and F(h['nominal_start'])+F(h['duration_quarters'])==F(n*4,d):
-                            h['tie_start']=True
+                for h in [*previous['hits'],*previous.get('tie_continuations',[])]:
+                    if same_pitch(h) and F(h.get('nominal_start',F(str(h['tick']))/4))+F(h['duration_quarters'])==F(n*4,d):
+                        h['tie_start']=True
                 current.setdefault('tie_continuations',[]).append({**hit,'new_attack':False,'cross_bar':True})
                 current['hits'].remove(hit)
 
@@ -638,7 +651,38 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                 elif getattr(page,'outline_printer',False) or getattr(page,'scan_geometry',False):
                     from .outline_printer import read_bar
                     bar=read_bar(page,staff,symbols,hat_position,signature)
-                else:bar=_read_bar(page,staff,symbols,hat_position,signature)
+                else:
+                    bar=_read_bar(page,staff,symbols,hat_position,signature)
+                    if retain_notation:
+                        if not bar['duration_valid']:
+                            from .musescore4 import read_bar
+                            split=read_bar(page,staff,symbols,hat_position,signature)
+                            if split['duration_valid'] and len(split.get('voice_durations',{}))==2:
+                                bar=split
+                                notes=[*bar['hits'],*bar.get('tie_continuations',[])]
+                                for h in notes:
+                                    h['played_start']=h['nominal_start']
+                                    h.pop('accent',None)
+                                for glyph in bar['symbols']:
+                                    if glyph['code'] not in (0xE4A0,0xE4A1):continue
+                                    column=[h for h in notes if abs(h['source_xy'][0]-glyph['x'])<staff['space']*.9]
+                                    if column:
+                                        owner=min(column,key=lambda h:abs(h['source_xy'][1]-glyph['y']))
+                                        for h in column:
+                                            if h['voice']==owner['voice'] and h['group_x']==owner['group_x']:
+                                                h['accent']=True
+                        from .engraving import path_usage
+                        bar['symbol_usage']=[]
+                        path_usage(page,staff,bar)
+                        claims=Counter(tuple(h['source_xy']) for h in [*bar['hits'],*bar.get('tie_continuations',[])])
+                        claims.update(tuple(g['source_xy']) for h in bar['hits'] for g in h.get('graces',[]))
+                        if any(claims[g['x'],g['y']]!=1 for g in bar['symbols'] if g['code'] in HEADS):
+                            _review(bar,'소유 음표를 확정할 수 없는 머리가 있어요')
+                        lengths=defaultdict(F)
+                        for row in bar['rhythm']:
+                            lengths[row['voice']]+=F(row['duration'])
+                        if len(lengths)>1 and len(set(lengths.values()))>1:
+                            _review(bar,'두 성부의 길이가 달라요')
                 if hasattr(page,'outline_unknown'):
                     from .outline import review_unknown
                     review_unknown(page,bar)
@@ -659,6 +703,7 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
             if ms4:
                 from .musescore4 import directions
                 directions(page,staffs,page_bars)
+            if page_bars and all('paths' in b for b in page_bars):
                 from .engraving import assign_paths
                 assign_paths(page_bars)
             for mark in (g for g in symbols if g['code']==0xECA5):
@@ -703,7 +748,7 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
         if swing:bars[0]['swing_sixteenths']=swing
     else:mapping,questions=_score_mapping(bars)
     _cross_bar_ties(bars)
-    state='closed_hat';printer_cymbal='closed_hat';silent_hat_bars=0
+    state='closed_hat';section_reset=False;silence_reset=False;printer_cymbal='closed_hat';silent_hat_bars=0
     if ms4:
         for i,bar in enumerate(bars):
             span=bar.get('repeat_previous',0)
@@ -724,6 +769,11 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                 for hit in bar['hits']:
                     if hit.get('source_head')=='0xe0a9' and hit.get('source_step') in (-1,0):hit['instrument']='ride'
         directions=sorted(bar.pop('hat_directions',[]))
+        if not ms4 and state=='open_hat' and re.search(r'verse|chorus|intro|bridge|interlude|ending',text,re.I):
+            section_reset=True
+        if directions:
+            section_reset=False
+            silence_reset=False
         if directions and re.search(r'verse|chorus|(?:^|\W)intro|bridge|interlude|ending',text,re.I):
             # A section heading and its kit direction introduce the section,
             # even when the title pushes the letters past the first attack.
@@ -741,17 +791,23 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
             while directions and directions[0][0]<=hit['source_xy'][0]+1:
                 _,state=directions.pop(0)
             while close_controls and close_controls[0]<=hit['source_xy'][0]+3.5:
-                state='closed_hat';close_controls.pop(0)
-            if hit.pop('close_hat',False):state='closed_hat'
+                state='closed_hat';silence_reset=False;close_controls.pop(0)
+            if hit.pop('close_hat',False):state='closed_hat';silence_reset=False
             if not ms4 and state=='open_hat' and hit['instrument']=='ride' and hit['source_head']=='0xe0a9' and hit['source_step'] in (-1,0):
                 hit['instrument']='open_hat'
+            if silence_reset and hit['instrument']=='closed_hat' and not hit.get('hat_marks'):
+                hit['silence_scope']=True
+            if not ms4 and section_reset and state=='open_hat' and hit['instrument']=='closed_hat' and not hit.get('hat_marks'):
+                hit['section_scope']=True
             if hit['instrument']=='closed_hat':hit['instrument']=state
         if directions:state=directions[-1][1]
         if close_controls:state='closed_hat'
         count=bar.get('repeat_previous',0)
         silent_hat_bars=(silent_hat_bars+1 if not count and 'open' not in text and bar['duration_valid']
                          and all(h['instrument']=='kick' for h in bar['hits']) else 0)
-        if not ms4 and silent_hat_bars>=2:state='closed_hat'
+        if not ms4 and silent_hat_bars>=2 and state=='open_hat':
+            silence_reset=True
+            state='closed_hat'
         if count and i>=count:
             if ms4 or retain_notation:
                 for field in ('rhythm','tie_continuations','voice_durations'):
@@ -769,6 +825,8 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
     for b in bars:
         if not b['duration_valid'] and not b['review']:
             _review(b,'음길이 합이 박자표와 달라요')
+    from .interpretation import prepare_questions
+    prepare_questions(bars,questions,mapping,ms4)
     order=unfold(bars);expanded=[]
     for n,index in enumerate(order):
         bar=deepcopy(bars[index]);bar['number']=n+1;expanded.append(bar)

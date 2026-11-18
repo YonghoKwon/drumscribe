@@ -518,15 +518,18 @@ try {cursorDelayMs=Number(localStorage.getItem(cursorDelayKey))||0;} catch {curs
 function showCursorDelay(){const input=$('cursorDelay'),out=$('cursorDelayOut');if(input)input.value=String(cursorDelayMs);if(out)out.textContent=`${cursorDelayMs}ms`;}
 showCursorDelay();
 $('cursorDelay')?.addEventListener('input',event=>{cursorDelayMs=Number(event.target.value)||0;showCursorDelay();try {localStorage.setItem(cursorDelayKey,String(cursorDelayMs));} catch {}});
+// iOS Safari advances currentTime in coarse steps and its output timestamps jump,
+// which made the bar shake. Interpolate between steps with performance.now(),
+// keep a fixed output latency per context, and never step backwards by a few ms.
+let clockAnchor=null,lastHeard=-Infinity,fixedLatency=null,latencyFor=null;
 function heardNow(audio){
-  const now=audio.currentTime;let heard=now-(audio.outputLatency||0)-(audio.baseLatency||0);
-  try {
-    const stamp=audio.getOutputTimestamp?.();
-    if(stamp&&stamp.contextTime>0&&stamp.performanceTime>0){
-      const estimate=stamp.contextTime+(performance.now()-stamp.performanceTime)/1000;
-      if(Number.isFinite(estimate)&&estimate<=now+.005&&estimate>now-.5)heard=estimate;
-    }
-  } catch {}
-  return Math.min(now,heard)-cursorDelayMs/1000;
+  const t=audio.currentTime,p=performance.now()/1000;
+  if(!clockAnchor||clockAnchor.audio!==audio||t!==clockAnchor.t||p-clockAnchor.p>.25)clockAnchor={audio,t,p};
+  let now=clockAnchor.t+Math.min(p-clockAnchor.p,.1);
+  if(latencyFor!==audio){latencyFor=audio;fixedLatency=(audio.outputLatency||0)+(audio.baseLatency||0);lastHeard=-Infinity;}
+  let heard=now-fixedLatency-cursorDelayMs/1000;
+  if(heard<lastHeard&&lastHeard-heard<.15)heard=lastHeard;
+  lastHeard=heard;
+  return heard;
 }
 window.__heardNow=heardNow;

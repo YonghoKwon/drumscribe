@@ -288,7 +288,15 @@ def apply_mapping(bars):
     state=None
     uncertain_section=False
     passage_step=None
+    ending_entry=None
     for bar in bars:
+        if bar.get('ending')==[1] and ending_entry is None:
+            ending_entry=(state,uncertain_section,passage_step)
+        elif bar.get('ending')==[2] and ending_entry is not None:
+            state,uncertain_section,passage_step=ending_entry
+            ending_entry=None
+        elif not bar.get('ending'):
+            ending_entry=None
         # A named musical section terminates an open-hat passage. A later
         # explicit direction on that same bar can start it again.
         # An interlude without a renewed marking leaves its playback intent uncertain.
@@ -297,7 +305,11 @@ def apply_mapping(bars):
             state=None
             passage_step=None
         hits=sorted([*bar['hits'],*bar.get('tie_continuations',[])],key=lambda h:(h['source_xy'][0],h['voice']))
-        controls=sorted([g for g in bar['symbols'] if g['code'] in (0xE5E5,0xE5E7)],key=lambda g:g['x'])
+        controls=sorted((g for g in bar['symbols'] if g['code'] in (0xE5E5,0xE5E7)),key=lambda g:g['x'])
+        if controls and 'staff_rect' in bar:
+            top,bottom=bar['staff_rect'][1::2]
+            space=(bottom-top)/4
+            controls=[g for g in controls if top-space*8<g['y']<top+space*1.5]
         ds=sorted(bar.get('cymbal_directions',[]),key=lambda d:d['x'])
         local={}
         for d in list(ds):
@@ -308,6 +320,14 @@ def apply_mapping(bars):
                     local[id(nearest)]=d['instrument']
                 ds.remove(d)
         for h in hits:
+            if h['instrument']=='china' and h.get('source_head')=='0xe0a9':
+                bar['review'].append(dict(reason='높은 × 머리의 차이나·크래시 배정을 확인해 주세요',xy=h['source_xy']))
+            if h['instrument']=='crash':
+                marks=[g for g in controls if abs(g['x']-h['source_xy'][0])<3.5]
+                if marks and not any(other['instrument'] in ('closed_hat','open_hat','ride') and
+                                     other['group_x']==h['group_x'] for other in hits):
+                    h['hat_marks']=['+' if g['code']==0xe5e5 else '○' for g in marks]
+                    h['hat_mark_xy']=[[g['x'],g['y']] for g in marks]
             if h['instrument'] not in ('closed_hat','open_hat','ride'):continue
             x=h['source_xy'][0]
             while ds and ds[0]['x']<=x+3.5:
@@ -316,13 +336,16 @@ def apply_mapping(bars):
                     state=d['instrument']
                     passage_step=h.get('source_step')
                     uncertain_section=False
-            if state and (passage_step is None or passage_step==h.get('source_step')):
+            if state and h.get('source_head')!='0xe0b3' and (passage_step is None or passage_step==h.get('source_step')):
                 h['instrument']=state
             if id(h) in local:h['instrument']=local[id(h)]
+            column=[other for other in hits if other['voice']==h['voice'] and
+                    other.get('group_x',other['source_xy'][0])==h.get('group_x',x)] if controls else []
+            hat=next((other for other in column if other.get('source_step')==-1),None)
             near=[g for g in controls if abs(g['x']-x)<3.5]
-            if near and h.get('source_step')==0 and any(other.get('source_step')==-1 and
-                    abs(other['source_xy'][0]-x)<3.5 for other in hits):
-                near=[]
+            if hat is not None and any(other.get('source_step')==0 for other in column):
+                near=([g for g in controls if any(abs(g['x']-other['source_xy'][0])<3.5 for other in column)]
+                      if h is hat else [])
             if near:
                 h['hat_mark_xy']=[[g['x'],g['y']] for g in near]
                 h['hat_marks']=['+' if g['code']==0xE5E5 else '○' for g in near]
@@ -358,7 +381,8 @@ def apply_mapping(bars):
             last=max((F(h.get('nominal_start','0')) for h in hits if h['instrument']=='open_hat'),default=F(-1))
             tail=[h for h in hits if F(h.get('nominal_start','0'))>last]
             tom_steps={h.get('source_step') for h in tail if 'tom' in h['instrument']}
-            if len(tom_steps)>=3 or (last<0 and any(h['instrument']=='ride' for h in tail)):
+            if len(tom_steps)>=3 or (last<0 and (any(h['instrument']=='ride' for h in tail)
+                                                 or all(h['instrument']=='kick' for h in tail))):
                 state=None
                 passage_step=None
         # Text may start before the next measure's first timekeeping hit.

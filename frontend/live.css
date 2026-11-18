@@ -101,3 +101,5 @@
 .range-speed select { min-height:44px; }
 
 #liveScore .note-now :is(path,ellipse,rect,circle,text) { fill:#c8102e; stroke:#c8102e; }
+
+.practice-head .icon-btn { min-width:44px; min-height:44px; padding:0; display:inline-grid; place-items:center; }

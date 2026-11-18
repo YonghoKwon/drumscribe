@@ -84,7 +84,9 @@ def measure(score, ref):
                         {'up': 1, 'down': 2}.get(h['voice'])) in printed):
                     votes['cue_size' if 'small_head' in h['marks'] else 'normal_size'] += 1
         answers['cue_cross'] = 'normal_size' if votes['normal_size'] > votes['cue_size'] else 'cue_size'
-    if 'accent_scope' in answers:
+    for scope in ('accent_scope','drum_accent_scope'):
+        if scope not in answers:
+            continue
         unique={b['source_measure']:b for b in score['bars']}
         votes=Counter()
         for i,m in enumerate(ref['measures'],1):
@@ -92,12 +94,12 @@ def measure(score, ref):
             for h in m['heads']:
                 targets[h['staff_step'],fraction(h['nominal']),h['voice']].append(h)
             for h in heads(unique.get(i,{'hits':[]})):
-                if not h.get('shared_accent'):
+                if not applies({'id':scope},h):
                     continue
                 matches=targets[8-h['source_step'],fraction(h['nominal_start']),{1:'up',2:'down'}[h['voice']]]
                 if len(matches)==1:
                     votes['whole_chord' if set(matches[0]['marks']) & {'accent','>'} else 'upper_head']+=1
-        answers['accent_scope']='upper_head' if votes['upper_head']>votes['whole_chord'] else 'whole_chord'
+        answers[scope]='upper_head' if votes['upper_head']>votes['whole_chord'] else 'whole_chord'
     for key, choice in answers.items():
         answer_mapping(score,key,choice)
     after = evaluate(score,answered_reference(score,ref))

@@ -77,7 +77,7 @@ function renderLayout(){
 function syncTargets(){
   const first=Number($('liveMeasure').value),end=Number($('liveEndMeasure').value);
   const enabled=$('liveLoop').checked;
-  const locked=uploading||(running&&!listening);
+  const locked=uploading||(running&&!listening)||(listening&&!running);
   $('loopToggle').disabled=locked;
   $('loopToggle').setAttribute('aria-pressed',String(enabled));
   $('loopTools').hidden=locked||!(enabled||selectedRange||pendingEnd);
@@ -88,7 +88,7 @@ function syncTargets(){
   $('livePreparation').textContent='준비 '+$('liveLead').value+'마디 → '+first+'마디부터';
   for(const button of document.querySelectorAll('.bar-targets button')){
     const n=Number(button.dataset.bar);
-    button.disabled=uploading||(running&&!listening);
+    button.disabled=locked;
     button.classList.toggle('selected',(pendingEnd?n===pendingEnd:(enabled||selectedRange)&&n===first));
     button.classList.toggle('in-loop',(enabled||selectedRange)&&n>first&&n<=end);
     button.setAttribute('aria-pressed',String(n===pendingEnd||((enabled||selectedRange)&&n>=first&&n<=end)));
@@ -156,8 +156,9 @@ async function seekTo(seconds){
     // Restarting re-renders the score, which reset the scroll to the top; keep the view
     // and let auto-follow take over again right away.
     const pane=document.querySelector('.score-scroll'),keep=pane?.scrollTop??0;
-    await stopListening();await listen(target);
+    await stopListening();await listen(target,paused);
     if(pane){autoScrolling=true;pane.scrollTop=keep;followPausedUntil=0;}
+    return;
   }else{
     const offset=Number($('liveOffset').value);
     const limit=runOptions.loop?Math.min(source.buffer.duration,offset+beatPlan.endTime-beatPlan.startTime):source.buffer.duration;
@@ -402,7 +403,7 @@ async function finish(submit,repeat=false){
   await preview(false,true);
   if(submit&&$('liveDetailed').checked&&inputFile)await detail(inputFile);
 }
-async function listen(seek=null){
+async function listen(seek=null,startPaused=false){
   if(running||uploading||!reference)return;
   if(calibration.busy)throw new Error('지연 보정이 끝난 뒤 시작해 주세요.');
   const loop=$('liveLoop').checked,measure=Number($('liveMeasure').value),end=loop?Number($('liveEndMeasure').value):barStarts.length;
@@ -412,7 +413,8 @@ async function listen(seek=null){
       !Number.isInteger(lead)||lead<0||lead>4||!Number.isFinite(bpm)||bpm<20||bpm>400)
     throw new Error('시작·끝 마디와 준비 마디, BPM을 확인해 주세요.');
   const training=trainingOptions($('liveSoundBars').value,$('liveSilentBars').value);
-  listening=true;busy(true);
+  listening=true;busy(true);syncTargets();
+  $('liveDetailStatus').textContent='악보 소리를 준비하고 있어요';
   try{
     await openAudio(false);await preview();
     node=null;source=null;follower=null;beatClock=null;visibleNotes.clear();
@@ -471,7 +473,7 @@ async function listen(seek=null){
     };
     function cursor(){
       if(!running)return;
-      const now=heardNow(ctx);
+      const now=ctx.state==='suspended'?ctx.currentTime:heardNow(ctx);
       const lap=upcoming&&now>=upcoming.from?upcoming:previous&&now<active.from?previous:active;
       const plan=lap.plan,first=barStarts[lap.start-1];
       const count=plan.now(Math.max(now,plan.at(plan.first).time));
@@ -490,11 +492,19 @@ async function listen(seek=null){
       frame=requestAnimationFrame(cursor);
     }
     const countTime=lead*barStarts[measure-1].length*15/bpm;
-    active=prepareLap(ctx.currentTime+.15-(seek===null?0:countTime+seek-scoreSeconds(measure)),1,measure,end,bpm,lead,loop);
+    if(startPaused){
+      await ctx.suspend();
+      $('livePause').textContent='계속 재생';
+    }
+    // A suspended clock can schedule at its exact current time. A running
+    // device needs the normal lead time to get audio into its output buffer.
+    const from=ctx.currentTime+(startPaused?0:.15)-(seek===null?0:countTime+seek-scoreSeconds(measure));
+    active=prepareLap(from,1,measure,end,bpm,lead,loop);
     beatPlan=active.plan;running=true;busy(true);syncTargets();
     $('liveStatus').textContent='듣기 중에는 점검하지 않아요';$('liveFinal').hidden=true;$('liveGap').textContent='—';
     update();timer=setInterval(update,25);cursor();
   }catch(e){await stopListening();throw e;}
+  finally{$('liveDetailStatus').textContent='';}
 }
 async function stopListening(){
   highlightNotes(null);running=false;clearInterval(timer);cancelAnimationFrame(frame);

@@ -270,6 +270,39 @@ def safe_area(browser,phase):
     with page.expect_request('**/u1-pending'):
         page.click('#liveStop')
     page.screenshot(path=OUT/f'{phase}-state-detail.png')
+    # Hold the browser audio resume promise to inspect the otherwise brief startup.
+    page.add_init_script("""AudioContext.prototype.resume = () => new Promise(()=>{})""")
+    page.goto(URL+'/live.html?job='+fixtures[2]['job'])
+    page.wait_for_selector('.bar-targets button')
+    if page.locator('#dockOptions').is_hidden():
+        page.click('#dockToggle')
+    page.click('#liveListen')
+    page.wait_for_function('liveListen.disabled')
+    page.screenshot(path=OUT/f'{phase}-state-audio-start.png')
+    if phase=='after':
+        assert page.locator('.bar-targets button').first.is_disabled()
+    page.context.close()
+    page=browser.new_page(viewport=dict(width=820,height=1100),has_touch=True,is_mobile=True)
+    use_baseline(page,baseline_files(phase))
+    page.goto(URL+'/live.html?job='+fixtures[2]['job'])
+    page.click('#dockToggle')
+    page.click('#liveListen')
+    page.wait_for_function('liveTest.running')
+    page.click('.bar-targets [data-bar="6"]')
+    page.wait_for_function("seekLabel.textContent.includes('6마디')")
+    page.click('#livePause')
+    page.wait_for_function("liveTest.context.state==='suspended'")
+    page.wait_for_timeout(250)
+    initial=float(page.input_value('#liveSeek'))
+    page.evaluate('window.pausedContext=liveTest.context')
+    page.locator('#liveSeek').press('ArrowRight')
+    page.wait_for_function("liveTest.context!==pausedContext && liveTest.context?.state==='suspended'")
+    page.wait_for_timeout(250)
+    value=float(page.input_value('#liveSeek'))
+    (OUT/f'{phase}-paused-seek.json').write_text(json.dumps(dict(initial=initial,after=value)),encoding='utf8')
+    page.screenshot(path=OUT/f'{phase}-state-paused-seek.png')
+    if phase=='after':
+        assert round(value-initial,2)==0.01
     page.context.close()
 
 

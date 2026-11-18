@@ -434,15 +434,20 @@ def ties(binary,systems,symbols):
         for step in sorted({round((h['y']*3-staff['top'])*2/g) for h in heads}):
             # Ties inside the staff remain reviewable; line crossings and
             # adjacent heads cannot safely prove an arc without more evidence.
-            if step>-2 and step not in hat_steps:continue
             row=[h for h in heads if round((h['y']*3-staff['top'])*2/g)==step]
-            pairs.extend(zip(row,row[1:]))
-        for left,right in pairs:
+            for left,right in zip(row,row[1:]):
+                if step <= -2 or step in hat_steps:
+                    pairs.append((left,right,(-1,1)))
+                elif step == -1 and left['code'] == right['code'] == 0xE0B3:
+                    pairs.append((left,right,(-1,)))
+                elif step == 7 and left['code'] == right['code'] == 0xE0A4:
+                    pairs.append((left,right,(1,)))
+        for left,right,signs in pairs:
             if left['code']!=right['code'] or abs(left['y']-right['y'])*3>g*.35:continue
             x0=round(left['x']*3+g*.8);x1=round(right['x']*3)
             if x1-x0<g*.9:continue
             y=(left['y']+right['y'])*1.5
-            for sign in (-1,1):
+            for sign in signs:
                 a,b=sorted((round(y+sign*g*.3),round(y+sign*g*1.55)))
                 a=max(0,a);b=min(binary.shape[0],b)
                 roi=binary[a:b,x0:x1].copy()

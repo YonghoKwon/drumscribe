@@ -115,10 +115,20 @@ def prepare_questions(bars, questions, mapping, ms4):
                 choices, prompt = ['closed_hat', 'ride_bell'], '윗줄 마름모는 어느 악기인가요?'
             else:
                 choices = []
+            if bar.get('scan_geometry') and not hit.get('named_cymbal'):
+                if code == '0xe0b3' and step <= -2:
+                    choices, prompt = ['crash','splash','china','open_hat'], '윗줄 위의 원 안 ×를 어느 심벌로 연주하나요?'
+                elif code == '0xe0a9' and step == -2:
+                    choices = [*choices, 'splash']
+                elif code == '0xe0a9' and step in (-1,0) and not (
+                        'x_top' in by_id and by_id['x_top']['step'] == step):
+                    choices, prompt = ['closed_hat','ride'], '이 높이의 ×는 하이햇인가요, 라이드인가요?'
+                if choices and code in ('0xe0a9','0xe0b3'):
+                    choices = [*choices, 'as_read']
             if choices:
                 key = f'kit_{code}_{step}'
                 by_id.setdefault(key, dict(id=key, head=code, step=step, prompt=prompt,
-                                           choices=choices, default=name if name in choices else choices[0], answer=None))
+                                           choices=choices, default='as_read' if 'as_read' in choices else name if name in choices else choices[0], answer=None))
             if applies({'id': 'double_control'}, hit):
                 by_id.setdefault('double_control', dict(id='double_control', prompt='한 머리에 ○와 +가 함께 있으면 어떤 상태로 타격하나요?',
                     choices=['closed_hat','open_hat'], default='closed_hat', answer=None))

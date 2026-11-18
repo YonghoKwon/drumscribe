@@ -555,6 +555,8 @@ def _read_bar(page, staff, symbols, hat_position, signature):
     brackets=[l for l in page.lines if l['width']>space*3 and l['height']<.2 and staff['top']-space*10<l['top']<staff['top']-space*2 and l['x0']<staff['x1'] and l['x1']>staff['x0']]
     endings=[]
     for line in brackets:
+        if getattr(page,'scan_geometry',False) and not line.get('scan_volta'):
+            continue
         hooks=[l for l in page.lines if l['width']<.2 and space*.5<l['height']<space*4 and abs(l['x0']-line['x0'])<1 and abs(l['top']-line['top'])<1]
         if not hooks:continue
         labels=[c['text'] for c in ordinary if c['text'] in ('1','2','3','4') and line['x0']<=c['x0']<line['x0']+space*4 and abs(c['top']-line['top'])<space*3]
@@ -720,6 +722,13 @@ def unfold(bars):
         if bar.get('dal_segno') and sum(bool(b.get('segno')) for b in bars) != 1 or (
                 bar.get('to_coda') and sum(bool(b.get('coda')) for b in bars) != 1):
             _review(bar,'D.S./D.C./Coda/Fine의 연주 순서를 확인해 주세요')
+    if any(b.get('scan_geometry') for b in bars):
+        for target, instructions in (('segno', ('dal_segno',)), ('coda', ('to_coda','al_coda'))):
+            if not any(b.get(target) for b in bars) or all(any(b.get(k) for b in bars) for k in instructions):
+                continue
+            for b in bars:
+                if b.get(target) and b.get('scan_geometry'):
+                    _review(b,'이동 기호와 짝이 되는 D.S. 또는 코다 지시를 확인해 주세요')
     while index<len(bars):
         bar=bars[index]
         if bar.get('repeat_start') and start!=index:start=index;pass_number=1
@@ -810,6 +819,7 @@ def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None)
                         positions[round((h['y']-staff['top'])/(staff['space']/2))]+=1
             hat_position=positions.most_common(1)[0][0] if positions else -1
             page_bars=[]
+            courtesy = page.courtesy_meters(staffs) if hasattr(page,'courtesy_meters') else {}
             for staff in staffs:
                 if ms4:
                     from .musescore4 import read_bar
@@ -862,7 +872,7 @@ def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None)
                     from .outline import review_unknown
                     review_unknown(page,bar)
                 if hasattr(page,'finish_bar'):page.finish_bar(bar)
-                signature=bar['time_signature']
+                signature=courtesy.get((staff['top'],staff['x1']),bar['time_signature'])
                 if ms4:
                     attacks=[g['x'] for g in bar['symbols'] if g['code'] in HEADS|set(RESTS)]
                     digits=[g for g in bar['symbols'] if 0xE080<=g['code']<=0xE089 and attacks

@@ -711,7 +711,7 @@ def unfold(bars):
     return result
 
 
-def read_pdf(path, render_dir=None, *, retain_notation=False):
+def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None):
     import pdfplumber
     printed_scan=False
     swing=None
@@ -735,6 +735,9 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                 if not hasattr(page,'scan_geometry'):
                     raise UnsupportedPDF('스캔한 악보에서 오선을 찾지 못했어요')
                 printed_scan=page.printed_layout
+                if scan_timings is not None:
+                    from time import perf_counter
+                    geometry_ready = perf_counter()
             elif not page.chars:
                 from .outline import recover_page
                 page=recover_page(page)
@@ -875,6 +878,8 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                             expanded_bar['review'] = [r for r in expanded_bar['review'] if 'shape' not in r]
                     bars.append(expanded_bar)
             pages.append(dict(page=page.page_number,width=original_width,height=original_height,image=f'page-{page.page_number}.png'))
+            if scan_timings is not None and getattr(page, 'scan_geometry', False):
+                scan_timings.append({**page.diagnostics['stages'], 'interpret': perf_counter()-geometry_ready})
             if ms4:
                 from .engraving import glyph_atlas
                 pages[-1]['glyph_atlas']=glyph_atlas(page)

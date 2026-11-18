@@ -26,11 +26,10 @@ def flatten(binary, systems):
     for staff in systems:
         g=staff['space']; offsets=[]
         lo=max(0,round(staff['top']-g));hi=min(height,round(staff['bottom']+g))
-        segments=cv2.HoughLinesP(binary[lo:hi],1,np.pi/7200,threshold=100,minLineLength=width*.22,maxLineGap=25)
-        slopes=[]
-        if segments is not None:
-            slopes=[(y1-y0)/(x1-x0) for x0,y0,x1,y1 in segments[:,0] if x1-x0>width*.2 and abs(y1-y0)/(x1-x0)<.035]
-        slope=float(np.median(slopes)) if slopes else 0
+        # Only near-horizontal normals can describe these long staff lines.
+        peaks = cv2.HoughLines(binary[lo:hi], 1, np.pi/7200, round(width*.23),
+                               min_theta=np.pi/2-.035, max_theta=np.pi/2+.035)
+        slope = float(np.median(np.tan(peaks[:5, 0, 1]-np.pi/2))) if peaks is not None else 0.
         # Remove the local affine slope first so each narrow tracking window
         # continues to follow the same staff line at the far side of the page.
         affine=slope*(np.arange(width)-width/2)
@@ -157,10 +156,21 @@ def align_voices(staff,voices):
                 if abs(t-estimated)>F(9,100):break
             aligned.append((r,t,F(r['duration'])))
         else:
-            for r,t,dur in aligned:
-                old=F(r['position']);r['position']=str(t)
-                for hit in bar['hits']:
-                    if abs(hit['tick']/4-float(old))<1e-6 and abs(hit['source_xy'][0]-r['x'])<staff['space']*1.5:hit['tick']=float(t*4)
+            for rhythm, position, duration in aligned:
+                previous = F(rhythm['position'])
+                rhythm['position'] = str(position)
+                for hit in [*bar['hits'], *bar.get('tie_continuations', [])]:
+                    if 'nominal_start' in hit:
+                        if (abs(hit['group_x']-rhythm['x']) >= staff['space']*.85 or
+                                F(hit['nominal_start']) != previous):
+                            continue
+                        shift = position-previous
+                        hit['nominal_start'] = str(position)
+                        hit['played_start'] = str(F(hit['played_start'])+shift)
+                        hit['tick'] = float(F(hit['played_start'])*4)
+                    elif (abs(hit['tick']/4-float(previous)) < 1e-6 and
+                          abs(hit['source_xy'][0]-rhythm['x']) < staff['space']*1.5):
+                        hit['tick'] = float(position*4)
             bar['review'].append(dict(reason='보조 성부의 타격 위치를 완전한 성부의 같은 가로 열에 맞췄어요. 확인해 주세요',source='scan-voice'))
             if any(t<0 or t+dur>expected or (i and t<aligned[i-1][1]+aligned[i-1][2]) for i,(_,t,dur) in enumerate(aligned)):continue
             rests=[];cursor=F(0)

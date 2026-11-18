@@ -52,6 +52,7 @@
 <dialog id="beatSheet" class="settings" aria-labelledby="beatSheetTitle">
   <div class="sheet-head"><h2 id="beatSheetTitle">연습 설정</h2><button class="btn quiet" type="button" data-close>닫기</button></div>
   <div class="sheet-body">
+    <fieldset><legend>연습 구간</legend><label class="row">시작 마디<input id="beatStartBar" type="number" min="1" step="1" value="1"></label></fieldset>
     <fieldset><legend>박자</legend>
       <label class="row"><span>한 마디</span><select id="beatMeter"><option value="4">4박</option><option value="3">3박</option></select></label>
       <label class="row"><span>박 격자<small>타격을 맞춰 볼 가장 작은 단위</small></span><select id="beatGrid"><option value="1">4분음표</option><option value="2" selected>8분음표</option><option value="4">16분음표</option></select></label>

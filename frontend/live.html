@@ -45,6 +45,7 @@
 
 <div id="liveControls" class="transport" role="group" aria-label="연습 시작과 정지" hidden>
   <div class="file"><label class="btn" for="liveFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="label-long">녹음 파일</span></label><input id="liveFile" class="visually-hidden" type="file" accept="audio/*,.mp4,.m4a,.webm"><span id="liveFileName" class="hint"></span></div>
+  <button id="liveListen" class="btn go" type="button">들어 보기</button>
   <button id="livePlay" class="btn go" type="button" disabled>파일 재생</button>
   <button id="liveMic" class="btn go" type="button">마이크</button>
   <button id="liveStop" class="btn stop" type="button" disabled>끝내기</button>
@@ -75,6 +76,13 @@
       <label class="row"><span>처음 빠르기 %</span><input id="liveLoopPercent" type="number" min="50" max="120" value="70"></label>
       <label class="row"><span>통과하면 올릴 BPM</span><input id="liveStepBpm" type="number" min="0" max="40" value="5"></label>
       <label class="row"><span>통과 기준 맞음 %</span><input id="livePassRatio" type="number" min="0" max="100" value="90"></label>
+    </fieldset>
+    <fieldset><legend>악보 소리</legend>
+      <label class="row">악보 소리 음량<input type="range" id="scoreVolume" min="0" max="100" value="70"></label>
+      <label class="row">메트로놈 음량<input type="range" id="clickVolume" min="0" max="100" value="70"></label>
+      <label class="row">이어폰을 착용했어요<input type="checkbox" id="headphones"></label>
+      <label class="row">점검하면서 악보 소리 같이 듣기<input type="checkbox" id="monitorScore" disabled></label>
+      <p class="hint" id="monitorWarning" hidden>이어폰을 계속 착용해 주세요. 스피커 소리가 마이크에 들어가면 판정이 달라질 수 있어요.</p>
     </fieldset>
     <fieldset><legend>그 밖</legend>
       <label class="row"><span>파일에서 연주 시작 위치 (초)</span><input id="liveOffset" type="number" min="0" step=".01" value="0"></label>

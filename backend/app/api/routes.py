@@ -1,6 +1,8 @@
 from pathlib import Path
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from urllib.parse import quote
+from fastapi.responses import FileResponse, Response
+from backend.app.notation.midi import score_midi
 from pydantic import BaseModel, Field, ConfigDict
 from backend.app.jobs import service
 from backend.app.practice import service as practice
@@ -62,6 +64,15 @@ def artifact(job_id: str, artifact: str):
     state = state_or_404(job_id)
     if state['status']!='done':
         raise HTTPException(409,'Job is not complete')
+    if artifact == 'midi':
+        title = (Path(state['title']).stem if state.get('title')
+                 else state.get('created_at', '')[:16].replace('T', ' ').replace(':', '-') + ' 채보')
+        with service.LOCK:
+            data = score_midi(service.folder(job_id))
+        name = quote(f'{title}.mid', safe='')
+        return Response(data, media_type='audio/midi',
+                        headers={'Content-Disposition': f"attachment; filename*=UTF-8''{name}",
+                                 'Cache-Control': 'no-store'})
     if artifact not in ('score.musicxml','events.json'):
         raise HTTPException(404,'Result not found')
     return FileResponse(service.folder(job_id)/artifact,

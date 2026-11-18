@@ -127,3 +127,32 @@ def align(score, samples, rate):
     ratio = support/total
     return dict(confident=bool(ratio >= .90 and np.all(np.diff(points)>0)), matched_ratio=ratio,
                 times=points.tolist(), ticks=bounds.tolist(), bpm=float(15*bounds[-1]/max(.01,points[-1]-points[0])))
+
+
+def precise_alignment(score, performance):
+    from backend.app.practice.compare import compare, TOO_FEW
+
+    ticks = np.r_[0, np.cumsum([bar['ticks'] for bar in score['notation']['bars']])]
+    try:
+        grade = compare(score['events'], score['notation']['bpm'], performance['events'],
+                        boundary_ticks=ticks)
+    except ValueError as exc:
+        if str(exc) != TOO_FEW:
+            raise
+        return dict(confident=False, method='precise')
+
+    summary = grade['summary']
+    times = np.maximum(0, grade['boundary_times'])
+    # Demand tight rhythmic agreement across multiple well-represented families.
+    # Sparse ornaments should neither establish confidence nor veto a good take.
+    families = [row['ok']/row['notes'] for row in summary['by_family'].values()
+                if row['notes'] >= max(8, summary['notes']*.05)]
+    notes = grade['notes']
+    span = max(1, notes[-1]['grid_tick'] - notes[0]['grid_tick'])
+    coverage = (grade['coverage']['last_tick'] - grade['coverage']['first_tick']) / span
+    confident = (len(families) >= 2 and max(families) >= .85
+                 and sum(rate >= .55 for rate in families) >= 2
+                 and summary['accuracy'] >= .50 and coverage >= .90
+                 and np.all(np.diff(times) > 0) and times[0] < performance['duration'])
+    return dict(confident=bool(confident), method='precise', ticks=ticks.tolist(),
+                times=times.tolist(), bpm=grade['played_bpm'], matched_ratio=summary['accuracy'])

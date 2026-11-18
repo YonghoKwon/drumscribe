@@ -1,11 +1,10 @@
 from pathlib import Path
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from starlette.concurrency import run_in_threadpool
 import hashlib
 import json
 import re
 from tempfile import TemporaryDirectory
-from threading import BoundedSemaphore
+import asyncio
 from urllib.parse import quote
 from fastapi.responses import FileResponse, Response
 from backend.app.notation.midi import score_midi
@@ -16,7 +15,7 @@ from backend.app.practice import service as practice
 router = APIRouter(prefix='/api')
 MAX_BYTES = 128*1024*1024
 EXTENSIONS = {'.wav','.mp3','.m4a','.mp4','.flac','.ogg','.aac','.webm'}
-ALIGN_SLOTS = BoundedSemaphore(2)
+ALIGN_STAGES = {}
 
 
 def alignment_cache(job_id, digest):
@@ -30,13 +29,16 @@ def alignment_cache(job_id, digest):
     signature = hashlib.sha256(raw)
     signature.update(xml)
     key = signature.hexdigest()
-    root = service.runtime.VAR/'cache'/'file-align-v2'/key
+    root = service.runtime.VAR/'cache'/'file-align-v3'/key
     return root/(digest+'.json'), raw, xml
 
 
 @router.get('/jobs/{job_id}/file-alignment/{digest}')
-def cached_alignment(job_id: str, digest: str):
+def cached_alignment(job_id: str, digest: str, progress: bool=False):
     path, _, _ = alignment_cache(job_id, digest)
+    if progress:
+        with service.LOCK:
+            return ALIGN_STAGES.get(path)
     return json.loads(path.read_bytes()) if path.exists() else None
 
 
@@ -45,8 +47,15 @@ async def file_alignment(job_id: str, digest: str, request: Request, refresh: bo
     path, raw, xml = alignment_cache(job_id, digest)
     if path.exists() and not refresh:
         return json.loads(path.read_bytes())
-    if not ALIGN_SLOTS.acquire(blocking=False):
-        raise HTTPException(429, '다른 파일을 맞추고 있어요. 잠시 뒤 다시 시도해 주세요')
+    with service.LOCK:
+        if path in service.PENDING or len(service.PENDING) >= service.MAX_PENDING:
+            raise HTTPException(429, '다른 분석을 기다리는 중', headers={'Retry-After': '10'})
+        service.PENDING.add(path)
+        ALIGN_STAGES[path] = 'uploading'
+
+    def stage(name):
+        with service.LOCK:
+            ALIGN_STAGES[path] = name
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=path.parent) as tmp:
@@ -64,21 +73,40 @@ async def file_alignment(job_id: str, digest: str, request: Request, refresh: bo
             def analyze():
                 import soundfile as sf
                 from backend.app.pipeline.audio import decode
-                from backend.app.practice.file_alignment import align, with_bar_lengths
+                from backend.app.practice.file_alignment import align, with_bar_lengths, precise_alignment
+                stage('light')
                 decoded = decode(source, Path(tmp)/'audio.wav', channels=1, rate=22050)
                 samples, rate = sf.read(decoded, dtype='float32')
-                result = align(with_bar_lengths(json.loads(raw), xml), samples, rate)
+                score = with_bar_lengths(json.loads(raw), xml)
+                result = align(score, samples, rate)
+                if not result['confident']:
+                    from backend.app.pipeline.transcribe import transcribe
+                    stage('decoding')
+                    decode(source, decoded)
+                    stage('transcribing')
+                    performance = transcribe(decoded)
+                    stage('comparing')
+                    result = precise_alignment(score, performance)
                 candidate = Path(tmp)/'result.json'
                 candidate.write_text(json.dumps(result), encoding='utf8')
                 candidate.replace(path)
                 return result
 
             try:
-                return await run_in_threadpool(analyze)
+                stage('queued')
+                work = asyncio.get_running_loop().run_in_executor(service.EXECUTOR, analyze)
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    # Keep the upload alive until the worker releases it.
+                    await work
+                    raise
             except ValueError as exc:
                 raise HTTPException(422, '파일 소리를 분석할 수 없어요') from exc
     finally:
-        ALIGN_SLOTS.release()
+        with service.LOCK:
+            ALIGN_STAGES.pop(path, None)
+            service.release(path)
 
 
 def state_or_404(job_id):

@@ -68,6 +68,8 @@ def read_heads(bar):
         if h.get("new_attack") is not False:
             tie = "start" if h.get("tie_start") else None
         labels = [*h.get("hat_marks", []), *h.get("articulations", [])]
+        if h.get("small_head"):
+            labels.append("small_head")
         if h.get("accent"):
             labels.append(">")
         if h.get("tremolo_slashes"):

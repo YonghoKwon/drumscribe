@@ -172,7 +172,20 @@ def _read_bar(page, staff, symbols, hat_position, signature):
         letters=sorted(ordinary,key=lambda c:(round(c['top']/3),c['x0']))
         line=''.join(c['text'] for c in letters)
         for match in re.finditer(r'h[.,]?h[.,]?\s+(open|clos(?:e|ed))',line,re.I):
-            bar.setdefault('hat_directions',[]).append((letters[match.start()]['x0'],
+            anchor = letters[match.start()]['x0']
+            # A boxed section label can displace its direction to the right
+            # of the downbeat. Use the printed frame even for outlined text.
+            for frame in page.curves:
+                if (not frame.get('fill') and staff['x0'] <= frame['x0'] < staff['x0'] + 2*space
+                        and frame['x1'] <= anchor < frame['x1'] + 4*space
+                        and space*2 < frame['height'] < space*5 and frame['bottom'] < staff['top']
+                        and frame['top'] <= page.height-letters[match.start()]['matrix'][5] <= frame['bottom']
+                        and sum(c['text'].isalpha() and frame['x0'] <= c['x0'] < frame['x1']
+                                and frame['top'] <= page.height-c['matrix'][5] <= frame['bottom']
+                                for c in ordinary) >= 3):
+                    bar['boxed_section_direction'] = True
+                    break
+            bar.setdefault('hat_directions',[]).append((anchor,
                 'open_hat' if match[1].lower()=='open' else 'closed_hat'))
     if hasattr(page,'label_text'):bar['text']+=' '+page.label_text(staff)
     # Time signature digits have a common x and occupy two separate staff rows.
@@ -241,16 +254,18 @@ def _read_bar(page, staff, symbols, hat_position, signature):
         cx=(c['x0']+c['x1'])/2;cy=page.height-c['matrix'][5]
         shapes=[p for p in [*page.rects,*page.curves] if p.get('fill') and p['width']>space*2
                 and p['x0']<=cx<=p['x1'] and 0<p['top']-cy<space*4 and p['height']<space*3]
+        matched_beam = False
         if shapes:
             shape=min(shapes,key=lambda p:abs((p['x0']+p['x1'])/2-cx)+abs(p['top']-cy))
             members=[g for g in groups if shape['x0']-space*1.5<=g['x']<=shape['x1']]
             count=int(c['text'])
             if fits_tuplet(members,count):
+                matched_beam = True
                 if any(other['x0']<=shape['x0']+space*.25 and other['x1']>shape['x1']+space
                        and abs(other['top']-shape['top'])<space*1.5 for other in shapes):
                     _review(bar,'잇단음 숫자 아래 두 빔의 끝이 달라 범위를 확인해 주세요',x=cx)
                 tuplet_ranges.append((members[0]['x']-.1,members[-1]['x']+.1,F(2 if count==3 else 4,count),count))
-        if not shapes and not getattr(page,'musescore4',False):
+        if not matched_beam and not getattr(page,'musescore4',False):
             # MS3 exports each half of the bracket as a stroked L-shaped path.
             halves=[p for p in page.curves if [op[0] for op in p.get('path',[])]==['m','l','l']
                     and not p.get('fill') and .5*space<p['height']<1.5*space and p['width']>space
@@ -259,8 +274,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                 for right in halves:
                     if not (cx-space*2<left['x1']<cx<right['x0']<cx+space*2
                             and abs(left['top']-right['top'])<space*.3):continue
-                    members=[g for g in groups if left['x0']-space*.3<=g['x']<=right['x1']
-                             and (not g['heads'] or max(h['size'] for h in g['heads'])>=space*3.3)]
+                    members=[g for g in groups if left['x0']-space*.4<=g['x']<=right['x1']]
                     if fits_tuplet(members,int(c['text'])):
                         tuplet_ranges.append((members[0]['x']-.1,members[-1]['x']+.1,
                                               F(2 if c['text']=='3' else 4,int(c['text'])),int(c['text'])))
@@ -330,6 +344,8 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             nearby=[s for s in symbols if abs(s['x']-h['x'])<space*.9]
             hit=dict(instrument=instrument,tick=float(cursor*4),source_xy=[h['x'],h['y']],duration_quarters=str(duration),
                      source_head=hex(h['code']),source_step=round((h['y']-staff['top'])/(space/2)))
+            if h['size'] < space*3.3:
+                hit['small_head'] = True
             if getattr(page,'retain_notation',False) and not getattr(page,'musescore4',False):
                 hit.update(voice=bar['rhythm'][-1]['voice'],played_start=str(cursor),
                            hat_marks=['+' if s['code']==0xE5E5 else '○' for s in nearby
@@ -374,15 +390,21 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             for g in symbols:
                 if g['code'] not in (0xE5E5,0xE5E7):continue
                 nearby=[h for h in bar['hits'] if abs(h['source_xy'][0]-g['x'])<space*1.35
-                        or (h.get('hat_marks') and abs(h['source_xy'][0]-g['x'])<space*1.85
+                        or (h.get('hat_marks') and abs(h['source_xy'][0]-g['x'])<space*2.6
                             and any(other['code'] in (0xE5E5,0xE5E7) and other['code']!=g['code']
-                                    and abs(other['x']-g['x'])<space*1.5 and abs(other['y']-g['y'])<space*.6
+                                    and abs(other['x']-g['x'])<space*2.3 and abs(other['y']-g['y'])<space*.6
                                     for other in symbols))]
                 if not nearby:
                     _review(bar,'연결할 음표가 없는 하이햇 표지',x=g['x'],y=g['y'])
                 if nearby:
                     owner=min(nearby,key=lambda h:(abs(h['group_x']-g['x']),
                               h['instrument']!='pedal_hat',h['source_xy'][1]))
+                    # A standalone + may cue a foot closure. An open sign
+                    # without any cymbal in that attack column needs review.
+                    if g['code']==0xE5E7 and not any(h['tick']==owner['tick'] and
+                            h['instrument'] in ('closed_hat','open_hat','pedal_hat','ride','crash')
+                            for h in nearby):
+                        _review(bar,'하이햇 표지 아래에 하이햇 머리가 없어 적용 대상을 확인해 주세요',x=g['x'],y=g['y'])
                     mark='+' if g['code']==0xE5E5 else '○'
                     if mark not in owner['hat_marks']:owner['hat_marks'].append(mark)
                     if set(owner['hat_marks'])=={'+','○'} and not any(
@@ -796,7 +818,11 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
         for bar in bars:
             performance(bar,swing is not None)
         if swing:bars[0]['swing_sixteenths']=swing
-    else:mapping,questions=_score_mapping(bars)
+    else:
+        mapping,questions=_score_mapping(bars)
+        if retain_notation:
+            from .engraving import kit_questions
+            questions.extend(kit_questions(bars,legacy=True))
     _cross_bar_ties(bars)
     state='closed_hat';section_reset=False;silence_reset=False;printer_cymbal='closed_hat';silent_hat_bars=0
     if ms4:
@@ -824,12 +850,20 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                 elif printer_cymbal=='ride':
                     hit['instrument']='ride'
         directions=sorted(bar.pop('hat_directions',[]))
+        if directions:
+            # A closed-hat direction centered on a circled cymbal head
+            # leaves the first attack ambiguous even if the later Xs are clear.
+            space=(bar['staff_rect'][3]-bar['staff_rect'][1])/4
+            for x,mode in directions:
+                if mode=='closed_hat' and any(h['source_head']=='0xe0b3' and
+                        abs(h['source_xy'][0]-x)<space for h in bar['hits']):
+                    _review(bar,'닫힘 지시 바로 아래 원 안 ×의 악기를 확인해 주세요',x=x)
         if not ms4 and state=='open_hat' and re.search(r'verse|chorus|intro|bridge|interlude|ending',text,re.I):
             section_reset=True
         if directions:
             section_reset=False
             silence_reset=False
-        if directions and re.search(r'verse|chorus|(?:^|\W)intro|bridge|interlude|ending',text,re.I):
+        if directions and (bar.get('boxed_section_direction') or re.search(r'verse|chorus|(?:^|\W)intro|bridge|interlude|ending',text,re.I)):
             # A section heading and its kit direction introduce the section,
             # even when the title pushes the letters past the first attack.
             direction_x,state=directions.pop(0)

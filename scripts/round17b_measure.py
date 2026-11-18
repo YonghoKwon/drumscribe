@@ -22,21 +22,21 @@ def third_set():
         yield key, ROOT/'ms3-holdout3'/(key+'.pdf'), ref
 
 
-def holdout(frozen):
+def holdout(frozen, out=OUT, folder="ms3-holdout4"):
     head = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     if frozen != head:
         raise ValueError('HEAD differs from the supplied freeze')
     status = subprocess.check_output(['git','status','--porcelain','--','scripts','backend','frontend','tests'],text=True)
     if status:
         raise ValueError('Implementation or comparator differs from the freeze')
-    marker = ROOT/'ms3-holdout4-prep-done.json'
+    marker = ROOT/(folder+'-prep-done.json')
     manifest=load(marker)
     signed={Path(k).name:v for k,v in manifest['sha256'].items()}
     sources={Path(k).name:v for k,v in manifest.get('source_sha256',{}).items()}
-    with (OUT/'holdout-start.txt').open('x',encoding='utf8') as receipt:
+    with (out/'holdout-start.txt').open('x',encoding='utf8') as receipt:
         receipt.write(f'{datetime.now().astimezone().isoformat()} {head} {sha(marker)}\n')
     results = {}
-    refs = sorted((ROOT/'ms3-holdout4-ref').glob('*.reference.json'))
+    refs = sorted((ROOT/(folder+'-ref')).glob('*.reference.json'))
     if len(refs)!=3:
         raise ValueError('expected exactly three prepared references')
     for ref in refs:
@@ -46,17 +46,17 @@ def holdout(frozen):
             if sha(ref)!=signed[ref.name]:
                 raise ValueError('reference digest mismatch')
             reference = load(ref)
-            pdf = ROOT/'ms3-holdout4'/(key+'.pdf')
+            pdf = ROOT/folder/(key+'.pdf')
             digest = sha(pdf)
             if digest!=reference['source_pdf']['sha256'] or digest!=sources.get(pdf.name,signed.get(pdf.name,digest)):
                 raise ValueError('source digest mismatch')
             row.update(pdf_sha256=digest,reference_sha256=signed[ref.name])
             score = read_pdf(pdf,retain_notation=True)
-            write(OUT/(key+'-holdout.json'),score)
+            write(out/(key+'-holdout.json'),score)
             row.update(measure(score,reference))
         except Exception:
             row['error'] = traceback.format_exc()
-        write(OUT/'holdout-results.json',results)
+        write(out/'holdout-results.json',results)
 
 
 if __name__=='__main__':

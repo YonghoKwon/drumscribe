@@ -190,6 +190,7 @@ def recover_page(page):
             result.lines=[l for l in result.lines if not any(l['width']>25 and l['height']<.15
                           and abs(l['x0']-s['x0'])<.2 and abs(l['x1']-s['x1'])<.2
                           and s['top']-.2<=l['top']<=s['bottom']+.2 for s in rejected)]
+            result.other_staffs = rejected
             staffs=sorted([*percussion,*silent],key=lambda s:s['top'])
     # Microsoft prints full-system staff lines; expose measure segments to the
     # existing importer, using actual vertical bar geometry (never equal slices).
@@ -331,8 +332,11 @@ def recover_page(page):
                 pieces=split_path(path)
                 if len(pieces)>1:
                     before=len(result.chars)
+                    pending=len(result.outline_unknown)
                     consumed=all([symbol(piece) for piece in pieces])
-                    if not consumed:del result.chars[before:]
+                    if not consumed:
+                        del result.chars[before:]
+                        del result.outline_unknown[pending:]
             if not consumed:
                 result.outline_unknown.append(dict(shape=index,rect=[float(lo[0]),float(lo[1]),float(lo[0]+span[0]),float(lo[1]+span[1])]))
         if consumed:continue
@@ -413,6 +417,8 @@ def recover_page(page):
 
 
 def review_unknown(page,bar):
+    from .importer import RESTS
+
     for shape in getattr(page,'outline_unknown',[]):
         x0,y0,x1,y1=shape['rect'];left,top,right,bottom=bar['source_rect']
         if left<=x0<right and top<=y0<=bottom:
@@ -421,11 +427,30 @@ def review_unknown(page,bar):
             if getattr(page,'outline_printer',False):
                 _,st,_,bt=bar['staff_rect']
                 space=(bt-st)/4
+                cy = (y0+y1)/2
+                if any(s['x0'] <= x0 < s['x1'] and s['top']-space <= cy <= s['bottom']+space
+                       for s in getattr(page, 'other_staffs', [])):
+                    continue
+                # A weak rest match has independent confirmation when it was
+                # consumed at this column in a rhythmically complete voice.
+                code = int(shape.get('suggested_code','0'),16)
+                if code in RESTS and bar['duration_valid'] and any(
+                        not row['heads'] and not row.get('implicit') and
+                        abs(row['x']-x0)<space*.15 and
+                        row.get('base_duration')==str(RESTS[code]) for row in bar['rhythm']):
+                    continue
                 if y0>bt+space and not any(abs(h['source_xy'][0]-x0)<space and abs(h['source_xy'][1]-y0)<2*space
                                              for h in bar['hits']):
                     peers={round(c['x0']/space) for c in page.chars if
                            len(c['text'])==1 and ord(c['text'])<128 and c['text'].isalnum()
                            and abs(c['bottom']-y1)<space*.65 and abs(c['x0']-x0)<space*8}
+                    # Outlined Korean lyrics may have no Latin matches. Use
+                    # adjacent syllable-sized boxes on the same baseline.
+                    for peer in page.outline_unknown:
+                        a,t,b,z = peer['rect']
+                        if (space*.65 < b-a < space*2.6 and space*.8 < z-t < space*2.6
+                                and abs(z-y1)<space*.35 and abs(a-x0)<space*8):
+                            peers.add(round(a/space))
                     if len(peers)>=3:
                         continue
             bar['review'].append(dict(reason='읽지 못한 윤곽 도형을 확인해 주세요',**shape))

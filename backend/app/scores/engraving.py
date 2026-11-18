@@ -261,7 +261,7 @@ def printed_kit(page, staffs, symbols):
     return result,legend_rows
 
 
-def kit_questions(bars, legend=None):
+def kit_questions(bars, legend=None, *, legacy=False):
     questions = {}
     for bar in bars:
         for h in [*bar['hits'],*bar.get('tie_continuations',[])]:
@@ -269,13 +269,16 @@ def kit_questions(bars, legend=None):
             if step not in TOMS or h.get('source_head') not in ROUND_HEADS:
                 continue
             label, default = TOMS[step]
+            if legacy and not h['instrument'].endswith('_tom'):
+                continue
             if legend and step in legend:
                 h['instrument']=legend[step]
                 continue
             h['instrument']=default
             if step not in questions:
                 questions[step]=dict(id=f'tom_{step}',step=step,heads=ROUND_HEADS,
-                    prompt=f'{label}의 둥근 음표는 어느 탐인가요?',choices=['high_tom','mid_tom','floor_tom'],
+                    prompt=f'{label}의 둥근 음표는 어느 드럼인가요?' if legacy else f'{label}의 둥근 음표는 어느 탐인가요?',
+                    choices=['high_tom','mid_tom','floor_tom'] + (['snare'] if legacy else []),
                     default=default,answer=None,example=dict(page=bar['page'],xy=h['source_xy'],staff=bar['staff_rect']))
     return list(questions.values())
 

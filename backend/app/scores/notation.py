@@ -77,7 +77,7 @@ def _printed_bar(measure, bar, divisions):
                 if h:element(note,'instrument',id='I_'+h['instrument'])
                 element(note,'voice',voice)
                 kind=PRINT_TYPES.get(F(row.get('base_duration',row['duration'])))
-                if kind:element(note,'type',kind)
+                if kind:element(note,'type',kind,**({'size':'cue'} if h and h.get('small_head') else {}))
                 for _ in range(row.get('dots',0)):element(note,'dot')
                 count=row.get('tuplet_count')
                 if count:

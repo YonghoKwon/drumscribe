@@ -81,6 +81,8 @@ def prepare_questions(bars, questions, mapping, ms4):
                 by_id.setdefault('section_scope', dict(id='section_scope', prompt='Open Hi-Hat 지시는 어디까지 이어지나요?',
                     choices=['persistent','section'], default='persistent', answer=None))
     questions[:] = list(by_id.values())
+    illustrated = set()
+    previous_pulses = set()
     for bar in bars:
         for hit in heads(bar):
             if any(applies(q, hit) for q in questions):
@@ -97,13 +99,32 @@ def prepare_questions(bars, questions, mapping, ms4):
                 review['question']='double_control'
             if '단락·필인' in reason and any(h.get('fill_scope') for h in heads(bar)):
                 review['question']='fill_scope'
+        pulses = set()
         for q in questions:
             competing = (q.get('head') in ('0xe0db','0xe0a9') and q['id']!='x_top'
                          or q['id']=='x_top' and mapping.get('basis')=='repeated_passage_height')
-            if competing and any(applies(q,h) for h in heads(bar)):
+            # A uniform written kit position needs one score-wide example.
+            # Local conflicting height and control evidence retain their own reviews.
+            local_notes = [h for h in heads(bar) if applies(q,h)] if competing else []
+            # A steady pulse on a different cymbal pitch is a passage-level
+            # kit alternative. Isolated accents need only the score example.
+            pulse = len({h['tick'] for h in local_notes}) >= 4
+            if pulse:
+                pulses.add(q['id'])
+            if local_notes and (q['id'] not in illustrated or pulse or q['id'] in previous_pulses):
+                illustrated.add(q['id'])
                 bar['review'].append(dict(reason=q['prompt'],question=q['id']))
+            if q['id']=='fill_scope' and any(applies(q,h) for h in heads(bar)):
+                # Separated hat and tom phrases have a written boundary.
+                # A shared attack puts that boundary on both instruments.
+                overlap = {h['tick'] for h in heads(bar) if applies(q,h)} & {
+                    h['tick'] for h in heads(bar) if h['instrument'].endswith('_tom')}
+                if not overlap and q['id'] in illustrated:
+                    continue
+                illustrated.add(q['id'])
             if q['id'] in ('section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','accent_scope') and any(applies(q,h) for h in heads(bar)):
                 bar['review'].append(dict(reason=q['prompt'], question=q['id']))
+        previous_pulses = pulses
 
 
 def apply_answer(score, question, choice):

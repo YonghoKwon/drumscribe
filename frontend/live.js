@@ -208,7 +208,7 @@ const calibration=attachCalibration(document.getElementById('liveSheet'),()=>run
 // Explicit telemetry for headless latency measurement; no server round-trip.
 window.liveTelemetry={paintEvents:[],onsets:[],audioStarted:null,finished:false,scoreNotes:[],cursorSamples:[]};
 async function request(url,options){const r=await fetch(url,options),data=await r.json();if(!r.ok)throw new Error(typeof data.detail==='string'?data.detail:'입력값을 확인해 주세요');return data;}
-function error(e){$('liveError').textContent=e.message||String(e);$('liveError').hidden=false;}
+function error(e){$('liveError').textContent=e.name==='NotAllowedError' ? '브라우저 설정에서 마이크를 허용하거나 녹음 파일을 선택해 주세요.' : e.message||String(e);$('liveError').hidden=false;}
 async function action(fn){try{$('liveError').hidden=true;await fn();}catch(e){error(e);}}
 function busy(value){
   document.body.classList.toggle('active-session',value);
@@ -227,7 +227,7 @@ async function references(){
   else if(!rows.length)$('emptyHint').textContent='PDF 악보를 올려 확정하거나, 녹음 파일로 악보를 먼저 만들어 주세요.';
 }
 async function loadReference(id){
-  if(!id){reference=null;xmlDocument=null;barStarts=[];renderer=null;$('liveScore').replaceChildren();$('liveControls').hidden=true;return;}
+  if(!id){history.replaceState({},'', '/live.html');reference=null;xmlDocument=null;barStarts=[];renderer=null;$('liveScore').replaceChildren();$('liveControls').hidden=true;return;}
   reference=await request(`/api/jobs/${id}`);scoreData=await request(`/api/jobs/${id}/events.json`);
   const r=await fetch(`/api/jobs/${id}/score.musicxml`);if(!r.ok)throw new Error('기준 악보를 불러오지 못했어요');
   xmlDocument=new DOMParser().parseFromString(await r.text(),'application/xml');for(const words of xmlDocument.querySelectorAll('direction words'))words.closest('direction').remove();
@@ -374,14 +374,14 @@ async function begin(microphone,continuation=false,seek=null){
   $('liveLoopStatus').textContent=loop?`${cycle+1}회차 · ${bpm} BPM · ${measure}~${end}마디`:'';
 }
 async function detail(file){
-  uploading=true;busy(true);$('liveStatus').textContent='악기까지 보는 최종 결과를 점검하고 있습니다';const data=new FormData();data.append('file',file);
+  uploading=true;busy(true);$('liveDetailStatus').textContent='악기까지 보는 최종 결과를 점검하고 있습니다';const data=new FormData();data.append('file',file);
   try {const started=await request(`/api/jobs/${reference.id}/practice`,{method:'POST',body:data});
     for(;;){const state=await request(started.status_url);if(state.status==='failed')throw new Error(state.error);if(state.status==='done'){
       const result=state.result,s=result.summary;$('liveFinal').hidden=false;$('liveFinal').textContent=`악기까지 보는 최종 결과: 맞음 ${s.ok||0}, 빠름 ${s.early||0}, 늦음 ${s.late||0}, 안 침 ${s.missed||0} · 연주 ${result.played_bpm.toFixed(1)} BPM`;
       visibleNotes.clear();result.notes.forEach((n,index)=>visibleNotes.set(index,{...n,index}));drawMarks();window.liveTelemetry.precise={id:state.id,summary:s};break;}
       await new Promise(resolve=>setTimeout(resolve,500));}
     $('liveStatus').textContent='정밀 점검을 마쳤습니다';
-  }finally{uploading=false;busy(false);}
+  }finally{$('liveDetailStatus').textContent='';uploading=false;busy(false);}
 }
 async function finish(submit,repeat=false){
   if(!running)return;
@@ -586,6 +586,19 @@ $('liveSeek').onpointerup=$('liveSeek').onpointercancel=()=>{scrubbing=false;};
 $('liveSeek').onchange=()=>{const position=Number($('liveSeek').value);scrubbing=false;transport(()=>seekTo(position));};
 $('quickPlay').onclick=()=>transport(()=>pedalMode==='listen'?listen():startPractice(pedalMode));
 const dockKey='drumscribe.practice.dockExpanded';
+const previousPage = document.referrer && new URL(document.referrer);
+if (previousPage && previousPage.origin === location.origin && history.length > 1 &&
+    ['/', '/index.html', '/scores.html', '/beat.html'].includes(previousPage.pathname)) {
+  const back = document.querySelector('.back-link');
+  back.href = previousPage.href;
+  back.textContent = '‹ 뒤로';
+  back.setAttribute('aria-label', '이전 화면으로 돌아가기');
+  back.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.back();
+  });
+}
 function setDockExpanded(expanded){
   $('dockOptions').hidden=!expanded;
   $('dockToggle').textContent=expanded?'접기':'펼치기';

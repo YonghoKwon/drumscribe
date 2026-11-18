@@ -6,19 +6,21 @@ async function request(url, data) {
   const r = await fetch(url, data === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const result = await r.json(); if (!r.ok) throw new Error(typeof result.detail === 'string' ? result.detail : '입력값을 확인해 주세요'); return result;
 }
-function message(text, error = false) { $(error ? 'pdfError':'pdfStatus').textContent = text; $('pdfError').hidden = !error; }
+function message(text, error = false) { $(error ? 'pdfError':'pdfStatus').textContent = text; if (error) $('pdfStatus').textContent=''; $('pdfError').hidden = !error; }
 async function action(fn) { if(actionPending)return;actionPending=true;setBusy(true);try { $('pdfError').hidden=true; await fn(); } catch(e) { message(e.message,true); } finally { actionPending=false;setBusy(false); } }
 function cleanHit(h) { const result = {instrument:h.instrument,tick:h.tick}; for (const k of ['flam','ghost','accent','duration_quarters','tremolo_slashes']) if (h[k]!=null) result[k]=h[k]; return result; }
 function navigationAllowed() { if (pdfDirty) { message('수정한 칸을 먼저 저장해 주세요',true); return false; } return true; }
 function setBusy(value) { for (const el of document.querySelectorAll('#pdfEditor button, #pdfEditor select, #pdfEditor input, #pdfUpload, #pdfFile')) el.disabled=value; }
 async function library() {
   const rows=await request('/api/scores'); $('pdfList').replaceChildren();
+  if (!rows.length) $('pdfList').textContent='아직 저장한 악보가 없어요. 위에서 PDF 파일을 골라 주세요.';
   for (const row of rows) {
     const article=document.createElement('article'),title=document.createElement('span');
     title.textContent=`${row.title} · ${row.confirmed?'확정한 PDF 악보':row.status==='ready'?'확인 중':row.status==='failed'?'읽기 실패':'읽는 중'}`; article.append(title);
     const open=document.createElement('button');open.className='btn';open.textContent='열기';open.disabled=row.status!=='ready';open.onclick=()=>action(()=>navigationAllowed()&&load(row.id));article.append(open);
     const remove=document.createElement('button');remove.className='btn quiet';remove.textContent='삭제';remove.disabled=['uploading','running','queued'].includes(row.status);
-    remove.onclick=()=>action(async()=>{await request(`/api/scores/${row.id}/delete`,{});if(row.id===pdfId){$('pdfEditor').hidden=true;pdfId=null;pdfDirty=false;}await library();});article.append(remove);
+    remove.onclick=()=>action(async()=>{if (!confirm(`‘${row.title}’ 악보와 수정 이력을 삭제할까요?`)) return;
+      await request(`/api/scores/${row.id}/delete`,{});if(row.id===pdfId){$('pdfEditor').hidden=true;pdfId=null;pdfDirty=false;history.replaceState({},'', '/scores.html');}await library();});article.append(remove);
     if(row.error){const error=document.createElement('p');error.className='hint';error.textContent=row.error;article.append(error);}
     $('pdfList').append(article);
   }
@@ -37,7 +39,7 @@ async function load(id, preferred) {
   $('pdfPractice').hidden=!pdfState.confirmed;$('pdfPractice').href=`/live.html?job=${pdfState.practice_job_id}`;
   $('pdfEditor').hidden=false;pdfDirty=false;
   pdfBar=Math.max(0,Math.min(pdfScore.bars.length-1,preferred??pdfScore.bars.findIndex(b=>localReviews(b).length)));
-  await selectBar(pdfBar);await library();history.replaceState({},'',`/scores.html?score=${id}`);
+  await selectBar(pdfBar);await library();
 }
 function localReviews(bar) {
   return bar.review.filter(r => !r.question || !pdfScore.questions?.some(q => q.id === r.question));
@@ -115,6 +117,7 @@ function renderReading(){
 }
 $('pdfLabels').onchange=labelNoteheads;
 async function selectBar(index) {
+  history.replaceState({},'',`/scores.html?score=${pdfId}&bar=${index+1}`);
   pdfBar=index;const bar=pdfScore.bars[index];pdfDraft=bar.hits.map(cleanHit);pdfDirty=false;$('pdfMeasure').value=String(index);$('pdfReviewed').checked=false;
   const reviews=localReviews(bar);
   $('pdfReview').textContent=reviews.length?`확인 필요: ${[...new Set(reviews.map(r=>r.reason))].join(' / ')}`:bar.review.length?'위의 악보 해석에서 이 마디의 킷을 확인할 수 있습니다.':'자동으로 읽은 마디입니다. 원본과 대조해 주세요.';
@@ -147,7 +150,10 @@ $('pdfForm').onsubmit=event=>{event.preventDefault();action(async()=>{
   if(!navigationAllowed())return;const file=$('pdfFile').files[0];if(!file){message('PDF 파일을 먼저 골라 주세요',true);return};
   const form=new FormData();form.append('file',file);$('pdfUpload').disabled=true;message('PDF를 읽고 있습니다');
   try {const r=await fetch('/api/scores',{method:'POST',body:form}),started=await r.json();if(!r.ok)throw new Error(started.detail);
-    for(;;){const state=await request(started.status_url);if(state.status==='failed')throw new Error(state.error);if(state.status==='ready'){await load(state.id);break;}await new Promise(r=>setTimeout(r,350));}
+    for(;;){const state=await request(started.status_url);if(state.status==='failed')throw new Error(`${state.error} · 다른 PDF 파일을 골라 다시 시도해 주세요.`);
+      const status=state.status==='queued' ? '앞선 작업이 끝나면 PDF를 읽습니다.' : 'PDF를 읽고 있습니다';
+      if ($('pdfStatus').textContent!==status) message(status);
+      if(state.status==='ready'){await load(state.id);break;}await new Promise(r=>setTimeout(r,350));}
     message('확인 필요 마디부터 대조해 주세요');
   }finally{$('pdfUpload').disabled=false;await library();}
 });};
@@ -161,7 +167,7 @@ $('pdfUndo').onclick=()=>action(async()=>{await request(`/api/scores/${pdfId}/re
 $('pdfConfirm').onclick=()=>action(async()=>{if(!navigationAllowed())return;pdfState=await request(`/api/scores/${pdfId}/confirm`,{revision:pdfState.revision});await load(pdfId,pdfBar);message('PDF 악보를 확정했습니다. 연주 점검 열기로 연습해 보세요');});
 window.addEventListener('resize',()=>{if(pdfRenderer)renderReading();});
 window.addEventListener('beforeunload',e=>{if(pdfDirty){e.preventDefault();e.returnValue='';}});
-action(async()=>{await library();const id=new URLSearchParams(location.search).get('score');if(id)await load(id);});
+action(async()=>{await library();const id=new URLSearchParams(location.search).get('score');if(id){const bar=Number(new URLSearchParams(location.search).get('bar'));await load(id,Number.isSafeInteger(bar)&&bar>0 ? bar-1 : undefined);}});
 
 // Show which PDF was picked (the native control is hidden behind a label button).
 $('pdfFile').addEventListener('change', () => {

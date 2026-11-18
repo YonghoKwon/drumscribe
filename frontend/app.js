@@ -12,7 +12,7 @@ const MODE_HINT = {band: '드럼 소리를 골라 채보합니다.', drums: '드
 
 // Explicit band also keeps the safe default on an older running backend.
 const mode = () => document.querySelector('input[name="mode"]:checked') ? 'drums' : 'band';
-function setView(view) { document.body.dataset.view = view; window.scrollTo(0, 0); }
+function setView(view) { document.body.dataset.view = view; document.querySelector('main').scrollTop = 0; window.scrollTo(0, 0); }
 function showError(message) { $('error').textContent = message; $('error').hidden = false; }
 function clearError() { $('error').hidden = true; }
 function busy(value) {
@@ -107,6 +107,11 @@ function drawLegend() {
   $('legend').innerHTML = parts.join('');
 }
 drawLegend();
+$('legendToggle').addEventListener('click', () => {
+  const expanded = $('legendToggle').getAttribute('aria-expanded') === 'false';
+  $('legendToggle').setAttribute('aria-expanded', String(expanded));
+  $('legendToggle').textContent = expanded ? '악기 위치 접기' : '악기 위치 보기';
+});
 
 for (const input of document.querySelectorAll('input[name="mode"]')) input.addEventListener('change', () => { $('modeHint').textContent = MODE_HINT[mode()]; });
 $('audioFile').addEventListener('change', () => { clearError(); chooseFile($('audioFile').files[0]); });
@@ -258,6 +263,12 @@ async function poll(id) {
   for (;;) {
     const state = await jsonRequest(`/api/jobs/${id}`);
     if (id !== currentJob) return;
+    if (state.title && !selectedFile) {
+      $('currentFile').textContent = state.title;
+      $('sheetTitle').textContent = state.title.replace(/\.[a-z0-9]{2,4}$/i, '');
+      document.querySelector('input[name=mode]').checked = state.mode === 'drums';
+      $('modeHint').textContent = MODE_HINT[mode()];
+    }
     $('status').textContent = STAGE_TEXT[state.stage] || state.stage; $('progress').value = state.progress; showSteps(state.stage);
     if (state.status === 'failed') throw new Error(state.error || '분석하지 못했습니다. 다른 파일로 다시 시도해 주세요.');
     if (state.status === 'done') {
@@ -280,9 +291,15 @@ $('uploadForm').addEventListener('submit', async event => {
   try {
     const data = new FormData(); data.append('file', selectedFile); data.append('mode', mode());
     const job = await jsonRequest('/api/jobs', {method: 'POST', body: data});
-    currentJob = job.id; resetPlayer(); resetPractice(); await poll(job.id);
+    currentJob = job.id;
+    history.replaceState({}, '', `?job=${encodeURIComponent(job.id)}`);
+    resetPlayer(); resetPractice(); await poll(job.id);
   } catch (error) {
-    if (document.body.dataset.view !== 'result') setView('home');
+    if (document.body.dataset.view !== 'result') {
+      history.replaceState({}, '', location.pathname);
+      currentJob = undefined;
+      setView('home');
+    }
     showError(error.message);
   } finally { busy(false); }
 });
@@ -304,7 +321,7 @@ $('gridForm').addEventListener('submit', async event => {
 });
 $('print').addEventListener('click', () => window.print());
 $('restart').addEventListener('click', () => {
-  currentJob = undefined; clearError(); resetPlayer(); resetPractice(); $('audioFile').value = ''; chooseFile(undefined); setView('home');
+  history.replaceState({}, '', location.pathname); currentJob = undefined; clearError(); resetPlayer(); resetPractice(); $('audioFile').value = ''; chooseFile(undefined); setView('home');
 });
 
 // ---- Listening along: the recording plays while a playhead crosses the sheet,
@@ -347,8 +364,11 @@ function locate(time) {
   return {x, y: here.y, h: here.h};
 }
 function keepVisible() {
-  const rect = head.getBoundingClientRect(), limit = $('player').getBoundingClientRect().top;
-  if (rect.top < 56 || rect.bottom > limit - 16) window.scrollBy({top: rect.top - Math.max(72, limit * .3), behavior: 'smooth'});
+  const pane = $('result').closest('main');
+  const view = pane.getBoundingClientRect(), rect = head.getBoundingClientRect();
+  if (rect.top < view.top || rect.bottom > view.bottom - 16) {
+    pane.scrollBy({top: rect.top - view.top - view.height * .3, behavior: 'smooth'});
+  }
 }
 function paint() {
   const time = playTime();
@@ -664,3 +684,17 @@ $('practiceRecord').addEventListener('click', async () => {
 $('practiceStop').addEventListener('click', () => { if (practiceRecorder?.state === 'recording') practiceRecorder.stop(); });
 $('practiceClear').addEventListener('click', resetPractice);
 window.addEventListener('resize', () => { if (practice) setTimeout(drawTempo, 150); });
+
+const restoredJob = new URLSearchParams(location.search).get('job');
+if (restoredJob) {
+  currentJob = restoredJob;
+  setView('working');
+  busy(true);
+  poll(restoredJob).catch(error => {
+    if (currentJob !== restoredJob) return;
+    history.replaceState({}, '', location.pathname);
+    currentJob = undefined;
+    setView('home');
+    showError(`이 작업을 열 수 없어요. 파일을 다시 골라 주세요. (${error.message})`);
+  }).finally(() => busy(false));
+}

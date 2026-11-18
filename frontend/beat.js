@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 let context,node,source,stream,scheduler,plan,clock,frame,timer,running=false,file,taps=[];
 const calibration=attachCalibration(document.getElementById('beatSheet'),()=>running);
 window.beatTelemetry={onsets:[],paintEvents:[],finished:false};
-function error(e){$('beatError').textContent=e.message||String(e);$('beatError').hidden=false;}
+function error(e){$('beatError').textContent=e.name==='NotAllowedError' ? '브라우저 설정에서 마이크를 허용하거나 녹음 파일을 선택해 주세요.' : e.message||String(e);$('beatError').hidden=false;}
 async function action(fn){try{$('beatError').hidden=true;await fn();}catch(e){if(running)await stop();else{stream?.getTracks().forEach(t=>t.stop());if(context&&context.state!=='closed')await context.close();context=null;}error(e);}}
 function busy(){for(const id of ['beatStartBar','beatBpm','beatTap','beatGrid','beatMode','beatMeter','beatLead','beatSoundBars','beatSilentBars','beatFile','beatMic'])$(id).disabled=running;$('beatPlay').disabled=running||!file;$('beatStop').disabled=!running;}
 function tap(){const now=performance.now();if(taps.length&&now-taps.at(-1)>3000)taps=[];taps.push(now);taps=taps.slice(-9);

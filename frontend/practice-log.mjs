@@ -21,7 +21,7 @@ export async function showPractice(container){
   const trend=document.createElement('p');trend.className='hint';trend.textContent=`${latest.title} ${latest.start_bar}~${latest.end_bar}마디 회차별 맞음: `+same.map(r=>(r.ok_ratio*100).toFixed(1)+'%').join(' → ');container.append(trend);
   for(const row of rows){const p=document.createElement('p'),text=document.createElement('span'),button=document.createElement('button');button.type='button';button.className='btn quiet';button.textContent='삭제';button.setAttribute('aria-label',`${row.title} 연습 기록 삭제`);
     text.textContent=`${new Date(row.date).toLocaleString('ko-KR')} · ${row.screen==='beat'?'박자 점검':'연주 점검'} · ${row.title} ${row.start_bar}~${row.end_bar}마디 · ${row.target_bpm} BPM · 맞음 ${(row.ok_ratio*100).toFixed(1)}% · 평균 ${row.mean_ms.toFixed(1)}ms · BPM ${row.tempo_start.toFixed(1)} → ${row.tempo_end.toFixed(1)}${row.silent_ratio==null?'':` · 끊김 맞음 ${(row.silent_ratio*100).toFixed(1)}%`} `;
-    button.onclick=async()=>{button.disabled=true;try{const r=await fetch('/api/practice-log/'+row.id,{method:'DELETE'});if(!r.ok)throw new Error('기록 삭제 실패');await showPractice(container);}catch(e){button.disabled=false;const error=document.createElement('span');error.textContent=e.message;p.append(error);}};
+    button.onclick=async()=>{if (!confirm(`‘${row.title}’의 이 연습 기록을 삭제할까요?`)) return;button.disabled=true;try{const r=await fetch('/api/practice-log/'+row.id,{method:'DELETE'});if(!r.ok)throw new Error('기록 삭제 실패');await showPractice(container);}catch(e){button.disabled=false;const error=document.createElement('span');error.textContent=e.message;p.append(error);}};
     p.append(text,button);container.append(p);
   }
 }

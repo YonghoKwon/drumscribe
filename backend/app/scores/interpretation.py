@@ -5,6 +5,10 @@ def heads(bar):
 
 
 def applies(question, hit):
+    if question['id'] == 'accent_scope':
+        return hit.get('shared_accent',False)
+    if question['id'] == 'open_text_scope':
+        return hit.get('before_open_text',False)
     if question['id'] == 'reentry_scope':
         return hit.get('reentry_scope',False)
     if question['id'] == 'silence_scope':
@@ -64,6 +68,12 @@ def prepare_questions(bars, questions, mapping, ms4):
             if applies({'id': 'double_control'}, hit):
                 by_id.setdefault('double_control', dict(id='double_control', prompt='한 머리에 ○와 +가 함께 있으면 어떤 상태로 타격하나요?',
                     choices=['closed_hat','open_hat'], default='closed_hat', answer=None))
+            if hit.get('shared_accent'):
+                by_id.setdefault('accent_scope', dict(id='accent_scope', prompt='원 안 × 위의 악센트는 같은 기둥의 다른 악기에도 적용하나요?',
+                    choices=['whole_chord','upper_head'],default='whole_chord',answer=None))
+            if hit.get('before_open_text'):
+                by_id.setdefault('open_text_scope', dict(id='open_text_scope', prompt='새 단락에서 열림 지시보다 앞에 인쇄된 하이햇도 열어 치나요?',
+                    choices=['persistent','from_text'], default='persistent', answer=None))
             if hit.get('silence_scope'):
                 by_id.setdefault('silence_scope', dict(id='silence_scope', prompt='두 마디 이상 하이햇이 쉬면 이전 열림 지시를 끝낼까요?',
                     choices=['silence','persistent'], default='silence', answer=None))
@@ -88,7 +98,11 @@ def prepare_questions(bars, questions, mapping, ms4):
             if '단락·필인' in reason and any(h.get('fill_scope') for h in heads(bar)):
                 review['question']='fill_scope'
         for q in questions:
-            if q['id'] in ('section_scope','reentry_scope','silence_scope','fill_scope','double_control') and any(applies(q,h) for h in heads(bar)):
+            competing = (q.get('head') in ('0xe0db','0xe0a9') and q['id']!='x_top'
+                         or q['id']=='x_top' and mapping.get('basis')=='repeated_passage_height')
+            if competing and any(applies(q,h) for h in heads(bar)):
+                bar['review'].append(dict(reason=q['prompt'],question=q['id']))
+            if q['id'] in ('section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','accent_scope') and any(applies(q,h) for h in heads(bar)):
                 bar['review'].append(dict(reason=q['prompt'], question=q['id']))
 
 
@@ -98,16 +112,21 @@ def apply_answer(score, question, choice):
         for hit in heads(bar):
             if not applies(question, hit):
                 continue
+            if question['id']=='accent_scope':
+                hit['accent']=choice=='whole_chord'
+                continue
             base = hit.setdefault('printed_instrument', hit['instrument'])
             instrument = base
             for q in score['questions']:
                 value = q.get('answer')
-                if value and value!='as_read' and applies(q, hit) and q['id'] not in ('section_scope','reentry_scope','silence_scope','fill_scope','double_control'):
+                if value and value!='as_read' and applies(q, hit) and q['id'] not in ('section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','accent_scope'):
                     instrument = 'open_hat' if value == 'closed_hat' and base == 'open_hat' else value
             for q in score['questions']:
                 if not q.get('answer') or not applies(q, hit) or instrument not in ('closed_hat','open_hat'):
                     continue
-                if q['id'] == 'section_scope' and q['answer'] == 'section':
+                if q['id']=='open_text_scope' and q['answer']=='from_text':
+                    instrument='closed_hat'
+                elif q['id'] == 'section_scope' and q['answer'] == 'section':
                     instrument = 'closed_hat'
                 elif q['id'] == 'reentry_scope' and q['answer'] == 'reentry':
                     instrument = 'closed_hat'

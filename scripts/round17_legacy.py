@@ -7,11 +7,12 @@ from backend.app.scores.importer import answer_mapping, read_pdf
 from scripts.round14_common import load, write
 from scripts.round15b_legacy import BASELINE
 from scripts.round16_compare import ROOT
-from scripts.round16b_legacy import measure
+from scripts.round16b_legacy import LANES, measure, onset
+from collections import Counter
 from scripts.round17_development import OUT
 
 
-def edition(row):
+def edition(row, out=OUT):
     key = row['key']
     song, level, _ = key.split('-')
     stem = level if song == 'neoreul' else 'lv'+level
@@ -21,7 +22,7 @@ def edition(row):
         return None
     ref = json.loads(reference.read_text('utf8'),parse_float=Fraction)
     score = read_pdf(BASELINE/row['source'],retain_notation=True)
-    write(OUT/(key+'.json'),score)
+    write(out/(key+'.json'),score)
     generic = any(h['instrument']=='hat' for b in ref['bars'] for h in b['hits'])
 
     def states():
@@ -46,7 +47,19 @@ def edition(row):
         chosen = max(ranked)[2]
         answers[q['id']] = chosen
         answer_mapping(score,q['id'],chosen)
-    return dict(key=key,before=before,after=states(),answers=answers)
+    performance=[]
+    for target in ref['bars']:
+        bar=score['bars'][target['number']-1]
+        events=target.get('score_events',target['hits']+target.get('excluded_hits',[]))
+        attacks=[h for h in events if not h.get('grace') and h.get('new_attack') is not False]
+        if not all('source_lane' in h or 'staff_offset' in h for h in attacks):
+            performance.append(None)
+            continue
+        want=Counter((LANES[h['source_lane']] if 'source_lane' in h else h['staff_offset'],
+                      h['instrument'],onset(h)) for h in attacks)
+        got=Counter((8-h['source_step'],h['instrument'],Fraction(h['nominal_start'])) for h in bar['hits'])
+        performance.append(got==want and bar['time_signature']==target.get('time_signature',ref['time_signature']))
+    return dict(key=key,before=before,after=states(),answers=answers,performance=performance)
 
 
 def editions():

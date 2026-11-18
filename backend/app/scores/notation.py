@@ -93,15 +93,22 @@ def _printed_bar(measure, bar, divisions):
                         status='begin' if abs(x-x0)<1 else 'end' if abs(x-x1)<1 else 'continue'
                         element(note,'beam',status,number=str(level))
                 tuplet_mark=row.get('tuplet_mark') if not i else None
-                if h and (tuplet_mark or h.get('hat_marks') or h.get('accent') or h.get('new_attack') is False or h.get('tie_start')):
+                if tuplet_mark or h and (h.get('articulations') or h.get('tremolo_slashes') or h.get('hat_marks') or h.get('accent') or h.get('new_attack') is False or h.get('tie_start')):
                     marks=element(note,'notations')
+                    if tuplet_mark:element(marks,'tuplet',type=tuplet_mark)
+                    if not h:continue
                     if h.get('new_attack') is False:element(marks,'tied',type='stop')
                     if h.get('tie_start'):element(marks,'tied',type='start')
-                    if tuplet_mark:element(marks,'tuplet',type=tuplet_mark)
                     if h.get('hat_marks'):
                         tech=element(marks,'technical')
                         for mark in h['hat_marks']:element(tech,'stopped' if mark=='+' else 'open-string')
-                    if h.get('accent'):element(element(marks,'articulations'),'accent')
+                    if h.get('tremolo_slashes'):
+                        element(element(marks,'ornaments'),'tremolo',h['tremolo_slashes'],type='single')
+                    if h.get('articulations') or h.get('accent'):
+                        arts=element(marks,'articulations')
+                        for label in h.get('articulations',[]):
+                            element(arts,'strong-accent' if label=='^' else label)
+                        if h.get('accent'):element(arts,'accent')
 
 
 def write_score(score,path):

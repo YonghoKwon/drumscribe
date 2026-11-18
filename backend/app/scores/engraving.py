@@ -130,22 +130,8 @@ def path_usage(page,staff,bar):
     bar['paths']=result
 
 
-def audit_bar(page, staff, bar):
+def assign_parentheses(page, staff, bar, heads, widths, ledger):
     space = staff['space']
-    bar['engraved'] = True
-    heads = [*bar['hits'], *bar.get('tie_continuations', [])]
-    claims = Counter(tuple(h['source_xy']) for h in heads)
-    claims.update(tuple(g['source_xy']) for h in heads for g in h.get('graces', []))
-    ledger = []
-    for g in bar['symbols']:
-        if g['code'] not in HEADS | set(RESTS):
-            continue
-        if not staff['top']-3*space <= g['y'] <= staff['bottom']+3*space:
-            continue
-        count = (claims[g['x'],g['y']] if g['code'] in HEADS else
-                 sum(r['heads']==0 and not r.get('implicit') and abs(r['x']-g['x'])<.01 for r in bar['rhythm']))
-        ledger.append(dict(code=hex(g['code']), xy=[g['x'],g['y']], uses=count))
-    widths={(g['x'],g['y']):g['width'] for g in bar['symbols'] if g['code'] in HEADS}
     sides = {}
     for c in page.curves:
         if not staff['x0'] <= c['x0'] < staff['x1'] or not staff['top']-3*space < c['top'] < staff['bottom']+2*space:
@@ -170,6 +156,25 @@ def audit_bar(page, staff, bar):
                 h['ghost']=True
             else:
                 bar['review'].append(dict(reason='괄호 한 쌍을 확인해 주세요',xy=h['source_xy']))
+
+
+def audit_bar(page, staff, bar):
+    space = staff['space']
+    bar['engraved'] = True
+    heads = [*bar['hits'], *bar.get('tie_continuations', [])]
+    claims = Counter(tuple(h['source_xy']) for h in heads)
+    claims.update(tuple(g['source_xy']) for h in heads for g in h.get('graces', []))
+    ledger = []
+    for g in bar['symbols']:
+        if g['code'] not in HEADS | set(RESTS):
+            continue
+        if not staff['top']-3*space <= g['y'] <= staff['bottom']+3*space:
+            continue
+        count = (claims[g['x'],g['y']] if g['code'] in HEADS else
+                 sum(r['heads']==0 and not r.get('implicit') and abs(r['x']-g['x'])<.01 for r in bar['rhythm']))
+        ledger.append(dict(code=hex(g['code']), xy=[g['x'],g['y']], uses=count))
+    widths={(g['x'],g['y']):g['width'] for g in bar['symbols'] if g['code'] in HEADS}
+    assign_parentheses(page,staff,bar,heads,widths,ledger)
     # Compare only principal heads of the same shape and staff. Grace heads
     # already have an explicit parent and must not be mistaken for ghost notes.
     by_shape = defaultdict(list)
@@ -349,3 +354,32 @@ def review_repeated_ghosts(bars):
                 examples[index][0]['review'].append(dict(
                     reason='같은 패턴의 다른 마디에 있는 괄호가 이 음표에도 필요한지 확인해 주세요',
                     xy=column[index]['source_xy']))
+
+
+def review_neighboring_patterns(bars):
+    """Compare variants only between matching written neighbors and rhythmic voices."""
+    patterns=defaultdict(list)
+    fingerprints=[]
+    for bar in bars:
+        notes=[*bar['hits'],*bar.get('tie_continuations',[])]
+        fingerprints.append(tuple(sorted((h.get('voice'),h.get('nominal_start'),h['source_step'],h['source_head'])
+                                         for h in notes)))
+    for i in range(1,len(bars)-1):
+        b=bars[i]
+        if not fingerprints[i-1] or not fingerprints[i+1] or b.get('repeat_previous'):
+            continue
+        rhythm=tuple((r.get('voice'),r['position'],r['duration']) for r in b['rhythm'])
+        patterns[b['time_signature'],fingerprints[i-1],rhythm,fingerprints[i+1]].append(i)
+    for examples in patterns.values():
+        counts=Counter(fingerprints[i] for i in examples)
+        common,n=counts.most_common(1)[0]
+        if len(counts)!=2 or n<3 or min(counts.values())!=1:
+            continue
+        for i in examples:
+            actual=fingerprints[i]
+            if counts[actual]!=1:
+                continue
+            minus=Counter(common)-Counter(actual)
+            plus=Counter(actual)-Counter(common)
+            if sum(minus.values())<=1 and sum(plus.values())<=1:
+                bars[i]['review'].append(dict(reason='같은 앞뒤 마디와 리듬에서 머리 하나의 차이를 확인해 주세요'))

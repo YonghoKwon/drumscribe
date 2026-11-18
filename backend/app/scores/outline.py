@@ -416,4 +416,16 @@ def review_unknown(page,bar):
     for shape in getattr(page,'outline_unknown',[]):
         x0,y0,x1,y1=shape['rect'];left,top,right,bottom=bar['source_rect']
         if left<=x0<right and top<=y0<=bottom:
+            # Unmatched lyric letters share a baseline outside the staff.
+            # Leave isolated objects and anything near a rhythmic head in review.
+            if getattr(page,'outline_printer',False):
+                _,st,_,bt=bar['staff_rect']
+                space=(bt-st)/4
+                if y0>bt+space and not any(abs(h['source_xy'][0]-x0)<space and abs(h['source_xy'][1]-y0)<2*space
+                                             for h in bar['hits']):
+                    peers={round(c['x0']/space) for c in page.chars if
+                           len(c['text'])==1 and ord(c['text'])<128 and c['text'].isalnum()
+                           and abs(c['bottom']-y1)<space*.65 and abs(c['x0']-x0)<space*8}
+                    if len(peers)>=3:
+                        continue
             bar['review'].append(dict(reason='읽지 못한 윤곽 도형을 확인해 주세요',**shape))

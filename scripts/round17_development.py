@@ -18,10 +18,10 @@ def songs():
             yield key, ROOT/folder/(key+'.pdf'), reference
 
 
-def run(row):
+def run(row, out=OUT):
     key, pdf, reference = row
     score = read_pdf(pdf,retain_notation=True)
-    write(OUT/(key+'.json'),score)
+    write(out/(key+'.json'),score)
     return key, measure(score,load(reference))
 
 

@@ -25,7 +25,7 @@ def reference_answers(score, references):
                     continue
                 for choice in q['choices']:
                     name = h['instrument'] if choice == 'as_read' else choice
-                    if q['id'] in ('section_scope','reentry_scope','silence_scope','fill_scope'):
+                    if q['id'] in ('section_scope','reentry_scope','silence_scope','fill_scope','open_text_scope'):
                         name = 'open_hat' if choice == 'persistent' else 'closed_hat'
                     elif choice == 'closed_hat' and q['id'] != 'double_control' and h['instrument'] == 'open_hat':
                         name = 'open_hat'
@@ -73,6 +73,20 @@ def measure(score, ref):
             continue
         targets.append((i,printed))
     answers = reference_answers(score,targets)
+    if 'accent_scope' in answers:
+        unique={b['source_measure']:b for b in score['bars']}
+        votes=Counter()
+        for i,m in enumerate(ref['measures'],1):
+            targets=defaultdict(list)
+            for h in m['heads']:
+                targets[h['staff_step'],fraction(h['nominal']),h['voice']].append(h)
+            for h in heads(unique.get(i,{'hits':[]})):
+                if not h.get('shared_accent'):
+                    continue
+                matches=targets[8-h['source_step'],fraction(h['nominal_start']),{1:'up',2:'down'}[h['voice']]]
+                if len(matches)==1:
+                    votes['whole_chord' if set(matches[0]['marks']) & {'accent','>'} else 'upper_head']+=1
+        answers['accent_scope']='upper_head' if votes['upper_head']>votes['whole_chord'] else 'whole_chord'
     for key, choice in answers.items():
         answer_mapping(score,key,choice)
     after = evaluate(score,answered_reference(score,ref))

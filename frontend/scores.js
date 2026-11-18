@@ -43,7 +43,7 @@ function mappingQuestions() {
   const questions=pdfScore.questions||[];
   if(questions.length) {
     const kit=document.createElement('div');kit.className='pdf-kit';container.append(kit);
-    const choices={...Object.fromEntries(KIT),reentry:'다시 들어올 때 닫기',as_read:'기보 지시에 따른 현재 배정',silence:'쉰 뒤 닫기',fill:'필인 마디에서 닫기',section:'다음 단락에서 종료',persistent:'다음 지시까지 유지',high_tom:'하이 탐',mid_tom:'미들 탐',floor_tom:'플로어 탐'};
+    const choices={...Object.fromEntries(KIT),from_text:'지시 위치부터 열기',whole_chord:'같은 기둥 전체',upper_head:'위쪽 머리만',reentry:'다시 들어올 때 닫기',as_read:'기보 지시에 따른 현재 배정',silence:'쉰 뒤 닫기',fill:'필인 마디에서 닫기',section:'다음 단락에서 종료',persistent:'다음 지시까지 유지',high_tom:'하이 탐',mid_tom:'미들 탐',floor_tom:'플로어 탐'};
     for(const q of questions) {
       const label=document.createElement('label');kit.append(label);label.textContent=q.prompt;
       if(q.example){

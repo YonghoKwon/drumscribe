@@ -16,13 +16,15 @@ def fraction(value):
 def marks(values):
     result = []
     for value in values:
-        tremolo = re.fullmatch(r"tremolo(?:-| \()(\d+)(?: strokes?\))?", value)
-        result.append("tremolo-" + tremolo[1] if tremolo else ">" if value == "accent" else value)
+        tremolo = re.fullmatch(r"tremolo(?:[-_]| \()(\d+)(?: strokes?\))?", value)
+        aliases={"accent":">","marcato":"^","strong accent":"^","staccato dot":"staccato"}
+        result.append("tremolo-" + tremolo[1] if tremolo else aliases.get(value,value))
     return tuple(sorted(result))
 
 
 def written_value(name):
-    triplet = re.fullmatch(r"(\w+) \(3:2\)", name)
+    name = re.sub(r"^16th\b","sixteenth",name)
+    triplet = re.fullmatch(r"([\w -]+) \(3:2\)", name)
     if triplet:
         return "triplet " + triplet[1]
     return name.removeprefix("grace ")
@@ -61,11 +63,11 @@ def read_heads(bar):
         count = row["tuplet_count"]
         if count:
             kind = ("triplet " + kind if count == 3 else
-                    f"{'16th' if kind == 'sixteenth' else kind} ({count}:4)")
+                    f"{kind} ({count}:4)")
         tie = "continue" if h.get("tie_start") else "stop"
         if h.get("new_attack") is not False:
             tie = "start" if h.get("tie_start") else None
-        labels = list(h.get("hat_marks", []))
+        labels = [*h.get("hat_marks", []), *h.get("articulations", [])]
         if h.get("accent"):
             labels.append(">")
         if h.get("tremolo_slashes"):
@@ -109,6 +111,31 @@ def compatible(read, wanted, size):
     return assign(0)
 
 
+def compare_rests(bar, target):
+    read = []
+    for row in bar["rhythm"]:
+        if row.get("implicit") or row["heads"]:
+            continue
+        duration = fraction(row["duration"])
+        if bar.get("multi_measure_rest") and not row.get("base_duration"):
+            name = "whole"
+        else:
+            name = "dotted " * row.get("dots",0) + TYPES[row.get("base_duration",row["duration"])]
+        count = row.get("tuplet_count")
+        if count:
+            name = "triplet " + name if count==3 else f"{name} ({count}:4)"
+        read.append(({1:"up",2:"down"}[row["voice"]],fraction(row["position"]),duration,name))
+    expected = []
+    for rest in target["rests"]:
+        name = rest["written_value"]
+        if name in ("measure rest","whole measure rest"):
+            name = "whole"
+        if rest.get("tuplet") and "(" not in name and not name.startswith("triplet "):
+            name += " (" + rest["tuplet"] + ")"
+        expected.append((rest["voice"],fraction(rest["nominal"]),fraction(rest["written_beats"]),written_value(name)))
+    return Counter(read)==Counter(expected)
+
+
 def compare_bar(bar, target):
     if bar is None or target is None:
         return "structure", "structure"
@@ -118,17 +145,27 @@ def compare_bar(bar, target):
         read, wanted = list(read_heads(bar)), list(wanted_heads(target))
     except (KeyError, ValueError, TypeError) as exc:
         return "unknown " + str(exc), "unknown " + str(exc)
+    def played(heads):
+        return Counter((h[0], h[1], h[4]) for h in heads if h[9] not in ("continue","stop"))
     performance = "exact"
+    if played(read) != played(wanted):
+        performance = ("instrument" if Counter(h[:2] for h in read)==Counter(h[:2] for h in wanted)
+                       else "position/onset")
     for size, cause in [(2, "position/onset"), (4, "grace/parentheses"), (5, "instrument"),
                         (6, "head"), (9, "voice/value"), (12, "tie/marks")]:
         if Counter(h[:size] for h in read) != Counter(h[:size] for h in wanted):
             if size >= 5 and any(len(h[4]) > 1 for h in wanted) and compatible(read, wanted, size):
-                performance = "ambiguous instrument"
+                if performance != "exact":
+                    performance = "ambiguous instrument"
                 continue
-            if size <= 5:
-                performance = cause
             return performance, cause
-    return performance, performance
+    if "rests" in target:
+        try:
+            if not compare_rests(bar,target):
+                return performance, "rest/voice/value"
+        except (KeyError,TypeError,ValueError) as error:
+            return performance, "unknown rest " + str(error)
+    return performance, "ambiguous instrument" if any(len(h[4]) > 1 for h in wanted) else "exact"
 
 
 def evaluate(score, ref):
@@ -143,7 +180,8 @@ def evaluate(score, ref):
     for m in measures:
         tempo = changes.get(m["source_bar"], tempo)
         tempi[m["source_bar"]] = tempo
-    p1 = score["bpm"] == ref["bpm"]
+    p1 = (score["bpm"] == ref["bpm"] and score["written_measure_count"]==len(measures)
+          and len(score["bars"])==len(ref["play_order"]))
     visits, wrong, unknown = [], [], []
     for i, (b, n) in enumerate(zip_longest(score["bars"], ref["play_order"]), 1):
         state = ("structure", "structure")

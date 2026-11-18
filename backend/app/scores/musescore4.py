@@ -15,7 +15,7 @@ DEFAULT_41={0:50,1:47,2:45,3:38,5:41,7:36}
 DEFAULT_46={0:50,1:48,2:47,3:38,4:45,5:43,6:41,7:36,8:35}
 
 
-def bracket_tuplets(page, staff, groups):
+def bracket_tuplets(page, staff, groups, fits_tuplet=None):
     """Number plus hooked bracket, including split brackets and lower voices."""
     s=staff['space'];result=[]
     for c in page.chars:
@@ -35,8 +35,9 @@ def bracket_tuplets(page, staff, groups):
             if not hooks:continue
             members=[g for g in groups if left-s*1.5<=g['x']<=right+s*.1]
             count=int(c['text'])
-            if len(members)==count:
-                item=(members[0]['x']-.1,members[-1]['x']+.1,F(2 if count==3 else 4,count))
+            if (fits_tuplet(members,count) if fits_tuplet else len(members)==count):
+                item=(members[0]['x']-.1,members[-1]['x']+.1,F(2 if count==3 else 4,count),count)
+                if fits_tuplet is None:item=item[:3]
                 if item not in result:result.append(item)
     return result
 

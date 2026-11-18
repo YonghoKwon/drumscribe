@@ -56,12 +56,12 @@ def check(browser, job, width, height, audio, probe):
     return dict(size=[width,height],layout=layout,errors=errors,sync=sync)
 
 
-def check_microphone(pw, job):
+def check_microphone(pw, job, chrome=None):
     silence=OUT/'mic-silence.wav'
     with wave.open(str(silence),'wb') as stream:
         stream.setparams((1,2,44100,0,'NONE','NONE'))
         stream.writeframes(bytes(2*44100*10))
-    browser=pw.chromium.launch(channel='chrome',args=['--disable-gpu','--use-fake-device-for-media-stream',
+    browser=pw.chromium.launch(channel='chrome' if chrome is None else None,executable_path=chrome,args=['--disable-gpu','--use-fake-device-for-media-stream',
         '--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture='+str(silence)])
     page=browser.new_page()
     page.goto(qa.URL+'/live.html?job='+job)

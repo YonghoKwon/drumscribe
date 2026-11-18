@@ -102,4 +102,7 @@
 
 #liveScore .note-now :is(path,ellipse,rect,circle,text) { fill:#c8102e; stroke:#c8102e; }
 
+#alignStatus { margin:0; font-size:13px; line-height:1.4; }
+#alignAgain { min-height:44px; min-width:44px; }
+
 .practice-head .icon-btn { min-width:44px; min-height:44px; padding:0; display:inline-grid; place-items:center; }

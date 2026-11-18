@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#edeff2">
+<link rel="icon" href="/favicon.svg">
 <title>drumscribe</title>
-<link rel="stylesheet" href="/style.css?v=20261118l">
-<link rel="stylesheet" href="/app-shell.css?v=20261118l">
-<script defer src="/ui.js?v=20261118l"></script>
-<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261118l"></script>
-<script defer src="/app.js?v=20261118l"></script>
+<link rel="stylesheet" href="/style.css?v=20261118u1">
+<link rel="stylesheet" href="/app-shell.css?v=20261118u1">
+<script defer src="/ui.js?v=20261118u1"></script>
+<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261118u1"></script>
+<script defer src="/app.js?v=20261118u1"></script>
 </head>
 <body data-view="home">
 
@@ -57,7 +58,7 @@
       <p id="modeHint" class="hint">드럼 소리를 골라 채보합니다.</p>
 
       <button id="submit" type="submit" class="btn primary wide" disabled>악보 만들기</button>
-      <p id="recordHint" class="hint"><strong>올릴 수 있는 크기: 한 번에 10분, 128MB까지.</strong> 분석은 이 PC 안에서만 이루어집니다.</p>
+      <p id="recordHint" class="hint">분석은 이 PC 안에서만 이루어집니다.</p>
     </form>
   </section>
 
@@ -78,8 +79,14 @@
   <section id="result" class="result" aria-label="드럼 악보">
     <div class="result-head no-print">
       <p id="scoreInfo" class="score-info"></p>
-      <p class="hint">자동으로 만든 초안입니다. 아래에서 재생해 연주와 비교해 보세요. 악보를 누르면 그 자리부터 들립니다.</p>
+      <button id="legendToggle" class="btn quiet" type="button" aria-controls="legend" aria-expanded="false">악기 위치 보기</button>
     </div>
+    <div class="score-scroll"><div class="sheet">
+      <h2 id="sheetTitle" class="sheet-title"></h2>
+      <svg id="legend" class="legend" role="img" aria-label="악보 읽는 법: 음표 위치별 악기"></svg>
+      <div id="score"></div>
+    </div></div>
+    <p class="hint no-print">자동으로 만든 초안입니다. 악보를 누르면 그 자리부터 재생해 연주와 비교할 수 있어요.</p>
     <section id="practice" class="practice no-print" aria-labelledby="practiceTitle">
       <div class="practice-head">
         <h2 id="practiceTitle">연주 점검</h2>
@@ -121,37 +128,7 @@
         <p class="hint">표시는 각 줄 아래에 위에서부터 심벌, 하이햇, 탐, 스네어, 킥 순서로 놓입니다. 표시에 손가락이나 마우스를 올리면 몇 ms 어긋났는지 보입니다.</p>
       </div>
     </section>
-    <div class="score-scroll"><div class="sheet">
-      <h2 id="sheetTitle" class="sheet-title"></h2>
-      <svg id="legend" class="legend" role="img" aria-label="악보 읽는 법: 음표 위치별 악기"></svg>
-      <div id="score"></div>
-    </div></div>
-  </section>
-</main>
-
-<div id="dock" class="dock no-print">
-<div id="player" class="player">
-  <button id="play" type="button" class="play" aria-label="재생" disabled>
-    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="icon-play" d="M6 3.5v13l11-6.5z"/><path class="icon-pause" d="M5 3.5h3.6v13H5zM11.4 3.5H15v13h-3.6z"/></svg>
-  </button>
-  <span id="playTime" class="num play-time">0:00</span>
-  <input id="seek" class="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="재생 위치" disabled>
-  <span id="playTotal" class="num play-time">0:00</span>
-  <div class="listen">
-    <div id="sources" class="chips" role="group" aria-label="들을 음원">
-      <button type="button" data-source="original" aria-pressed="true">원곡</button>
-      <button type="button" data-source="drums" aria-pressed="false">드럼만</button>
-      <button type="button" data-source="off" aria-pressed="false">끔</button>
-    </div>
-    <div class="chips">
-      <button id="overlay" type="button" aria-pressed="true">악보 소리</button>
-    </div>
-    <div class="chips">
-      <button id="speed" type="button" class="num" aria-label="재생 속도 바꾸기">1×</button>
-    </div>
-  </div>
-</div>
-<footer id="toolbar" class="toolbar">
+<footer id="toolbar" class="toolbar no-print">
   <form id="gridForm" class="grid-form">
     <div class="field">
       <label for="bpm">빠르기 (BPM)</label>
@@ -191,6 +168,32 @@
     <button id="print" type="button" class="btn primary" disabled>인쇄</button>
   </div>
 </footer>
+  </section>
+</main>
+
+<div id="dock" class="dock no-print">
+<div id="player" class="player">
+  <button id="play" type="button" class="play" aria-label="재생" disabled>
+    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="icon-play" d="M6 3.5v13l11-6.5z"/><path class="icon-pause" d="M5 3.5h3.6v13H5zM11.4 3.5H15v13h-3.6z"/></svg>
+  </button>
+  <span id="playTime" class="num play-time">0:00</span>
+  <input id="seek" class="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="재생 위치" disabled>
+  <span id="playTotal" class="num play-time">0:00</span>
+  <div class="listen">
+    <div id="sources" class="chips" role="group" aria-label="들을 음원">
+      <button type="button" data-source="original" aria-pressed="true">원곡</button>
+      <button type="button" data-source="drums" aria-pressed="false">드럼만</button>
+      <button type="button" data-source="off" aria-pressed="false">끔</button>
+    </div>
+    <div class="chips">
+      <button id="overlay" type="button" aria-pressed="true">악보 소리</button>
+    </div>
+    <div class="chips">
+      <button id="speed" type="button" class="num" aria-label="재생 속도 바꾸기">1×</button>
+    </div>
+  </div>
+</div>
+
 </div>
 <audio id="audio" preload="none"></audio>
 

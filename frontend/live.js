@@ -77,7 +77,7 @@ function renderLayout(){
 function syncTargets(){
   const first=Number($('liveMeasure').value),end=Number($('liveEndMeasure').value);
   const enabled=$('liveLoop').checked;
-  const locked=uploading||(running&&!listening);
+  const locked=uploading||(running&&!listening)||(listening&&!running);
   $('loopToggle').disabled=locked;
   $('loopToggle').setAttribute('aria-pressed',String(enabled));
   $('loopTools').hidden=locked||!(enabled||selectedRange||pendingEnd);
@@ -88,7 +88,7 @@ function syncTargets(){
   $('livePreparation').textContent='준비 '+$('liveLead').value+'마디 → '+first+'마디부터';
   for(const button of document.querySelectorAll('.bar-targets button')){
     const n=Number(button.dataset.bar);
-    button.disabled=uploading||(running&&!listening);
+    button.disabled=locked;
     button.classList.toggle('selected',(pendingEnd?n===pendingEnd:(enabled||selectedRange)&&n===first));
     button.classList.toggle('in-loop',(enabled||selectedRange)&&n>first&&n<=end);
     button.setAttribute('aria-pressed',String(n===pendingEnd||((enabled||selectedRange)&&n>=first&&n<=end)));
@@ -156,8 +156,9 @@ async function seekTo(seconds){
     // Restarting re-renders the score, which reset the scroll to the top; keep the view
     // and let auto-follow take over again right away.
     const pane=document.querySelector('.score-scroll'),keep=pane?.scrollTop??0;
-    await stopListening();await listen(target);
+    await stopListening();await listen(target,paused);
     if(pane){autoScrolling=true;pane.scrollTop=keep;followPausedUntil=0;}
+    return;
   }else{
     const offset=Number($('liveOffset').value);
     const limit=runOptions.loop?Math.min(source.buffer.duration,offset+beatPlan.endTime-beatPlan.startTime):source.buffer.duration;
@@ -208,7 +209,7 @@ const calibration=attachCalibration(document.getElementById('liveSheet'),()=>run
 // Explicit telemetry for headless latency measurement; no server round-trip.
 window.liveTelemetry={paintEvents:[],onsets:[],audioStarted:null,finished:false,scoreNotes:[],cursorSamples:[]};
 async function request(url,options){const r=await fetch(url,options),data=await r.json();if(!r.ok)throw new Error(typeof data.detail==='string'?data.detail:'입력값을 확인해 주세요');return data;}
-function error(e){$('liveError').textContent=e.message||String(e);$('liveError').hidden=false;}
+function error(e){$('liveError').textContent=e.name==='NotAllowedError' ? '브라우저 설정에서 마이크를 허용하거나 녹음 파일을 선택해 주세요.' : e.message||String(e);$('liveError').hidden=false;}
 async function action(fn){try{$('liveError').hidden=true;await fn();}catch(e){error(e);}}
 function busy(value){
   document.body.classList.toggle('active-session',value);
@@ -227,7 +228,7 @@ async function references(){
   else if(!rows.length)$('emptyHint').textContent='PDF 악보를 올려 확정하거나, 녹음 파일로 악보를 먼저 만들어 주세요.';
 }
 async function loadReference(id){
-  if(!id){reference=null;xmlDocument=null;barStarts=[];renderer=null;$('liveScore').replaceChildren();$('liveControls').hidden=true;return;}
+  if(!id){history.replaceState({},'', '/live.html');reference=null;xmlDocument=null;barStarts=[];renderer=null;$('liveScore').replaceChildren();$('liveControls').hidden=true;return;}
   reference=await request(`/api/jobs/${id}`);scoreData=await request(`/api/jobs/${id}/events.json`);
   const r=await fetch(`/api/jobs/${id}/score.musicxml`);if(!r.ok)throw new Error('기준 악보를 불러오지 못했어요');
   xmlDocument=new DOMParser().parseFromString(await r.text(),'application/xml');for(const words of xmlDocument.querySelectorAll('direction words'))words.closest('direction').remove();
@@ -374,14 +375,14 @@ async function begin(microphone,continuation=false,seek=null){
   $('liveLoopStatus').textContent=loop?`${cycle+1}회차 · ${bpm} BPM · ${measure}~${end}마디`:'';
 }
 async function detail(file){
-  uploading=true;busy(true);$('liveStatus').textContent='악기까지 보는 최종 결과를 점검하고 있습니다';const data=new FormData();data.append('file',file);
+  uploading=true;busy(true);$('liveDetailStatus').textContent='악기까지 보는 최종 결과를 점검하고 있습니다';const data=new FormData();data.append('file',file);
   try {const started=await request(`/api/jobs/${reference.id}/practice`,{method:'POST',body:data});
     for(;;){const state=await request(started.status_url);if(state.status==='failed')throw new Error(state.error);if(state.status==='done'){
       const result=state.result,s=result.summary;$('liveFinal').hidden=false;$('liveFinal').textContent=`악기까지 보는 최종 결과: 맞음 ${s.ok||0}, 빠름 ${s.early||0}, 늦음 ${s.late||0}, 안 침 ${s.missed||0} · 연주 ${result.played_bpm.toFixed(1)} BPM`;
       visibleNotes.clear();result.notes.forEach((n,index)=>visibleNotes.set(index,{...n,index}));drawMarks();window.liveTelemetry.precise={id:state.id,summary:s};break;}
       await new Promise(resolve=>setTimeout(resolve,500));}
     $('liveStatus').textContent='정밀 점검을 마쳤습니다';
-  }finally{uploading=false;busy(false);}
+  }finally{$('liveDetailStatus').textContent='';uploading=false;busy(false);}
 }
 async function finish(submit,repeat=false){
   if(!running)return;
@@ -402,7 +403,7 @@ async function finish(submit,repeat=false){
   await preview(false,true);
   if(submit&&$('liveDetailed').checked&&inputFile)await detail(inputFile);
 }
-async function listen(seek=null){
+async function listen(seek=null,startPaused=false){
   if(running||uploading||!reference)return;
   if(calibration.busy)throw new Error('지연 보정이 끝난 뒤 시작해 주세요.');
   const loop=$('liveLoop').checked,measure=Number($('liveMeasure').value),end=loop?Number($('liveEndMeasure').value):barStarts.length;
@@ -412,7 +413,8 @@ async function listen(seek=null){
       !Number.isInteger(lead)||lead<0||lead>4||!Number.isFinite(bpm)||bpm<20||bpm>400)
     throw new Error('시작·끝 마디와 준비 마디, BPM을 확인해 주세요.');
   const training=trainingOptions($('liveSoundBars').value,$('liveSilentBars').value);
-  listening=true;busy(true);
+  listening=true;busy(true);syncTargets();
+  $('liveDetailStatus').textContent='악보 소리를 준비하고 있어요';
   try{
     await openAudio(false);await preview();
     node=null;source=null;follower=null;beatClock=null;visibleNotes.clear();
@@ -471,7 +473,7 @@ async function listen(seek=null){
     };
     function cursor(){
       if(!running)return;
-      const now=heardNow(ctx);
+      const now=ctx.state==='suspended'?ctx.currentTime:heardNow(ctx);
       const lap=upcoming&&now>=upcoming.from?upcoming:previous&&now<active.from?previous:active;
       const plan=lap.plan,first=barStarts[lap.start-1];
       const count=plan.now(Math.max(now,plan.at(plan.first).time));
@@ -490,11 +492,19 @@ async function listen(seek=null){
       frame=requestAnimationFrame(cursor);
     }
     const countTime=lead*barStarts[measure-1].length*15/bpm;
-    active=prepareLap(ctx.currentTime+.15-(seek===null?0:countTime+seek-scoreSeconds(measure)),1,measure,end,bpm,lead,loop);
+    if(startPaused){
+      await ctx.suspend();
+      $('livePause').textContent='계속 재생';
+    }
+    // A suspended clock can schedule at its exact current time. A running
+    // device needs the normal lead time to get audio into its output buffer.
+    const from=ctx.currentTime+(startPaused?0:.15)-(seek===null?0:countTime+seek-scoreSeconds(measure));
+    active=prepareLap(from,1,measure,end,bpm,lead,loop);
     beatPlan=active.plan;running=true;busy(true);syncTargets();
     $('liveStatus').textContent='듣기 중에는 점검하지 않아요';$('liveFinal').hidden=true;$('liveGap').textContent='—';
     update();timer=setInterval(update,25);cursor();
   }catch(e){await stopListening();throw e;}
+  finally{$('liveDetailStatus').textContent='';}
 }
 async function stopListening(){
   highlightNotes(null);running=false;clearInterval(timer);cancelAnimationFrame(frame);
@@ -586,6 +596,19 @@ $('liveSeek').onpointerup=$('liveSeek').onpointercancel=()=>{scrubbing=false;};
 $('liveSeek').onchange=()=>{const position=Number($('liveSeek').value);scrubbing=false;transport(()=>seekTo(position));};
 $('quickPlay').onclick=()=>transport(()=>pedalMode==='listen'?listen():startPractice(pedalMode));
 const dockKey='drumscribe.practice.dockExpanded';
+const previousPage = document.referrer && new URL(document.referrer);
+if (previousPage && previousPage.origin === location.origin && history.length > 1 &&
+    ['/', '/index.html', '/scores.html', '/beat.html'].includes(previousPage.pathname)) {
+  const back = document.querySelector('.back-link');
+  back.href = previousPage.href;
+  back.textContent = '‹ 뒤로';
+  back.setAttribute('aria-label', '이전 화면으로 돌아가기');
+  back.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.back();
+  });
+}
 function setDockExpanded(expanded){
   $('dockOptions').hidden=!expanded;
   $('dockToggle').textContent=expanded?'접기':'펼치기';

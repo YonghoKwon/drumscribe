@@ -72,9 +72,10 @@
 @media (prefers-color-scheme: dark) {
   .stand { --floor:#171c22; --ink:#f0f1f1; --paper:#252c35; --ink-soft:#c4c8ce; --line:#48505a; --stage-bg:#1b2128; color-scheme:dark; background:var(--floor); color:var(--ink); }
   .stand .score-scroll { background:#fff; }
-  .stand #liveScore { color:#121518; color-scheme:light; }
+  .stand #liveScore { --ink:#14171c; color:#121518; color-scheme:light; }
   .stand .transport .btn { color:#fff; }
   .stand .transport :is(.btn.go,.btn.stop) { color:#15181e; background:#eed39a; }
+  .stand .transport .btn:disabled { color:#adb5bf; background:transparent; }
 }
 
 .timeline.looping input::-webkit-slider-runnable-track {

@@ -1,6 +1,7 @@
 ﻿<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#edeff2">
-<title>연주 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261118l"><link rel="stylesheet" href="/scores.css?v=20261118l"><link rel="stylesheet" href="/app-shell.css?v=20261118l"><link rel="stylesheet" href="/live.css?v=20261118l">
-<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261118l"></script><script defer src="/ui.js?v=20261118l"></script><script type="module" src="/live.js?v=20261118l"></script></head>
+<link rel="icon" href="/favicon.svg">
+<title>연주 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261118u1"><link rel="stylesheet" href="/scores.css?v=20261118u1"><link rel="stylesheet" href="/app-shell.css?v=20261118u1"><link rel="stylesheet" href="/live.css?v=20261118u1">
+<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261118u1"></script><script defer src="/ui.js?v=20261118u1"></script><script type="module" src="/live.js?v=20261118u1"></script></head>
 <body class="stand">
 <main class="practice-page">
   <div class="practice-head">
@@ -11,7 +12,7 @@
   <p id="liveError" class="error" role="alert" hidden></p>
 
   <section class="stage" aria-label="지금 박과 두 막대 간격">
-    <a class="back-link" href="/scores.html" aria-label="악보 목록으로 돌아가기">‹ 뒤로</a>
+    <a class="back-link" href="/scores.html" aria-label="악보 목록 열기">‹ 악보</a>
     <div class="count" data-source="liveCount">
       <div class="count-dots" aria-hidden="true"></div>
       <p class="count-label" role="status"><strong id="liveCountBar">준비</strong> · <span id="liveCount">—</span></p>
@@ -25,6 +26,7 @@
 
   </section>
 
+  <p id="liveDetailStatus" class="hint" role="status"></p>
   <p id="liveFinal" class="practice-summary" hidden></p>
   <div class="score-scroll"><div class="settings"><div id="liveScore"></div></div></div>
   <p id="liveSilentResult" class="hint"></p>
@@ -50,7 +52,7 @@
   </div>
   <div id="dockOptions" hidden>
     <div class="dock-actions">
-      <div class="file"><label class="btn" for="liveFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="label-long">녹음 파일</span></label><input id="liveFile" class="visually-hidden" type="file" accept="audio/*,.mp4,.m4a,.webm"><span id="liveFileName" class="hint"></span></div>
+      <div class="file"><label class="btn" for="liveFile" aria-label="녹음 파일 선택"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="label-long">녹음 파일</span></label><input id="liveFile" class="visually-hidden" type="file" accept="audio/*,.mp4,.m4a,.webm"><span id="liveFileName" class="hint"></span></div>
       <button id="liveListen" class="btn go" type="button">들어 보기</button>
       <button id="livePlay" class="btn go" type="button" disabled>파일 재생</button>
       <button id="liveMic" class="btn go" type="button">마이크</button>
@@ -83,7 +85,7 @@
       <label class="row"><span>클릭 끊김<small>끊기 훈련, 0이면 계속</small></span><input id="liveSilentBars" type="number" min="0" max="16" value="0" aria-label="클릭 끊김 마디 수"></label>
     </fieldset>
     <fieldset><legend>구간 반복</legend>
-      <p class="hint">악보에서 시작 마디와 끝 마디를 차례로 누르세요. 같은 마디를 두 번 누르면 한 마디만 반복해요. 반복 중 새로 고른 구간은 다음 회부터 들어요.</p>
+      <p class="hint">악보에서 시작 마디와 끝 마디를 차례로 누르세요. 같은 마디를 두 번 누르면 한 마디만 반복해요. 반복 듣기 중에 구간이나 빠르기를 바꾸면 선택한 시작 마디부터 바로 다시 들어요.</p>
       <label class="row"><span>구간 반복</span><input id="liveLoop" type="checkbox"></label>
       <label class="row"><span>듣기에서 매번 준비 마디</span><input id="repeatLead" type="checkbox"></label>
       <label class="row"><span>끝 마디</span><input id="liveEndMeasure" type="number" min="1" value="1"></label>

@@ -400,8 +400,14 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                    min(abs(c['x0']-char['x1']),abs(c['x1']-char['x0']))<space*.35 for c in page.chars):continue
             cx=(char['x0']+char['x1'])/2
             candidates=[h for h in bar['hits'] if h['instrument'] not in ('kick','pedal_hat') and abs(h['source_xy'][0]-cx)<space+max(0,char['x1']-char['x0'])/2]
+            if char['text'] in ('L', 'R'):
+                columns = sorted({h['group_x'] for h in candidates}, key=lambda x: abs(x-cx))
+                if not columns or (len(columns)>1 and abs(columns[1]-cx)-abs(columns[0]-cx)<.2*space):
+                    _review(bar,'손순서 글자에 대응하는 음표 열을 확인해 주세요',x=cx)
             if candidates:
                 nearest=min(candidates,key=lambda h:(abs(h['source_xy'][0]-cx), h['source_xy'][1]))
+                if nearest.get('sticking') is not None:
+                    _review(bar,'같은 음표에 겹친 연주 표지를 확인해 주세요',x=cx)
                 nearest['sticking']=char['text']
                 if char['text'] == 'M' and abs(nearest['source_xy'][0]-cx) >= space:
                     _review(bar,'음표에서 옆으로 떨어진 M의 뮤트 대상을 확인해 주세요',x=cx)

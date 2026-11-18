@@ -179,8 +179,9 @@ def compare_bar(bar, target):
     return performance, "ambiguous instrument" if any(len(h[4]) > 1 for h in wanted) else "exact"
 
 
-def evaluate(score, ref):
-    hands = [d for d in ref.get("directions", []) if isinstance(d, dict) and d.get("text") in ("L", "R")]
+def measures_with_hand_directions(ref):
+    hands = [d for d in ref.get("directions", []) if isinstance(d, dict)
+             and re.fullmatch(r"[LR](?:\s+[LR])*", d.get("text", "").strip())]
     measures = ref["measures"]
     if hands:
         measures = [dict(m, hand_directions=[]) for m in measures]
@@ -188,8 +189,23 @@ def evaluate(score, ref):
         for d in hands:
             bar, start = d["from"]
             end_bar, end = d["through"]
-            by_number[bar]["hand_directions"].append((d["text"], fraction(start),
-                                                       fraction(end) if end_bar == bar else (end_bar, fraction(end))))
+            letters = d["text"].split()
+            target = by_number[bar]
+            first, last = fraction(start), fraction(end)
+            if len(letters) > 1 and bar == end_bar:
+                # Only the independent reference supplies the rhythmic columns.
+                positions = sorted({fraction(h["nominal"]) for h in target["heads"]
+                                    if not h["grace_to"] and first <= fraction(h["nominal"]) <= last})
+                if (len(positions) == len(letters) and positions[0] == first and positions[-1] == last):
+                    target["hand_directions"].extend((letter, pos, pos) for letter, pos in zip(letters, positions))
+                    continue
+            # An unresolved span remains an explicit, unmatched obligation.
+            target["hand_directions"].append((d["text"].strip(), first, last if end_bar == bar else (end_bar, last)))
+    return measures
+
+
+def evaluate(score, ref):
+    measures = measures_with_hand_directions(ref)
     index = {m["source_bar"]: i for i, m in enumerate(measures)}
     unique = {b["source_measure"]: b for b in score["bars"]}
     states = [compare_bar(unique.get(i+1), measures[i] if i < len(measures) else None)

@@ -64,10 +64,10 @@ def stats(score, ref, ev):
                 hats=[tp,predicted,wanted])
 
 
-def run(task):
+def run(task, output=None, statistics=stats):
     tag, key, original, reference, level, seed, cache = task
     cv2.setNumThreads(1)
-    folder = OUT/tag/key/level
+    folder = (output or OUT)/tag/key/level
     path = cache/'scan.pdf'
     if not path.is_file():
         write(cache/'geometry.json', prior.raster_pdf(original, path, level, seed))
@@ -80,7 +80,7 @@ def run(task):
         write(folder/'score.json', score)
     ev = prior.evaluate(score, ref)
     row = {k:ev[k] for k in ('p1','position_onset','performance','notation','total')}
-    row.update(stats(score,ref,ev), elapsed=elapsed, stages=stages, sha256=sha(path))
+    row.update(statistics(score,ref,ev), elapsed=elapsed, stages=stages, sha256=sha(path))
     write(folder/'result.json',row)
     return key,level,row['notation'],row['correct_flag'],row['silent'],row['hats']
 
@@ -99,13 +99,13 @@ def development(tag, keys, levels):
             yield tag,*row,level,1500+10*i,cache
 
 
-def confirm(commit):
+def confirm(commit, group="ms3-holdout14", runner=run):
     head = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     if os.environ.get('S4_BASELINE') or head != commit or subprocess.check_output(['git','status','--porcelain','--','backend','frontend','scripts']):
         raise ValueError('Clean pinned implementation required')
-    marker = s3.ROOT/'ms3-holdout14-prep-done.json'
+    marker = s3.ROOT/(group+'-prep-done.json')
     manifest = load(marker)
-    rows = list(s3.pairs('ms3-holdout14'))
+    rows = list(s3.pairs(group))
     for _,pdf,ref in rows:
         source = load(ref)['source_pdf']
         if (sha(ref) != manifest['sha256'][ref.relative_to(s3.ROOT).as_posix()] or
@@ -121,12 +121,26 @@ def confirm(commit):
         for level in ('weak','medium'):
             folder = OUT/'confirm'/row[0]/level
             try:
-                print(run(('confirm',*row,level,1500+10*i,folder)),flush=True)
+                print(runner(('confirm',*row,level,1500+10*i,folder)),flush=True)
             except Exception:
                 failures.append((row[0],level))
                 write(folder/'failure.json',dict(error=traceback.format_exc()))
     if failures:
         raise RuntimeError(f'Unmeasured confirmation cases: {failures}')
+
+
+def real():
+    prior.OUT = OUT
+    sys.argv[1:] = ['real']
+    prior.main()
+    score = load(OUT/'real.json')
+    ref = load(s3.ROOT/'talkfile-ref-v2/geudae.reference.json')
+    ev = prior.evaluate(score,ref)
+    row = load(OUT/'real-result.json')
+    if (row['position_onset'],row['performance'],row['notation']) != (ev['position_onset'],ev['performance'],ev['notation']):
+        raise ValueError('Photograph and engraving reference disagree on visit totals')
+    row.update(stats(score,ref,ev),elapsed=load(OUT/'real-elapsed.json'),stages=load(OUT/'real-times.json'))
+    write(OUT/'real-result.json',row)
 
 
 if __name__ == '__main__':
@@ -141,17 +155,7 @@ if __name__ == '__main__':
     if args.tag == 'confirm':
         confirm(args.commit)
     elif args.tag == 'real':
-        prior.OUT = OUT
-        sys.argv[1:] = ['real']
-        prior.main()
-        score = load(OUT/'real.json')
-        ref = load(s3.ROOT/'talkfile-ref-v2/geudae.reference.json')
-        ev = prior.evaluate(score,ref)
-        row = load(OUT/'real-result.json')
-        if (row['position_onset'],row['performance'],row['notation']) != (ev['position_onset'],ev['performance'],ev['notation']):
-            raise ValueError('Photograph and engraving reference disagree on visit totals')
-        row.update(stats(score,ref,ev),elapsed=load(OUT/'real-elapsed.json'),stages=load(OUT/'real-times.json'))
-        write(OUT/'real-result.json',row)
+        real()
     else:
         with ProcessPoolExecutor(args.workers) as pool:
             for result in pool.map(run, development(args.tag,args.keys,args.levels)):

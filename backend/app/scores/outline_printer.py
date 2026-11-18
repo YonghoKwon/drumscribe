@@ -132,9 +132,16 @@ def read_bar(page, staff, symbols, hat_position, signature):
     s=staff['space'];stems=_stems(page,staff)
     silent=any(abs(staff['top']-r['top'])<.3 for r in getattr(page,'outline_silent',[]))
     count=multirest(page,staff)
+    if count and getattr(page,'scan_geometry',False):
+        attacks = [h for h in symbols if h['code'] in HEADS and h.get('scan_detector') == 'masked-template'
+                   and staff['x0'] < h['x'] < staff['x1'] and staff['top']-s <= h['y'] <= staff['bottom']+s]
+        if attacks and max(h['x'] for h in attacks)-min(h['x'] for h in attacks) > 4*s:
+            # A beam above several independent attack columns is not an H-rest.
+            count = None
     if silent or count:
-        bar=_read_bar(page,staff,[],hat_position,signature)
-        n,d=map(int,signature.split('/'));duration=F(n*4,d)
+        controls = [g for g in symbols if 0xE080 <= g['code'] <= 0xE089] if getattr(page,'scan_geometry',False) else []
+        bar=_read_bar(page,staff,controls,hat_position,signature)
+        n,d=map(int,bar['time_signature'].split('/'));duration=F(n*4,d)
         bar.update(duration_quarters=str(duration),duration_valid=True,
                    rhythm=[dict(x=(staff['x0']+staff['x1'])/2,position='0',duration=str(duration),beams=0,heads=0,voice=1)],review=[])
         if count:bar['multi_measure_rest']=count

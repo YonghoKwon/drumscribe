@@ -154,7 +154,8 @@ function makePlan(measure,end,bpm,startTime,lead,training){
 function prepareAudio(plan,measure,end,play){
   const clicks=new ClickScheduler(ctx,plan,time=>node?.port.postMessage({type:'click',time}),clickGain);
   const last=barStarts[end-1];
-  const pump=play?scoreSchedule(scoreData.events,plan,barStarts[measure-1].tick,last.tick+last.length,play):null;
+  const traced=play&&((hit,time)=>{const log=window.liveTelemetry.scoreNotes;if(log&&log.length<4000)log.push({time,tick:hit.grid_tick+(hit.subtick??0)/2});return play(hit,time);});
+  const pump=play?scoreSchedule(scoreData.events,plan,barStarts[measure-1].tick,last.tick+last.length,traced):null;
   return {plan,clicks,pump};
 }
 function soundPlan(measure,end,play){
@@ -178,7 +179,7 @@ let running=false,follower,runToken=0,frame,timer,startAt=0,uploading=false,reco
 let markRevision=-1,pendingPaint=[],visibleNotes=new Map(),lastLost=false;
 const calibration=attachCalibration(document.getElementById('liveSheet'),()=>running);
 // Explicit telemetry for headless latency measurement; no server round-trip.
-window.liveTelemetry={paintEvents:[],onsets:[],audioStarted:null,finished:false};
+window.liveTelemetry={paintEvents:[],onsets:[],audioStarted:null,finished:false,scoreNotes:[],cursorSamples:[]};
 async function request(url,options){const r=await fetch(url,options),data=await r.json();if(!r.ok)throw new Error(typeof data.detail==='string'?data.detail:'입력값을 확인해 주세요');return data;}
 function error(e){$('liveError').textContent=e.message||String(e);$('liveError').hidden=false;}
 async function action(fn){try{$('liveError').hidden=true;await fn();}catch(e){error(e);}}
@@ -386,7 +387,7 @@ async function listen(seek=null){
   try{
     await openAudio(false);await preview();
     node=null;source=null;follower=null;beatClock=null;visibleNotes.clear();
-    window.liveTelemetry={onsets:[],paintEvents:[],finished:false};
+    window.liveTelemetry={onsets:[],paintEvents:[],finished:false,scoreNotes:[],cursorSamples:[]};
     const first=barStarts[measure-1],countTime=lead*first.length*15/bpm;
     clickGain=outputGain('clickVolume');scoreGain=outputGain('scoreVolume');
     const play=await makeKit();
@@ -420,6 +421,7 @@ async function listen(seek=null){
       referenceTick=first.tick+(segment?segment.beat*4+(now-segment.time)*segment.bpm/15:(now-beatPlan.startTime)*bpm/15);
       $('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?'준비':count.measure+'마디';
       $('livePosition').textContent=$('liveCountBar').textContent;$('liveBpm').textContent=(segment?.bpm??bpm).toFixed(1);
+      {const log=window.liveTelemetry.cursorSamples;if(log&&log.length<20000)log.push({ctxTime:ctx.currentTime,shown:now,tick:referenceTick});}
       drawMarks(referenceTick);followRow(referenceTick);
       showTime(scoreSeconds(measure)+Math.max(0,now-beatPlan.startTime),scoreSeconds(barStarts.length+1),count.measure);
       frame=requestAnimationFrame(cursor);
@@ -520,13 +522,13 @@ showCursorDelay();
 $('cursorDelay')?.addEventListener('input',event=>{cursorDelayMs=Number(event.target.value)||0;showCursorDelay();try {localStorage.setItem(cursorDelayKey,String(cursorDelayMs));} catch {}});
 // iOS Safari advances currentTime in coarse steps and its output timestamps jump,
 // which made the bar shake. Interpolate between steps with performance.now(),
-// keep a fixed output latency per context, and never step backwards by a few ms.
+// and never step backwards by a few ms.
 let clockAnchor=null,lastHeard=-Infinity,fixedLatency=null,latencyFor=null;
 function heardNow(audio){
   const t=audio.currentTime,p=performance.now()/1000;
   if(!clockAnchor||clockAnchor.audio!==audio||t!==clockAnchor.t||p-clockAnchor.p>.25)clockAnchor={audio,t,p};
   let now=clockAnchor.t+Math.min(p-clockAnchor.p,.1);
-  if(latencyFor!==audio){latencyFor=audio;fixedLatency=(audio.outputLatency||0)+(audio.baseLatency||0);lastHeard=-Infinity;}
+  if(latencyFor!==audio){latencyFor=audio;fixedLatency=0;lastHeard=-Infinity;} // reported output latency over-corrected on iOS Safari (bar lagged ~half a beat); only the viewer's own adjustment applies
   let heard=now-fixedLatency-cursorDelayMs/1000;
   if(heard<lastHeard&&lastHeard-heard<.15)heard=lastHeard;
   lastHeard=heard;

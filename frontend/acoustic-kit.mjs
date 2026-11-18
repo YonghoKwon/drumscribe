@@ -88,10 +88,12 @@ export async function prepareKit(ctx, output, kind, instruments) {
     bank.set(name,await buffers.get(key));
   }
   const master=ctx.createDynamicsCompressor();
-  master.threshold.value=-13; master.ratio.value=8; master.attack.value=.002;
+  // Phone speakers need loudness: compress more, add make-up gain, then soft-limit peaks.
+  master.threshold.value=-26; master.knee.value=6; master.ratio.value=6; master.attack.value=.003; master.release.value=.12;
+  const makeup=ctx.createGain(); makeup.gain.value=2.6;
   const limiter=ctx.createWaveShaper();
-  limiter.curve=Float32Array.from({length:2049},(_,i)=>.96*Math.tanh((i/1024-1)*1.6));
-  master.connect(limiter).connect(output);
+  limiter.curve=Float32Array.from({length:2049},(_,i)=>.97*Math.tanh((i/1024-1)*1.25));
+  master.connect(makeup).connect(limiter).connect(output);
   const room=ctx.createConvolver(), wet=ctx.createGain();
   const impulse=ctx.createBuffer(2,Math.ceil(rate*.12),rate);
   for(let channel=0;channel<2;channel++){

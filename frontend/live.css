@@ -90,3 +90,8 @@
   .stand .transport .file .hint { max-width:64px; }
   .stand .transport:has(#dockOptions:not([hidden])) .timeline output { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }
+
+#loopTools { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:4px; }
+#rangeSpeed { min-height:44px; min-width:60px; }
+#loopToggle[aria-pressed=true] { box-shadow:inset 0 -4px var(--brass); }
+.stand .transport:has(#loopTools:not([hidden])) { display:block; }

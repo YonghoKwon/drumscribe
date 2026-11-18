@@ -535,11 +535,18 @@ function syncLoop(){
   if($('liveLoop').checked)selectedRange=true;
   refreshUpcoming?.();syncTargets();
 }
-$('loopToggle').onclick=()=>{$('liveLoop').checked=!$('liveLoop').checked;syncLoop();};
-$('rangeClear').onclick=()=>{
+// Turning loop listening off (초기화 or the 반복 toggle) clears the range and, while
+// listening, restarts the whole score from the first bar at the normal speed.
+function resetLoop(){
   selectedRange=false;$('liveLoop').checked=false;
   $('liveMeasure').value=1;$('liveEndMeasure').value=barStarts.length;syncLoop();
-};
+  if(listening)return seekTo(0);
+}
+$('loopToggle').onclick=()=>action(async()=>{
+  if($('liveLoop').checked)return resetLoop();
+  $('liveLoop').checked=true;syncLoop();
+});
+$('rangeClear').onclick=()=>action(resetLoop);
 $('rangeListen').onclick=()=>transport(()=>{
   $('liveLoop').checked=true;syncLoop();pedalMode='listen';
   if(!listening)return listen();

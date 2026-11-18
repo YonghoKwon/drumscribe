@@ -326,7 +326,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             slashed=any(line['x0']<stem['x0']<line['x1'] and
                         space*.5<line['width']<space*2 and space*.4<line['height']<space*1.5 and
                         stem['top']<=(line['top']+line['bottom'])/2<=stem['bottom'] for line in page.lines)
-            if not slashed and any(p['x0']-space*1.5<=h['x']<=p['x1'] and h['size']>=space*3.3 for p in attached for h in heads):small=False
+            if not slashed and not all(h.get('scan_grace') for h in hs) and any(p['x0']-space*1.5<=h['x']<=p['x1'] and h['size']>=space*3.3 for p in attached for h in heads):small=False
         if small:
             grace.extend(dict(h,slashed=slashed) for h in hs); continue
         bar['rhythm'].append(dict(x=x,position=str(cursor),duration=str(duration),beams=beams,heads=len(hs)))

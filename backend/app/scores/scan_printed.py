@@ -15,7 +15,20 @@ def has_long_rest(binary, systems):
             # A full-width middle staff line is thin; the H-rest has a thick
             # central band, separated from the two neighbouring staff lines.
             thick=np.sum(roi>0,axis=1)>roi.shape[1]*.65
-            if np.count_nonzero(thick)>g*.28:return True
+            if np.count_nonzero(thick)>g*.28:
+                # A blurred staff line is thick too. The H-rest band ends
+                # inside the staff, with a vertical cap crossing each end.
+                thickness=(roi>0).sum(axis=0)
+                band=np.flatnonzero(thickness>max(g*.30,np.percentile(thickness,3)+g*.10))
+                runs=np.split(band,np.flatnonzero(np.diff(band)>1)+1)
+                for run in runs:
+                    if len(run)<roi.shape[1]*.60 or run[0]<g or run[-1]>roi.shape[1]-g*.5:continue
+                    caps=[]
+                    for end in (run[0],run[-1]):
+                        x=int(staff['x0'])+end
+                        patch=binary[round(y-g*.7):round(y+g*.7)+1,round(x-g*.35):round(x+g*.35)+1]
+                        caps.append(patch.size and np.max(np.sum(patch>0,axis=0))>g*.80)
+                    if all(caps):return True
     return False
 
 
@@ -25,7 +38,7 @@ def flatten(binary, systems):
     tracks=[]
     for staff in systems:
         g=staff['space']; offsets=[]
-        lo=max(0,round(staff['top']-g));hi=min(height,round(staff['bottom']+g))
+        lo=max(0,round(staff['top']-2*g));hi=min(height,round(staff['bottom']+2*g))
         # Only near-horizontal normals can describe these long staff lines.
         peaks = cv2.HoughLines(binary[lo:hi], 1, np.pi/7200, round(width*.23),
                                min_theta=np.pi/2-.035, max_theta=np.pi/2+.035)
@@ -36,9 +49,17 @@ def flatten(binary, systems):
         yy,xx=np.indices((hi-lo,width),dtype=np.float32)
         local=cv2.remap(binary,np.float32(xx),np.float32(yy+lo+affine[None,:]),cv2.INTER_NEAREST,borderValue=0)
         local_horizontal=cv2.morphologyEx(local,cv2.MORPH_OPEN,np.ones((1,41),np.uint8))
+        # Coarse five-line correlation keeps a curved system edge in view
+        # when it drifts by more than half a space from the central baseline.
+        shifts=np.arange(-round(g*1.4),round(g*1.4)+1)
+        evidence=cv2.blur(np.float32(local_horizontal>0),(max(5,round(2*g)),3))
+        scores=sum(evidence[np.clip(round(row)-lo+shifts,0,hi-lo-1)]
+                   for row in staff['rows'])
+        coarse=shifts[np.argmax(scores-abs(shifts[:,None])/g*.15,axis=0)]
         for row in staff['rows']:
-            a,b=max(lo,round(row-g*.48)),min(hi,round(row+g*.48)+1)
+            a,b=max(lo,round(row-1.9*g)),min(hi,round(row+1.9*g)+1)
             ink=np.float32(local_horizontal[a-lo:b-lo]>0)
+            ink *= abs(np.arange(a,b)[:,None]-row-coarse[None,:])<=g*.46
             weights=ink.sum(axis=0)
             yy=np.arange(a,b,dtype=np.float32)[:,None]
             valid=weights>0
@@ -72,6 +93,18 @@ def clean_symbols(symbols,lines,systems):
             # Percussion clefs occupy the first two spaces. Their two upright
             # strokes are not a cymbal, slash head or a rhythmic event.
             if symbol['x']*3<staff['x0']+g*3*3:continue
+            if code == 0xE0A4 and symbol['size'] <= g*3.65:
+                # A small grace head precedes a full-size head at the same
+                # pitch, with its own short staff-crossing stem.
+                attached = [l for l in lines if 1.8*g < l['height'] < 2.85*g
+                            and abs(l['x0']-symbol['x']-symbol['width']) < g*.45
+                            and abs(l['bottom']-symbol['y']) < g*.65]
+                following = any(h['code']==code and h['size']>g*3.8
+                                and g < h['x']-symbol['x'] < g*2.8
+                                and abs(h['y']-symbol['y']) < g*.3 for h in symbols)
+                if attached and following:
+                    symbol['size'] = min(symbol['size'], g*3.2)
+                    symbol['scan_grace'] = True
         elif code in FLAGS:
             # Generic component cuts often turn a head or lyric into a flag.
             # A flag must project from the free endpoint, outside staff ink.
@@ -104,7 +137,7 @@ def matched_rests(binary,systems,symbols):
                 size=g*4*factor;scale=size/128;a,b,c,d=item['bbox']
                 width,height=max(2,round((c-a)*scale)),max(2,round((d-b)*scale))
                 kernel=cv2.resize(item['shape'],(width,height),interpolation=cv2.INTER_LINEAR)
-                for offset in (-.15,0,.15):
+                for offset in (-.25,-.12,0,.12,.25):
                     origin=staff['top']+g*(2+offset);top=round(origin+b*scale)
                     if top<0 or top+height>=binary.shape[0]:continue
                     valid=np.ones_like(kernel,np.float32)
@@ -115,7 +148,7 @@ def matched_rests(binary,systems,symbols):
                     overlap=cv2.matchTemplate(obs,expected,cv2.TM_CCORR)[0]
                     ink=cv2.matchTemplate(obs,valid,cv2.TM_CCORR)[0]
                     q=2*overlap/(ink+expected.sum()+1e-6)
-                    peaks=np.flatnonzero((q>.82)&(q>=cv2.dilate(q[None,:],np.ones((1,7),np.uint8))[0]-1e-6))
+                    peaks=np.flatnonzero((q>.78)&(q>=cv2.dilate(q[None,:],np.ones((1,7),np.uint8))[0]-1e-6))
                     for x in peaks:
                         gx=left+x-a*scale
                         if any(h['code']in HEADS and abs(h['x']*3-gx)<g*1.2 and abs(h['y']*3-origin)<g*2 for h in symbols):continue
@@ -123,6 +156,22 @@ def matched_rests(binary,systems,symbols):
     kept=[]
     for rest in sorted(result,key=lambda s:s['scan_error']):
         if any(abs(s['x']-rest['x'])<rest['size']*.2 and abs(s['y']-rest['y'])<rest['size']*.3 for s in kept):continue
+        if rest['code']==0xE4E6:
+            staff=min(systems,key=lambda s:abs((s['top']+2*s['space'])-rest['y']*3))
+            g=staff['space']
+            bulbs=[]
+            for level in (1.5,2.5):
+                y=round(staff['top']+g*level)
+                left=max(0,round(rest['x']*3-g))
+                band=binary[y-round(g*.16):y+round(g*.16)+1,left:round(rest['x']*3+1.5*g)]
+                columns=np.flatnonzero(np.mean(band>0,axis=0)>.70)
+                runs=[r for r in np.split(columns,np.flatnonzero(np.diff(columns)>1)+1) if len(r)]
+                for bulb,shaft in zip(runs,runs[1:]):
+                    if .38*g<len(bulb)<.8*g and len(shaft)<.32*g and shaft[0]-bulb[-1]<.7*g:
+                        bulbs.append(np.mean(bulb))
+                        break
+            if len(bulbs)==2 and .08*g<bulbs[0]-bulbs[1]<.55*g:
+                rest['code']=0xE4E7
         kept.append(rest)
     return kept
 
@@ -185,7 +234,7 @@ def align_voices(staff,voices):
             bar['review'].append(dict(reason='생략된 보조 성부 쉼표를 완전한 성부의 가로 위치에 맞췄어요. 확인해 주세요',source='scan-voice'))
 
 
-def silence(binary,systems):
+def silence(binary,systems,music_digits=False):
     """Read H-rest digits and hanging whole rests from their original ink."""
     from .scan import _components,_classify
     rests=[];whole=[]
@@ -208,9 +257,13 @@ def silence(binary,systems):
             digits=[]
             for dx,dy,dw,dh,_,part in _components(binary[ta:tb,x0:x1]):
                 if not g*.8<dh<g*2.5 or not g*.3<dw<g*2:continue
-                match=_classify(part,g,set(map(ord,'0123456789')))
+                codes=set(map(ord,'0123456789'))
+                if music_digits:
+                    codes.update(range(0xe080,0xe08a))
+                match=_classify(part,g,codes)
                 if match and match[0]<.4 and abs((x0+dx+dw/2)-(x0+x1)/2)<g*5:
-                    digits.append((x0+dx,chr(match[1]['code']),match[0]))
+                    code=match[1]['code']
+                    digits.append((x0+dx,str(code-0xe080) if code>=0xe080 else chr(code),match[0]))
             if digits:
                 digits.sort();count=int(''.join(d[1] for d in digits))
                 if 1<count<=128:rests.append(dict(top=staff['top']/3,x0=x0/3,x1=x1/3,count=count,digits=digits))
@@ -230,20 +283,41 @@ def beam_count(binary,stem,space,heads):
     head_y=float(np.mean([h['y'] for h in heads]))*3
     end=max((stem['top']*3,stem['bottom']*3),key=lambda y:abs(y-head_y))
     up=end<head_y
-    a=max(0,round(end-g*.3 if up else end-g*2))
-    b=min(binary.shape[0],round(end+g*2 if up else end+g*.3))
-    levels=np.zeros(b-a,bool)
+    # A tilted stem can disappear in a vertical opening one or two beams
+    # before its tip. Inspect both sides of the observed end independently.
+    a=max(0,round(end-g*2.15))
+    b=min(binary.shape[0],round(end+g*2.15))
+    counts=[]
     for sign in (-1,1):
-        left,right=sorted((round(x+sign*g*.18),round(x+sign*g*1.8)))
+        left,right=sorted((round(x+sign*g*.28),round(x+sign*g*1.10)))
         left=max(0,left);right=min(binary.shape[1],right)
-        if right-left<g:continue
-        levels |= np.mean(binary[a:b,left:right]>0,axis=1)>.73
-    runs=[]
-    for row in np.flatnonzero(levels):
-        if runs and row-runs[-1][-1]==1:runs[-1].append(row)
-        else:runs.append([row])
-    good=[r for r in runs if g*.2<=len(r)<=g*.85]
-    if not any(min(abs(a+r[0]-end),abs(a+r[-1]-end))<g*.42 for r in good):
+        if right-left < g*.6:continue
+        levels = np.mean(binary[a:b,left:right]>0,axis=1)>.75
+        starts = np.flatnonzero(np.diff(levels.astype(int),prepend=0)==1)
+        ends = np.flatnonzero(np.diff(levels.astype(int),append=0)==-1)
+        strips = [(first+a,last+a) for first,last in zip(starts,ends) if .34*g <= last-first+1 <= .86*g]
+        chain=[]
+        for first,last in strips:
+            if chain and not .52*g < (first+last-sum(chain[-1]))/2 < 1.06*g:
+                chain=[]
+            chain.append((first,last))
+            if any(lo-.3*g <= end <= hi+.3*g for lo,hi in chain):
+                counts.append(len(chain))
+    if not counts:
+        # A flag curves away from the shaft. Its inner edge reaches farther
+        # toward the head at each successive column, unlike a staff line.
+        drops=[]
+        for distance in (.23,.45,.70):
+            col=round(x+distance*g)
+            yy=np.rint(end+(1 if up else -1)*np.arange(round(2*g))).astype(int)
+            if col>=binary.shape[1] or min(yy)<0 or max(yy)>=binary.shape[0]:break
+            ink=np.flatnonzero(binary[yy,col])
+            runs=np.split(ink,np.flatnonzero(np.diff(ink)>1)+1)
+            stroke=next((r for r in runs if .28*g<=len(r)<=1.15*g),None)
+            if stroke is None:break
+            drops.append(stroke[0]/g)
+        if len(drops)==3 and drops[0]<.75 and all(.09<b-a<.7 for a,b in zip(drops,drops[1:])):
+            return 1
         # The curved flag leaves the free stem end toward the notehead. A
         # lyric below a down stem lies in the opposite direction and cannot
         # supply this evidence. Remove all known staff rows from the sample.
@@ -257,7 +331,7 @@ def beam_count(binary,stem,space,heads):
                 connected=yy<g*.5 if up else yy+h>roi.shape[0]-g*.5
                 if connected and w>g*.45 and h>g*.65 and area>g*g*.22:return 1
         return 0
-    return min(3,len(good))
+    return min(3,max(counts))
 
 
 def open_controls(binary,systems,symbols):
@@ -267,14 +341,24 @@ def open_controls(binary,systems,symbols):
         g=staff['space'];a=max(0,round(staff['top']-g*7));b=round(staff['top']-g*1.6)
         left,right=round(staff['x0']),round(staff['x1'])
         hats=[h for h in symbols if h['code']==0xE0A9 and abs(h['y']*3-staff['top']+g*.5)<g*.4]
+        rings=[]
         for x,y,w,h,area,part in _components(binary[a:b,left:right]):
             if not g*.5<h<g*1.4 or not .65<w/h<1.4:continue
             contours,hierarchy=cv2.findContours(part,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_SIMPLE)
             if hierarchy is None or not any(row[3]>=0 for row in hierarchy[0]):continue
             cx=left+x+w/2;cy=a+y+h/2
-            nearby=[head for head in hats if abs((head['x']+head['width']/2)*3-cx)<g*.7 and g*1.8<head['y']*3-cy<g*4.5]
+            nearby=[head for head in hats if abs((head['x']+head['width']/2)*3-cx)<g*.7 and g*1.8<head['y']*3-cy<g*6]
             if nearby:
                 head=min(nearby,key=lambda head:abs((head['x']+head['width']/2)*3-cx))
+                if head['y']*3-cy >= g*4.5:
+                    pad=max(1,round(g*.35))
+                    band=binary[a+y:a+y+h]
+                    sides=[band[:,max(0,left+x-pad):left+x],band[:,left+x+w:left+x+w+pad]]
+                    if any(roi.size and np.mean(roi>0)>.035 for roi in sides):continue
+                rings.append((head,cx,cy,w))
+        for head,cx,cy,w in rings:
+            if head['y']*3-cy < g*4.5 or any(
+                    g < abs(cx-xx) < g*6 and abs(cy-yy)<g*.7 for _,xx,yy,_ in rings):
                 result.append(dict(code=0xE5E7,x=head['x'],y=cy/3,width=w/3,size=g*4/3,scan_error=0))
     return result
 

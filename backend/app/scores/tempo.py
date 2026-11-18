@@ -7,6 +7,10 @@ TEMPO_WORDS = re.compile(r"\brit(?:ardando)?\b\.?|\baccel(?:erando)?\b\.?|점점
 
 
 def assign_tempo_words(page, staffs, bars):
+    for direction in getattr(page,'tempo_directions',[]):
+        for staff,bar in zip(staffs,bars):
+            if abs(staff['top']-direction['staff_top'])<.1 and staff['x0']<=direction['x']<staff['x1']:
+                bar['tempo_word']=direction['word']
     lines = defaultdict(list)
     for char in page.chars:
         if len(char['text']) == 1 and ord(char['text']) < 0xE000:

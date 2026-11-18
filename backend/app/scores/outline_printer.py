@@ -104,7 +104,9 @@ def separate_stem(path, space):
 
 def multirest(page, staff):
     """Count above an H-shaped rest, supported by its two vertical end caps."""
-    if getattr(page,'printed_layout',False):return page.multi_rest_count(staff)
+    if hasattr(page,'multi_rest_count'):
+        count=page.multi_rest_count(staff)
+        if count or page.printed_layout:return count
     s=staff['space'];middle=(staff['top']+staff['bottom'])/2
     beams=[r for r in [*page.rects,*page.curves,*page.lines] if (r.get('fill') or r.get('linewidth',0)>s*.3) and r['width']>s*5
            and r['height']<s*.8 and abs((r['top']+r['bottom'])/2-middle)<s*.25

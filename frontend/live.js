@@ -415,7 +415,7 @@ async function listen(seek=null){
     }
     function cursor(){
       if(!running)return;
-      const now=ctx.currentTime,count=beatPlan.now(Math.max(now,beatPlan.at(beatPlan.first).time));
+      const now=heardNow(ctx),count=beatPlan.now(Math.max(now,beatPlan.at(beatPlan.first).time));
       const segment=beatPlan.segments.findLast(s=>s.time<=now);
       referenceTick=first.tick+(segment?segment.beat*4+(now-segment.time)*segment.bpm/15:(now-beatPlan.startTime)*bpm/15);
       $('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?'준비':count.measure+'마디';
@@ -508,3 +508,25 @@ window.liveTest={position:locate,calibration,get timing(){return beatClock;},get
 action(references);
 
 
+
+// The bar follows what is heard, not what is scheduled: subtract the device's
+// audio output delay (getOutputTimestamp when available, else output/base latency)
+// plus the viewer's own adjustment (e.g. Bluetooth earphones).
+const cursorDelayKey='drumscribe.cursorDelayMs';
+let cursorDelayMs=0;
+try {cursorDelayMs=Number(localStorage.getItem(cursorDelayKey))||0;} catch {cursorDelayMs=0;}
+function showCursorDelay(){const input=$('cursorDelay'),out=$('cursorDelayOut');if(input)input.value=String(cursorDelayMs);if(out)out.textContent=`${cursorDelayMs}ms`;}
+showCursorDelay();
+$('cursorDelay')?.addEventListener('input',event=>{cursorDelayMs=Number(event.target.value)||0;showCursorDelay();try {localStorage.setItem(cursorDelayKey,String(cursorDelayMs));} catch {}});
+function heardNow(audio){
+  const now=audio.currentTime;let heard=now-(audio.outputLatency||0)-(audio.baseLatency||0);
+  try {
+    const stamp=audio.getOutputTimestamp?.();
+    if(stamp&&stamp.contextTime>0&&stamp.performanceTime>0){
+      const estimate=stamp.contextTime+(performance.now()-stamp.performanceTime)/1000;
+      if(Number.isFinite(estimate)&&estimate<=now+.005&&estimate>now-.5)heard=estimate;
+    }
+  } catch {}
+  return Math.min(now,heard)-cursorDelayMs/1000;
+}
+window.__heardNow=heardNow;

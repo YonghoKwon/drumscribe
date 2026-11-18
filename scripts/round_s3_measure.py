@@ -59,9 +59,11 @@ def confirm(commit):
     manifest = load(marker)
     rows = list(pairs('ms3-holdout13'))
     for _, pdf, ref in rows:
-        for path in (pdf, ref):
-            if sha(path) != manifest['sha256'][path.relative_to(ROOT).as_posix()]:
-                raise ValueError(f'Preparation hash mismatch {path.name}')
+        if sha(ref) != manifest['sha256'][ref.relative_to(ROOT).as_posix()]:
+            raise ValueError(f'Preparation hash mismatch {ref.name}')
+        source = load(ref)['source_pdf']
+        if source['filename'] != pdf.name or sha(pdf) != source['sha256']:
+            raise ValueError(f'Preparation hash mismatch {pdf.name}')
     if (OUT/'confirm').exists():
         raise FileExistsError(OUT/'confirm')
     with (OUT/'confirmation.lock').open('x', encoding='utf8') as lock:

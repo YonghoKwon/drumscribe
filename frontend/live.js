@@ -153,7 +153,11 @@ async function seekTo(seconds){
       const scaledBpm=Number($('liveStartBpm').value)*barStarts[0].bpm/barStarts[first-1].bpm;
       $('liveMeasure').value=1;$('liveStartBpm').value=scaledBpm;
     }
+    // Restarting re-renders the score, which reset the scroll to the top; keep the view
+    // and let auto-follow take over again right away.
+    const pane=document.querySelector('.score-scroll'),keep=pane?.scrollTop??0;
     await stopListening();await listen(target);
+    if(pane){autoScrolling=true;pane.scrollTop=keep;followPausedUntil=0;}
   }else{
     const offset=Number($('liveOffset').value);
     const limit=runOptions.loop?Math.min(source.buffer.duration,offset+beatPlan.endTime-beatPlan.startTime):source.buffer.duration;

@@ -98,3 +98,5 @@
 
 .range-speed { display:inline-flex; align-items:center; gap:6px; color:inherit; font-size:13px; white-space:nowrap; }
 .range-speed select { min-height:44px; }
+
+#liveScore .note-now :is(path,ellipse,rect,circle,text) { fill:#c8102e; stroke:#c8102e; }

@@ -240,7 +240,7 @@ async function loadReference(id){
 function mapScore(){
   geometry=[];const box=$('liveScore').getBoundingClientRect(),cursor=renderer.cursor;
   cursor.show();cursor.reset();for(let guard=0;guard<40000&&!cursor.iterator.EndReached;guard++){
-    const r=cursor.cursorElement.getBoundingClientRect();geometry.push({tick:cursor.iterator.currentTimeStamp.RealValue*16,x:r.left-box.left+r.width/2,y:r.top-box.top,h:r.height});cursor.next();
+    const r=cursor.cursorElement.getBoundingClientRect();let els=[];try{els=(cursor.GNotesUnderCursor()||[]).filter(n=>!n.sourceNote?.isRest?.()).map(n=>n.getSVGGElement?.()).filter(Boolean);}catch{}geometry.push({tick:cursor.iterator.currentTimeStamp.RealValue*16,x:r.left-box.left+r.width/2,y:r.top-box.top,h:r.height,els});cursor.next();
   }cursor.hide();
   measureGeometry=[];const baseIndex=barStarts.findIndex(b=>b.tick===displayBase),baseBar=barStarts[baseIndex];
   if(baseBar){const leads=Math.round(displayLeadTicks/baseBar.length);
@@ -480,7 +480,7 @@ async function listen(seek=null){
       $('livePosition').textContent=$('liveCountBar').textContent;$('liveBpm').textContent=(segment?.bpm??lap.tempo).toFixed(1);
       const log=window.liveTelemetry.cursorSamples;
       if(log.length<20000)log.push({ctxTime:ctx.currentTime,shown:now,tick:referenceTick,lap:lap.number});
-      drawMarks(referenceTick);followRow(referenceTick);
+      drawMarks(referenceTick);followRow(referenceTick);highlightNotes(referenceTick);
       const scale=first.bpm/lap.tempo;
       showTime(first.seconds*scale+Math.max(0,now-plan.startTime),scoreDuration*scale,count.measure);
       frame=requestAnimationFrame(cursor);
@@ -493,7 +493,7 @@ async function listen(seek=null){
   }catch(e){await stopListening();throw e;}
 }
 async function stopListening(){
-  running=false;clearInterval(timer);cancelAnimationFrame(frame);
+  highlightNotes(null);running=false;clearInterval(timer);cancelAnimationFrame(frame);
   if(ctx&&ctx.state!=='closed')await ctx.close();
   refreshUpcoming=null;ctx=null;listening=false;busy(false);syncTargets();drawMarks();window.liveTelemetry.finished=true;
   $('liveStatus').textContent='악보 듣기를 마쳤어요';
@@ -615,3 +615,19 @@ function heardNow(audio){
   return heard;
 }
 window.__heardNow=heardNow;
+
+// Colour the notes the bar is on; they go back to black once the bar moves on.
+let litNotes=[];
+function highlightNotes(tick){
+  let next=[];
+  if(tick!=null&&geometry.length){
+    const at=tick-displayBase+displayLeadTicks;let low=0,high=geometry.length-1;
+    while(low<high){const mid=(low+high+1)>>1;if(geometry[mid].tick<=at+1e-6)low=mid;else high=mid-1;}
+    const here=geometry[low];
+    if(here&&here.tick<=at+1e-6&&at-here.tick<Math.min(2,Math.max(.5,(geometry[low+1]?.tick??here.tick+4)-here.tick)))next=here.els||[];
+  }
+  if(next===litNotes||(next.length===litNotes.length&&next.every((el,i)=>el===litNotes[i])))return;
+  for(const el of litNotes)el.classList.remove('note-now');
+  for(const el of next)el.classList.add('note-now');
+  litNotes=next;
+}

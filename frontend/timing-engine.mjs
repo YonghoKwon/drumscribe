@@ -60,16 +60,16 @@ export class BeatPlan {
     return this.at(s?s.index+Math.floor((time-s.time)/s.step+1e-7):Math.floor((time-this.startTime)/this.step+1e-7));
   }
 }
-export function scheduleClick(ctx,event){
+export function scheduleClick(ctx,event,output=ctx.destination){
   const oscillator=ctx.createOscillator(),gain=ctx.createGain();oscillator.frequency.value=event.strong?2520:2400;
   gain.gain.setValueAtTime(event.strong?.06:.035,event.time);gain.gain.exponentialRampToValueAtTime(.0001,event.time+.012);
-  oscillator.connect(gain).connect(ctx.destination);oscillator.start(event.time);oscillator.stop(event.time+.015);return oscillator;
+  oscillator.connect(gain).connect(output);oscillator.start(event.time);oscillator.stop(event.time+.015);return oscillator;
 }
 export class ClickScheduler {
-  constructor(ctx,plan,exclude=()=>{}){this.ctx=ctx;this.plan=plan;this.exclude=exclude;this.index=plan.first;this.events=[];this.nodes=[];}
-  pump(){while(this.plan.at(this.index).time<this.ctx.currentTime+.15){
+  constructor(ctx,plan,exclude=()=>{},output=ctx.destination){this.output=output;this.ctx=ctx;this.plan=plan;this.exclude=exclude;this.index=plan.first;this.events=[];this.nodes=[];}
+  pump(){while(this.plan.at(this.index).time<Math.min(this.ctx.currentTime+.15,this.plan.segments.length?this.plan.endTime:Infinity)){
     const event=this.plan.at(this.index++);if(event.time<this.ctx.currentTime)continue;this.events.push(event);
-    if(event.audible){this.exclude(event.time);this.nodes.push(scheduleClick(this.ctx,event));}
+    if(event.audible){this.exclude(event.time);this.nodes.push(scheduleClick(this.ctx,event,this.output));}
   }}
   stop(){for(const node of this.nodes)try{node.stop();}catch{}this.nodes=[];}
 }

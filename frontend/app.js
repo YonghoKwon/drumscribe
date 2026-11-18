@@ -250,8 +250,9 @@ window.addEventListener('resize', () => {
   scoreResizeTimer = setTimeout(renderFourBarSystems, 150);
 });
 function links(state) {
+  $('midiLink').href = `/api/jobs/${state.id}/midi`;
   $('xmlLink').href = state.result.musicxml; $('jsonLink').href = state.result.events;
-  for (const id of ['xmlLink', 'jsonLink']) { $(id).hidden = false; $(id).setAttribute('download', ''); }
+  for (const id of ['xmlLink', 'jsonLink', 'midiLink']) { $(id).hidden = false; $(id).setAttribute('download', ''); }
 }
 async function poll(id) {
   for (;;) {
@@ -274,7 +275,7 @@ $('uploadForm').addEventListener('submit', async event => {
   if (selectedFile.size > MAX_BYTES) return showError('파일이 128MB를 넘습니다. 더 짧게 자르거나 MP3로 바꿔 올려 주세요.');
   busy(true);
   for (const id of ['bpm', 'firstBeat', 'notationStart', 'rescore', 'print']) $(id).disabled = true;
-  for (const id of ['xmlLink', 'jsonLink']) $(id).hidden = true;
+  for (const id of ['xmlLink', 'jsonLink', 'midiLink']) $(id).hidden = true;
   $('status').textContent = STAGE_TEXT.uploading; $('progress').value = 0; showSteps('uploading'); setView('working');
   try {
     const data = new FormData(); data.append('file', selectedFile); data.append('mode', mode());

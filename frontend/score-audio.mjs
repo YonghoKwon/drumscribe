@@ -13,7 +13,7 @@ export function drumSynth(ctx, output) {
   const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
   const samples=noise.getChannelData(0);
   for(let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
-  return (hit,time)=>{
+  return (hit,time,bus=output)=>{
     const [frequency,length,type,end]=kit[hit.instrument];
     const accented=hit.accent||hit.articulations?.some(mark=>['accent','strong-accent','^'].includes(mark));
     let level=Math.max(.04,Math.min(.85,(hit.velocity??80)/127));
@@ -23,7 +23,7 @@ export function drumSynth(ctx, output) {
       const gain=ctx.createGain();
       gain.gain.setValueAtTime(Math.max(.0002,volume*level),time);
       gain.gain.exponentialRampToValueAtTime(.0001,time+duration);
-      destination.connect(gain).connect(output);
+      destination.connect(gain).connect(bus);
       source.start(time);source.stop(time+duration);
     }
     if(type.endsWith('pass')){

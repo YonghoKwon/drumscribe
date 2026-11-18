@@ -1,11 +1,12 @@
-﻿import {family} from './live-engine.mjs';
+﻿import {listeningPlan} from './listen-plan.mjs';
+import {family} from './live-engine.mjs';
 import {BeatClock,BeatPlan,ClickScheduler} from './timing-engine.mjs';
 import {FlowFollower} from './performance-engine.mjs';
 import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs';
 import {attachCalibration} from './calibration.mjs';
 import {attachPedals} from './pedals.mjs';
-import {prepareKit} from './acoustic-kit.mjs';
-import {scoreSchedule} from './score-audio.mjs';
+import {prepareKit} from './acoustic-kit.mjs?v=20261118f';
+import {scoreSchedule} from './score-audio.mjs?v=20261118f';
 let beatClock, referenceTick=0, performanceTick=0;
 let beatPlan,clickScheduler,scorePump,scoreGain,clickGain,listening=false,transition=false;
 let pendingEnd=false, scrubbing=false, fileStart=0, fileAt=0, lapDeadline=Infinity, decodedFile;
@@ -25,11 +26,12 @@ function makeKit(){
 }
 function scoreSeconds(number){
   const selected=barStarts[Number($('liveMeasure').value)-1];
-  const bpm=$('liveLoop').checked?scoreData.notation.bpm*Number($('liveLoopPercent').value)/100:Number($('liveStartBpm').value);
+  const percent=listening?Number($('rangeSpeed').value):Number($('liveLoopPercent').value);
+  const bpm=$('liveLoop').checked?scoreData.notation.bpm*percent/100:Number($('liveStartBpm').value);
   const before=barStarts[number-1]?.seconds??scoreDuration;
   return before*selected.bpm/bpm;
 }
-let scoreDuration=0;
+let scoreDuration=0, refreshUpcoming=null, selectedRange=false;
 function formatTime(value){
   const sec=Math.max(0,Math.floor(value));
   return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
@@ -50,11 +52,21 @@ function showTime(current,total,measure){
   }
   $('seekLabel').textContent=formatTime(Number(seek.value))+' / '+formatTime(total)+' · '+Math.max(1,measure)+'마디'+loop;
 }
+// Auto-follow pauses while the viewer scrolls the score themselves (it used to
+// snap back every frame, so the score could not be scrolled during playback/loops).
+let followPausedUntil=0,autoScrolling=false;
+function pauseFollow(){followPausedUntil=performance.now()+4000;}
+function wireManualScroll(){
+  const pane=document.querySelector('.score-scroll');if(!pane||pane.dataset.manualScroll)return;pane.dataset.manualScroll='1';
+  for(const type of ['touchstart','touchmove','wheel'])pane.addEventListener(type,pauseFollow,{passive:true});
+  pane.addEventListener('scroll',()=>{if(autoScrolling)autoScrolling=false;else pauseFollow();},{passive:true});
+}
 function followRow(tick){
   const point=locate(tick), pane=document.querySelector('.score-scroll');
-  if(!point)return;
+  if(!point||!pane)return;wireManualScroll();
+  if(performance.now()<followPausedUntil)return;
   const y=$('liveScore').getBoundingClientRect().top-pane.getBoundingClientRect().top+point.y;
-  if(y<0||y+point.h>pane.clientHeight)pane.scrollTop+=y-pane.clientHeight*.25;
+  if(y<0||y+point.h>pane.clientHeight){const before=pane.scrollTop;pane.scrollTop+=y-pane.clientHeight*.25;if(pane.scrollTop!==before)autoScrolling=true;}
 }
 function renderLayout(){
   const large=$('liveZoom').value==='large';
@@ -64,13 +76,22 @@ function renderLayout(){
 }
 function syncTargets(){
   const first=Number($('liveMeasure').value),end=Number($('liveEndMeasure').value);
+  const enabled=$('liveLoop').checked;
+  const locked=uploading||(running&&!listening);
+  $('loopToggle').disabled=locked;
+  $('loopToggle').setAttribute('aria-pressed',String(enabled));
+  $('loopTools').hidden=locked||!(enabled||selectedRange||pendingEnd);
+  $('rangeListen').textContent='🔁 '+first+(end===first?'':'–'+end)+'마디 반복 듣기';
+  $('rangeListen').disabled=listening&&enabled;
+  if(listening)$('liveLoop').disabled=false;
+  if(!listening)$('lapNumber').textContent='';
   $('livePreparation').textContent='준비 '+$('liveLead').value+'마디 → '+first+'마디부터';
   for(const button of document.querySelectorAll('.bar-targets button')){
     const n=Number(button.dataset.bar);
     button.disabled=uploading||(running&&!listening);
-    button.classList.toggle('selected',n===first);
-    button.classList.toggle('in-loop',$('liveLoop').checked&&n>first&&n<=end);
-    button.setAttribute('aria-pressed',String(n===first));
+    button.classList.toggle('selected',(pendingEnd?n===pendingEnd:(enabled||selectedRange)&&n===first));
+    button.classList.toggle('in-loop',(enabled||selectedRange)&&n>first&&n<=end);
+    button.setAttribute('aria-pressed',String(n===pendingEnd||((enabled||selectedRange)&&n>=first&&n<=end)));
   }
 }
 function mountTargets(){
@@ -85,6 +106,7 @@ function mountTargets(){
     const cancel=()=>clearTimeout(hold);
     button.onpointerdown=()=>{held=false;hold=setTimeout(()=>{held=true;transport(()=>selectBar(bar.number,true));},550);};
     button.onpointerup=button.onpointercancel=button.onpointerleave=cancel;
+    button.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')cancel();},{passive:true});
     button.oncontextmenu=e=>e.preventDefault();
     button.onclick=()=>{if(!held)transport(()=>selectBar(bar.number,false));};
     layer.append(button);
@@ -93,26 +115,27 @@ function mountTargets(){
 }
 async function selectBar(number,longPress){
   if(uploading||running&&!listening)return;
-  const wasPlaying=listening,paused=ctx?.state==='suspended',first=Number($('liveMeasure').value);
-  const setEnd=longPress||(!wasPlaying&&pendingEnd&&number>first);
-  const position=wasPlaying?Number($('liveSeek').value):0;
-  if(wasPlaying&&!setEnd&&$('liveLoop').checked&&number>=first&&number<=Number($('liveEndMeasure').value)){
+  const first=Number($('liveMeasure').value);
+  if(listening&&!$('liveLoop').checked&&!longPress){
     await seekTo(scoreSeconds(number));return;
   }
-  if(wasPlaying)await stopListening();
-  if(setEnd){
-    $('liveEndMeasure').value=Math.max(first,number);$('liveLoop').checked=true;pendingEnd=false;
+  selectedRange=true;
+  if(longPress||pendingEnd){
+    const anchor=pendingEnd||first;
+    $('liveMeasure').value=Math.min(anchor,number);
+    $('liveEndMeasure').value=Math.max(anchor,number);
+    $('liveLoop').checked=true;pendingEnd=false;
+    if(listening){syncTargets();await seekTo(scoreSeconds(Number($('liveMeasure').value)));return;}
+    refreshUpcoming?.();
   }else{
-    $('liveMeasure').value=number;
-    if(Number($('liveEndMeasure').value)<number)$('liveEndMeasure').value=number;
-    pendingEnd=!wasPlaying;
+    pendingEnd=number;
+    if(!listening){
+      $('liveMeasure').value=number;
+      $('liveEndMeasure').value=number;
+      $('liveLoop').checked=false;
+    }
   }
   syncTargets();
-  if(wasPlaying){
-    const from=scoreSeconds(Number($('liveMeasure').value));
-    await listen(setEnd?Math.max(from,Math.min(position,scoreSeconds(Number($('liveEndMeasure').value)+1)-.02)):from);
-    if(paused)await togglePause();
-  }
 }
 async function togglePause(){
   if(!running||(!listening&&runOptions.microphone))return;
@@ -151,10 +174,10 @@ function makePlan(measure,end,bpm,startTime,lead,training){
   return new BeatPlan({bars,bpm,startTime,leadBars:lead,barBeats:first.length/4,startBar:measure,
     subdivision:Number($('liveSubdivision').value),audible:$('liveMetronome').checked,...training});
 }
-function prepareAudio(plan,measure,end,play){
-  const clicks=new ClickScheduler(ctx,plan,time=>node?.port.postMessage({type:'click',time}),clickGain);
+function prepareAudio(plan,measure,end,play,clickOutput=clickGain,noteOutput,lap){
+  const clicks=new ClickScheduler(ctx,plan,time=>node?.port.postMessage({type:'click',time}),clickOutput);
   const last=barStarts[end-1];
-  const traced=play&&((hit,time)=>{const log=window.liveTelemetry.scoreNotes;if(log&&log.length<4000)log.push({time,tick:hit.grid_tick+(hit.subtick??0)/2});return play(hit,time);});
+  const traced=play&&((hit,time)=>{const log=window.liveTelemetry.scoreNotes;if(log&&log.length<4000)log.push({time,lap,tick:hit.grid_tick+(hit.subtick??0)/2});return play(hit,time,noteOutput);});
   const pump=play?scoreSchedule(scoreData.events,plan,barStarts[measure-1].tick,last.tick+last.length,traced):null;
   return {plan,clicks,pump};
 }
@@ -189,6 +212,8 @@ function busy(value){
   $('quickPlay').disabled=value;
   $('kitKind').disabled=value;
   document.querySelector('.timeline').hidden=!running||(!listening&&runOptions?.microphone);
+  $('loopToggle').disabled=value&&!listening;
+  if(value&&!listening)$('loopTools').hidden=true;
   for(const id of ['liveListen','headphones','liveReference','liveMeasure','liveStartMode','liveStartBpm','livePercent','liveLead','liveSubdivision','liveSoundBars','liveSilentBars','liveLoop','liveEndMeasure','liveLoopPercent','liveStepBpm','livePassRatio','liveOffset','liveFile','liveMic','liveReload'])$(id).disabled=value;$('monitorScore').disabled=value||!$('headphones').checked;$('livePlay').disabled=value||!selectedFile;$('liveStop').disabled=!running;}
 async function references(){
   const rows=await request('/api/practice-scores'),wanted=new URLSearchParams(location.search).get('job')||$('liveReference').value;
@@ -204,7 +229,7 @@ async function loadReference(id){
   xmlDocument=new DOMParser().parseFromString(await r.text(),'application/xml');for(const words of xmlDocument.querySelectorAll('direction words'))words.closest('direction').remove();
   if(!renderer)renderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('liveScore'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false,followCursor:false,newSystemFromXML:false,drawMetronomeMarks:false});
   renderer.EngravingRules.AutoGenerateMultipleRestMeasuresFromRestMeasures=false;
-  pendingEnd=false;
+  pendingEnd=false;selectedRange=false;$('liveLoop').checked=false;
   let sum=0,beats=4,beatType=4;barStarts=[...xmlDocument.querySelectorAll('part > measure')].map((m,i)=>{beats=Number(m.querySelector('attributes time beats')?.textContent)||beats;beatType=Number(m.querySelector('attributes time beat-type')?.textContent)||beatType;const timing=scoreData.notation.bars?.[i];const entry={tick:sum,length:timing?.ticks??beats*16/beatType,bpm:timing?.bpm??scoreData.notation.bpm};sum+=entry.length;return entry;});
   scoreDuration=0;for(const bar of barStarts){bar.seconds=scoreDuration;scoreDuration+=bar.length*15/bar.bpm;}
   $('liveMeasure').value=1;$('liveControls').hidden=false;$('liveStartBpm').value=scoreData.notation.bpm;$('livePercent').value=100;$('liveMeasure').max=barStarts.length;$('liveEndMeasure').max=barStarts.length;$('liveEndMeasure').value=barStarts.length;$('liveScoreBpm').textContent=Number(scoreData.notation.bpm.toFixed(1));
@@ -215,7 +240,7 @@ async function loadReference(id){
 function mapScore(){
   geometry=[];const box=$('liveScore').getBoundingClientRect(),cursor=renderer.cursor;
   cursor.show();cursor.reset();for(let guard=0;guard<40000&&!cursor.iterator.EndReached;guard++){
-    const r=cursor.cursorElement.getBoundingClientRect();geometry.push({tick:cursor.iterator.currentTimeStamp.RealValue*16,x:r.left-box.left+r.width/2,y:r.top-box.top,h:r.height});cursor.next();
+    const r=cursor.cursorElement.getBoundingClientRect();let els=[];try{els=(cursor.GNotesUnderCursor()||[]).filter(n=>!n.sourceNote?.isRest?.()).map(n=>n.getSVGGElement?.()).filter(Boolean);}catch{}geometry.push({tick:cursor.iterator.currentTimeStamp.RealValue*16,x:r.left-box.left+r.width/2,y:r.top-box.top,h:r.height,els});cursor.next();
   }cursor.hide();
   measureGeometry=[];const baseIndex=barStarts.findIndex(b=>b.tick===displayBase),baseBar=barStarts[baseIndex];
   if(baseBar){const leads=Math.round(displayLeadTicks/baseBar.length);
@@ -378,7 +403,7 @@ async function listen(seek=null){
   if(calibration.busy)throw new Error('지연 보정이 끝난 뒤 시작해 주세요.');
   const loop=$('liveLoop').checked,measure=Number($('liveMeasure').value),end=loop?Number($('liveEndMeasure').value):barStarts.length;
   const lead=Number($('liveLead').value);
-  const bpm=loop?scoreData.notation.bpm*Number($('liveLoopPercent').value)/100:Number($('liveStartBpm').value);
+  const bpm=loop?scoreData.notation.bpm*Number($('rangeSpeed').value)/100:Number($('liveStartBpm').value);
   if(!Number.isInteger(measure)||!Number.isInteger(end)||!barStarts[measure-1]||!barStarts[end-1]||end<measure||
       !Number.isInteger(lead)||lead<0||lead>4||!Number.isFinite(bpm)||bpm<20||bpm>400)
     throw new Error('시작·끝 마디와 준비 마디, BPM을 확인해 주세요.');
@@ -388,53 +413,89 @@ async function listen(seek=null){
     await openAudio(false);await preview();
     node=null;source=null;follower=null;beatClock=null;visibleNotes.clear();
     window.liveTelemetry={onsets:[],paintEvents:[],finished:false,scoreNotes:[],cursorSamples:[]};
-    const first=barStarts[measure-1],countTime=lead*first.length*15/bpm;
     clickGain=outputGain('clickVolume');scoreGain=outputGain('scoreVolume');
     const play=await makeKit();
-    let lap=0,upcoming;
-    function prepareLap(from){
-      const plan=makePlan(measure,end,bpm,from+countTime,lead,training);
-      return prepareAudio(plan,measure,end,play);
+    let active,upcoming,previous;
+    function prepareLap(from,number,start,endBar,tempo,count,repeat){
+      const plan=listeningPlan(barStarts,start,endBar,tempo,from,count,$('repeatLead').checked,number,
+        {...training,subdivision:Number($('liveSubdivision').value),audible:$('liveMetronome').checked});
+      // Isolate look-ahead audio so an edit just before the boundary can silence its old reservation.
+      const notes=ctx.createGain(),click=ctx.createGain();
+      if(play.connectBus)play.connectBus(notes);else notes.connect(scoreGain);
+      click.connect(clickGain);
+      const audio=prepareAudio(plan,start,endBar,play,click,notes,number);
+      return {...audio,number,start,end:endBar,tempo,repeat,from,notes,click};
     }
-    function startLap(audio){
-      beatPlan=audio.plan;clickScheduler=audio.clicks;scorePump=audio.pump;lap++;
-      $('liveLoopStatus').textContent=loop?`${lap}회차 · ${measure}~${end}마디`:'';
+    function nextLap(){
+      if($('liveLoop').checked){
+        const start=Number($('liveMeasure').value),endBar=Number($('liveEndMeasure').value);
+        return prepareLap(active.plan.endTime,active.number+1,start,endBar,
+          scoreData.notation.bpm*Number($('rangeSpeed').value)/100,lead,true);
+      }
+      if(active.repeat&&active.end<barStarts.length){
+        const start=active.end+1;
+        return prepareLap(active.plan.endTime,active.number+1,start,barStarts.length,
+          active.tempo*barStarts[start-1].bpm/barStarts[active.start-1].bpm,0,false);
+      }
+      return null;
+    }
+    function pump(audio,now){
+      audio.plan.audible=$('liveMetronome').checked;
+      audio.clicks.pump();audio.pump(now);
     }
     function update(){
       if(!running)return;
       const now=ctx.currentTime;
-      if(loop&&now+.15>=beatPlan.endTime){
-        upcoming??=prepareLap(beatPlan.endTime);
-        upcoming.plan.audible=$('liveMetronome').checked;
-        upcoming.clicks.pump();upcoming.pump(now);
+      pump(active,now);
+      if(now+.15>=active.plan.endTime){
+        upcoming??=nextLap();
+        if(upcoming)pump(upcoming,now);
       }
-      if(now>=beatPlan.endTime){
-        if(!loop){action(stopListening);return;}
-        startLap(upcoming);upcoming=null;
+      if(now>=active.plan.endTime){
+        if(!upcoming){action(stopListening);return;}
+        previous=active;active=upcoming;upcoming=null;
+        beatPlan=active.plan;
       }
-      scheduleClicks();
     }
+    refreshUpcoming=()=>{
+      if(upcoming && ctx.currentTime>=active.plan.endTime)update();
+      if(upcoming){
+        upcoming.notes.disconnect();upcoming.click.disconnect();
+        upcoming=null;
+      }
+      update();
+    };
     function cursor(){
       if(!running)return;
-      const now=heardNow(ctx),count=beatPlan.now(Math.max(now,beatPlan.at(beatPlan.first).time));
-      const segment=beatPlan.segments.findLast(s=>s.time<=now);
-      referenceTick=first.tick+(segment?segment.beat*4+(now-segment.time)*segment.bpm/15:(now-beatPlan.startTime)*bpm/15);
+      const now=heardNow(ctx);
+      const lap=upcoming&&now>=upcoming.from?upcoming:previous&&now<active.from?previous:active;
+      const plan=lap.plan,first=barStarts[lap.start-1];
+      const count=plan.now(Math.max(now,plan.at(plan.first).time));
+      const segment=plan.segments.findLast(s=>s.time<=now);
+      referenceTick=first.tick+(segment?segment.beat*4+(now-segment.time)*segment.bpm/15:(now-plan.startTime)*lap.tempo/15);
+      const label=lap.repeat?lap.number+'회째':'';
+      if($('lapNumber').textContent!==label)$('lapNumber').textContent=label;
+      $('liveLoopStatus').textContent=lap.repeat?lap.number+'회차 · '+lap.start+'~'+lap.end+'마디':'';
       $('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?'준비':count.measure+'마디';
-      $('livePosition').textContent=$('liveCountBar').textContent;$('liveBpm').textContent=(segment?.bpm??bpm).toFixed(1);
-      {const log=window.liveTelemetry.cursorSamples;if(log&&log.length<20000)log.push({ctxTime:ctx.currentTime,shown:now,tick:referenceTick});}
-      drawMarks(referenceTick);followRow(referenceTick);
-      showTime(scoreSeconds(measure)+Math.max(0,now-beatPlan.startTime),scoreSeconds(barStarts.length+1),count.measure);
+      $('livePosition').textContent=$('liveCountBar').textContent;$('liveBpm').textContent=(segment?.bpm??lap.tempo).toFixed(1);
+      const log=window.liveTelemetry.cursorSamples;
+      if(log.length<20000)log.push({ctxTime:ctx.currentTime,shown:now,tick:referenceTick,lap:lap.number});
+      drawMarks(referenceTick);followRow(referenceTick);highlightNotes(referenceTick);
+      const scale=first.bpm/lap.tempo;
+      showTime(first.seconds*scale+Math.max(0,now-plan.startTime),scoreDuration*scale,count.measure);
       frame=requestAnimationFrame(cursor);
     }
-    running=true;busy(true);startLap(prepareLap(ctx.currentTime+.15-(seek===null?0:countTime+seek-scoreSeconds(measure))));
+    const countTime=lead*barStarts[measure-1].length*15/bpm;
+    active=prepareLap(ctx.currentTime+.15-(seek===null?0:countTime+seek-scoreSeconds(measure)),1,measure,end,bpm,lead,loop);
+    beatPlan=active.plan;running=true;busy(true);syncTargets();
     $('liveStatus').textContent='듣기 중에는 점검하지 않아요';$('liveFinal').hidden=true;$('liveGap').textContent='—';
     update();timer=setInterval(update,25);cursor();
   }catch(e){await stopListening();throw e;}
 }
 async function stopListening(){
-  running=false;clearInterval(timer);cancelAnimationFrame(frame);clickScheduler?.stop();
+  highlightNotes(null);running=false;clearInterval(timer);cancelAnimationFrame(frame);
   if(ctx&&ctx.state!=='closed')await ctx.close();
-  ctx=null;listening=false;busy(false);syncTargets();drawMarks();window.liveTelemetry.finished=true;
+  refreshUpcoming=null;ctx=null;listening=false;busy(false);syncTargets();drawMarks();window.liveTelemetry.finished=true;
   $('liveStatus').textContent='악보 듣기를 마쳤어요';
 }
 async function transport(fn){
@@ -465,7 +526,26 @@ $('liveMeasure').onchange=()=>{
   if(Number($('liveMeasure').value)>Number($('liveEndMeasure').value))$('liveEndMeasure').value=$('liveMeasure').value;
   action(preview);
 };
-$('liveLoop').onchange=()=>action(preview);$('liveEndMeasure').onchange=()=>action(preview);
+function syncLoop(){
+  pendingEnd=false;
+  if($('liveLoop').checked)selectedRange=true;
+  refreshUpcoming?.();syncTargets();
+}
+$('loopToggle').onclick=()=>{$('liveLoop').checked=!$('liveLoop').checked;syncLoop();};
+$('rangeClear').onclick=()=>{
+  selectedRange=false;$('liveLoop').checked=false;
+  $('liveMeasure').value=1;$('liveEndMeasure').value=barStarts.length;syncLoop();
+};
+$('rangeListen').onclick=()=>transport(()=>{
+  $('liveLoop').checked=true;syncLoop();pedalMode='listen';
+  if(!listening)return listen();
+});
+for(let percent=50;percent<=120;percent+=5)$('rangeSpeed').add(new Option(percent+'%',percent));
+$('rangeSpeed').value='100';
+$('rangeSpeed').onchange=()=>action(async()=>{if(listening&&$('liveLoop').checked)await seekTo(scoreSeconds(Number($('liveMeasure').value)));else refreshUpcoming?.();});
+$('repeatLead').onchange=()=>refreshUpcoming?.();
+$('liveLoopPercent').onchange=syncTargets;
+$('liveLoop').onchange=syncLoop;$('liveEndMeasure').onchange=()=>action(preview);
 $('liveLogReload').onclick=()=>action(()=>showPractice($('liveLog')));action(()=>showPractice($('liveLog')));
 $('liveStartBpm').oninput=()=>{if(scoreData)$('livePercent').value=(Number($('liveStartBpm').value)/scoreData.notation.bpm*100).toFixed(1);};
 $('liveReload').onclick=()=>action(references);$('liveReference').onchange=()=>action(()=>loadReference($('liveReference').value));
@@ -535,3 +615,19 @@ function heardNow(audio){
   return heard;
 }
 window.__heardNow=heardNow;
+
+// Colour the notes the bar is on; they go back to black once the bar moves on.
+let litNotes=[];
+function highlightNotes(tick){
+  let next=[];
+  if(tick!=null&&geometry.length){
+    const at=tick-displayBase+displayLeadTicks;let low=0,high=geometry.length-1;
+    while(low<high){const mid=(low+high+1)>>1;if(geometry[mid].tick<=at+1e-6)low=mid;else high=mid-1;}
+    const here=geometry[low];
+    if(here&&here.tick<=at+1e-6&&at-here.tick<Math.min(2,Math.max(.5,(geometry[low+1]?.tick??here.tick+4)-here.tick)))next=here.els||[];
+  }
+  if(next===litNotes||(next.length===litNotes.length&&next.every((el,i)=>el===litNotes[i])))return;
+  for(const el of litNotes)el.classList.remove('note-now');
+  for(const el of next)el.classList.add('note-now');
+  litNotes=next;
+}

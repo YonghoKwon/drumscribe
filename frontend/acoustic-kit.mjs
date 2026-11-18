@@ -1,4 +1,4 @@
-import {drumSynth} from './score-audio.mjs';
+import {drumSynth} from './score-audio.mjs?v=20261118f';
 
 const voices = {
   kick: [48,.38], snare: [188,.26], side_stick: [815,.09],
@@ -88,10 +88,12 @@ export async function prepareKit(ctx, output, kind, instruments) {
     bank.set(name,await buffers.get(key));
   }
   const master=ctx.createDynamicsCompressor();
-  master.threshold.value=-13; master.ratio.value=8; master.attack.value=.002;
+  // Phone speakers need loudness: compress more, add make-up gain, then soft-limit peaks.
+  master.threshold.value=-26; master.knee.value=6; master.ratio.value=6; master.attack.value=.003; master.release.value=.12;
+  const makeup=ctx.createGain(); makeup.gain.value=2.6;
   const limiter=ctx.createWaveShaper();
-  limiter.curve=Float32Array.from({length:2049},(_,i)=>.96*Math.tanh((i/1024-1)*1.6));
-  master.connect(limiter).connect(output);
+  limiter.curve=Float32Array.from({length:2049},(_,i)=>.97*Math.tanh((i/1024-1)*1.25));
+  master.connect(makeup).connect(limiter).connect(output);
   const room=ctx.createConvolver(), wet=ctx.createGain();
   const impulse=ctx.createBuffer(2,Math.ceil(rate*.12),rate);
   for(let channel=0;channel<2;channel++){
@@ -100,14 +102,15 @@ export async function prepareKit(ctx, output, kind, instruments) {
   }
   room.buffer=impulse; wet.gain.value=.13; room.connect(wet).connect(master);
   let openHat;
-  return (hit,time)=>{
+  const play=(hit,time,bus)=>{
     const velocity=hit.velocity??80;
     const layer=hit.ghost||velocity<48?0:hit.accent||velocity>=106||hit.articulations?.some(a=>['accent','strong-accent','^'].includes(a))?2:1;
     const source=ctx.createBufferSource(), gain=ctx.createGain();
     source.buffer=bank.get(hit.instrument)[layer];
     source.playbackRate.value=.986+Math.random()*.028;
     gain.gain.value=[.27,.67,.94][layer]*Math.max(.45,Math.min(1.05,velocity/88));
-    source.connect(gain); gain.connect(master); gain.connect(room);
+    source.connect(gain);
+    if(bus)gain.connect(bus);else{gain.connect(master);gain.connect(room);}
     if(openHat && ['closed_hat','pedal_hat','open_hat'].includes(hit.instrument)){
       openHat.gain.setTargetAtTime(0,time,.006); openHat=null;
     }
@@ -115,4 +118,6 @@ export async function prepareKit(ctx, output, kind, instruments) {
     source.onended=()=>{source.disconnect();gain.disconnect();};
     source.start(time);
   };
+  play.connectBus=bus=>{bus.connect(master);bus.connect(room);};
+  return play;
 }

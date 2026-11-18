@@ -33,6 +33,7 @@ async function load(id, preferred) {
   $('pdfMeasure').replaceChildren(...pdfScore.bars.map((bar,i)=>new Option(`${i+1}마디${localReviews(bar).length?' · 확인 필요':''}`,String(i))));
   $('pdfHistory').replaceChildren(...pdfState.history.map(h=>new Option(`${h.revision} · ${h.action}`,String(h.revision))));
   $('pdfHistory').value=String(Math.max(1,pdfState.revision-1));
+  $('pdfMidi').hidden=!pdfState.confirmed;$('pdfMidi').href=`/api/jobs/${pdfState.practice_job_id}/midi`;
   $('pdfPractice').hidden=!pdfState.confirmed;$('pdfPractice').href=`/live.html?job=${pdfState.practice_job_id}`;
   $('pdfEditor').hidden=false;pdfDirty=false;
   pdfBar=Math.max(0,Math.min(pdfScore.bars.length-1,preferred??pdfScore.bars.findIndex(b=>localReviews(b).length)));

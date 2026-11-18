@@ -263,13 +263,15 @@ def printed_kit(page, staffs, symbols):
 
 def kit_questions(bars, legend=None, *, legacy=False):
     questions = {}
+    tom_part = legacy and any(h['instrument'].endswith('_tom') for b in bars for h in b['hits'])
     for bar in bars:
         for h in [*bar['hits'],*bar.get('tie_continuations',[])]:
             step = h.get('source_step')
-            if step not in TOMS or h.get('source_head') not in ROUND_HEADS:
+            snare = tom_part and h['instrument'] == 'snare' and step == 3
+            if (step not in TOMS and not snare) or h.get('source_head') not in ROUND_HEADS:
                 continue
-            label, default = TOMS[step]
-            if legacy and not h['instrument'].endswith('_tom'):
+            label, default = ('스네어 높이', 'snare') if snare else TOMS[step]
+            if legacy and not snare and not h['instrument'].endswith('_tom'):
                 continue
             if legend and step in legend:
                 h['instrument']=legend[step]

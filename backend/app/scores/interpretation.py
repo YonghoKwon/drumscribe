@@ -15,6 +15,8 @@ def applies(question, hit):
         return hit.get('silence_scope',False)
     if question['id'] == 'fill_scope':
         return hit.get('fill_scope',False)
+    if question['id'] == 'arrow_break_scope':
+        return hit.get('arrow_break_scope', False)
     if question['id'] == 'section_scope':
         return hit.get('section_scope', False)
     if question['id'] == 'double_control':
@@ -80,10 +82,36 @@ def prepare_questions(bars, questions, mapping, ms4):
             if hit.get('section_scope'):
                 by_id.setdefault('section_scope', dict(id='section_scope', prompt='Open Hi-Hat 지시는 어디까지 이어지나요?',
                     choices=['persistent','section'], default='persistent', answer=None))
+    # An arrow above the hats can end at a written break or a tom-only fill.
+    arrow = False
+    for i, bar in enumerate(bars):
+        text = bar.get('text', '').lower()
+        if 'open' in text or 'close' in text:
+            arrow = 'open' in text and '->' in text
+            continue
+        if not arrow or i == 0:
+            continue
+        notes = heads(bar)
+        prev = bars[i-1]
+        following = heads(bars[i+1]) if i+1 < len(bars) else []
+        break_before = (prev.get('rhythm') and not prev['rhythm'][-1]['heads']
+                        and not any(h['instrument'].endswith('_hat') for h in heads(prev)))
+        fill_ahead = (any(h['instrument'].endswith('_tom') for h in notes)
+                      and any(h['instrument'].endswith('_tom') for h in following)
+                      and not any(h['instrument'].endswith('_hat') for h in following))
+        hats = [h for h in notes if h['instrument']=='open_hat' and not h.get('hat_marks')]
+        if hats and (break_before or fill_ahead):
+            for h in hats:
+                h['arrow_break_scope'] = True
+            by_id.setdefault('arrow_break_scope', dict(id='arrow_break_scope',
+                prompt='쉼표로 끊기거나 탐 필인으로 넘어가면 하이햇 열림 화살표를 끝낼까요?',
+                choices=['section','persistent'], default='persistent', answer=None))
     questions[:] = list(by_id.values())
     illustrated = set()
     previous_pulses = set()
-    for bar in bars:
+    marked_cymbal = any(h.get('source_head') == '0xe0a9' and h.get('hat_marks')
+                        for b in bars for h in heads(b))
+    for i, bar in enumerate(bars):
         for hit in heads(bar):
             if any(applies(q, hit) for q in questions):
                 hit['printed_instrument'] = hit['instrument']
@@ -99,6 +127,23 @@ def prepare_questions(bars, questions, mapping, ms4):
                 review['question']='double_control'
             if '단락·필인' in reason and any(h.get('fill_scope') for h in heads(bar)):
                 review['question']='fill_scope'
+        toms = [h for h in heads(bar) if h['instrument'].endswith('_tom')]
+        snares = [h for h in heads(bar) if h['instrument'] == 'snare']
+        backbeats = {h['tick'] for h in toms}
+        def drum_lanes(neighbor):
+            return {h['source_step'] for h in heads(neighbor) if h['instrument']=='snare' or h['instrument'].endswith('_tom')}
+        prev_lanes = drum_lanes(bars[i-1]) if i else set()
+        next_lanes = drum_lanes(bars[i+1]) if i+1<len(bars) else set()
+        lanes = {h['source_step'] for h in toms}
+        # Compare the fill to the neighbouring kit: an isolated drum break,
+        # a change of pitch across a subdivided snare roll, or a backbeat
+        # changing from a unison to a run can obscure the drummer's mapping.
+        isolated = not prev_lanes and not next_lanes and (len(lanes)>1 or {4,12} <= backbeats)
+        roll = (len(lanes)>1 and prev_lanes == next_lanes == {3}
+                and any(row.get('tuplet_count') for row in bar.get('rhythm', [])))
+        changing_unison = (not prev_lanes and next_lanes == {3}
+                           and bool(backbeats & {h['tick'] for h in snares}))
+        spread = len(lanes)>=3 and len(prev_lanes)>=2 and next_lanes=={3}
         pulses = set()
         for q in questions:
             competing = (q.get('head') in ('0xe0db','0xe0a9') and q['id']!='x_top'
@@ -111,9 +156,17 @@ def prepare_questions(bars, questions, mapping, ms4):
             pulse = len({h['tick'] for h in local_notes}) >= 4
             if pulse:
                 pulses.add(q['id'])
-            if local_notes and (q['id'] not in illustrated or pulse or q['id'] in previous_pulses):
+            inherited_open = (q.get('head') in ('0xe0a9','0xe0db') and
+                              any(applies(q,h) and h['instrument'] == 'open_hat' and not h.get('hat_marks')
+                                  for h in heads(bar)))
+            repeated_pulse = (marked_cymbal or q['id'] != 'x_top') and (pulse or q['id'] in previous_pulses)
+            if inherited_open or local_notes and (q['id'] not in illustrated or repeated_pulse):
                 illustrated.add(q['id'])
                 bar['review'].append(dict(reason=q['prompt'],question=q['id']))
+            if q['id'].startswith('tom_') and 'snare' in q['choices'] and any(applies(q,h) for h in heads(bar)):
+                q.setdefault('affected_measures', []).append(bar['source_measure'])
+                if isolated or roll or changing_unison or spread:
+                    bar['review'].append(dict(reason=q['prompt'], question=q['id']))
             if q['id']=='fill_scope' and any(applies(q,h) for h in heads(bar)):
                 # Separated hat and tom phrases have a written boundary.
                 # A shared attack puts that boundary on both instruments.
@@ -122,7 +175,7 @@ def prepare_questions(bars, questions, mapping, ms4):
                 if not overlap and q['id'] in illustrated:
                     continue
                 illustrated.add(q['id'])
-            if q['id'] in ('section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','accent_scope') and any(applies(q,h) for h in heads(bar)):
+            if q['id'] in ('arrow_break_scope','section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','accent_scope') and any(applies(q,h) for h in heads(bar)):
                 bar['review'].append(dict(reason=q['prompt'], question=q['id']))
         previous_pulses = pulses
 
@@ -140,14 +193,14 @@ def apply_answer(score, question, choice):
             instrument = base
             for q in score['questions']:
                 value = q.get('answer')
-                if value and value!='as_read' and applies(q, hit) and q['id'] not in ('section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','accent_scope'):
+                if value and value!='as_read' and applies(q, hit) and q['id'] not in ('arrow_break_scope','section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','accent_scope'):
                     instrument = 'open_hat' if value == 'closed_hat' and base == 'open_hat' else value
             for q in score['questions']:
                 if not q.get('answer') or not applies(q, hit) or instrument not in ('closed_hat','open_hat'):
                     continue
                 if q['id']=='open_text_scope' and q['answer']=='from_text':
                     instrument='closed_hat'
-                elif q['id'] == 'section_scope' and q['answer'] == 'section':
+                elif q['id'] in ('section_scope','arrow_break_scope') and q['answer'] == 'section':
                     instrument = 'closed_hat'
                 elif q['id'] == 'reentry_scope' and q['answer'] == 'reentry':
                     instrument = 'closed_hat'

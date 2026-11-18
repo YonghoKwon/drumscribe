@@ -30,14 +30,18 @@ async function load(id, preferred) {
   $('pdfTitle').textContent=pdfState.title;$('pdfBpm').value=pdfScore.bpm;mappingQuestions();
   if (![...$('pdfSignature').options].some(o=>o.value===pdfScore.time_signature)) $('pdfSignature').add(new Option(pdfScore.time_signature,pdfScore.time_signature));
   $('pdfSignature').value=pdfScore.time_signature;
-  $('pdfMeasure').replaceChildren(...pdfScore.bars.map((bar,i)=>new Option(`${i+1}마디${bar.review.length?' · 확인 필요':''}`,String(i))));
+  $('pdfMeasure').replaceChildren(...pdfScore.bars.map((bar,i)=>new Option(`${i+1}마디${localReviews(bar).length?' · 확인 필요':''}`,String(i))));
   $('pdfHistory').replaceChildren(...pdfState.history.map(h=>new Option(`${h.revision} · ${h.action}`,String(h.revision))));
   $('pdfHistory').value=String(Math.max(1,pdfState.revision-1));
   $('pdfPractice').hidden=!pdfState.confirmed;$('pdfPractice').href=`/live.html?job=${pdfState.practice_job_id}`;
   $('pdfEditor').hidden=false;pdfDirty=false;
-  pdfBar=Math.max(0,Math.min(pdfScore.bars.length-1,preferred??pdfScore.bars.findIndex(b=>b.review.length)));
+  pdfBar=Math.max(0,Math.min(pdfScore.bars.length-1,preferred??pdfScore.bars.findIndex(b=>localReviews(b).length)));
   await selectBar(pdfBar);await library();history.replaceState({},'',`/scores.html?score=${id}`);
 }
+function localReviews(bar) {
+  return bar.review.filter(r => !r.question || !pdfScore.questions?.some(q => q.id === r.question));
+}
+
 function mappingQuestions() {
   const container=$('pdfQuestions');container.replaceChildren();
   const questions=pdfScore.questions||[];
@@ -46,6 +50,15 @@ function mappingQuestions() {
     const choices={...Object.fromEntries(KIT),from_text:'지시 위치부터 열기',whole_chord:'같은 기둥 전체',upper_head:'위쪽 머리만',reentry:'다시 들어올 때 닫기',as_read:'기보 지시에 따른 현재 배정',silence:'쉰 뒤 닫기',fill:'필인 마디에서 닫기',section:'다음 단락에서 종료',persistent:'다음 지시까지 유지',high_tom:'하이 탐',mid_tom:'미들 탐',floor_tom:'플로어 탐'};
     for(const q of questions) {
       const label=document.createElement('label');kit.append(label);label.textContent=q.prompt;
+      const measures = q.affected_measures || [...new Set(pdfScore.bars
+        .filter(b => b.review.some(r => r.question === q.id)).map(b => b.source_measure))];
+      if(measures.length){
+        const scope=document.createElement('details');
+        const summary=document.createElement('summary');
+        summary.textContent=`적용할 인쇄 마디 ${measures.length}개`;
+        scope.append(summary,document.createTextNode(measures.join(', ')));
+        kit.append(scope);
+      }
       if(q.example){
         const canvas=document.createElement('canvas');canvas.width=160;canvas.height=100;label.append(canvas);
         const {page,xy,staff}=q.example, img=new Image(), pageWidth=pdfScore.pages[page-1].width;
@@ -102,7 +115,8 @@ function renderReading(){
 $('pdfLabels').onchange=labelNoteheads;
 async function selectBar(index) {
   pdfBar=index;const bar=pdfScore.bars[index];pdfDraft=bar.hits.map(cleanHit);pdfDirty=false;$('pdfMeasure').value=String(index);$('pdfReviewed').checked=false;
-  $('pdfReview').textContent=bar.review.length?`확인 필요: ${[...new Set(bar.review.map(r=>r.reason))].join(' / ')}`:'자동으로 읽은 마디입니다. 원본과 대조해 주세요.';
+  const reviews=localReviews(bar);
+  $('pdfReview').textContent=reviews.length?`확인 필요: ${[...new Set(reviews.map(r=>r.reason))].join(' / ')}`:bar.review.length?'위의 악보 해석에서 이 마디의 킷을 확인할 수 있습니다.':'자동으로 읽은 마디입니다. 원본과 대조해 주세요.';
   $('pdfSpecial').textContent=pdfDraft.some(h=>!Number.isInteger(h.tick)||h.flam)?'셋잇단·32분·꾸밈음 표시는 악보에 보존됩니다. 격자 바깥 위치는 이 편집기에서 바꾸지 않습니다.':'';
   grid(); const version=++drawVersion;
   const xml=pdfXml.cloneNode(true), measures=[...xml.querySelectorAll('part > measure')], selected=measures[index];
@@ -138,7 +152,7 @@ $('pdfForm').onsubmit=event=>{event.preventDefault();action(async()=>{
 });};
 $('pdfMeasure').onchange=()=>action(async()=>{if(navigationAllowed())await selectBar(Number($('pdfMeasure').value));else $('pdfMeasure').value=String(pdfBar);});
 for(const [id,delta] of [['pdfPrevious',-1],['pdfNext',1]])$(id).onclick=()=>action(()=>navigationAllowed()&&selectBar(Math.max(0,Math.min(pdfScore.bars.length-1,pdfBar+delta))));
-$('pdfReviewNext').onclick=()=>action(()=>{if(!navigationAllowed())return;for(let j=1;j<=pdfScore.bars.length;j++){const i=(pdfBar+j)%pdfScore.bars.length;if(pdfScore.bars[i].review.length)return selectBar(i);}message('확인 필요 표시가 남은 마디가 없습니다');});
+$('pdfReviewNext').onclick=()=>action(()=>{if(!navigationAllowed())return;for(let j=1;j<=pdfScore.bars.length;j++){const i=(pdfBar+j)%pdfScore.bars.length;if(localReviews(pdfScore.bars[i]).length)return selectBar(i);}message('확인 필요 표시가 남은 마디가 없습니다');});
 $('pdfBpm').oninput=()=>{pdfDirty=true;};$('pdfSignature').onchange=()=>{pdfDirty=true;grid();};
 $('pdfSave').onclick=()=>action(async()=>{setBusy(true);try{const patch={revision:pdfState.revision,measure:pdfBar+1,hits:pdfDraft,bpm:Number($('pdfBpm').value),reviewed:$('pdfReviewed').checked};if($('pdfSignature').value!==pdfScore.time_signature)patch.time_signature=$('pdfSignature').value;await request(`/api/scores/${pdfId}/edit`,patch);await load(pdfId,pdfBar);message('수정 이력을 저장했습니다');}finally{setBusy(false);}});
 for(const [id,operation] of [['pdfAdd','add'],['pdfRemove','delete']])$(id).onclick=()=>action(async()=>{if(!navigationAllowed())return;await request(`/api/scores/${pdfId}/edit`,{revision:pdfState.revision,measure:pdfBar+1,operation});await load(pdfId,pdfBar);});

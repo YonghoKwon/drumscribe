@@ -33,6 +33,8 @@ def _glyphs(page):
         if 0xE000 <= code <= 0xF8FF:
             result.append(dict(code=code, x=c['x0'], y=page.height-c['matrix'][5],
                                size=c['size'], width=c['width']))
+            if code == 0xE0DB and c['fontname'].split('+')[-1] == 'MScore':
+                result[-1]['head_shape'] = 'wavy_diamond'
             if c.get('outline_whole'):result[-1]['outline_whole']=True
             if getattr(page,'outline_printer',False):result[-1]['printer']=True
     return result
@@ -189,7 +191,8 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                 'open_hat' if match[1].lower()=='open' else 'closed_hat'))
     if hasattr(page,'label_text'):bar['text']+=' '+page.label_text(staff)
     # Time signature digits have a common x and occupy two separate staff rows.
-    digits=[s for s in symbols if 0xE080<=s['code']<=0xE089]
+    digits=[s for s in symbols if 0xE080<=s['code']<=0xE089
+            and staff['top']-space*.5 <= s['y'] <= staff['bottom']+space*.5]
     if digits:
         upper=sorted((s for s in digits if s['y']<staff['top']+space*2),key=lambda s:s['x'])
         lower=sorted((s for s in digits if s['y']>=staff['top']+space*2),key=lambda s:s['x'])
@@ -197,7 +200,9 @@ def _read_bar(page, staff, symbols, hat_position, signature):
         else: _review(bar,'박자표를 확인해 주세요')
     n,d=map(int,bar['time_signature'].split('/')); expected=F(n*4,d)
     for s in symbols:
-        if s['code'] not in KNOWN: _review(bar,'읽지 못한 기호', code=hex(s['code']), x=s['x'], y=s['y'])
+        if s['code'] == 0xE52B:
+            bar.setdefault('dynamics', []).append(dict(value='pp', x=s['x']))
+        elif s['code'] not in KNOWN: _review(bar,'읽지 못한 기호', code=hex(s['code']), x=s['x'], y=s['y'])
     stems=_stems(page,staff)
     heads=sorted((s for s in symbols if s['code'] in HEADS),key=lambda s:s['x'])
     rests=[s for s in symbols if s['code'] in RESTS]
@@ -247,7 +252,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                    else RESTS[g['rest']['code']] for g in members]
         # An explicit span can contain a quarter and an eighth in place of
         # three eighths, or four sixteenths and an eighth in a sextuplet.
-        return len(set(durations))>1 and sum(durations)/min(durations)==count
+        return len(set(durations))>1 and any(sum(durations) == count*unit for unit in set(durations))
 
     for c in ordinary:
         if c['text'] not in ('3','5','6','7'):continue
@@ -376,7 +381,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
         grace=[]; cursor+=duration
     if getattr(page,'retain_notation',False) or getattr(page,'musescore4',False):
         for char in page.chars:
-            if char['text'] not in ('L','R') or not staff['x0']<=char['x0']<staff['x1']:continue
+            if char['text'] not in ('L','R','M') or not staff['x0']<=char['x0']<staff['x1']:continue
             if not (staff['bottom']<char['top']<staff['bottom']+space*4 or
                     staff['top']-space*6<char['bottom']<staff['top']):continue
             if any(c is not char and c['text'].isalpha() and abs(c['top']-char['top'])<space*.25 and
@@ -472,8 +477,6 @@ def _read_bar(page, staff, symbols, hat_position, signature):
     if repeat_dots:
         bar['repeat_start']=any(s['x']-staff['x0']<width*.15 for s in repeat_dots)
         bar['repeat_end']=any(staff['x1']-s['x']<width*.15 for s in repeat_dots)
-    if any(t in bar['text'].lower() for t in ('d.s.', 'd.c.', 'coda','fine')):
-        _review(bar,'D.S./D.C./Coda/Fine의 연주 순서를 확인해 주세요')
     text=re.sub(r'\s+','',bar['text'].lower())
     bar['segno']=any(s['code']==0xE047 for s in symbols)
     bar['coda']=any(s['code']==0xE048 for s in symbols) and 'tocoda' not in text
@@ -629,6 +632,10 @@ def unfold(bars):
     result=[]; start=0; completed=set(); index=0;pass_number=1;jumped=False;coda_armed=False
     segno=next((i for i,b in enumerate(bars) if b.get('segno')),None)
     coda=next((i for i,b in enumerate(bars) if b.get('coda')),None)
+    for bar in bars:
+        if bar.get('dal_segno') and sum(bool(b.get('segno')) for b in bars) != 1 or (
+                bar.get('to_coda') and sum(bool(b.get('coda')) for b in bars) != 1):
+            _review(bar,'D.S./D.C./Coda/Fine의 연주 순서를 확인해 주세요')
     while index<len(bars):
         bar=bars[index]
         if bar.get('repeat_start') and start!=index:start=index;pass_number=1
@@ -752,6 +759,11 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                             lengths[row['voice']]+=F(row['duration'])
                         if len(lengths)>1 and len(set(lengths.values()))>1:
                             _review(bar,'두 성부의 길이가 달라요')
+                shapes = {(g['x'], g['y']): g['head_shape'] for g in bar['symbols'] if 'head_shape' in g}
+                for hit in [*bar['hits'], *bar.get('tie_continuations', [])]:
+                    shape = shapes.get(tuple(hit['source_xy']))
+                    if shape:
+                        hit['head_shape'] = shape
                 if retain_notation or ms4:
                     from .articulation import assign_articulations
                     assign_articulations(page,staff,bar)
@@ -778,10 +790,14 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
             if page_bars and all('paths' in b for b in page_bars):
                 from .engraving import assign_paths
                 assign_paths(page_bars)
+            from .tempo import assign_tempo_words
+            assign_tempo_words(page, staffs, page_bars)
+            left_edges = {st['top']: min(s['x0'] for s in staffs if s['top'] == st['top']) for st in staffs}
             for mark in (g for g in symbols if g['code']==0xECA5):
                 candidates=[(st,b) for st,b in zip(staffs,page_bars)
                             if 0 < st['top']-mark['y'] < st['space']*12
-                            and st['x0']-st['space'] <= mark['x'] < st['x1']]
+                            and (st['x0'] <= mark['x'] < st['x1'] or
+                                 st['x0'] == left_edges[st['top']] and st['x0']-4*st['space'] <= mark['x'] < st['x0'])]
                 if not candidates:continue
                 st,b=min(candidates,key=lambda pair:(pair[0]['top']-mark['y'],abs(pair[0]['x0']-mark['x'])))
                 chars=sorted((c for c in page.chars if mark['x']<c['x0']<mark['x']+st['space']*13
@@ -793,7 +809,11 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                 count=bar.get('multi_measure_rest',1)
                 for rest_index in range(count):
                     expanded_bar=deepcopy(bar)
-                    if count>1:expanded_bar['multi_rest_index']=rest_index+1
+                    if count>1:
+                        expanded_bar['multi_rest_index']=rest_index+1
+                        if rest_index:
+                            # One printed rest has one drawing to inspect.
+                            expanded_bar['review'] = [r for r in expanded_bar['review'] if 'shape' not in r]
                     bars.append(expanded_bar)
             pages.append(dict(page=page.page_number,width=original_width,height=original_height,image=f'page-{page.page_number}.png'))
             if ms4:
@@ -908,6 +928,8 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                     else:bar.pop(field,None)
             bar['hits']=deepcopy(bars[i-count]['hits']);bar['duration_valid']=bars[i-count]['duration_valid'];bar['duration_quarters']=bars[i-count]['duration_quarters']
             bar['review']=[r for r in bar['review'] if r['reason']!='음길이 합이 박자표와 달라요']
+    from .tempo import practice_tempi
+    practice_tempi(bars, bpm)
     if any(b.get('printed_bpm',bpm)!=bpm for b in bars):
         current=bpm
         for b in bars:
@@ -954,15 +976,16 @@ def bar_ticks(bar):
 
 def events(score):
     """Same absolute grid + half-tick/flam fields as transcription notation."""
+    from .tempo import practice_bpm
     result=[]; offset=0; seconds=0
     for bar in score['bars']:
         for hit in bar['hits']:
             position=offset+float(F(hit['played_start'])*4) if 'played_start' in hit else offset+hit['tick']
             base=int(position)
             event={k:v for k,v in hit.items() if k not in ('tick','source_xy','source_head','source_step')}
-            event.update(grid_tick=base,subtick=(position-base)*2,onset=seconds+(position-offset)*15/bar.get('bpm',score['bpm']),velocity=80)
+            event.update(grid_tick=base,subtick=(position-base)*2,onset=seconds+(position-offset)*15/practice_bpm(bar,score['bpm']),velocity=80)
             result.append(event)
         length=bar_ticks(bar)
-        seconds+=length*15/bar.get('bpm',score['bpm'])
+        seconds+=length*15/practice_bpm(bar,score['bpm'])
         offset+=length
     return result

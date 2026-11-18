@@ -372,9 +372,10 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             if instrument=='closed_hat' and any(s['code']==0xE5E7 for s in nearby):hit['instrument']='open_hat'
             if instrument in ('closed_hat','open_hat') and any(s['code']==0xE5E5 for s in nearby):hit['close_hat']=True
             tremolos=[s for s in nearby if 0xE220<=s['code']<=0xE222]
-            if 1<=len(strokes)<=3:
+            tremolo_owner = min(hs, key=lambda head: head['y'])
+            if h is tremolo_owner and 1<=len(strokes)<=3:
                 hit['tremolo_slashes']=len(strokes)
-            if tremolos:
+            if h is tremolo_owner and tremolos:
                 hit['tremolo_slashes']=tremolos[0]['code']-0xE220+1
                 _review(bar,'트레몰로의 타격 수를 확인해 주세요',x=x)
             bar['hits'].append(hit)
@@ -387,10 +388,14 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             if any(c is not char and c['text'].isalpha() and abs(c['top']-char['top'])<space*.25 and
                    min(abs(c['x0']-char['x1']),abs(c['x1']-char['x0']))<space*.35 for c in page.chars):continue
             cx=(char['x0']+char['x1'])/2
-            candidates=[h for h in bar['hits'] if h['instrument'] not in ('kick','pedal_hat') and abs(h['source_xy'][0]-cx)<space]
+            candidates=[h for h in bar['hits'] if h['instrument'] not in ('kick','pedal_hat') and abs(h['source_xy'][0]-cx)<space+max(0,char['x1']-char['x0'])/2]
             if candidates:
                 nearest=min(candidates,key=lambda h:(abs(h['source_xy'][0]-cx), h['source_xy'][1]))
                 nearest['sticking']=char['text']
+                if char['text'] == 'M' and abs(nearest['source_xy'][0]-cx) >= space:
+                    _review(bar,'음표에서 옆으로 떨어진 M의 뮤트 대상을 확인해 주세요',x=cx)
+                if char['text'] in ('L', 'R'):
+                    nearest['hand_xy'] = [cx,char['top']]
         if not getattr(page,'musescore4',False):
             for g in symbols:
                 if g['code'] not in (0xE5E5,0xE5E7):continue
@@ -762,6 +767,10 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                 shapes = {(g['x'], g['y']): g['head_shape'] for g in bar['symbols'] if 'head_shape' in g}
                 for hit in [*bar['hits'], *bar.get('tie_continuations', [])]:
                     shape = shapes.get(tuple(hit['source_xy']))
+                    if 'hand_xy' in hit:
+                        bar.setdefault('hand_directions', []).append(dict(
+                            text=hit.pop('sticking'), nominal=hit['nominal_start'],
+                            step=hit['source_step'], voice=hit['voice'], xy=hit.pop('hand_xy')))
                     if shape:
                         hit['head_shape'] = shape
                 if retain_notation or ms4:
@@ -869,6 +878,16 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                     hit['instrument']='closed_hat' if '+' in hit['hat_marks'] else 'open_hat'
                 elif printer_cymbal=='ride':
                     hit['instrument']='ride'
+        if not ms4:
+            # Link a printed name only when this is the bar's sole X register.
+            crosses = [h for h in bar['hits'] if h['source_head'] == '0xe0a9']
+            if crosses and all(h['source_step'] == 1 for h in crosses):
+                ride = bool(re.search(r'\bride\b', text))
+                hat = bool(re.search(r'\bh[.,]h\b|hi[ -]?hat', text))
+                if ride != hat:
+                    for h in crosses:
+                        h['named_cymbal'] = True
+                        h['instrument'] = 'ride' if ride else 'closed_hat'
         directions=sorted(bar.pop('hat_directions',[]))
         if directions:
             # A closed-hat direction centered on a circled cymbal head
@@ -923,7 +942,7 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
             state='closed_hat'
         if count and i>=count:
             if ms4 or retain_notation:
-                for field in ('rhythm','tie_continuations','voice_durations'):
+                for field in ('rhythm','tie_continuations','voice_durations','hand_directions'):
                     if field in bars[i-count]:bar[field]=deepcopy(bars[i-count][field])
                     else:bar.pop(field,None)
             bar['hits']=deepcopy(bars[i-count]['hits']);bar['duration_valid']=bars[i-count]['duration_valid'];bar['duration_quarters']=bars[i-count]['duration_quarters']

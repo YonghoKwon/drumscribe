@@ -21,6 +21,8 @@ def applies(question, hit):
         return hit.get('section_scope', False)
     if question['id'] == 'double_control':
         return set(hit.get('hat_marks', ())) == {'+', '○'} and hit.get('printed_instrument',hit['instrument']) in ('closed_hat', 'open_hat')
+    if hit.get('named_cymbal') and question.get('id') == 'kit_0xe0a9_1':
+        return False
     return (hit.get('source_step') == question.get('step') and
             hit.get('source_head') in question.get('heads', [question.get('head')]))
 
@@ -57,6 +59,8 @@ def prepare_questions(bars, questions, mapping, ms4):
                 choices, prompt = ['china', 'crash'], '높은 × 머리를 어느 심벌로 연주하나요?'
             elif not ms4 and code == '0xe0b3' and step == -1:
                 choices, prompt = ['crash', 'open_hat'], '윗줄 바로 위의 원 안 ×는 어느 악기인가요?'
+            elif not ms4 and code == '0xe0a9' and step == 1 and not hit.get('named_cymbal') and name in ('ride','closed_hat'):
+                choices, prompt = ['ride', 'closed_hat'], '맨 윗칸의 ×는 라이드인가요, 하이햇인가요?'
             elif not ms4 and code == '0xe0a9' and step == -2:
                 choices, prompt = ['ride', 'crash'], '윗줄 위의 ×는 어느 심벌인가요?'
             elif not ms4 and code == '0xe0db' and step == 0:
@@ -84,9 +88,11 @@ def prepare_questions(bars, questions, mapping, ms4):
                     choices=['persistent','section'], default='persistent', answer=None))
     # An arrow above the hats can end at a written break or a tom-only fill.
     arrow = False
+    marked_fill = False
     for i, bar in enumerate(bars):
         text = bar.get('text', '').lower()
         if 'open' in text or 'close' in text:
+            marked_fill = False
             arrow = 'open' in text and '->' in text
             continue
         if not arrow or i == 0:
@@ -100,7 +106,11 @@ def prepare_questions(bars, questions, mapping, ms4):
                       and any(h['instrument'].endswith('_tom') for h in following)
                       and not any(h['instrument'].endswith('_hat') for h in following))
         hats = [h for h in notes if h['instrument']=='open_hat' and not h.get('hat_marks')]
-        if hats and (break_before or fill_ahead):
+        # A written open circle in a tom fill can restart isolated hat control.
+        if any(h['instrument'].endswith('_tom') for h in notes) and any(
+                '○' in h.get('hat_marks', ()) for h in notes):
+            marked_fill = True
+        if hats and (break_before or fill_ahead or marked_fill):
             for h in hats:
                 h['arrow_break_scope'] = True
             by_id.setdefault('arrow_break_scope', dict(id='arrow_break_scope',
@@ -178,6 +188,33 @@ def prepare_questions(bars, questions, mapping, ms4):
             if q['id'] in ('arrow_break_scope','section_scope','reentry_scope','silence_scope','fill_scope','double_control','open_text_scope','accent_scope') and any(applies(q,h) for h in heads(bar)):
                 bar['review'].append(dict(reason=q['prompt'], question=q['id']))
         previous_pulses = pulses
+
+    # Keep the full printed scope in the question panel. Only its first
+    # identical prompt needs a bar review. Distinct local reasons stay visible.
+    shown = set()
+    for bar in bars:
+        if 'source_measure' not in bar:
+            continue
+        for q in questions:
+            if any(applies(q, hit) for hit in heads(bar)):
+                scope = q.setdefault('affected_measures', [])
+                if bar['source_measure'] not in scope:
+                    scope.append(bar['source_measure'])
+        reviews = []
+        for review in bar['review']:
+            key = review.get('question')
+            # Isolated fills and section boundaries have distinct local evidence.
+            uniform_kit = key and (key in ('x_top', 'section_scope', 'double_control', 'fill_scope', 'silence_scope') or key.startswith('kit_'))
+            if (uniform_kit or key == 'open_text_scope') and key in by_id and review['reason'] == by_id[key]['prompt']:
+                # A displaced section heading applies to the same preceding
+                # subdivisions. A different boundary deserves its own example.
+                example = (key, tuple(h['tick'] for h in heads(bar) if h.get('before_open_text'))
+                           if key == 'open_text_scope' else ())
+                if example in shown:
+                    continue
+                shown.add(example)
+            reviews.append(review)
+        bar['review'] = reviews
 
 
 def apply_answer(score, question, choice):

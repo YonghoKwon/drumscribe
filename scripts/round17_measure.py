@@ -90,5 +90,15 @@ def measure(score, ref):
     for key, choice in answers.items():
         answer_mapping(score,key,choice)
     after = evaluate(score,answered_reference(score,ref))
+    # A question on another printed bar cannot account for a silent mismatch.
+    # Credit the score question only when its answer actually resolves this visit.
+    scoped = {n for q in score['questions'] if q.get('answer')
+              for n in q.get('affected_measures', [])}
+    before['question_resolved'] = [
+        visit for visit in before['wrong_auto'] if visit <= min(len(score['bars']), len(ref['play_order']))
+        and (ordinal := score['bars'][visit-1]['source_measure']) in scoped
+        and after['written_states'][ordinal-1][1] == 'exact'
+        and ordinal <= len(ref['measures'])
+        and ref['measures'][ordinal-1]['source_bar'] == ref['play_order'][visit-1]]
     return dict(before=before,answers=answers,after=after,
                 source_bars=[m['source_bar'] for m in ref['measures']])

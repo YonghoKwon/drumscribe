@@ -49,6 +49,9 @@ def practice_tempi(bars, initial):
             current = target
             start = None
         if word := bar.get('tempo_word'):
+            if word.lower().strip()=='a tempo':
+                start = None
+                continue
             start = end
             sign = 1 if re.search('accel|빠르게', word, re.I) else -1
 

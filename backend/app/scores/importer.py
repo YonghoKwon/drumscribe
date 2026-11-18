@@ -572,8 +572,12 @@ def _score_mapping(bars):
             ticks=tuple(sorted(h['tick'] for h in heads if h['source_step']==step and h.get('tick') is not None))
             if len(ticks)>=4:patterns[step][ticks]+=1
     shared=sum((patterns[-1]&patterns[0]).values())
+    lower_hat_controls=sum(any(h.get('source_head')=='0xe0a9' and h['source_step']==-1
+                               and (h.get('close_hat') or h.get('hat_marks')) for h in b['hits'])
+                           for b in bars if b.get('scan_geometry'))
+    separate_hat_register=lower_hat_controls>=2 and not explicit_hat_top
     passage_hat=(len(positions)==2 and min(positions.values())>=sum(positions.values())*.25
-                 and shared>=4 and mixed<=max(1,len(bars)*.02) and not has_ride)
+                 and shared>=4 and mixed<=max(1,len(bars)*.02) and not has_ride and not separate_hat_register)
     if explicit_hat_top:top='closed_hat';basis='hi_hat_control'
     elif passage_hat:top='closed_hat';basis='repeated_passage_height'
     elif -1 in positions and 0 in positions:top='ride';basis='two_positions'
@@ -980,7 +984,8 @@ def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None)
             while close_controls and close_controls[0]<=hit['source_xy'][0]+3.5:
                 state='closed_hat';silence_reset=False;close_controls.pop(0)
             if hit.pop('close_hat',False):state='closed_hat';silence_reset=False
-            if not ms4 and state=='open_hat' and hit['instrument']=='ride' and hit['source_head']=='0xe0a9' and hit['source_step'] in (-1,0):
+            if (not ms4 and state=='open_hat' and hit['instrument']=='ride' and hit['source_head']=='0xe0a9'
+                    and hit['source_step'] in (-1,0) and not (bar.get('scan_geometry') and mapping['basis']=='two_positions')):
                 hit['instrument']='open_hat'
             if silence_reset and hit['instrument']=='closed_hat' and not hit.get('hat_marks'):
                 hit['silence_scope']=True

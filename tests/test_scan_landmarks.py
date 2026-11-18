@@ -1,7 +1,22 @@
 import numpy as np
+import cv2
 
 from backend.app.scores.scan import staff_systems
 from backend.app.scores.scan_printed import beam_count, has_long_rest
+from backend.app.scores.scan_tempo import _direction_masks, tempo_directions
+
+
+def test_tempo_words_above_and_below_staff_with_dashed_extender():
+    staff = dict(top=120,bottom=168,space=12,x0=10,x1=400)
+    ink = np.zeros((260,410),np.uint8)
+    for (word,mask),(x,y) in zip(_direction_masks(),[(50,178),(90,60),(210,60)]):
+        small = cv2.resize(mask,None,fx=.23,fy=.23,interpolation=cv2.INTER_AREA)
+        h,w=small.shape
+        ink[y:y+h,x:x+w]=(small>85)*255
+        if word=='rit':
+            for offset in range(3,40,9):
+                ink[y+h-4:y+h-2,x+w+offset:x+w+offset+6]=255
+    assert {d['word'] for d in tempo_directions(ink,[staff])}=={'rit','accel','a tempo'}
 
 
 def test_short_staff_segments_survive_missing_ink_and_parallel_beam():

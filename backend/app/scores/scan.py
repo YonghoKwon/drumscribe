@@ -188,6 +188,21 @@ def _classify(mask, gap, allowed):
     return error, item, size
 
 
+def _digit(mask, gap):
+    # Distinguish 3/8 and 1/7 using the enclosed counters in the original
+    # digit. Small JPEG pinholes and broken counters remain uncertain.
+    _, hierarchy = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+    holes = sum(c[3] >= 0 for c in hierarchy[0]) if hierarchy is not None else 0
+    compatible = ('12357' if holes == 0 else '0469' if holes == 1 else '8')
+    all_digits = set(map(ord, '0123456789'))
+    best = _classify(mask, gap, all_digits)
+    if best and chr(best[1]['code']) not in compatible:
+        alternate = _classify(mask, gap, set(map(ord, compatible)))
+        if alternate and alternate[0] <= best[0]+.065:
+            return alternate
+    return best
+
+
 def _line(x0, top, x1, bottom):
     return dict(x0=float(x0), x1=float(x1), top=float(top), bottom=float(bottom),
                 width=float(x1-x0), height=float(bottom-top))
@@ -286,8 +301,12 @@ def _matched_heads(binary, staff, stems, threshold=HEAD_SIMILARITY):
     """
     gap=staff['space']; candidates=[]
     left,right=int(staff['x0']),int(staff['x1'])
+    band_top=max(0,round(staff['top']-3*gap))
+    band=binary[band_top:round(staff['top']+gap),left:right]
+    thick_lines=cv2.morphologyEx(band,cv2.MORPH_OPEN,
+                                 np.ones((max(3,round(.34*gap)),round(2.3*gap)),np.uint8))
     for item,stroke in [(t,s) for t in templates() for s in ((0,1) if t['code'] in (0xE0A9,0xE0B3) else (0,))]:
-        if item['code'] not in (0xE0A3,0xE0A4,0xE0A9,0xE0B3):continue
+        if item['code'] not in (0xE0A3,0xE0A4,0xE0A9,0xE0B3,0xE0DB):continue
         factors = (.9,1.,1.1,1.45,1.55) if item['code']==0xE0B3 and threshold>=HEAD_SIMILARITY else (.9,1.,1.1)
         for factor in factors:
             size=gap*4*factor; scale=size/128
@@ -299,6 +318,8 @@ def _matched_heads(binary, staff, stems, threshold=HEAD_SIMILARITY):
             if stroke:
                 kernel=cv2.dilate(kernel,np.ones((2,2),np.uint8))
             steps=(-2,-1,0,3,9) if item['code']==0xE0A9 else (-3,-2,-1,0) if item['code']==0xE0B3 else (1,2,3,5,7)
+            if item['code']==0xE0DB:
+                steps=(0,)
             for step in steps:
                 origin=staff['top']+step*gap/2
                 y=round(origin+b*scale)
@@ -330,8 +351,22 @@ def _matched_heads(binary, staff, stems, threshold=HEAD_SIMILARITY):
                         required=.76
                     elif item['code']==0xE0B3:
                         required=max(required,.91)
+                    elif item['code']==0xE0DB:
+                        required=max(required,.90)
                     peaks=np.flatnonzero((quality>=required)&(quality>=cv2.dilate(quality[None,:],np.ones((1,5),np.uint8))[0]-1e-6))
                     for x in peaks:
+                        if large_ring:
+                            cx=x+width//2
+                            part=thick_lines[max(0,top-band_top):max(0,top+height-band_top),cx]
+                            if np.count_nonzero(part) >= .32*gap:
+                                continue
+                            # A stem can supply one side of a false circle.
+                            # Require ink on both outer arcs away from staff lines.
+                            patch=observed[:,x:x+width]
+                            edge=max(2,round(width*.22))
+                            if any(np.sum(patch[:,side]*expected[:,side]) < .52*np.sum(expected[:,side])
+                                   for side in (slice(None,edge),slice(-edge,None))):
+                                continue
                         gx=left+x-a*scale; gy=origin+offset
                         attached=any(min(abs(s['x0']*3-gx),abs(s['x0']*3-(gx+item['width']*scale)))<gap*.45
                                      and s['top']*3-gap*.6<=gy<=s['bottom']*3+gap*.6
@@ -342,9 +377,20 @@ def _matched_heads(binary, staff, stems, threshold=HEAD_SIMILARITY):
                                                ring_evidence=large_ring))
     kept=[]
     for item in sorted(candidates,key=lambda s:s['scan_error']-.12*s['ring_evidence']):
-        if any(abs(s['x']-item['x'])<gap*.6/3 and abs(s['y']-item['y'])<gap*.65/3 for s in kept):continue
+        neighbor=next((s for s in kept if abs(s['x']-item['x'])<gap*.6/3 and abs(s['y']-item['y'])<gap*.65/3),None)
+        if neighbor:
+            if neighbor['code']!=item['code'] and abs(neighbor['scan_error']-item['scan_error'])<.05:
+                neighbor['ambiguous_head']=True
+            continue
         kept.append(item)
-    return kept
+    # A large circled X also matches a small plain X displaced into either
+    # half of its ink. Compare ink centres (the glyph origins are left edges).
+    rings=[s for s in kept if s['ring_evidence']]
+    def inside_ring(head):
+        cx=head['x']+head['width']/2
+        return any(abs(cx-r['x']-r['width']/2)<r['width']*.42
+                   and abs(head['y']-r['y'])<r['width']*.44 for r in rings)
+    return [s for s in kept if s['code']!=0xE0A9 or not inside_ring(s)]
 
 
 def _extract(binary, systems, horizontal, printed_layout=False):
@@ -382,6 +428,7 @@ def _extract(binary, systems, horizontal, printed_layout=False):
                if gap*.35<w<gap*.7 and gap*1.8<h<gap*2.3
                and x<gap*4 and abs(top+y-staff['top']-gap)<gap*.3]
         clefs=[a for a in clefs if any(a!=b and gap*.55<abs(a[0]-b[0])<gap*1.1 and abs(a[1]-b[1])<gap*.3 for b in clefs)]
+        staff['clef_right']=left+max((x+w for x,y,w,h in clefs),default=0)
         for x, y, w, h, area, component in vertical_components:
             if (x,y,w,h) in clefs:continue
             if w > gap*.55:
@@ -465,6 +512,8 @@ def _extract(binary, systems, horizontal, printed_layout=False):
         for x, y, w, h, area, component in _components(clean):
             px, py = left+x, top+y
             cy = py+h/2
+            if px<staff['clef_right'] and staff['top']+gap*.7<cy<staff['bottom']-gap*.7:
+                continue
             if w > gap*4 or h > gap*6 or area < max(2, gap*(.8 if printed_layout else .25)):
                 continue
             note_zone = staff['top']-gap*2 <= cy <= staff['bottom']+gap*1.8
@@ -697,7 +746,7 @@ def _tempo(binary, staff, symbols, chars):
         for a, b, c, d, area, mask in components:
             if not (x+w < a < x+w+g*6 and abs(b+d/2-centre) < g*.7 and g*.7 < d < g*2.4):
                 continue
-            match = _classify(mask, g, set(map(ord, '0123456789')))
+            match = _digit(mask, g)
             if match and match[0] < .40:
                 digits.append((a, b, c, d, chr(match[1]['code'])))
         digits.sort()
@@ -850,6 +899,12 @@ class ScanPage:
         # silently accepted merely because its reconstructed durations add up.
         bar['review'].append(dict(reason='스캔한 악보는 틀릴 수 있으니 확인해 주세요', source='scan'))
         bar['scan_geometry']=True
+        if bar.get('repeat_previous') and sum(r['heads']>0 for r in bar['rhythm'])>=2:
+            # A whole-measure repeat would overwrite independently printed
+            # rhythmic columns, including their source positions.
+            del bar['repeat_previous']
+            bar['review'].append(dict(reason='반복 기호 후보와 인쇄된 음표가 겹쳐요. 마디를 확인해 주세요',
+                                      source='scan'))
         from collections import Counter
         claims = Counter(tuple(h['source_xy']) for h in [*bar['hits'],*bar.get('tie_continuations',[])])
         claims.update(tuple(g['source_xy']) for h in bar['hits'] for g in h.get('graces',[]))
@@ -857,6 +912,10 @@ class ScanPage:
         if unclaimed:
             bar['review'].append(dict(reason='사용 횟수가 하나가 아닌 음표 머리를 확인해 주세요',
                                       source='scan',xy=[[s['x'],s['y']] for s in unclaimed]))
+        ambiguous=[s for s in bar['symbols'] if s.get('ambiguous_head')]
+        if ambiguous:
+            bar['review'].append(dict(reason='머리 모양 후보가 비슷해요. 원 테두리와 대각선 획을 확인해 주세요',
+                                      source='scan',xy=[[s['x'],s['y']] for s in ambiguous]))
         if not bar['duration_valid']:
             bar['review'].append(dict(reason='박자표와 성부 길이를 대조해 주세요',source='scan',
                                       durations=bar.get('voice_durations',{})))

@@ -20,7 +20,7 @@ OUT = Path('var/qa/s2')
 READY = prior.ROOT/'ms3-holdout12-prep-done.json'
 
 
-def measure(task):
+def measure(task, diagnose=None):
     tag, key, original, reference, strength, seed, cache, audit = task
     cv2.setNumThreads(1)
     folder = OUT/tag/key/strength
@@ -58,6 +58,8 @@ def measure(task):
             write(folder/'score.json', score)
             row['sha256'] = sha(path)
         ev = prior.evaluate(score, ref)
+        if diagnose:
+            row.update(diagnose(score,ref,ev))
         row.update({k:ev[k] for k in ('p1','position_onset','performance','notation','total')})
         row.update(bpm=score['bpm'], bars=len(score['bars']), expected_bpm=ref.get('bpm'))
         measures = ref['measures']

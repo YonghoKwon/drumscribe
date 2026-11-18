@@ -151,6 +151,8 @@ def matched_rests(binary,systems,symbols):
                     peaks=np.flatnonzero((q>.78)&(q>=cv2.dilate(q[None,:],np.ones((1,7),np.uint8))[0]-1e-6))
                     for x in peaks:
                         gx=left+x-a*scale
+                        if gx<staff.get('clef_right',left):
+                            continue
                         if any(h['code']in HEADS and abs(h['x']*3-gx)<g*1.2 and abs(h['y']*3-origin)<g*2 for h in symbols):continue
                         result.append(dict(code=item['code'],x=gx/3,y=origin/3,width=item['width']*scale/3,size=size/3,scan_error=1-float(q[x])))
     kept=[]
@@ -174,6 +176,25 @@ def matched_rests(binary,systems,symbols):
                 rest['code']=0xE4E7
         kept.append(rest)
     return kept
+
+
+def grace_candidate(notes, stems, space):
+    """Retry a short independent stem followed by a full stem on the same pitch."""
+    from .importer import HEADS
+    ordered = sorted((h for h in notes if h['code'] in HEADS), key=lambda h:h['x'])
+    grace = set()
+    for head, following in zip(ordered, ordered[1:]):
+        if (following['code'] != head['code'] or abs(following['y']-head['y']) > space*.4
+                or not space < following['x']-head['x'] < 2.9*space):
+            continue
+        def right_stem(h, minimum, maximum):
+            return any(minimum*space < s['height'] < maximum*space
+                       and abs(s['x0']-h['x']-h['width']) < space*.5
+                       and abs(s['bottom']-h['y']) < space*.6 for s in stems)
+        if right_stem(head,1.6,2.9) and right_stem(following,3.1,12):
+            grace.add(id(head))
+    if grace:
+        return [dict(h,size=space*3.1,scan_grace=True) if id(h) in grace else h for h in notes]
 
 
 def align_voices(staff,voices):
@@ -205,6 +226,9 @@ def align_voices(staff,voices):
                 if abs(t-estimated)>F(9,100):break
             aligned.append((r,t,F(r['duration'])))
         else:
+            if any(t<0 or t+dur>expected or (i and t<aligned[i-1][1]+aligned[i-1][2])
+                   for i,(_,t,dur) in enumerate(aligned)):
+                continue
             for rhythm, position, duration in aligned:
                 previous = F(rhythm['position'])
                 rhythm['position'] = str(position)
@@ -221,7 +245,6 @@ def align_voices(staff,voices):
                           abs(hit['source_xy'][0]-rhythm['x']) < staff['space']*1.5):
                         hit['tick'] = float(position*4)
             bar['review'].append(dict(reason='보조 성부의 타격 위치를 완전한 성부의 같은 가로 열에 맞췄어요. 확인해 주세요',source='scan-voice'))
-            if any(t<0 or t+dur>expected or (i and t<aligned[i-1][1]+aligned[i-1][2]) for i,(_,t,dur) in enumerate(aligned)):continue
             rests=[];cursor=F(0)
             for r,t,dur in aligned:
                 if t>cursor:rests.append(dict(position=str(cursor),duration=str(t-cursor),voice=v,implicit=True))

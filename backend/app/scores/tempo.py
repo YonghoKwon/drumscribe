@@ -7,6 +7,10 @@ TEMPO_WORDS = re.compile(r"\brit(?:ardando)?\b\.?|\baccel(?:erando)?\b\.?|점점
 
 
 def assign_tempo_words(page, staffs, bars):
+    for direction in getattr(page,'tempo_directions',[]):
+        for staff,bar in zip(staffs,bars):
+            if abs(staff['top']-direction['staff_top'])<.1 and staff['x0']<=direction['x']<staff['x1']:
+                bar['tempo_word']=direction['word']
     lines = defaultdict(list)
     for char in page.chars:
         if len(char['text']) == 1 and ord(char['text']) < 0xE000:
@@ -45,6 +49,9 @@ def practice_tempi(bars, initial):
             current = target
             start = None
         if word := bar.get('tempo_word'):
+            if word.lower().strip()=='a tempo':
+                start = None
+                continue
             start = end
             sign = 1 if re.search('accel|빠르게', word, re.I) else -1
 

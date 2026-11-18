@@ -104,7 +104,9 @@ def separate_stem(path, space):
 
 def multirest(page, staff):
     """Count above an H-shaped rest, supported by its two vertical end caps."""
-    if getattr(page,'printed_layout',False):return page.multi_rest_count(staff)
+    if hasattr(page,'multi_rest_count'):
+        count=page.multi_rest_count(staff)
+        if count or page.printed_layout:return count
     s=staff['space'];middle=(staff['top']+staff['bottom'])/2
     beams=[r for r in [*page.rects,*page.curves,*page.lines] if (r.get('fill') or r.get('linewidth',0)>s*.3) and r['width']>s*5
            and r['height']<s*.8 and abs((r['top']+r['bottom'])/2-middle)<s*.25
@@ -165,6 +167,14 @@ def read_bar(page, staff, symbols, hat_position, signature):
     for voice,notes in partitions.items():
         if notes:
             bar=_read_bar(page,staff,[*controls,*notes],hat_position,signature)
+            if getattr(page,'scan_geometry',False) and not bar['duration_valid']:
+                from .scan_printed import grace_candidate
+                candidate = grace_candidate(notes,stems,s)
+                if candidate:
+                    retry = _read_bar(page,staff,[*controls,*candidate],hat_position,signature)
+                    if retry['duration_valid']:
+                        bar = retry
+                        bar['review'].append(dict(source='scan-voice',reason='짧은 기둥의 꾸밈음 연결을 확인해 주세요'))
             for hit in [*bar['hits'],*bar.get('tie_continuations',[])]:hit['voice']=voice+1
             for rhythm in bar['rhythm']:rhythm['voice']=voice+1
             voices.append((voice+1,bar))

@@ -137,7 +137,7 @@ def _instrument(h, staff, hat_position):
     code=h['code']
     if code == 0xE0CF and step == 3:return 'side_stick' if h.get('printer') else 'snare'
     if code == 0xE0B3: return 'crash'
-    if code == 0xE0DB: return 'closed_hat' if step <= 0 else 'ride_bell'
+    if code == 0xE0DB: return 'ride_bell' if h.get('oblique') or step>0 else 'closed_hat'
     if code in (0xE0BE,0xE0BF): return 'ride_bell'
     if code == 0xE0A9:
         if h.get('printer') and step<=-2:return 'crash'
@@ -326,7 +326,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             slashed=any(line['x0']<stem['x0']<line['x1'] and
                         space*.5<line['width']<space*2 and space*.4<line['height']<space*1.5 and
                         stem['top']<=(line['top']+line['bottom'])/2<=stem['bottom'] for line in page.lines)
-            if not slashed and any(p['x0']-space*1.5<=h['x']<=p['x1'] and h['size']>=space*3.3 for p in attached for h in heads):small=False
+            if not slashed and not all(h.get('scan_grace') for h in hs) and any(p['x0']-space*1.5<=h['x']<=p['x1'] and h['size']>=space*3.3 for p in attached for h in heads):small=False
         if small:
             grace.extend(dict(h,slashed=slashed) for h in hs); continue
         bar['rhythm'].append(dict(x=x,position=str(cursor),duration=str(duration),beams=beams,heads=len(hs)))
@@ -572,8 +572,12 @@ def _score_mapping(bars):
             ticks=tuple(sorted(h['tick'] for h in heads if h['source_step']==step and h.get('tick') is not None))
             if len(ticks)>=4:patterns[step][ticks]+=1
     shared=sum((patterns[-1]&patterns[0]).values())
+    lower_hat_controls=sum(any(h.get('source_head')=='0xe0a9' and h['source_step']==-1
+                               and (h.get('close_hat') or h.get('hat_marks')) for h in b['hits'])
+                           for b in bars if b.get('scan_geometry'))
+    separate_hat_register=lower_hat_controls>=2 and not explicit_hat_top
     passage_hat=(len(positions)==2 and min(positions.values())>=sum(positions.values())*.25
-                 and shared>=4 and mixed<=max(1,len(bars)*.02) and not has_ride)
+                 and shared>=4 and mixed<=max(1,len(bars)*.02) and not has_ride and not separate_hat_register)
     if explicit_hat_top:top='closed_hat';basis='hi_hat_control'
     elif passage_hat:top='closed_hat';basis='repeated_passage_height'
     elif -1 in positions and 0 in positions:top='ride';basis='two_positions'
@@ -711,7 +715,7 @@ def unfold(bars):
     return result
 
 
-def read_pdf(path, render_dir=None, *, retain_notation=False):
+def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None):
     import pdfplumber
     printed_scan=False
     swing=None
@@ -735,6 +739,9 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                 if not hasattr(page,'scan_geometry'):
                     raise UnsupportedPDF('스캔한 악보에서 오선을 찾지 못했어요')
                 printed_scan=page.printed_layout
+                if scan_timings is not None:
+                    from time import perf_counter
+                    geometry_ready = perf_counter()
             elif not page.chars:
                 from .outline import recover_page
                 page=recover_page(page)
@@ -875,6 +882,8 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
                             expanded_bar['review'] = [r for r in expanded_bar['review'] if 'shape' not in r]
                     bars.append(expanded_bar)
             pages.append(dict(page=page.page_number,width=original_width,height=original_height,image=f'page-{page.page_number}.png'))
+            if scan_timings is not None and getattr(page, 'scan_geometry', False):
+                scan_timings.append({**page.diagnostics['stages'], 'interpret': perf_counter()-geometry_ready})
             if ms4:
                 from .engraving import glyph_atlas
                 pages[-1]['glyph_atlas']=glyph_atlas(page)
@@ -975,7 +984,8 @@ def read_pdf(path, render_dir=None, *, retain_notation=False):
             while close_controls and close_controls[0]<=hit['source_xy'][0]+3.5:
                 state='closed_hat';silence_reset=False;close_controls.pop(0)
             if hit.pop('close_hat',False):state='closed_hat';silence_reset=False
-            if not ms4 and state=='open_hat' and hit['instrument']=='ride' and hit['source_head']=='0xe0a9' and hit['source_step'] in (-1,0):
+            if (not ms4 and state=='open_hat' and hit['instrument']=='ride' and hit['source_head']=='0xe0a9'
+                    and hit['source_step'] in (-1,0) and not (bar.get('scan_geometry') and mapping['basis']=='two_positions')):
                 hit['instrument']='open_hat'
             if silence_reset and hit['instrument']=='closed_hat' and not hit.get('hat_marks'):
                 hit['silence_scope']=True

@@ -43,7 +43,13 @@ def assign_articulations(page, staff, bar):
         if not candidates:
             bar['review'].append(dict(reason='연결할 음표가 없는 아티큘레이션', xy=[x,y]))
             continue
-        owner = min(candidates,key=lambda h: abs(h['source_xy'][1]-y)+abs(h['source_xy'][0]+.55*space-x))
+        def distance(hit):
+            hx, hy = hit['source_xy']
+            return ((hx+.55*space-x)**2 + (hy-y)**2)**.5
+        candidates.sort(key=distance)
+        owner = candidates[0]
+        if len(candidates)>1 and distance(candidates[1])-distance(owner)<.2*space:
+            bar['review'].append(dict(reason='표지에 가까운 머리가 여럿이에요', xy=[x,y]))
         for h in candidates:
             if (h.get('voice'),h.get('group_x')) != (owner.get('voice'),owner.get('group_x')):
                 continue
@@ -51,6 +57,9 @@ def assign_articulations(page, staff, bar):
                 continue
             if label=='>' and owner.get('source_head')=='0xe0b3' and h is not owner and y<owner['source_xy'][1]:
                 h['shared_accent']=True
+            if (label=='>' and owner['source_head']=='0xe0a4' and h is not owner
+                    and y<owner['source_xy'][1]<h['source_xy'][1]):
+                h['shared_drum_accent']=True
             if label=='>':
                 h['accent']=True
             elif label not in h.setdefault('articulations',[]):

@@ -163,6 +163,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
     symbols=[s for s in symbols if s['code'] not in (0xE5E5,0xE5E7) or staff['top']-space*8<s['y']<staff['top']+space*1.5]
     bar['symbols']=symbols
     # Read ordinary text geometrically, including persistent hi-hat directions.
+    splash_labels=[]
     ordinary=[c for c in page.chars if not any(0xE000<=ord(t)<=0xF8FF for t in c['text'])
               and staff['x0']<=c['x0']<staff['x1'] and staff['top']-space*10<c['bottom']<staff['top']+space*2]
     # Section labels at the system margin often straddle the left barline.
@@ -173,6 +174,9 @@ def _read_bar(page, staff, symbols, hat_position, signature):
     if not getattr(page,'musescore4',False):
         letters=sorted(ordinary,key=lambda c:(round(c['top']/3),c['x0']))
         line=''.join(c['text'] for c in letters)
+        for match in re.finditer(r'<(?:spl|splash)>', line, re.I):
+            first, last = letters[match.start()], letters[match.end()-1]
+            splash_labels.append((first['x0'], last['x1']))
         for match in re.finditer(r'h[.,]?h[.,]?\s+(open|clos(?:e|ed))',line,re.I):
             anchor = letters[match.start()]['x0']
             # A boxed section label can displace its direction to the right
@@ -381,6 +385,13 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             bar['hits'].append(hit)
         grace=[]; cursor+=duration
     if getattr(page,'retain_notation',False) or getattr(page,'musescore4',False):
+        for x0, x1 in splash_labels:
+            crosses = [h for h in bar['hits'] if h['source_head'] == '0xe0a9'
+                       and x0-space < h['source_xy'][0]+.55*space < x1+space]
+            if len(crosses) == 1:
+                crosses[0].update(instrument='splash', named_cymbal=True)
+            else:
+                _review(bar,'스플래시 지시의 음표를 확인해 주세요', x=x0)
         for char in page.chars:
             if char['text'] not in ('L','R','M') or not staff['x0']<=char['x0']<staff['x1']:continue
             if not (staff['bottom']<char['top']<staff['bottom']+space*4 or
@@ -407,8 +418,18 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                 if not nearby:
                     _review(bar,'연결할 음표가 없는 하이햇 표지',x=g['x'],y=g['y'])
                 if nearby:
-                    owner=min(nearby,key=lambda h:(abs(h['group_x']-g['x']),
-                              h['instrument']!='pedal_hat',h['source_xy'][1]))
+                    # Prefer aligned columns, then the head nearest the mark.
+                    def distance(hit):
+                        hx,hy=hit['source_xy']
+                        return ((hx-g['x'])**2 + (hy-g['y'])**2)**.5
+                    nearest_column=min(abs(n['group_x']-g['x']) for n in nearby)
+                    aligned=[h for h in nearby if abs(h['group_x']-g['x']) <= nearest_column+.2*space]
+                    controls=[h for h in aligned if h['instrument'] in ('pedal_hat','closed_hat','open_hat')]
+                    aligned=controls or aligned
+                    aligned.sort(key=distance)
+                    owner=aligned[0]
+                    if len(aligned)>1 and distance(aligned[1])-distance(owner)<.2*space:
+                        _review(bar,'하이햇 표지에 가까운 머리가 여럿이에요',xy=[g['x'],g['y']])
                     # A standalone + may cue a foot closure. An open sign
                     # without any cymbal in that attack column needs review.
                     if g['code']==0xE5E7 and not any(h['tick']==owner['tick'] and
@@ -438,11 +459,17 @@ def _read_bar(page, staff, symbols, hat_position, signature):
     ties=[c for c in page.curves if c['width']>space*.8 and c['height']<space*2 and staff['x0']-space<c['x0']<staff['x1'] and staff['top']-space*3<c['top']<staff['bottom']+space*2
           and any(item[0]=='c' for item in c.get('path',[]))]
     if ties:
-        bar['tie_shapes']=[dict(rect=[c['x0'],c['top'],c['x1'],c['bottom']]) for c in ties]
+        bar['tie_shapes']=[]
+        for c in ties:
+            shape=dict(rect=[c['x0'],c['top'],c['x1'],c['bottom']])
+            points=c.get('pts',[])
+            if points:
+                shape['ends']=[min(points,key=lambda p:p[0]),max(points,key=lambda p:p[0])]
+            bar['tie_shapes'].append(shape)
         _review(bar,'붙임줄/이음줄의 새 타격 여부를 확인해 주세요')
         continuations=[]
         resolved_curves=0
-        for curve in ties:
+        for curve,shape in zip(ties,bar['tie_shapes']):
             pairs=[]
             for left in bar['hits']:
                 for right in bar['hits']:
@@ -455,6 +482,10 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                     if not -space*1.2<curve['x1']-rx<space*1.2:continue
                     if min(abs(curve['top']-ry),abs(curve['bottom']-ry))>space*1.5:continue
                     vertical=min(abs(curve['top']-ry),abs(curve['bottom']-ry))
+                    if 'ends' in shape:
+                        start,end=shape['ends']
+                        if abs(start[1]-ly)>1.5*space or abs(end[1]-ry)>1.5*space:
+                            continue
                     pairs.append((abs(curve['x0']-lx-space)+abs(curve['x1']-rx)+2*vertical,left,right))
             if pairs:
                 _,left,right=min(pairs,key=lambda p:p[0])
@@ -468,7 +499,7 @@ def _read_bar(page, staff, symbols, hat_position, signature):
                     continuations.append(right)
                     pitches=(left['source_step']==right['source_step'] and left['source_head']==right['source_head'])
                     adjacent=(F(str(left['tick']))/4+F(left['duration_quarters'])==F(str(right['tick']))/4)
-                    if pitches and adjacent and len(pairs)==1:
+                    if pitches and adjacent and len(pairs)==1 and 'ends' in shape:
                         resolved_curves+=1
         if resolved_curves==len(ties) and getattr(page,'retain_notation',False):
             bar['review']=[r for r in bar['review'] if r['reason']!='붙임줄/이음줄의 새 타격 여부를 확인해 주세요']
@@ -616,12 +647,25 @@ def _cross_bar_ties(bars):
                          {prior['instrument'],hit['instrument']}=={'open_hat','closed_hat'})
                     if (prior.get('source_step')==hit.get('source_step') and prior.get('voice')==hit.get('voice')
                             and (hat or prior['instrument']==hit['instrument'])):
+                        if 'ends' in curve:
+                            start,end=curve['ends']
+                            px,py=prior['source_xy']
+                            same_staff=(previous.get('page')==current.get('page') and
+                                        previous['staff_rect'][1]==current['staff_rect'][1])
+                            if abs(end[1]-y)>1.5*space:
+                                continue
+                            if same_staff and not (-.5*space<start[0]-px<2*space and abs(start[1]-py)<1.5*space):
+                                continue
+                            if not same_staff:
+                                _review(current,'오선 경계를 넘는 붙임줄의 시작 머리를 확인해 주세요')
                         candidates.append((2*dy+abs(right-x),prior,hit))
             candidates.sort(key=lambda item:item[0])
             if not candidates:
+                if left < current['staff_rect'][0] < right:
+                    _review(current,'마디 경계를 넘는 붙임줄의 끝 머리를 확인해 주세요',x=right)
                 continue
             distance,prior,hit=candidates[0]
-            if len(candidates)>1 and candidates[1][0]-distance<space*.1:
+            if len(candidates)>1:
                 _review(current,'넘어온 붙임줄의 끝 음표가 여러 개예요',xy=hit['source_xy'])
                 continue
             if not current.get('engraved') and not current.get('tie_shapes'):

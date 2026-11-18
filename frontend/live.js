@@ -26,7 +26,8 @@ function makeKit(){
 }
 function scoreSeconds(number){
   const selected=barStarts[Number($('liveMeasure').value)-1];
-  const bpm=$('liveLoop').checked?scoreData.notation.bpm*Number($('liveLoopPercent').value)/100:Number($('liveStartBpm').value);
+  const percent=listening?Number($('rangeSpeed').value):Number($('liveLoopPercent').value);
+  const bpm=$('liveLoop').checked?scoreData.notation.bpm*percent/100:Number($('liveStartBpm').value);
   const before=barStarts[number-1]?.seconds??scoreDuration;
   return before*selected.bpm/bpm;
 }
@@ -82,7 +83,6 @@ function syncTargets(){
   $('loopTools').hidden=locked||!(enabled||selectedRange||pendingEnd);
   $('rangeListen').textContent='🔁 '+first+(end===first?'':'–'+end)+'마디 반복 듣기';
   $('rangeListen').disabled=listening&&enabled;
-  $('rangeSpeed').value=$('liveLoopPercent').value;
   if(listening)$('liveLoop').disabled=false;
   if(!listening)$('lapNumber').textContent='';
   $('livePreparation').textContent='준비 '+$('liveLead').value+'마디 → '+first+'마디부터';
@@ -125,6 +125,7 @@ async function selectBar(number,longPress){
     $('liveMeasure').value=Math.min(anchor,number);
     $('liveEndMeasure').value=Math.max(anchor,number);
     $('liveLoop').checked=true;pendingEnd=false;
+    if(listening){syncTargets();await seekTo(scoreSeconds(Number($('liveMeasure').value)));return;}
     refreshUpcoming?.();
   }else{
     pendingEnd=number;
@@ -402,7 +403,7 @@ async function listen(seek=null){
   if(calibration.busy)throw new Error('지연 보정이 끝난 뒤 시작해 주세요.');
   const loop=$('liveLoop').checked,measure=Number($('liveMeasure').value),end=loop?Number($('liveEndMeasure').value):barStarts.length;
   const lead=Number($('liveLead').value);
-  const bpm=loop?scoreData.notation.bpm*Number($('liveLoopPercent').value)/100:Number($('liveStartBpm').value);
+  const bpm=loop?scoreData.notation.bpm*Number($('rangeSpeed').value)/100:Number($('liveStartBpm').value);
   if(!Number.isInteger(measure)||!Number.isInteger(end)||!barStarts[measure-1]||!barStarts[end-1]||end<measure||
       !Number.isInteger(lead)||lead<0||lead>4||!Number.isFinite(bpm)||bpm<20||bpm>400)
     throw new Error('시작·끝 마디와 준비 마디, BPM을 확인해 주세요.');
@@ -429,7 +430,7 @@ async function listen(seek=null){
       if($('liveLoop').checked){
         const start=Number($('liveMeasure').value),endBar=Number($('liveEndMeasure').value);
         return prepareLap(active.plan.endTime,active.number+1,start,endBar,
-          scoreData.notation.bpm*Number($('liveLoopPercent').value)/100,lead,true);
+          scoreData.notation.bpm*Number($('rangeSpeed').value)/100,lead,true);
       }
       if(active.repeat&&active.end<barStarts.length){
         const start=active.end+1;
@@ -540,7 +541,8 @@ $('rangeListen').onclick=()=>transport(()=>{
   if(!listening)return listen();
 });
 for(let percent=50;percent<=120;percent+=5)$('rangeSpeed').add(new Option(percent+'%',percent));
-$('rangeSpeed').onchange=()=>{$('liveLoopPercent').value=$('rangeSpeed').value;refreshUpcoming?.();};
+$('rangeSpeed').value='100';
+$('rangeSpeed').onchange=()=>action(async()=>{if(listening&&$('liveLoop').checked)await seekTo(scoreSeconds(Number($('liveMeasure').value)));else refreshUpcoming?.();});
 $('repeatLead').onchange=()=>refreshUpcoming?.();
 $('liveLoopPercent').onchange=syncTargets;
 $('liveLoop').onchange=syncLoop;$('liveEndMeasure').onchange=()=>action(preview);

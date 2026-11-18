@@ -95,3 +95,6 @@
 #rangeSpeed { min-height:44px; min-width:60px; }
 #loopToggle[aria-pressed=true] { box-shadow:inset 0 -4px var(--brass); }
 .stand .transport:has(#loopTools:not([hidden])) { display:block; }
+
+.range-speed { display:inline-flex; align-items:center; gap:6px; color:inherit; font-size:13px; white-space:nowrap; }
+.range-speed select { min-height:44px; }

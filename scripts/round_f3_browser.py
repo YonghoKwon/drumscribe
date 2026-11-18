@@ -36,6 +36,7 @@ MEASURE = """() => {
   return {percent:100*(area(score,view)-overlap)/innerWidth/innerHeight, overlap,
     stage:stage.height, dock:dock.height, bars:bars.map(el=>Number(el.dataset.bar)),
     rows:bars.map(el=>Math.round(rect(el).top)), overflow:document.documentElement.scrollWidth-innerWidth,
+    scoreOverflow:pane.scrollWidth-pane.clientWidth,
     small:controls.filter(el=>Math.min(rect(el).width,rect(el).height)<43.99).map(el=>el.id||el.textContent)};
 }"""
 
@@ -168,7 +169,7 @@ def main():
                 assert r['overlap']==0 and r['stage']<=56 and (mode=='expanded' or r['dock']<=64)
                 assert len(r['bars']) >= {(393,660):4,(852,340):4,(1180,740):8}.get((w,h),0)
             for mode in ['listen','file','expanded','bar30']:
-                assert not row[mode]['small'] and row[mode]['overflow']==0
+                assert not row[mode]['small'] and row[mode]['overflow']==0 and row[mode]['scoreOverflow']==0
             assert not row['exceptions']
 
 

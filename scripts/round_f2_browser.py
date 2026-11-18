@@ -125,6 +125,8 @@ def check(b):
         b.wait(f"liveTest.context?.state==='suspended' && Math.abs(Number(liveSeek.value)-{target})<.35",20)
         click('livePause')
         b.wait("liveTest.context.state==='running'")
+    if b.js("document.querySelector('#dockOptions')?.hidden===true"):
+        click('dockToggle')
     bar(2)
     assert b.js("liveMeasure.value==='2' && document.querySelector('.bar-targets .selected').dataset.bar==='2'")
     bar(4)

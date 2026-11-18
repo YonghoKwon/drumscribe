@@ -2,24 +2,16 @@
 <title>연주 점검 · drumscribe</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/scores.css"><link rel="stylesheet" href="/app-shell.css"><link rel="stylesheet" href="/live.css">
 <script defer src="/vendor/opensheetmusicdisplay.min.js"></script><script defer src="/ui.js"></script><script type="module" src="/live.js"></script></head>
 <body class="stand">
-<header class="appbar no-print">
-  <a class="wordmark" href="/" aria-label="drumscribe 처음 화면"><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M3 15l8 8M11 15l-8 8M11.5 19V2l6 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>drumscribe</span></a>
-  <nav aria-label="주요 화면"><ul class="tabs">
-    <li><a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>채보</a></li>
-    <li><a href="/scores.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>악보</a></li>
-    <li><a href="/live.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18M3 11h18M3 15h18"/><path d="M9 4v16"/><path d="M15 4v16" stroke-dasharray="2 2"/></svg>연주 점검</a></li>
-    <li><a href="/beat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 16l4-9"/></svg>박자 점검</a></li>
-  </ul></nav>
-</header>
 <main class="practice-page">
   <div class="practice-head">
-    <h1>연주 점검</h1>
-    <select id="liveReference" aria-label="연습할 악보"></select>
+    <h1 class="visually-hidden">연주 점검</h1>
+    <select id="liveReference" aria-label="연습할 악보"></select><span id="emptyHint"></span>
 
   </div>
   <p id="liveError" class="error" role="alert" hidden></p>
 
   <section class="stage" aria-label="지금 박과 두 막대 간격">
+    <a class="back-link" href="/scores.html" aria-label="악보 목록으로 돌아가기">‹ 뒤로</a>
     <div class="count" data-source="liveCount">
       <div class="count-dots" aria-hidden="true"></div>
       <p class="count-label" role="status"><strong id="liveCountBar">준비</strong> · <span id="liveCount">—</span></p>
@@ -30,35 +22,41 @@
       <p id="liveGap" class="needle-text" aria-label="두 막대 간격">—</p>
     </div>
     <div class="tempo" role="status" aria-live="polite"><strong id="liveBpm" class="num">—</strong><span>악보 <strong id="liveScoreBpm" class="num">—</strong> BPM</span></div>
-    <div class="stage-meta"><p id="livePosition">악보를 골라 주세요</p><p id="liveRecovery" role="status" aria-live="polite"></p><p id="livePreparation">준비 1마디 뒤 시작해요</p><p id="liveLoopStatus"></p></div>
+
   </section>
 
-  <p id="liveStatus" class="status" role="status"></p>
   <p id="liveFinal" class="practice-summary" hidden></p>
   <div class="score-scroll"><div class="settings"><div id="liveScore"></div></div></div>
   <p id="liveSilentResult" class="hint"></p>
 
-
 </main>
 
 <div id="liveControls" class="transport" role="group" aria-label="연습 시작과 정지" hidden>
-  <div class="timeline" hidden>
-    <output id="seekLabel" for="liveSeek"></output><input type="range" id="liveSeek" aria-label="재생 위치" min="0" step=".01" value="0">
-    <button type="button" id="livePause" class="btn">일시정지</button>
+  <div class="transport-line">
+    <button id="quickPlay" class="btn go" type="button">재생</button>
+    <div class="timeline" hidden>
+      <output id="seekLabel" for="liveSeek"></output><input type="range" id="liveSeek" aria-label="재생 위치" min="0" step=".01" value="0">
+      <button type="button" id="livePause" class="btn">일시정지</button>
+    </div>
+    <button id="liveStop" class="btn stop" type="button" disabled>끝내기</button>
+    <button class="btn" type="button" id="dockToggle" aria-expanded="false" aria-controls="dockOptions">펼치기</button>
   </div>
-  <div class="dock-actions"><button class="btn" type="button" id="dockToggle" aria-expanded="true">접기</button>
-  <div class="file"><label class="btn" for="liveFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="label-long">녹음 파일</span></label><input id="liveFile" class="visually-hidden" type="file" accept="audio/*,.mp4,.m4a,.webm"><span id="liveFileName" class="hint"></span></div>
-  <button id="liveListen" class="btn go" type="button">들어 보기</button>
-  <button id="livePlay" class="btn go" type="button" disabled>파일 재생</button>
-  <button id="liveMic" class="btn go" type="button">마이크</button>
-  <button id="liveStop" class="btn stop" type="button" disabled>끝내기</button>
-  <button class="btn" type="button" data-sheet="liveSheet" aria-label="연습 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  <div id="dockOptions" hidden>
+    <div class="dock-actions">
+      <div class="file"><label class="btn" for="liveFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="label-long">녹음 파일</span></label><input id="liveFile" class="visually-hidden" type="file" accept="audio/*,.mp4,.m4a,.webm"><span id="liveFileName" class="hint"></span></div>
+      <button id="liveListen" class="btn go" type="button">들어 보기</button>
+      <button id="livePlay" class="btn go" type="button" disabled>파일 재생</button>
+      <button id="liveMic" class="btn go" type="button">마이크</button>
+      <button class="btn" type="button" data-sheet="liveSheet" aria-label="연습 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    </div>
   </div>
 </div>
 
 <dialog id="liveSheet" class="settings" aria-labelledby="liveSheetTitle">
   <div class="sheet-head"><h2 id="liveSheetTitle">연습 설정</h2><button class="btn quiet" type="button" data-close>닫기</button></div>
   <div class="sheet-body">
+    <div class="stage-meta"><p id="livePosition">악보를 골라 주세요</p><p id="liveRecovery" role="status" aria-live="polite"></p><p id="livePreparation">준비 1마디 뒤 시작해요</p><p id="liveLoopStatus"></p></div>
+  <p id="liveStatus" class="status" role="status"></p>
     <fieldset><legend>악보 보기</legend>
       <label class="row">악보 크기<select id="liveZoom"><option value="fit">맞춤</option><option value="large">크게</option></select></label>
     </fieldset>

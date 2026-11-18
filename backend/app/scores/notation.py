@@ -37,6 +37,12 @@ def _printed_pitch(note, h):
 
 def _printed_bar(measure, bar, divisions):
     heads=[*bar['hits'],*bar.get('tie_continuations',[])]
+    for mark in bar.get('dynamics', []):
+        direction = element(measure, 'direction', placement='below')
+        element(element(element(direction, 'direction-type'), 'dynamics'), mark['value'])
+        if bar['rhythm']:
+            anchor = min(bar['rhythm'], key=lambda row: abs(row['x']-mark['x']))
+            element(direction, 'offset', int(F(anchor['position'])*divisions))
     for d in bar.get('cymbal_directions',[]):
         direction=element(measure,'direction',placement='above')
         element(element(direction,'direction-type'),'words',d['text'])
@@ -93,12 +99,14 @@ def _printed_bar(measure, bar, divisions):
                         status='begin' if abs(x-x0)<1 else 'end' if abs(x-x1)<1 else 'continue'
                         element(note,'beam',status,number=str(level))
                 tuplet_mark=row.get('tuplet_mark') if not i else None
-                if tuplet_mark or h and (h.get('articulations') or h.get('tremolo_slashes') or h.get('hat_marks') or h.get('accent') or h.get('new_attack') is False or h.get('tie_start')):
+                if tuplet_mark or h and (h.get('sticking') or h.get('articulations') or h.get('tremolo_slashes') or h.get('hat_marks') or h.get('accent') or h.get('new_attack') is False or h.get('tie_start')):
                     marks=element(note,'notations')
                     if tuplet_mark:element(marks,'tuplet',type=tuplet_mark)
                     if not h:continue
                     if h.get('new_attack') is False:element(marks,'tied',type='stop')
                     if h.get('tie_start'):element(marks,'tied',type='start')
+                    if h.get('sticking'):
+                        element(element(marks,'technical'),'other-technical',h['sticking'])
                     if h.get('hat_marks'):
                         tech=element(marks,'technical')
                         for mark in h['hat_marks']:element(tech,'stopped' if mark=='+' else 'open-string')
@@ -132,6 +140,9 @@ def write_score(score,path):
             time=element(attrs,'time');element(time,'beats',n);element(time,'beat-type',d)
             element(element(attrs,'clef'),'sign','percussion');previous=bar['time_signature']
         if bar.get('pickup_quarters'):measure.set('implicit','yes')
+        if bar.get('tempo_word'):
+            direction = element(measure, 'direction')
+            element(element(direction, 'direction-type'), 'words', bar['tempo_word'])
         tempo=bar.get('bpm',score['bpm'])
         if index==0 or tempo!=score['bars'][index-1].get('bpm',score['bpm']):
             direction=element(measure,'direction')

@@ -138,7 +138,9 @@ def read_bar(page, staff, symbols, hat_position, signature):
         if count:bar['multi_measure_rest']=count
         if silent:
             bar['hidden_percussion_staff']=True
-            bar['review'].append(dict(reason='드럼 오선이 생략된 구간의 쉼표를 확인해 주세요'))
+            if any(g['code'] in HEADS and staff['x0'] <= g['x'] < staff['x1']
+                   and staff['top'] <= g['y'] <= staff['bottom'] for g in symbols):
+                bar['review'].append(dict(reason='드럼 오선이 생략된 구간의 쉼표를 확인해 주세요'))
         return bar
     local=[h for h in symbols if staff['x0']-.1<=h['x']<staff['x1']-.1
            and staff['top']-s*3<=h['y']<=staff['bottom']+s*3]

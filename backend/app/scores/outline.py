@@ -428,6 +428,9 @@ def review_unknown(page,bar):
                 _,st,_,bt=bar['staff_rect']
                 space=(bt-st)/4
                 cy = (y0+y1)/2
+                if bar.get('multi_measure_rest') and not (st-space <= cy <= bt+space):
+                    # The count and both end caps independently identify this rest.
+                    continue
                 if any(s['x0'] <= x0 < s['x1'] and s['top']-space <= cy <= s['bottom']+space
                        for s in getattr(page, 'other_staffs', [])):
                     continue

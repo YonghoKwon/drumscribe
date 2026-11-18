@@ -25,7 +25,7 @@ def reference_answers(score, references):
                     continue
                 for choice in q['choices']:
                     name = h['instrument'] if choice == 'as_read' else choice
-                    if q['id'] in ('section_scope','reentry_scope','silence_scope','fill_scope','open_text_scope'):
+                    if q['id'] in ('arrow_break_scope','section_scope','reentry_scope','silence_scope','fill_scope','open_text_scope'):
                         name = 'open_hat' if choice == 'persistent' else 'closed_hat'
                     elif choice == 'closed_hat' and q['id'] != 'double_control' and h['instrument'] == 'open_hat':
                         name = 'open_hat'

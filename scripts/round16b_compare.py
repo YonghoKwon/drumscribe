@@ -77,7 +77,7 @@ def read_heads(bar):
         if h.get("sticking"):
             labels.append(h["sticking"])
         yield (step, pos, None, bool(h.get("ghost")), instrument,
-               SHAPES[h["source_head"]].replace("circle-x", "circled_x"), voice,
+               h.get("head_shape", SHAPES[h["source_head"]]).replace("circle-x", "circled_x"), voice,
                fraction(h["duration_quarters"]), kind, tie, marks(labels), None)
         for g in h.get("graces", []):
             duration = g.get("duration_quarters", "1/2")
@@ -178,6 +178,15 @@ def evaluate(score, ref):
               for i in range(max(score["written_measure_count"], len(measures)))]
     tempo = ref["bpm"]
     changes = {c["bar"]: c["bpm"] for c in ref.get("tempo_changes", [])}
+    tempo_words = {}
+    for direction in ref.get("directions", []):
+        if isinstance(direction, dict):
+            numeric = re.fullmatch(r"\s*♩\s*=\s*(\d+(?:\.\d+)?)\s*", direction.get("text", ""))
+            word = re.sub(r"[\s.]+", "", direction.get("text", "").lower())
+            if direction.get("from") and word in {"rit", "ritardando", "accel", "accelerando", "점점느리게", "점점빠르게"}:
+                tempo_words[direction["from"][0]] = word
+            if numeric and direction.get("from"):
+                changes.setdefault(direction["from"][0], float(numeric[1]))
     tempi = {}
     for m in measures:
         tempo = changes.get(m["source_bar"], tempo)
@@ -189,6 +198,9 @@ def evaluate(score, ref):
         state = ("structure", "structure")
         if b and n in index and b["source_measure"] == index[n]+1:
             state = compare_bar(b, measures[index[n]])
+            if n in tempo_words:
+                word = re.sub(r"[\s.]+", "", b.get("tempo_word", "").lower())
+                p1 &= word == tempo_words[n]
             p1 &= b["time_signature"] == measures[index[n]]["meter"] and b.get("bpm", score["bpm"]) == tempi[n]
         else:
             p1 = False

@@ -166,12 +166,16 @@ def read_bar(page, staff, symbols, hat_position, signature):
     voices=[]
     for voice,notes in partitions.items():
         if notes:
-            bar=_read_bar(page,staff,[*controls,*notes],hat_position,signature)
+            voice_controls = controls
+            if getattr(page,'scan_geometry',False):
+                owners = {(n['x'],n['y']) for n in notes}
+                voice_controls = [c for c in controls if not c.get('hat_owner') or tuple(c['hat_owner']) in owners]
+            bar=_read_bar(page,staff,[*voice_controls,*notes],hat_position,signature)
             if getattr(page,'scan_geometry',False) and not bar['duration_valid']:
                 from .scan_printed import grace_candidate
                 candidate = grace_candidate(notes,stems,s)
                 if candidate:
-                    retry = _read_bar(page,staff,[*controls,*candidate],hat_position,signature)
+                    retry = _read_bar(page,staff,[*voice_controls,*candidate],hat_position,signature)
                     if retry['duration_valid']:
                         bar = retry
                         bar['review'].append(dict(source='scan-voice',reason='짧은 기둥의 꾸밈음 연결을 확인해 주세요'))
@@ -198,6 +202,12 @@ def read_bar(page, staff, symbols, hat_position, signature):
     base['review']=review
     base['symbols']=[h for h in symbols if staff['x0']-.1<=h['x']<staff['x1']-.1
                      and staff['top']-s*10<h['y']<staff['bottom']+s*6]
+    if getattr(page,'scan_geometry',False):
+        owners = {(h['x'],h['y']) for h in local if h['code'] in HEADS}
+        base['symbols'] = [h for h in base['symbols'] if
+                           abs(h.get('scan_staff_top',staff['top'])-staff['top'])<s*.4
+                           and (h['code'] not in HEADS or (h['x'],h['y']) in owners)
+                           and ('hat_owner' not in h or tuple(h['hat_owner']) in owners)]
     continuations=[h for _,b in voices for h in b.get('tie_continuations',[])]
     if continuations:base['tie_continuations']=continuations
     implicit=[r for _,b in voices for r in b.get('implicit_voice_rests',[])]

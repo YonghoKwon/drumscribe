@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg">
 <title>PDF 악보 · drumscribe</title>
-<link rel="stylesheet" href="/style.css?v=20261118u2"><link rel="stylesheet" href="/scores.css?v=20261118u2"><link rel="stylesheet" href="/app-shell.css?v=20261118u2"><script defer src="/ui.js?v=20261118u2"></script>
-<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261118u2"></script>
-<script defer src="/scores.js?v=20261118u2"></script>
+<link rel="stylesheet" href="/style.css?v=20261118s4"><link rel="stylesheet" href="/scores.css?v=20261118s4"><link rel="stylesheet" href="/app-shell.css?v=20261118s4"><script defer src="/ui.js?v=20261118s4"></script>
+<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261118s4"></script>
+<script defer src="/scores.js?v=20261118s4"></script>
 </head>
 <body class="pdf-page">
 <header class="appbar no-print">
@@ -31,6 +31,7 @@
   <p id="pdfError" class="error" role="alert" hidden></p>
   <section id="pdfEditor" hidden>
     <h2 id="pdfTitle"></h2>
+    <p id="pdfScanNotice" class="hint" hidden>스캔한 악보는 틀릴 수 있으니 원본과 대조해 주세요.</p>
     <div id="pdfQuestions" role="region" aria-label="악보 전체 확인 필요" aria-live="polite"></div>
     <div class="pdf-actions">
       <label>마디 <select id="pdfMeasure" aria-label="대조할 마디"></select></label>

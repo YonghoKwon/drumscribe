@@ -29,6 +29,7 @@ async function load(id, preferred) {
   const payload=await request(`/api/scores/${id}/score`);pdfId=id;pdfState=payload.state;pdfScore=payload.score;
   const response=await fetch(`/api/scores/${id}/assets/score.musicxml?v=${pdfState.revision}`,{cache:'no-store'});if(!response.ok)throw new Error('악보를 불러오지 못했어요');
   pdfXml=new DOMParser().parseFromString(await response.text(),'application/xml');
+  $('pdfScanNotice').hidden=!pdfScore.bars.some(bar=>bar.scan_geometry);
   $('pdfTitle').textContent=pdfState.title;$('pdfBpm').value=pdfScore.bpm;mappingQuestions();
   if (![...$('pdfSignature').options].some(o=>o.value===pdfScore.time_signature)) $('pdfSignature').add(new Option(pdfScore.time_signature,pdfScore.time_signature));
   $('pdfSignature').value=pdfScore.time_signature;
@@ -42,7 +43,8 @@ async function load(id, preferred) {
   await selectBar(pdfBar);await library();
 }
 function localReviews(bar) {
-  return bar.review.filter(r => !r.question || !pdfScore.questions?.some(q => q.id === r.question));
+  return bar.review.filter(r => !(bar.scan_geometry && r.reason === '스캔한 악보는 틀릴 수 있으니 확인해 주세요') &&
+    (!r.question || !pdfScore.questions?.some(q => q.id === r.question)));
 }
 
 function mappingQuestions() {
@@ -120,7 +122,7 @@ async function selectBar(index) {
   history.replaceState({},'',`/scores.html?score=${pdfId}&bar=${index+1}`);
   pdfBar=index;const bar=pdfScore.bars[index];pdfDraft=bar.hits.map(cleanHit);pdfDirty=false;$('pdfMeasure').value=String(index);$('pdfReviewed').checked=false;
   const reviews=localReviews(bar);
-  $('pdfReview').textContent=reviews.length?`확인 필요: ${[...new Set(reviews.map(r=>r.reason))].join(' / ')}`:bar.review.length?'위의 악보 해석에서 이 마디의 킷을 확인할 수 있습니다.':'자동으로 읽은 마디입니다. 원본과 대조해 주세요.';
+  $('pdfReview').textContent=reviews.length?`확인 필요: ${[...new Set(reviews.map(r=>r.reason))].join(' / ')}`:bar.review.some(r=>r.question)?'위의 악보 해석에서 이 마디의 킷을 확인할 수 있습니다.':'자동으로 읽은 마디입니다. 원본과 대조해 주세요.';
   $('pdfSpecial').textContent=pdfDraft.some(h=>!Number.isInteger(h.tick)||h.flam)?'셋잇단·32분·꾸밈음 표시는 악보에 보존됩니다. 격자 바깥 위치는 이 편집기에서 바꾸지 않습니다.':'';
   grid(); const version=++drawVersion;
   const xml=pdfXml.cloneNode(true), measures=[...xml.querySelectorAll('part > measure')], selected=measures[index];

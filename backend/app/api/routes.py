@@ -161,3 +161,19 @@ def rescore(job_id: str, grid: Grid):
         return service.notation(job_id,grid.bpm,grid.first_beat,grid.notation_start)
     except ValueError as exc:
         raise HTTPException(422,str(exc))
+
+
+@router.post('/jobs/{job_id}/delete')
+def delete_job(job_id:str):
+    """Delete an app-made (transcription) score and its practice records."""
+    import json,shutil
+    state=state_or_404(job_id)
+    if state.get('score_id'):raise HTTPException(409,'PDF 악보는 악보 탭에서 지워 주세요')
+    with service.LOCK:
+        if state['status'] in ('uploading','queued','running'):raise HTTPException(409,'채보가 끝난 뒤 삭제해 주세요')
+        root=service.folder(job_id)
+        for path in root.glob('practice/*/state.json'):
+            if json.loads(path.read_text(encoding='utf-8'))['status'] in ('uploading','running','queued'):
+                raise HTTPException(409,'연주 점검이 끝난 뒤 삭제해 주세요')
+        shutil.rmtree(root)
+    return dict(deleted=True)

@@ -1,11 +1,12 @@
-﻿import {family} from './live-engine.mjs';
+﻿import {listeningPlan} from './listen-plan.mjs';
+import {family} from './live-engine.mjs';
 import {BeatClock,BeatPlan,ClickScheduler} from './timing-engine.mjs';
 import {FlowFollower} from './performance-engine.mjs';
 import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs';
 import {attachCalibration} from './calibration.mjs';
 import {attachPedals} from './pedals.mjs';
-import {prepareKit} from './acoustic-kit.mjs';
-import {scoreSchedule} from './score-audio.mjs';
+import {prepareKit} from './acoustic-kit.mjs?v=20261118f';
+import {scoreSchedule} from './score-audio.mjs?v=20261118f';
 let beatClock, referenceTick=0, performanceTick=0;
 let beatPlan,clickScheduler,scorePump,scoreGain,clickGain,listening=false,transition=false;
 let pendingEnd=false, scrubbing=false, fileStart=0, fileAt=0, lapDeadline=Infinity, decodedFile;
@@ -29,7 +30,7 @@ function scoreSeconds(number){
   const before=barStarts[number-1]?.seconds??scoreDuration;
   return before*selected.bpm/bpm;
 }
-let scoreDuration=0;
+let scoreDuration=0, refreshUpcoming=null, selectedRange=false;
 function formatTime(value){
   const sec=Math.max(0,Math.floor(value));
   return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
@@ -64,13 +65,23 @@ function renderLayout(){
 }
 function syncTargets(){
   const first=Number($('liveMeasure').value),end=Number($('liveEndMeasure').value);
+  const enabled=$('liveLoop').checked;
+  const locked=uploading||(running&&!listening);
+  $('loopToggle').disabled=locked;
+  $('loopToggle').setAttribute('aria-pressed',String(enabled));
+  $('loopTools').hidden=locked||!(enabled||selectedRange||pendingEnd);
+  $('rangeListen').textContent='🔁 '+first+(end===first?'':'–'+end)+'마디 반복 듣기';
+  $('rangeListen').disabled=listening&&enabled;
+  $('rangeSpeed').value=$('liveLoopPercent').value;
+  if(listening)$('liveLoop').disabled=false;
+  if(!listening)$('lapNumber').textContent='';
   $('livePreparation').textContent='준비 '+$('liveLead').value+'마디 → '+first+'마디부터';
   for(const button of document.querySelectorAll('.bar-targets button')){
     const n=Number(button.dataset.bar);
     button.disabled=uploading||(running&&!listening);
-    button.classList.toggle('selected',n===first);
-    button.classList.toggle('in-loop',$('liveLoop').checked&&n>first&&n<=end);
-    button.setAttribute('aria-pressed',String(n===first));
+    button.classList.toggle('selected',(pendingEnd?n===pendingEnd:(enabled||selectedRange)&&n===first));
+    button.classList.toggle('in-loop',(enabled||selectedRange)&&n>first&&n<=end);
+    button.setAttribute('aria-pressed',String(n===pendingEnd||((enabled||selectedRange)&&n>=first&&n<=end)));
   }
 }
 function mountTargets(){
@@ -93,26 +104,26 @@ function mountTargets(){
 }
 async function selectBar(number,longPress){
   if(uploading||running&&!listening)return;
-  const wasPlaying=listening,paused=ctx?.state==='suspended',first=Number($('liveMeasure').value);
-  const setEnd=longPress||(!wasPlaying&&pendingEnd&&number>first);
-  const position=wasPlaying?Number($('liveSeek').value):0;
-  if(wasPlaying&&!setEnd&&$('liveLoop').checked&&number>=first&&number<=Number($('liveEndMeasure').value)){
+  const first=Number($('liveMeasure').value);
+  if(listening&&!$('liveLoop').checked&&!longPress){
     await seekTo(scoreSeconds(number));return;
   }
-  if(wasPlaying)await stopListening();
-  if(setEnd){
-    $('liveEndMeasure').value=Math.max(first,number);$('liveLoop').checked=true;pendingEnd=false;
+  selectedRange=true;
+  if(longPress||pendingEnd){
+    const anchor=pendingEnd||first;
+    $('liveMeasure').value=Math.min(anchor,number);
+    $('liveEndMeasure').value=Math.max(anchor,number);
+    $('liveLoop').checked=true;pendingEnd=false;
+    refreshUpcoming?.();
   }else{
-    $('liveMeasure').value=number;
-    if(Number($('liveEndMeasure').value)<number)$('liveEndMeasure').value=number;
-    pendingEnd=!wasPlaying;
+    pendingEnd=number;
+    if(!listening){
+      $('liveMeasure').value=number;
+      $('liveEndMeasure').value=number;
+      $('liveLoop').checked=false;
+    }
   }
   syncTargets();
-  if(wasPlaying){
-    const from=scoreSeconds(Number($('liveMeasure').value));
-    await listen(setEnd?Math.max(from,Math.min(position,scoreSeconds(Number($('liveEndMeasure').value)+1)-.02)):from);
-    if(paused)await togglePause();
-  }
 }
 async function togglePause(){
   if(!running||(!listening&&runOptions.microphone))return;
@@ -151,10 +162,10 @@ function makePlan(measure,end,bpm,startTime,lead,training){
   return new BeatPlan({bars,bpm,startTime,leadBars:lead,barBeats:first.length/4,startBar:measure,
     subdivision:Number($('liveSubdivision').value),audible:$('liveMetronome').checked,...training});
 }
-function prepareAudio(plan,measure,end,play){
-  const clicks=new ClickScheduler(ctx,plan,time=>node?.port.postMessage({type:'click',time}),clickGain);
+function prepareAudio(plan,measure,end,play,clickOutput=clickGain,noteOutput,lap){
+  const clicks=new ClickScheduler(ctx,plan,time=>node?.port.postMessage({type:'click',time}),clickOutput);
   const last=barStarts[end-1];
-  const traced=play&&((hit,time)=>{const log=window.liveTelemetry.scoreNotes;if(log&&log.length<4000)log.push({time,tick:hit.grid_tick+(hit.subtick??0)/2});return play(hit,time);});
+  const traced=play&&((hit,time)=>{const log=window.liveTelemetry.scoreNotes;if(log&&log.length<4000)log.push({time,lap,tick:hit.grid_tick+(hit.subtick??0)/2});return play(hit,time,noteOutput);});
   const pump=play?scoreSchedule(scoreData.events,plan,barStarts[measure-1].tick,last.tick+last.length,traced):null;
   return {plan,clicks,pump};
 }
@@ -189,6 +200,8 @@ function busy(value){
   $('quickPlay').disabled=value;
   $('kitKind').disabled=value;
   document.querySelector('.timeline').hidden=!running||(!listening&&runOptions?.microphone);
+  $('loopToggle').disabled=value&&!listening;
+  if(value&&!listening)$('loopTools').hidden=true;
   for(const id of ['liveListen','headphones','liveReference','liveMeasure','liveStartMode','liveStartBpm','livePercent','liveLead','liveSubdivision','liveSoundBars','liveSilentBars','liveLoop','liveEndMeasure','liveLoopPercent','liveStepBpm','livePassRatio','liveOffset','liveFile','liveMic','liveReload'])$(id).disabled=value;$('monitorScore').disabled=value||!$('headphones').checked;$('livePlay').disabled=value||!selectedFile;$('liveStop').disabled=!running;}
 async function references(){
   const rows=await request('/api/practice-scores'),wanted=new URLSearchParams(location.search).get('job')||$('liveReference').value;
@@ -204,7 +217,7 @@ async function loadReference(id){
   xmlDocument=new DOMParser().parseFromString(await r.text(),'application/xml');for(const words of xmlDocument.querySelectorAll('direction words'))words.closest('direction').remove();
   if(!renderer)renderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('liveScore'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false,followCursor:false,newSystemFromXML:false,drawMetronomeMarks:false});
   renderer.EngravingRules.AutoGenerateMultipleRestMeasuresFromRestMeasures=false;
-  pendingEnd=false;
+  pendingEnd=false;selectedRange=false;$('liveLoop').checked=false;
   let sum=0,beats=4,beatType=4;barStarts=[...xmlDocument.querySelectorAll('part > measure')].map((m,i)=>{beats=Number(m.querySelector('attributes time beats')?.textContent)||beats;beatType=Number(m.querySelector('attributes time beat-type')?.textContent)||beatType;const timing=scoreData.notation.bars?.[i];const entry={tick:sum,length:timing?.ticks??beats*16/beatType,bpm:timing?.bpm??scoreData.notation.bpm};sum+=entry.length;return entry;});
   scoreDuration=0;for(const bar of barStarts){bar.seconds=scoreDuration;scoreDuration+=bar.length*15/bar.bpm;}
   $('liveMeasure').value=1;$('liveControls').hidden=false;$('liveStartBpm').value=scoreData.notation.bpm;$('livePercent').value=100;$('liveMeasure').max=barStarts.length;$('liveEndMeasure').max=barStarts.length;$('liveEndMeasure').value=barStarts.length;$('liveScoreBpm').textContent=Number(scoreData.notation.bpm.toFixed(1));
@@ -388,53 +401,89 @@ async function listen(seek=null){
     await openAudio(false);await preview();
     node=null;source=null;follower=null;beatClock=null;visibleNotes.clear();
     window.liveTelemetry={onsets:[],paintEvents:[],finished:false,scoreNotes:[],cursorSamples:[]};
-    const first=barStarts[measure-1],countTime=lead*first.length*15/bpm;
     clickGain=outputGain('clickVolume');scoreGain=outputGain('scoreVolume');
     const play=await makeKit();
-    let lap=0,upcoming;
-    function prepareLap(from){
-      const plan=makePlan(measure,end,bpm,from+countTime,lead,training);
-      return prepareAudio(plan,measure,end,play);
+    let active,upcoming,previous;
+    function prepareLap(from,number,start,endBar,tempo,count,repeat){
+      const plan=listeningPlan(barStarts,start,endBar,tempo,from,count,$('repeatLead').checked,number,
+        {...training,subdivision:Number($('liveSubdivision').value),audible:$('liveMetronome').checked});
+      // Isolate look-ahead audio so an edit just before the boundary can silence its old reservation.
+      const notes=ctx.createGain(),click=ctx.createGain();
+      if(play.connectBus)play.connectBus(notes);else notes.connect(scoreGain);
+      click.connect(clickGain);
+      const audio=prepareAudio(plan,start,endBar,play,click,notes,number);
+      return {...audio,number,start,end:endBar,tempo,repeat,from,notes,click};
     }
-    function startLap(audio){
-      beatPlan=audio.plan;clickScheduler=audio.clicks;scorePump=audio.pump;lap++;
-      $('liveLoopStatus').textContent=loop?`${lap}회차 · ${measure}~${end}마디`:'';
+    function nextLap(){
+      if($('liveLoop').checked){
+        const start=Number($('liveMeasure').value),endBar=Number($('liveEndMeasure').value);
+        return prepareLap(active.plan.endTime,active.number+1,start,endBar,
+          scoreData.notation.bpm*Number($('liveLoopPercent').value)/100,lead,true);
+      }
+      if(active.repeat&&active.end<barStarts.length){
+        const start=active.end+1;
+        return prepareLap(active.plan.endTime,active.number+1,start,barStarts.length,
+          active.tempo*barStarts[start-1].bpm/barStarts[active.start-1].bpm,0,false);
+      }
+      return null;
+    }
+    function pump(audio,now){
+      audio.plan.audible=$('liveMetronome').checked;
+      audio.clicks.pump();audio.pump(now);
     }
     function update(){
       if(!running)return;
       const now=ctx.currentTime;
-      if(loop&&now+.15>=beatPlan.endTime){
-        upcoming??=prepareLap(beatPlan.endTime);
-        upcoming.plan.audible=$('liveMetronome').checked;
-        upcoming.clicks.pump();upcoming.pump(now);
+      pump(active,now);
+      if(now+.15>=active.plan.endTime){
+        upcoming??=nextLap();
+        if(upcoming)pump(upcoming,now);
       }
-      if(now>=beatPlan.endTime){
-        if(!loop){action(stopListening);return;}
-        startLap(upcoming);upcoming=null;
+      if(now>=active.plan.endTime){
+        if(!upcoming){action(stopListening);return;}
+        previous=active;active=upcoming;upcoming=null;
+        beatPlan=active.plan;
       }
-      scheduleClicks();
     }
+    refreshUpcoming=()=>{
+      if(upcoming && ctx.currentTime>=active.plan.endTime)update();
+      if(upcoming){
+        upcoming.notes.disconnect();upcoming.click.disconnect();
+        upcoming=null;
+      }
+      update();
+    };
     function cursor(){
       if(!running)return;
-      const now=heardNow(ctx),count=beatPlan.now(Math.max(now,beatPlan.at(beatPlan.first).time));
-      const segment=beatPlan.segments.findLast(s=>s.time<=now);
-      referenceTick=first.tick+(segment?segment.beat*4+(now-segment.time)*segment.bpm/15:(now-beatPlan.startTime)*bpm/15);
+      const now=heardNow(ctx);
+      const lap=upcoming&&now>=upcoming.from?upcoming:previous&&now<active.from?previous:active;
+      const plan=lap.plan,first=barStarts[lap.start-1];
+      const count=plan.now(Math.max(now,plan.at(plan.first).time));
+      const segment=plan.segments.findLast(s=>s.time<=now);
+      referenceTick=first.tick+(segment?segment.beat*4+(now-segment.time)*segment.bpm/15:(now-plan.startTime)*lap.tempo/15);
+      const label=lap.repeat?lap.number+'회째':'';
+      if($('lapNumber').textContent!==label)$('lapNumber').textContent=label;
+      $('liveLoopStatus').textContent=lap.repeat?lap.number+'회차 · '+lap.start+'~'+lap.end+'마디':'';
       $('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?'준비':count.measure+'마디';
-      $('livePosition').textContent=$('liveCountBar').textContent;$('liveBpm').textContent=(segment?.bpm??bpm).toFixed(1);
-      {const log=window.liveTelemetry.cursorSamples;if(log&&log.length<20000)log.push({ctxTime:ctx.currentTime,shown:now,tick:referenceTick});}
+      $('livePosition').textContent=$('liveCountBar').textContent;$('liveBpm').textContent=(segment?.bpm??lap.tempo).toFixed(1);
+      const log=window.liveTelemetry.cursorSamples;
+      if(log.length<20000)log.push({ctxTime:ctx.currentTime,shown:now,tick:referenceTick,lap:lap.number});
       drawMarks(referenceTick);followRow(referenceTick);
-      showTime(scoreSeconds(measure)+Math.max(0,now-beatPlan.startTime),scoreSeconds(barStarts.length+1),count.measure);
+      const scale=first.bpm/lap.tempo;
+      showTime(first.seconds*scale+Math.max(0,now-plan.startTime),scoreDuration*scale,count.measure);
       frame=requestAnimationFrame(cursor);
     }
-    running=true;busy(true);startLap(prepareLap(ctx.currentTime+.15-(seek===null?0:countTime+seek-scoreSeconds(measure))));
+    const countTime=lead*barStarts[measure-1].length*15/bpm;
+    active=prepareLap(ctx.currentTime+.15-(seek===null?0:countTime+seek-scoreSeconds(measure)),1,measure,end,bpm,lead,loop);
+    beatPlan=active.plan;running=true;busy(true);syncTargets();
     $('liveStatus').textContent='듣기 중에는 점검하지 않아요';$('liveFinal').hidden=true;$('liveGap').textContent='—';
     update();timer=setInterval(update,25);cursor();
   }catch(e){await stopListening();throw e;}
 }
 async function stopListening(){
-  running=false;clearInterval(timer);cancelAnimationFrame(frame);clickScheduler?.stop();
+  running=false;clearInterval(timer);cancelAnimationFrame(frame);
   if(ctx&&ctx.state!=='closed')await ctx.close();
-  ctx=null;listening=false;busy(false);syncTargets();drawMarks();window.liveTelemetry.finished=true;
+  refreshUpcoming=null;ctx=null;listening=false;busy(false);syncTargets();drawMarks();window.liveTelemetry.finished=true;
   $('liveStatus').textContent='악보 듣기를 마쳤어요';
 }
 async function transport(fn){
@@ -465,7 +514,25 @@ $('liveMeasure').onchange=()=>{
   if(Number($('liveMeasure').value)>Number($('liveEndMeasure').value))$('liveEndMeasure').value=$('liveMeasure').value;
   action(preview);
 };
-$('liveLoop').onchange=()=>action(preview);$('liveEndMeasure').onchange=()=>action(preview);
+function syncLoop(){
+  pendingEnd=false;
+  if($('liveLoop').checked)selectedRange=true;
+  refreshUpcoming?.();syncTargets();
+}
+$('loopToggle').onclick=()=>{$('liveLoop').checked=!$('liveLoop').checked;syncLoop();};
+$('rangeClear').onclick=()=>{
+  selectedRange=false;$('liveLoop').checked=false;
+  $('liveMeasure').value=1;$('liveEndMeasure').value=barStarts.length;syncLoop();
+};
+$('rangeListen').onclick=()=>transport(()=>{
+  $('liveLoop').checked=true;syncLoop();pedalMode='listen';
+  if(!listening)return listen();
+});
+for(let percent=50;percent<=120;percent+=5)$('rangeSpeed').add(new Option(percent+'%',percent));
+$('rangeSpeed').onchange=()=>{$('liveLoopPercent').value=$('rangeSpeed').value;refreshUpcoming?.();};
+$('repeatLead').onchange=()=>refreshUpcoming?.();
+$('liveLoopPercent').onchange=syncTargets;
+$('liveLoop').onchange=syncLoop;$('liveEndMeasure').onchange=()=>action(preview);
 $('liveLogReload').onclick=()=>action(()=>showPractice($('liveLog')));action(()=>showPractice($('liveLog')));
 $('liveStartBpm').oninput=()=>{if(scoreData)$('livePercent').value=(Number($('liveStartBpm').value)/scoreData.notation.bpm*100).toFixed(1);};
 $('liveReload').onclick=()=>action(references);$('liveReference').onchange=()=>action(()=>loadReference($('liveReference').value));

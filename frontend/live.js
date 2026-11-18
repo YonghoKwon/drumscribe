@@ -51,11 +51,21 @@ function showTime(current,total,measure){
   }
   $('seekLabel').textContent=formatTime(Number(seek.value))+' / '+formatTime(total)+' · '+Math.max(1,measure)+'마디'+loop;
 }
+// Auto-follow pauses while the viewer scrolls the score themselves (it used to
+// snap back every frame, so the score could not be scrolled during playback/loops).
+let followPausedUntil=0,autoScrolling=false;
+function pauseFollow(){followPausedUntil=performance.now()+4000;}
+function wireManualScroll(){
+  const pane=document.querySelector('.score-scroll');if(!pane||pane.dataset.manualScroll)return;pane.dataset.manualScroll='1';
+  for(const type of ['touchstart','touchmove','wheel'])pane.addEventListener(type,pauseFollow,{passive:true});
+  pane.addEventListener('scroll',()=>{if(autoScrolling)autoScrolling=false;else pauseFollow();},{passive:true});
+}
 function followRow(tick){
   const point=locate(tick), pane=document.querySelector('.score-scroll');
-  if(!point)return;
+  if(!point||!pane)return;wireManualScroll();
+  if(performance.now()<followPausedUntil)return;
   const y=$('liveScore').getBoundingClientRect().top-pane.getBoundingClientRect().top+point.y;
-  if(y<0||y+point.h>pane.clientHeight)pane.scrollTop+=y-pane.clientHeight*.25;
+  if(y<0||y+point.h>pane.clientHeight){const before=pane.scrollTop;pane.scrollTop+=y-pane.clientHeight*.25;if(pane.scrollTop!==before)autoScrolling=true;}
 }
 function renderLayout(){
   const large=$('liveZoom').value==='large';
@@ -96,6 +106,7 @@ function mountTargets(){
     const cancel=()=>clearTimeout(hold);
     button.onpointerdown=()=>{held=false;hold=setTimeout(()=>{held=true;transport(()=>selectBar(bar.number,true));},550);};
     button.onpointerup=button.onpointercancel=button.onpointerleave=cancel;
+    button.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')cancel();},{passive:true});
     button.oncontextmenu=e=>e.preventDefault();
     button.onclick=()=>{if(!held)transport(()=>selectBar(bar.number,false));};
     layer.append(button);

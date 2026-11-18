@@ -101,6 +101,21 @@ def path_usage(page,staff,bar):
         if not role and obj['object_type']=='rect' and not obj.get('fill') and z<staff['top'] and b-a>space*2:
             role='text-frame'
         ops=[p[0] for p in obj.get('path',[])]
+        if not role and ops == ['m','c','l','c','l','c','l','c','l','h'] and b-a > 2*space:
+            if any(a < ch['x0'] < b and y < page.height-ch['matrix'][5] < z
+                   and any(letter.isalpha() for letter in ch['text']) for ch in page.chars):
+                role='text-frame'
+        if not role and ops == ['m','l'] and b-a > 4*space and 0 < z-y < space:
+            ends=obj['pts']
+            if any(other is not obj and abs(other['x0']-a)<.1 and abs(other['x1']-b)<.1
+                   and abs(other['height']-(z-y))<.1 and len(other['pts'])==2
+                   and sum(abs(v[1]-w[1])<.1 for v,w in zip(sorted(ends),sorted(other['pts'])))==1
+                   for other in page.lines):
+                role='hairpin'
+        if not role and ops == ['m','l','l','l','l','h'] and .8*space<b-a<1.6*space:
+            if any(h.get('tremolo_slashes') and abs((a+b)/2-st[0])<.15*space and st[1]<y<z<st[2]
+                   for h in bar['hits'] for st in stems if abs(h['group_x']-st[0])<space*2):
+                role='tremolo'
         if (not role and bar.get('ending') and ops in (['m','l','l'],['m','l','l','l'])
                 and z<staff['top'] and b-a>space*4 and space<z-y<space*4):
             role='volta-bracket'
@@ -115,22 +130,8 @@ def path_usage(page,staff,bar):
     bar['paths']=result
 
 
-def audit_bar(page, staff, bar):
+def assign_parentheses(page, staff, bar, heads, widths, ledger):
     space = staff['space']
-    bar['engraved'] = True
-    heads = [*bar['hits'], *bar.get('tie_continuations', [])]
-    claims = Counter(tuple(h['source_xy']) for h in heads)
-    claims.update(tuple(g['source_xy']) for h in heads for g in h.get('graces', []))
-    ledger = []
-    for g in bar['symbols']:
-        if g['code'] not in HEADS | set(RESTS):
-            continue
-        if not staff['top']-3*space <= g['y'] <= staff['bottom']+3*space:
-            continue
-        count = (claims[g['x'],g['y']] if g['code'] in HEADS else
-                 sum(r['heads']==0 and not r.get('implicit') and abs(r['x']-g['x'])<.01 for r in bar['rhythm']))
-        ledger.append(dict(code=hex(g['code']), xy=[g['x'],g['y']], uses=count))
-    widths={(g['x'],g['y']):g['width'] for g in bar['symbols'] if g['code'] in HEADS}
     sides = {}
     for c in page.curves:
         if not staff['x0'] <= c['x0'] < staff['x1'] or not staff['top']-3*space < c['top'] < staff['bottom']+2*space:
@@ -155,6 +156,25 @@ def audit_bar(page, staff, bar):
                 h['ghost']=True
             else:
                 bar['review'].append(dict(reason='괄호 한 쌍을 확인해 주세요',xy=h['source_xy']))
+
+
+def audit_bar(page, staff, bar):
+    space = staff['space']
+    bar['engraved'] = True
+    heads = [*bar['hits'], *bar.get('tie_continuations', [])]
+    claims = Counter(tuple(h['source_xy']) for h in heads)
+    claims.update(tuple(g['source_xy']) for h in heads for g in h.get('graces', []))
+    ledger = []
+    for g in bar['symbols']:
+        if g['code'] not in HEADS | set(RESTS):
+            continue
+        if not staff['top']-3*space <= g['y'] <= staff['bottom']+3*space:
+            continue
+        count = (claims[g['x'],g['y']] if g['code'] in HEADS else
+                 sum(r['heads']==0 and not r.get('implicit') and abs(r['x']-g['x'])<.01 for r in bar['rhythm']))
+        ledger.append(dict(code=hex(g['code']), xy=[g['x'],g['y']], uses=count))
+    widths={(g['x'],g['y']):g['width'] for g in bar['symbols'] if g['code'] in HEADS}
+    assign_parentheses(page,staff,bar,heads,widths,ledger)
     # Compare only principal heads of the same shape and staff. Grace heads
     # already have an explicit parent and must not be mistaken for ghost notes.
     by_shape = defaultdict(list)
@@ -241,7 +261,7 @@ def printed_kit(page, staffs, symbols):
     return result,legend_rows
 
 
-def kit_questions(bars, legend=None):
+def kit_questions(bars, legend=None, *, legacy=False):
     questions = {}
     for bar in bars:
         for h in [*bar['hits'],*bar.get('tie_continuations',[])]:
@@ -249,13 +269,16 @@ def kit_questions(bars, legend=None):
             if step not in TOMS or h.get('source_head') not in ROUND_HEADS:
                 continue
             label, default = TOMS[step]
+            if legacy and not h['instrument'].endswith('_tom'):
+                continue
             if legend and step in legend:
                 h['instrument']=legend[step]
                 continue
             h['instrument']=default
             if step not in questions:
                 questions[step]=dict(id=f'tom_{step}',step=step,heads=ROUND_HEADS,
-                    prompt=f'{label}의 둥근 음표는 어느 탐인가요?',choices=['high_tom','mid_tom','floor_tom'],
+                    prompt=f'{label}의 둥근 음표는 어느 드럼인가요?' if legacy else f'{label}의 둥근 음표는 어느 탐인가요?',
+                    choices=['high_tom','mid_tom','floor_tom'] + (['snare'] if legacy else []),
                     default=default,answer=None,example=dict(page=bar['page'],xy=h['source_xy'],staff=bar['staff_rect']))
     return list(questions.values())
 
@@ -334,3 +357,32 @@ def review_repeated_ghosts(bars):
                 examples[index][0]['review'].append(dict(
                     reason='같은 패턴의 다른 마디에 있는 괄호가 이 음표에도 필요한지 확인해 주세요',
                     xy=column[index]['source_xy']))
+
+
+def review_neighboring_patterns(bars):
+    """Compare variants only between matching written neighbors and rhythmic voices."""
+    patterns=defaultdict(list)
+    fingerprints=[]
+    for bar in bars:
+        notes=[*bar['hits'],*bar.get('tie_continuations',[])]
+        fingerprints.append(tuple(sorted((h.get('voice'),h.get('nominal_start'),h['source_step'],h['source_head'])
+                                         for h in notes)))
+    for i in range(1,len(bars)-1):
+        b=bars[i]
+        if not fingerprints[i-1] or not fingerprints[i+1] or b.get('repeat_previous'):
+            continue
+        rhythm=tuple((r.get('voice'),r['position'],r['duration']) for r in b['rhythm'])
+        patterns[b['time_signature'],fingerprints[i-1],rhythm,fingerprints[i+1]].append(i)
+    for examples in patterns.values():
+        counts=Counter(fingerprints[i] for i in examples)
+        common,n=counts.most_common(1)[0]
+        if len(counts)!=2 or n<3 or min(counts.values())!=1:
+            continue
+        for i in examples:
+            actual=fingerprints[i]
+            if counts[actual]!=1:
+                continue
+            minus=Counter(common)-Counter(actual)
+            plus=Counter(actual)-Counter(common)
+            if sum(minus.values())<=1 and sum(plus.values())<=1:
+                bars[i]['review'].append(dict(reason='같은 앞뒤 마디와 리듬에서 머리 하나의 차이를 확인해 주세요'))

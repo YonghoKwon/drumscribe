@@ -68,7 +68,7 @@ def snapshot(score_id,data,action,expected_revision=None):
 def process(score_id):
     try:
         update(score_id,status='running',progress=10)
-        data=read_pdf(folder(score_id)/'source.pdf',folder(score_id))
+        data=read_pdf(folder(score_id)/'source.pdf',folder(score_id),retain_notation=True)
         snapshot(score_id,data,'PDF 가져오기')
     except Exception as exc:
         update(score_id,status='failed',error=str(exc)[:400],progress=100)
@@ -132,12 +132,12 @@ def mapping(score_id,revision,question_id,instrument):
 def kit(score_id,revision,answers):
     with jobs.LOCK:
         data=score(score_id)
-        expected={q['id'] for q in data.get('questions',[]) if q.get('example') and not q['answer']}
+        expected={q['id'] for q in data.get('questions',[]) if not q['answer']}
         if not expected or set(answers)!=expected:
-            raise ValueError('모든 탐 위치의 악기를 선택해 주세요')
+            raise ValueError('악보 전체 질문에 답해 주세요')
         for question_id,instrument in answers.items():
             answer_mapping(data,question_id,instrument)
-        return snapshot(score_id,data,'악보 전체 탐 위치 확정',revision)
+        return snapshot(score_id,data,'악보 전체 해석 확정',revision)
 
 
 def confirm(score_id,revision):

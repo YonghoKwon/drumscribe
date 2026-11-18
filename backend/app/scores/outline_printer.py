@@ -37,7 +37,7 @@ def geometric_glyph(path, f, space):
         if min(sum(turns>1e-4),sum(turns < -1e-4))==4:code=0xE0A9
     # Filled parallelogram used for a rhythmic slash, not a rest or a beam.
     if len(pts)==4 and .55<ratio<.8 and 1.5*space<span[1]<2*space and .25<density<.45:
-        if abs(pts[0,0]-pts[3,0])<.01 and abs(pts[1,0]-pts[2,0])<.01:code=0xE0A4
+        if abs(pts[0,0]-pts[3,0])<.01 and abs(pts[1,0]-pts[2,0])<.01:code=0xE0CF
     if code is None:return None
     return .03,dict(code=code,lo=-span/2,span=span,advance=float(span[0]),family='printer-geometric')
 
@@ -148,6 +148,9 @@ def read_bar(page, staff, symbols, hat_position, signature):
         if h['code'] in HEADS:
             _,_,stem=_head_duration(page,[h],symbols,stems,s)
             voice=int(stem is not None and abs(stem['top']-h['y'])<abs(stem['bottom']-h['y']))
+            if not stem and h.get('outline_whole') and h['y']>staff['top']+3*s:
+                if any(g.get('outline_whole') and abs(g['x']-h['x'])<s and g['y']<h['y']-2*s for g in local):
+                    voice=1
             if stem is not None and getattr(page,'scan_geometry',False):
                 # A cymbal head can lie halfway along a shared up stem. Its
                 # left/right attachment is less ambiguous than endpoint range.

@@ -219,7 +219,7 @@ function busy(value){
   document.querySelector('.timeline').hidden=!running||(!listening&&runOptions?.microphone);
   $('loopToggle').disabled=value&&!listening;
   if(value&&!listening)$('loopTools').hidden=true;
-  for(const id of ['liveListen','headphones','liveReference','liveMeasure','liveStartMode','liveStartBpm','livePercent','liveLead','liveSubdivision','liveSoundBars','liveSilentBars','liveLoop','liveEndMeasure','liveLoopPercent','liveStepBpm','livePassRatio','liveOffset','liveFile','liveMic','liveReload'])$(id).disabled=value;if(!value)syncDelete();else $('liveDelete').disabled=true;$('monitorScore').disabled=value||!$('headphones').checked;$('livePlay').disabled=value||!selectedFile;$('liveStop').disabled=!running;}
+  for(const id of ['liveListen','headphones','liveReference','liveMeasure','liveStartMode','liveStartBpm','livePercent','liveLead','liveSubdivision','liveSoundBars','liveSilentBars','liveLoop','liveEndMeasure','liveLoopPercent','liveStepBpm','livePassRatio','liveOffset','liveFile','liveMic','liveReload'])$(id).disabled=value;if(!value)syncDelete();else $('liveDelete').disabled=true;$('monitorScore').disabled=value||!$('headphones').checked;$('livePlay').disabled=value;$('liveStop').disabled=!running;}
 async function references(){
   const rows=await request('/api/practice-scores'),wanted=new URLSearchParams(location.search).get('job')||$('liveReference').value;
   $('liveReference').replaceChildren(new Option('기준 악보를 골라 주세요',''),...rows.map(r=>new Option(`${r.kind} · ${r.title}`,r.id)));
@@ -322,6 +322,8 @@ async function begin(microphone,continuation=false,seek=null){
   if(!Number.isInteger(measure)||measure<1||measure>barStarts.length||!Number.isFinite(bpm)||bpm<20||bpm>400||!Number.isFinite(offset)||offset<0)throw new Error('시작 마디·BPM·파일 위치를 확인해 주세요');
   if(microphone&&(!isSecureContext||!navigator.mediaDevices?.getUserMedia))throw new Error('아이폰에서 마이크를 쓰려면 https 연결이 필요해요. 지금은 녹음 파일로 볼 수 있어요');
   if(!microphone&&!selectedFile)throw new Error('녹음 파일을 골라 주세요');
+  if(!isSecureContext)throw new Error(`이 주소(${location.host})는 보안 연결(https)이 아니라서 브라우저가 소리 분석을 막아요. https://desktop-f791fh6.tailb93959.ts.net 으로 열어 주세요.`);
+  if(!window.AudioWorkletNode)throw new Error('이 브라우저는 소리 분석 기능을 지원하지 않아요. 최신 Safari나 Chrome에서 열어 주세요.');
   const training=trainingOptions($('liveSoundBars').value,$('liveSilentBars').value),end=Number($('liveEndMeasure').value),loop=$('liveLoop').checked;
   if(loop&&(!Number.isInteger(end)||end<measure||end>barStarts.length))throw new Error('반복 끝 마디를 시작 마디 이후로 골라 주세요');
   const step=Number($('liveStepBpm').value),pass=Number($('livePassRatio').value)/100,percent=Number($('liveLoopPercent').value);
@@ -571,7 +573,7 @@ $('liveLoop').onchange=syncLoop;$('liveEndMeasure').onchange=()=>action(preview)
 $('liveLogReload').onclick=()=>action(()=>showPractice($('liveLog')));action(()=>showPractice($('liveLog')));
 $('liveStartBpm').oninput=()=>{if(scoreData)$('livePercent').value=(Number($('liveStartBpm').value)/scoreData.notation.bpm*100).toFixed(1);};
 $('liveReload').onclick=()=>action(references);$('liveReference').onchange=()=>{syncDelete();action(()=>loadReference($('liveReference').value));};
-$('liveFile').onchange=()=>{decodedFile=null;selectedFile=$('liveFile').files[0];pedalMode=selectedFile?'file':'listen';$('liveFileName').textContent=selectedFile?.name||'';$('livePlay').disabled=!selectedFile;};
+$('liveFile').onchange=()=>{decodedFile=null;selectedFile=$('liveFile').files[0];pedalMode=selectedFile?'file':'listen';$('liveFileName').textContent=selectedFile?`${selectedFile.name} — 파일 재생을 눌러 시작`:'';};
 async function startPractice(mode){
   pedalMode=mode;
   try{await begin(mode==='mic');}catch(error){
@@ -584,7 +586,7 @@ async function startPractice(mode){
     throw error;
   }
 }
-$('livePlay').onclick=()=>transport(()=>startPractice('file'));
+$('livePlay').onclick=()=>{if(!selectedFile){$('liveFile').click();return;}transport(()=>startPractice('file'));};
 $('liveMic').onclick=()=>transport(()=>startPractice('mic'));
 $('liveStop').onclick=()=>transport(()=>finish(true));
 $('liveMicHint').textContent=isSecureContext&&navigator.mediaDevices?.getUserMedia?'PC의 localhost에서는 마이크를 바로 쓸 수 있어요.':'아이폰에서 마이크를 쓰려면 https 연결이 필요해요. 지금은 녹음 파일로 볼 수 있어요';

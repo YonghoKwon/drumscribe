@@ -47,6 +47,10 @@ def attacks(samples, rate):
 
 
 def align(score, samples, rate):
+    return _fit_attacks(score, attacks(samples, rate), round(rate*FRAME)/rate)
+
+
+def _fit_attacks(score, evidence, frame_seconds, *, include_unpitched=False):
     notation = score['notation']
     bpm = notation['bpm']
     bars = notation.get('bars')
@@ -61,8 +65,10 @@ def align(score, samples, rate):
         if 0 <= bar < len(bars):
             family = FAMILIES.get(note['instrument'])
             band = 0 if family == 'kick' else 1 if family in ('snare','tom') else 2
-            hits[bar].add((tick-bounds[bar], band))
-    evidence = attacks(samples, rate)
+            if family or not include_unpitched:
+                hits[bar].add((tick-bounds[bar], band))
+            if include_unpitched:
+                hits[bar].add((tick-bounds[bar], 3))
     # Leave room for a last bar ringing past the final recorded attack.
     evidence = np.pad(evidence, ((0,0),(0,round(8/FRAME))))
     soft = gaussian_filter1d(evidence, 1.5, axis=1)*3.76
@@ -123,10 +129,56 @@ def align(score, samples, rate):
     for i, section in [(indices[0],slice(0,indices[0])),(indices[-1],slice(indices[-1]+1,None))]:
         neighbor = indices[1] if i==indices[0] else indices[-2]
         points[section] = points[i]+(seconds[section]-seconds[i])*(points[neighbor]-points[i])/(seconds[neighbor]-seconds[i])
-    points = np.maximum(0,points*(round(rate*FRAME)/rate))
+    points = np.maximum(0,points*frame_seconds)
     ratio = support/total
     return dict(confident=bool(ratio >= .90 and np.all(np.diff(points)>0)), matched_ratio=ratio,
                 times=points.tolist(), ticks=bounds.tolist(), bpm=float(15*bounds[-1]/max(.01,points[-1]-points[0])))
+
+
+def _nearby(query, sorted_times, tolerance):
+    if not len(sorted_times):
+        return np.zeros(len(query), dtype=bool)
+    i = np.searchsorted(sorted_times, query)
+    left = sorted_times[np.maximum(0, i - 1)]
+    right = sorted_times[np.minimum(i, len(sorted_times) - 1)]
+    return np.minimum(abs(query - left), abs(query - right)) <= tolerance
+
+
+def _clock_evidence(score, performance, ticks, times):
+    # A drummer can trigger several instrument labels at the same instant.
+    # Check rhythmic coverage once per distinct tick, then require agreement
+    # from two instrument families to distinguish grooves with a common pulse.
+    positions, onsets = {}, {}
+    for note in score['events']:
+        family = FAMILIES.get(note['instrument'])
+        if family:
+            positions.setdefault(family, []).append(note['grid_tick'] + (note.get('subtick') or 0)/2)
+    for note in performance['events']:
+        family = FAMILIES.get(note['instrument'])
+        if family:
+            onsets.setdefault(family, []).append(note['onset'])
+
+    rates = []
+    family_hits = total_notes = 0
+    for family, notes in positions.items():
+        distinct = np.unique(notes)
+        expected = np.interp(distinct, ticks, times)
+        hits = _nearby(expected, np.sort(onsets.get(family, [])), .030)
+        family_hits += hits.sum()
+        total_notes += len(distinct)
+        if len(distinct) >= 4:
+            rates.append(hits.mean())
+    if len(rates) < 2 or not onsets:
+        return 0., 0., 0., 0., 0.
+    distinct = np.unique([note['grid_tick'] + (note.get('subtick') or 0)/2 for note in score['events']])
+    observed = np.unique([note['onset'] for note in performance['events']])
+    hits = _nearby(np.interp(distinct, ticks, times), observed, .030)
+    total = np.histogram(distinct, ticks)[0]
+    matched = np.histogram(distinct[hits], ticks)[0]
+    occupied = total > 0
+    coverage = np.ptp(distinct[hits])/max(1., np.ptp(distinct)) if hits.any() else 0.
+    return (float(np.mean(sorted(rates)[-2:])), float(hits.mean()),
+            float(np.mean(matched[occupied]/total[occupied])), float(coverage), float(family_hits/total_notes))
 
 
 def precise_alignment(score, performance):
@@ -139,20 +191,45 @@ def precise_alignment(score, performance):
     except ValueError as exc:
         if str(exc) != TOO_FEW:
             raise
-        return dict(confident=False, method='precise')
+        return dict(confident=False, method='precise', confidence_score=0.)
 
-    summary = grade['summary']
-    times = np.maximum(0, grade['boundary_times'])
-    # Demand tight rhythmic agreement across multiple well-represented families.
-    # Sparse ornaments should neither establish confidence nor veto a good take.
-    families = [row['ok']/row['notes'] for row in summary['by_family'].values()
-                if row['notes'] >= max(8, summary['notes']*.05)]
-    notes = grade['notes']
-    span = max(1, notes[-1]['grid_tick'] - notes[0]['grid_tick'])
-    coverage = (grade['coverage']['last_tick'] - grade['coverage']['first_tick']) / span
-    confident = (len(families) >= 2 and max(families) >= .85
-                 and sum(rate >= .55 for rate in families) >= 2
-                 and summary['accuracy'] >= .50 and coverage >= .90
-                 and np.all(np.diff(times) > 0) and times[0] < performance['duration'])
-    return dict(confident=bool(confident), method='precise', ticks=ticks.tolist(),
-                times=times.tolist(), bpm=grade['played_bpm'], matched_ratio=summary['accuracy'])
+    clocks = [np.maximum(0, grade['boundary_times'])]
+    # Fit a second clock to the transcribed onsets, anchored by the written
+    # meter and tempo. This also bridges rests where a local beat fit can slip.
+    evidence = np.zeros((4, max(1, int(performance['duration']/FRAME)+2)), dtype=np.float32)
+    for note in performance['events']:
+        family = FAMILIES.get(note['instrument'])
+        frame = round(note['onset']/FRAME)
+        if 0 <= frame < evidence.shape[1]:
+            evidence[3, frame] = 1.
+            if family:
+                band = 0 if family == 'kick' else 1 if family in ('snare', 'tom') else 2
+                evidence[band, frame] = 1.
+    fitted = _fit_attacks(score, evidence, FRAME, include_unpitched=True)
+    if 'times' in fitted:
+        clocks.append(np.array(fitted['times']))
+    best = dict(confident=False, method='precise', confidence_score=0.)
+    for times in clocks:
+        if not np.all(np.diff(times) > 0) or times[0] >= performance['duration']:
+            continue
+        families, rhythm, bars, coverage, ratio = _clock_evidence(score, performance, ticks, times)
+        confidence = min(families, (families * rhythm * bars) ** (1/3))
+        accepted = confidence >= .80 and coverage >= .90
+        if (accepted, confidence) > (best['confident'], best['confidence_score']):
+            best = dict(confident=accepted, method='precise', ticks=ticks.tolist(),
+                        times=times.tolist(), bpm=float(15*ticks[-1]/(times[-1]-times[0])),
+                        matched_ratio=ratio, coverage=coverage, confidence_score=confidence,
+                        family_agreement=families, rhythm_agreement=rhythm, bar_agreement=bars)
+    return best
+
+
+def reconcile_alignment(fast, precise):
+    """A substantial bar-line disagreement makes the precise fallback ambiguous."""
+    if precise['confident'] and 'times' in fast:
+        times = np.asarray(precise['times'])
+        # Use the local half-beat as the tolerance at each boundary.
+        seconds_per_tick = np.diff(times) / np.diff(precise['ticks'])
+        tolerance = 2 * np.r_[seconds_per_tick, seconds_per_tick[-1]]
+        if np.any(abs(np.asarray(fast['times']) - times) > tolerance):
+            return dict(precise, confident=False)
+    return precise

@@ -1,4 +1,4 @@
-import {drumSynth} from './score-audio.mjs?v=20261118f';
+import {drumSynth} from './score-audio.mjs?v=20261119ux1';
 
 const voices = {
   kick: [48,.38], snare: [188,.26], side_stick: [815,.09],

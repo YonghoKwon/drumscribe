@@ -6,6 +6,15 @@
   ready(() => {
     document.body.classList.add('has-tabs');
 
+    for (const drop of document.querySelectorAll('.drop')) {
+      for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
+        drop.addEventListener(type, event => {
+          event.preventDefault();
+          drop.classList.toggle('over', type === 'dragenter' || type === 'dragover');
+        });
+      }
+    }
+
     document.querySelectorAll('[data-sheet]').forEach(button => {
       const sheet = document.getElementById(button.dataset.sheet);
       if (!sheet) return;

@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KIT = [['kick','킥'],['snare','스네어'],['side_stick','림'],['closed_hat','하이햇'],['open_hat','오픈 하이햇'],['pedal_hat','페달 하이햇'],['high_tom','스몰 탐'],['mid_tom','미들 탐'],['floor_tom','플로어 탐'],['crash','크래시'],['ride','라이드'],['ride_bell','라이드 벨'],['china','차이나'],['splash','스플래시']];
+let pdfGhostCells = new Set();
 let pdfId = null, pdfState, pdfScore, pdfXml, pdfBar = 0, pdfRenderer, pdfDraft = [], pdfDirty = false, drawVersion = 0, actionPending = false;
 async function request(url, data) {
   const r = await fetch(url, data === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -125,6 +126,7 @@ function labelNoteheads() {
 }
 function renderReading(){
   pdfRenderer.render();
+  drawGhostParentheses(pdfRenderer, $('pdfNotation'), pdfGhostCells);
   labelNoteheads();
 }
 $('pdfLabels').onchange=labelNoteheads;
@@ -140,7 +142,7 @@ async function selectBar(index) {
   for (const m of measures) if(m!==selected)m.remove();
   if(!selected.querySelector('attributes')&&inherited)selected.prepend(inherited);selected.setAttribute('number',String(index+1));
   if(!pdfRenderer) pdfRenderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('pdfNotation'),{autoResize:false,backend:'svg',stretchLastSystemLine:true,drawTitle:false,drawPartNames:false,drawComposer:false});
-  await pdfRenderer.load(xml);if(version!==drawVersion)return;renderReading();
+  await pdfRenderer.load(xml);if(version!==drawVersion)return;pdfGhostCells=readGhostCells(xml);renderReading();
   if(bar.source_rect&&bar.page) {
     const img=new Image();img.src=`/api/scores/${pdfId}/assets/page-${bar.page}.png`;
     await img.decode();if(version!==drawVersion)return;

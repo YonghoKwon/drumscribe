@@ -60,3 +60,25 @@ def test_transcription_applies_normalization_to_model_input(tmp_path, monkeypatc
     assert result['preprocessing'] == PREPROCESSING
     assert result['normalization']['gain'] == 4.
     assert json.loads(json.dumps(result))['events'] == []
+
+
+def test_quiet_prefix_recovers_only_confirmed_new_attacks(monkeypatch):
+    from types import SimpleNamespace
+    from backend.app.pipeline import candidates
+
+    rate = 1000
+    wave = torch.zeros(1, 12 * rate)
+    wave[:, 5000::500] = 1.
+    assert candidates.quiet_prefix(wave, rate) == 0
+    wave[:, 200:5000:500] = .06
+    assert candidates.quiet_prefix(wave, rate) == 5
+    original = [{'onset':.2,'instrument':'kick'}]
+    def decode(model, prefix, duration):
+        assert prefix.shape == (1, 5000) and duration == 5
+        assert prefix.abs().max().item() == pytest.approx(.96)
+        return [dict(onset=t,instrument=name) for t,name in
+                [(.2,'kick'),(.7,'snare'),(1.,'snare'),(1.2,'crash')]]
+    monkeypatch.setattr(candidates,'decoded',decode)
+    recovered = candidates.recover_quiet_intro(SimpleNamespace(sample_rate=rate),wave,original)
+    assert recovered == original + [dict(onset=.7,instrument='snare')]
+    assert len(original)==1

@@ -47,3 +47,15 @@ def test_a_drum_break_inside_the_song_is_kept_and_edge_stings_are_dropped():
     assert performance_window(logo+first, 30.) == (first[0]['onset'], first[-1]['onset'])
     # With nothing long enough to be a passage, the longest burst is still returned.
     assert performance_window(logo, 5.) == (.2, .4)
+
+
+def test_separated_quiet_phrases_follow_the_body_grid_without_shifting_it():
+    body = [dict(onset=16.05+i*.25,instrument='closed_hat') for i in range(128)]
+    opening = [dict(onset=.05+bar*2+offset,instrument='closed_hat')
+               for bar in (0,2,4,6) for offset in (0,.25,.5)]
+    # Neither a chord nor an isolated count-in supplies evidence for several bars.
+    aligned = drum_grid(opening+body,50,120,allow_octaves=False)
+    assert aligned['performance_start']==pytest.approx(.05)
+    assert aligned['bpm']==pytest.approx(drum_grid(body,50,120,allow_octaves=False)['bpm'])
+    count = [dict(onset=12.05+i*.25,instrument='closed_hat') for i in range(4)]
+    assert drum_grid(count+body,50,120,allow_octaves=False)['performance_start']==body[0]['onset']

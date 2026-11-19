@@ -71,6 +71,8 @@ def inference_signature(strategy=None):
         raise ValueError('Unknown hat_postprocess')
     if detail != 'identity':
         signature['hat_postprocess'] = detail
+    if strategy=='weak_onsets' and checkpoint['mode']=='original':
+        signature['quiet_intro']='local_peak16_flux_v1'
     signature.update(checkpoint['signature'])
     return signature
 
@@ -108,6 +110,9 @@ def transcribe(path, *, strategy=None):
             overlap=events
             events=weak_events(transcriber,waveform,duration,overlap)
             if selected=='weak_onsets':
+                if signature.get('quiet_intro'):
+                    from backend.app.pipeline.candidates import recover_quiet_intro
+                    events=recover_quiet_intro(transcriber,waveform,events)
                 events=weak_onsets_only(overlap,events)
         if selected in ('hybrid','overlap_hybrid'):
             events=hybrid_events(events,adtof_events(path))

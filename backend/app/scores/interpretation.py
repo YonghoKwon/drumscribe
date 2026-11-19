@@ -5,6 +5,8 @@ def heads(bar):
 
 
 def applies(question, hit):
+    if question['id'] == 'marked_ring':
+        return hit.get('marked_ring', False)
     if question['id'] == 'cue_cross':
         return hit.get('printed_small_cross', False)
     if question['id'] == 'fill_open_text_scope':
@@ -130,7 +132,16 @@ def prepare_questions(bars, questions, mapping, ms4):
         for hit in notes:
             code, step = hit.get('source_head'), hit.get('source_step')
             name = hit['instrument']
-            if name == 'china' and code == '0xe0a9':
+            if (not ms4 and not bar.get('scan_geometry') and code == '0xe0b3'
+                    and step == -1 and hit.get('hat_marks') == ['+']):
+                hit.update(marked_ring=True, named_cymbal=True, instrument='closed_hat')
+                prompt = '원 안 × 위의 닫힘 표지는 어떤 악기의 타격으로 연주하나요?'
+                by_id.setdefault('marked_ring', dict(id='marked_ring', prompt=prompt, step=step, head=code,
+                                 choices=['closed_hat','crash','open_hat'], default='closed_hat', answer=None))
+                if not any(r.get('question') == 'marked_ring' for r in bar['review']):
+                    bar['review'].append(dict(reason=prompt, question='marked_ring'))
+                choices = []
+            elif name == 'china' and code == '0xe0a9':
                 choices, prompt = ['china', 'crash'], '높은 × 머리를 어느 심벌로 연주하나요?'
             elif not ms4 and code == '0xe0b3' and step == -1:
                 choices, prompt = ['crash', 'open_hat'], '윗줄 바로 위의 원 안 ×는 어느 악기인가요?'

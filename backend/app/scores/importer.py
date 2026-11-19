@@ -153,7 +153,7 @@ def _review(bar, reason, **details):
     bar['review'].append(dict(reason=reason,**details))
 
 
-def _read_bar(page, staff, symbols, hat_position, signature):
+def _read_bar(page, staff, symbols, hat_position, signature, page_staffs=()):
     space=staff['space']; width=staff['x1']-staff['x0']
     bar=dict(page=page.page_number, source_rect=[staff['x0'], max(0,staff['top']-space*9),staff['x1'],staff['bottom']+space*5],
              staff_rect=[staff['x0'],staff['top'],staff['x1'],staff['bottom']], hits=[], review=[], rhythm=[], time_signature=signature)
@@ -185,7 +185,8 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             # A boxed section label can displace its direction to the right
             # of the downbeat. Use the printed frame even for outlined text.
             for frame in page.curves:
-                if (not frame.get('fill') and staff['x0'] <= frame['x0'] < staff['x0'] + 2*space
+                left_margin = 0 if getattr(page,'scan_geometry',False) else 2*space
+                if (not frame.get('fill') and staff['x0']-left_margin <= frame['x0'] < staff['x0'] + 2*space
                         and frame['x1'] <= anchor < frame['x1'] + 4*space
                         and space*2 < frame['height'] < space*5 and frame['bottom'] < staff['top']
                         and frame['top'] <= page.height-letters[match.start()]['matrix'][5] <= frame['bottom']
@@ -417,6 +418,12 @@ def _read_bar(page, staff, symbols, hat_position, signature):
             if char['text'] not in ('L','R','M') or not staff['x0']<=char['x0']<staff['x1']:continue
             if not (staff['bottom']<char['top']<staff['bottom']+space*4 or
                     staff['top']-space*6<char['bottom']<staff['top']):continue
+            if char['text'] in ('L','R') and char['bottom'] < staff['top']:
+                # A below-staff sticking can enter the following system's upper margin.
+                if any(other['x0'] <= char['x0'] < other['x1']
+                       and 0 < char['top']-other['bottom'] < min(4*other['space'], staff['top']-char['bottom'])
+                       for other in page_staffs):
+                    continue
             if any(c is not char and c['text'].isalpha() and abs(c['top']-char['top'])<space*.25 and
                    min(abs(c['x0']-char['x1']),abs(c['x1']-char['x0']))<space*.35 for c in page.chars):continue
             cx=(char['x0']+char['x1'])/2
@@ -839,7 +846,7 @@ def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None)
                     from .outline_printer import read_bar
                     bar=read_bar(page,staff,symbols,hat_position,signature)
                 else:
-                    bar=_read_bar(page,staff,symbols,hat_position,signature)
+                    bar=_read_bar(page,staff,symbols,hat_position,signature,staffs)
                     if retain_notation:
                         if not bar['duration_valid']:
                             from .musescore4 import read_bar

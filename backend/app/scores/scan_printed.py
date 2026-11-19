@@ -411,6 +411,47 @@ def hat_controls(binary, systems, symbols):
     return result
 
 
+def _head_arc(binary, staff, left, right, sign):
+    """Fit the exposed ink between two head edges, allowing a barline crossing."""
+    g = staff['space']
+    start = round(3*(left['x']+left['width']))
+    stop = round(3*right['x'])
+    if not .9*g < stop-start < 12*g:
+        return None
+    center = (left['y']+right['y'])*1.5
+    step = round((center-staff['top'])*2/g)
+    if not ((step==-1 and sign==-1 and left['code']==0xE0B3) or (step==7 and sign==1)):
+        return None
+    a,b = sorted((round(center+sign*.20*g),round(center+sign*1.45*g)))
+    ink = binary[a:b,start:stop]
+    # Remove staff lines and stems by their full-span ink, preserving the
+    # shoulder of the arc immediately beside a staff line.
+    ink = (ink>0) & (np.mean(ink>0,axis=1,keepdims=True)<.91)
+    ys,xs = np.nonzero(ink)
+    counts = np.bincount(xs,minlength=stop-start)
+    keep = (counts>=1) & (counts<=max(3,.34*g))
+    xs_fit = np.flatnonzero(keep)
+    if len(xs_fit)<.66*(stop-start):
+        return None
+    ys_fit = np.bincount(xs,weights=ys,minlength=stop-start)[keep]/counts[keep]
+    length = stop-start-1
+    u = xs_fit/length
+    coefficients = np.polyfit(u,ys_fit,2)
+    residual = abs(np.polyval(coefficients,u)-ys_fit)
+    valid = residual<max(1,.14*g)
+    if valid.sum()<.62*length or not np.any(u[valid]<.22) or not np.any(u[valid]>.78):
+        return None
+    c = np.polyfit(u[valid],ys_fit[valid],2)
+    ends = np.polyval(c,[0,1])+a
+    middle = np.polyval(c,.5)+a
+    outside = staff['bottom'] if sign==1 else staff['top']
+    if min(sign*(ends-outside))<.04*g or sign*(middle-outside)<.36*g:
+        return None
+    if abs(ends[0]-ends[1])>.36*g or not .17*g < sign*(middle-ends.mean()) < .92*g:
+        return None
+    return [(start/3,ends[0]/3), (stop/3,ends[1]/3)], middle/3
+
+
 def ties(binary,systems,symbols):
     from .importer import HEADS
     from .scan import _components,_line
@@ -448,6 +489,13 @@ def ties(binary,systems,symbols):
             if x1-x0<g*.9:continue
             y=(left['y']+right['y'])*1.5
             for sign in signs:
+                arc = _head_arc(binary,staff,left,right,sign)
+                if arc:
+                    ends,middle = arc
+                    heights = [middle,ends[0][1],ends[1][1]]
+                    result.append(dict(**_line(ends[0][0],min(heights),ends[1][0],max(heights)),
+                                       fill=False,pts=ends,path=[('c',)]))
+                    break
                 a,b=sorted((round(y+sign*g*.3),round(y+sign*g*1.55)))
                 a=max(0,a);b=min(binary.shape[0],b)
                 roi=binary[a:b,x0:x1].copy()

@@ -119,7 +119,9 @@ body.stand.active-session { padding-bottom: var(--safe-b); }
 .stand.active-session .timeline input { margin: 0; }
 @media (width < 760px) {
   .stand.active-session .needle-track { height: 4px; }
-  .stand.active-session .needle-scale { line-height: 1; }
+  .stand.active-session .needle-scale { line-height: 1.2; }
+  .stand.active-session .needle-scale span:nth-child(2) { visibility: hidden; }
+  .stand.active-session .stage { row-gap: 2px; }
   .stand.active-session .needle-pin { top: -2px; height: 8px; }
 }
 

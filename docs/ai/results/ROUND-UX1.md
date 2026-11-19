@@ -43,3 +43,7 @@
 - Python은 `pytest -q --ignore=tests/test_e2e.py`, Node는 `node --test`로 기존 `tests/*.mjs`를 실행했다. 원 작업 트리에 동결 자산이 없어 처음에는 Python 8건이 실패했다. `var/qa/round-ux1/test-tree`에 현재 소스와 평가 매니페스트가 지정한 입력, 기존 모델 소스와 캐시 악보를 복사해 동일 대상 194건을 재실행했다. [최초 로그](../../../var/qa/round-ux1/pytest.log)
 - 회귀 검사는 기존 Playwright를 사용할 수 있는 Node 환경에서 `node scripts/round_ux1_reference.cjs 8861 58955b58036344f2a8dcf557436295b0 var/qa/round-ux1/sample.wav`로 실행했다. 지정 job을 준비한 격리 서버가 필요하다. 파생물은 작업 트리의 `var/` 아래에만 보관했다.
 - 지시서 단독 커밋 `f1eb85d`, 화면·회귀 검사 `017deac`, 설정 창 복귀 링크의 터치 너비 보완 `3253d42`. 서버 세 개를 종료하고 리스너 0개를 확인했다. 사용자 앱과 사용자 scores·jobs에는 등록하지 않았다. [종료 확인](../../../var/qa/round-ux1/shutdown.log)
+
+## Claude 확인 메모 (2026-11-19)
+
+- 393×852 진행 중 상단 현황에서 마디 표시와 바늘 눈금 글자, '기준 막대' 글자와 바늘 핀이 붙어 겹쳐 보였다. 모바일 진행 중에는 가운데 '기준 막대' 글자를 숨기고 줄 간격을 2px 두었다. 같은 환경에서 악보 듣기 중 악보 높이 749.6px(기준 746.0px 이상), 끝낸 뒤 악보 선택 즉시 가능, 820×1180 진행 화면 정상.

@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg">
 <title>PDF 악보 · drumscribe</title>
-<link rel="stylesheet" href="/style.css?v=20261119f5d"><link rel="stylesheet" href="/scores.css?v=20261119f5d"><link rel="stylesheet" href="/app-shell.css?v=20261119f5d"><script defer src="/ui.js?v=20261119f5d"></script>
-<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261119f5d"></script>
-<script defer src="/scores.js?v=20261119f5d"></script>
+<link rel="stylesheet" href="/style.css?v=20261119ux1"><link rel="stylesheet" href="/scores.css?v=20261119ux1"><link rel="stylesheet" href="/app-shell.css?v=20261119ux1"><script defer src="/ui.js?v=20261119ux1"></script>
+<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261119ux1"></script>
+<script defer src="/scores.js?v=20261119ux1"></script>
 </head>
 <body class="pdf-page">
 <header class="appbar no-print">
@@ -19,13 +19,14 @@
   </ul></nav>
 </header>
 <main class="pdf-main">
-  <h1>악보</h1>
-  <p class="hint">가져온 악보를 원본과 대조하고, 확인한 악보로 연습해 보세요.</p>
-  <form id="pdfForm" class="pdf-actions">
-    <label class="btn" for="pdfFile">PDF 파일 고르기</label>
+  <header class="page-intro"><h1>악보</h1>
+  <p class="hint">PDF를 원본과 대조하고 연습 악보로 확정하세요.</p></header>
+  <form id="pdfForm" class="uploader">
+    <div id="pdfDrop" class="drop"><div class="pick-row">
+    <label class="btn primary" for="pdfFile">PDF 파일 고르기</label>
     <input id="pdfFile" class="visually-hidden" type="file" accept="application/pdf" aria-label="PDF 악보 선택">
-    <span id="pdfFileName" class="hint">아직 고른 파일이 없어요</span>
-    <button id="pdfUpload" class="btn primary" type="submit">PDF 가져오기</button>
+    </div><p id="pdfFileName" class="file-name">PDF 악보를 여기에 끌어다 놓아도 됩니다.</p></div>
+    <button id="pdfUpload" class="btn primary wide" type="submit">PDF 가져오기</button>
   </form>
   <p id="pdfStatus" class="status" role="status" aria-live="polite"></p>
   <p id="pdfError" class="error" role="alert" hidden></p>

@@ -16,7 +16,11 @@ async function library() {
   if (!rows.length) $('pdfList').textContent='아직 저장한 악보가 없어요. 위에서 PDF 파일을 골라 주세요.';
   for (const row of rows) {
     const article=document.createElement('article'),title=document.createElement('span');
-    title.textContent=`${row.title} · ${row.confirmed?'확정한 PDF 악보':row.status==='ready'?'확인 중':row.status==='failed'?'읽기 실패':'읽는 중'}`; article.append(title);
+    title.className='score-name';
+    title.textContent='PDF 악보 · '+row.title;
+    const status=document.createElement('small');
+    status.textContent=row.confirmed?'확정':row.status==='ready'?'확인 중':row.status==='failed'?'읽기 실패':'읽는 중';
+    article.append(title,status);
     const open=document.createElement('button');open.className='btn';open.textContent='열기';open.disabled=row.status!=='ready';open.onclick=()=>action(()=>navigationAllowed()&&load(row.id));article.append(open);
     const remove=document.createElement('button');remove.className='btn quiet';remove.textContent='삭제';remove.disabled=['uploading','running','queued'].includes(row.status);
     remove.onclick=()=>action(async()=>{if (!confirm(`‘${row.title}’ 악보와 수정 이력을 삭제할까요?`)) return;
@@ -180,5 +184,12 @@ action(async()=>{await library();const id=new URLSearchParams(location.search).g
 // Show which PDF was picked (the native control is hidden behind a label button).
 $('pdfFile').addEventListener('change', () => {
   const file = $('pdfFile').files[0];
-  $('pdfFileName').textContent = file ? file.name : '아직 고른 파일이 없어요';
+  $('pdfFileName').textContent = file ? file.name : 'PDF 악보를 여기에 끌어다 놓아도 됩니다.';
+  $('pdfDrop').classList.toggle('has-file',Boolean(file));
+});
+
+$('pdfDrop').addEventListener('drop', event => {
+  if ($('pdfFile').disabled || !event.dataTransfer.files.length) return;
+  $('pdfFile').files = event.dataTransfer.files;
+  $('pdfFile').dispatchEvent(new Event('change'));
 });

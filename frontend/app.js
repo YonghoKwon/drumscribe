@@ -117,8 +117,6 @@ for (const input of document.querySelectorAll('input[name="mode"]')) input.addEv
 $('audioFile').addEventListener('change', () => { clearError(); chooseFile($('audioFile').files[0]); });
 
 const drop = $('drop');
-for (const type of ['dragenter', 'dragover']) drop.addEventListener(type, event => { event.preventDefault(); drop.classList.add('over'); });
-for (const type of ['dragleave', 'drop']) drop.addEventListener(type, event => { event.preventDefault(); drop.classList.remove('over'); });
 drop.addEventListener('drop', event => { const file = event.dataTransfer?.files?.[0]; if (file && !$('audioFile').disabled) { clearError(); chooseFile(file); } });
 
 function recordingUi(on) {

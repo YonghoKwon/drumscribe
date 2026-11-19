@@ -363,6 +363,7 @@ def review_repeated_ghosts(bars):
 
 def review_neighboring_patterns(bars):
     """Compare variants only between matching written neighbors and rhythmic voices."""
+    _review_scan_columns(bars)
     patterns=defaultdict(list)
     fingerprints=[]
     for bar in bars:
@@ -388,3 +389,32 @@ def review_neighboring_patterns(bars):
             plus=Counter(actual)-Counter(common)
             if sum(minus.values())<=1 and sum(plus.values())<=1:
                 bars[i]['review'].append(dict(reason='같은 앞뒤 마디와 리듬에서 머리 하나의 차이를 확인해 주세요'))
+
+
+def _review_scan_columns(bars):
+    """Compare one atypical attack with nearby copies of its exact rhythmic grid."""
+    groups = defaultdict(list)
+    for bar in bars:
+        if not bar.get('scan_geometry') or bar.get('repeat_previous'):
+            continue
+        grid = tuple((r.get('voice'),r['position'],r['duration'],bool(r['heads'])) for r in bar['rhythm'])
+        notes = [*bar['hits'],*bar.get('tie_continuations',[])]
+        pattern = tuple(sorted((h['voice'],h['nominal_start'],h['source_step']) for h in notes))
+        groups[bar['time_signature'],grid].append((bar,pattern))
+    for examples in groups.values():
+        counts = Counter(p for _,p in examples)
+        common, count = counts.most_common(1)[0]
+        if count<4:
+            continue
+        expected = Counter(common)
+        for bar,pattern in examples:
+            if counts[pattern]!=1 or abs(len(pattern)-len(common))!=1:
+                continue
+            actual = Counter(pattern)
+            if (actual-expected).total()+(expected-actual).total()!=1:
+                continue
+            neighbors = [b['source_measure'] for b,p in examples if p==common
+                         and abs(b['source_measure']-bar['source_measure'])<=8]
+            if len(neighbors)>=2:
+                bar['review'].append(dict(reason='가까운 마디의 같은 리듬과 음표 머리 하나가 달라요',
+                                          comparison_measures=neighbors))

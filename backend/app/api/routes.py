@@ -29,7 +29,7 @@ def alignment_cache(job_id, digest):
     signature = hashlib.sha256(raw)
     signature.update(xml)
     key = signature.hexdigest()
-    root = service.runtime.VAR/'cache'/'file-align-v4'/key
+    root = service.runtime.VAR/'cache'/'file-align-v5'/key
     return root/(digest+'.json'), raw, xml
 
 
@@ -73,20 +73,20 @@ async def file_alignment(job_id: str, digest: str, request: Request, refresh: bo
             def analyze():
                 import soundfile as sf
                 from backend.app.pipeline.audio import decode
-                from backend.app.practice.file_alignment import align, with_bar_lengths, precise_alignment, reconcile_alignment
+                from backend.app.practice.file_alignment import align, with_bar_lengths, precise_alignment, needs_precise, verify_recording
                 stage('light')
                 decoded = decode(source, Path(tmp)/'audio.wav', channels=1, rate=22050)
                 samples, rate = sf.read(decoded, dtype='float32')
                 score = with_bar_lengths(json.loads(raw), xml)
                 result = align(score, samples, rate)
-                if not result['confident']:
+                if needs_precise(score, result):
                     from backend.app.pipeline.transcribe import transcribe
                     stage('decoding')
                     decode(source, decoded)
                     stage('transcribing')
                     performance = transcribe(decoded)
                     stage('comparing')
-                    result = reconcile_alignment(result, precise_alignment(score, performance))
+                    result = verify_recording(score, samples, rate, result, precise_alignment(score, performance))
                 candidate = Path(tmp)/'result.json'
                 candidate.write_text(json.dumps(result), encoding='utf8')
                 candidate.replace(path)

@@ -50,7 +50,7 @@ def align(score, samples, rate):
     return _fit_attacks(score, attacks(samples, rate), round(rate*FRAME)/rate)
 
 
-def _fit_attacks(score, evidence, frame_seconds, *, include_unpitched=False):
+def _fit_attacks(score, evidence, frame_seconds, *, include_unpitched=False, wide=False):
     notation = score['notation']
     bpm = notation['bpm']
     bars = notation.get('bars')
@@ -76,10 +76,11 @@ def _fit_attacks(score, evidence, frame_seconds, *, include_unpitched=False):
     best = np.zeros(size, dtype=np.float32)
     choices = []
     nominal = np.diff(bounds)*15/np.array([bar.get('bpm',bpm) for bar in bars])/FRAME
+    scales = np.arange(.62, 1.65, .012) if wide else np.arange(.80, 1.231, .012)
     for duration, length, notes in zip(nominal, np.diff(bounds), hits):
         after = np.full(size, -np.inf, dtype=np.float32)
         choice = np.zeros(size, dtype=np.int32)
-        for span in np.unique(np.rint(duration*np.arange(.80, 1.231, .012)).astype(int)):
+        for span in np.unique(np.rint(duration*scales).astype(int)):
             if not 0 < span < size:
                 continue
             candidate = best[:-span].copy()
@@ -232,4 +233,38 @@ def reconcile_alignment(fast, precise):
         tolerance = 2 * np.r_[seconds_per_tick, seconds_per_tick[-1]]
         if np.any(abs(np.asarray(fast['times']) - times) > tolerance):
             return dict(precise, confident=False)
+    return precise
+
+
+def tempo_risk(score, clock):
+    """Compare each observed bar to its own written duration, including meter changes."""
+    if 'times' not in clock:
+        return False
+    notation = score['notation']
+    bpms = [bar.get('bpm', notation['bpm']) for bar in notation.get('bars', [])]
+    written = 15 * np.diff(clock['ticks']) / (bpms or notation['bpm'])
+    observed = np.diff(clock['times'])
+    if np.any(observed <= 0):
+        return True
+    ratio = written.sum() / observed.sum()
+    local = written / observed
+    abrupt = np.any(abs(np.diff(np.log(local))) > .04)
+    return abs(ratio - 1) > .15 or (abs(ratio - 1) > .08 and abrupt)
+
+
+def needs_precise(score, fast):
+    return not fast['confident'] or tempo_risk(score, fast)
+
+
+def verify_recording(score, samples, rate, fast, precise):
+    if not precise['confident']:
+        return precise
+    if not (tempo_risk(score, fast) or tempo_risk(score, precise)):
+        return reconcile_alignment(fast, precise)
+    # The narrow search can run out of allowed bar lengths. Only retry a weak
+    # acoustic map. A disagreement between two confident clocks is terminal.
+    if not fast['confident']:
+        fast = _fit_attacks(score, attacks(samples, rate), round(rate*FRAME)/rate, wide=True)
+    if 'times' not in fast or np.any(abs(np.subtract(fast['times'], precise['times'])) > .045):
+        return dict(precise, confident=False)
     return precise

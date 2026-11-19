@@ -5,8 +5,8 @@ import {FlowFollower} from './performance-engine.mjs';
 import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs';
 import {attachCalibration} from './calibration.mjs';
 import {attachPedals} from './pedals.mjs';
-import {prepareKit} from './acoustic-kit.mjs?v=20261119ux1';
-import {scoreSchedule} from './score-audio.mjs?v=20261119ux1';
+import {prepareKit} from './acoustic-kit.mjs?v=20261120focus';
+import {scoreSchedule} from './score-audio.mjs?v=20261120focus';
 let beatClock, referenceTick=0, performanceTick=0;
 let beatPlan,clickScheduler,scorePump,scoreGain,clickGain,listening=false,transition=false;
 let pendingEnd=false, scrubbing=false, fileStart=0, fileAt=0, lapDeadline=Infinity, decodedFile;
@@ -276,8 +276,21 @@ window.liveTelemetry={paintEvents:[],onsets:[],audioStarted:null,finished:false,
 async function request(url,options){const r=await fetch(url,options),data=await r.json();if(!r.ok)throw new Error(typeof data.detail==='string'?data.detail:'입력값을 확인해 주세요');return data;}
 function error(e){$('liveError').textContent=e.name==='NotAllowedError' ? '브라우저 설정에서 마이크를 허용하거나 녹음 파일을 선택해 주세요.' : e.message||String(e);$('liveError').hidden=false;}
 async function action(fn){try{$('liveError').hidden=true;await fn();}catch(e){error(e);}}
+let scoreFocus=false,autoFocus=false;
+try{scoreFocus=localStorage.getItem('drumscribe.scoreFocus')==='1';}catch{}
+function syncCompact(){
+  const compact=scoreFocus||autoFocus;
+  document.body.classList.toggle('compact',compact);
+  const b=$('scoreFocus');if(!b)return;
+  b.setAttribute('aria-pressed',String(compact));
+  b.setAttribute('aria-label',compact?'원래 화면으로':'악보 크게 보기');b.title=b.getAttribute('aria-label');
+}
 function busy(value){
-  document.body.classList.toggle('active-session',value && !uploading);
+  const active=value && !uploading,was=document.body.classList.contains('active-session');
+  document.body.classList.toggle('active-session',active);
+  if(active&&!was)autoFocus=true;
+  if(!active)autoFocus=false;
+  syncCompact();
   $('liveReference').disabled=value && !uploading;
   $('quickPlay').hidden=running;
   $('quickPlay').disabled=value;
@@ -815,3 +828,11 @@ ${note} 되돌릴 수 없어요.`))return;
   await request(pdf?`/api/scores/${row.score_id}/delete`:`/api/jobs/${row.id}/delete`,{method:'POST'});
   history.replaceState({},'','/live.html');location.reload();
 });
+
+$('scoreFocus').onclick=()=>{
+  const compact=document.body.classList.contains('compact');
+  scoreFocus=!compact;autoFocus=false;
+  try{localStorage.setItem('drumscribe.scoreFocus',scoreFocus?'1':'0');}catch{}
+  syncCompact();
+};
+syncCompact();

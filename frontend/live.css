@@ -74,7 +74,7 @@
 .stand .practice-head { flex-wrap: nowrap; margin-bottom: 8px; }
 .stand #emptyHint:empty { display: none; }
 .stand .practice-dashboard { flex: none; }
-.stand .back-link { display: inline-flex; align-items: center; min-height: var(--touch); margin-right: 12px; color: var(--ink); }
+.stand .back-link { display: inline-flex; align-items: center; min-width: var(--touch); min-height: var(--touch); margin-right: 12px; color: var(--ink); }
 .stand .transport { display: block; }
 .stand.active-session .appbar, .stand.active-session .page-intro, .stand.active-session #liveDelete { display: none; }
 body.stand.active-session { padding-bottom: var(--safe-b); }

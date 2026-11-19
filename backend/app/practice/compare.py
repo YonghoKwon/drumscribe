@@ -178,7 +178,7 @@ def _round(value, digits=1):
     return None if value is None else round(float(value), digits)
 
 
-def compare(score_events, bpm, performance_events, *, tolerance_ms=None):
+def compare(score_events, bpm, performance_events, *, tolerance_ms=None, boundary_ticks=None):
     """Grade a performance (transcribed onsets) against score notes on a 16th grid."""
     bpm = float(bpm)
     if not math.isfinite(bpm) or bpm <= 0:
@@ -342,7 +342,7 @@ def compare(score_events, bpm, performance_events, *, tolerance_ms=None):
                                  'bias_ms': _round(np.mean(family_offsets)) if family_offsets else None}
     covered = [n['grid_tick'] for n in graded if n['status'] != 'missed']
     played_bpm = 15.0 / played_sixteenth
-    return {
+    result = {
         'score_bpm': _round(bpm, 3), 'played_bpm': _round(played_bpm, 3), 'tempo_ratio': _round(played_bpm / bpm, 4),
         'tolerance_ms': _round(tolerance), 'offset_seconds': _round(played_offset, 4),
         'coverage': {'first_tick': min(covered), 'last_tick': max(covered)},
@@ -353,3 +353,6 @@ def compare(score_events, bpm, performance_events, *, tolerance_ms=None):
                     'bias_ms': _round(np.mean(offsets)) if offsets else None,
                     'tempo_drift_percent': drift, 'by_family': by_family},
     }
+    if boundary_ticks is not None:
+        result['boundary_times'] = [float(expected(tick)) for tick in boundary_ticks]
+    return result

@@ -11,6 +11,11 @@ def generate(seed,sr):
         ledger=read(OUT/'confirmation.json')
         assert ledger['status']=='running' and ledger['frozen_commit']
     elif seed not in SEEDS_C + SEEDS_D:raise ValueError('Undeclared seed')
+    return generate_performance(seed,sr)
+
+
+def generate_performance(seed,sr):
+    """Render one independent performance with the ROUND-10 distribution."""
     rng=np.random.default_rng(seed);bpm=130;cursor=2.;clocks=[];notes=[];sounds=[];score=[];previous_expected=None
     # 32 bars, 2-bar silence, tempo ±3..8%, omissions and isolated extras.
     for bar in range(32):

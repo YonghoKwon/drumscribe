@@ -20,12 +20,12 @@ def normalize_peak(waveform):
 
 
 @lru_cache(maxsize=1)
-def _load_model(checkpoint, identity=None):
+def _load_model(checkpoint, identity=None, device=None):
     import torch
     torch.manual_seed(0)
     sys.path.insert(0, str(runtime.VAR / 'models/adt-str-source'))
     from adt_transcriber import ADTTranscriber
-    return ADTTranscriber.from_pretrained(checkpoint, device=runtime.device())
+    return ADTTranscriber.from_pretrained(checkpoint, device=device or runtime.device())
 
 
 def model():
@@ -34,7 +34,7 @@ def model():
     from backend.app.pipeline.checkpoints import file_digest
     selected = effective_config(config)[1]
     identity = tuple(file_digest(runtime.ROOT / selected['path'] / name) for name in ('model.safetensors','config.json','adt_config.yaml'))
-    return _load_model(selected['path'], identity)
+    return _load_model(selected['path'], identity, runtime.device())
 
 
 def inference_signature(strategy=None):
@@ -106,7 +106,7 @@ def transcribe(path, *, strategy=None, incremental=True):
             if compressed is not None:
                 waves['weak'] = compressed
         decoded = decode_sources(transcriber, waves, config.get(
-            'transcription_batch_size', transcriber.cfg['inference']['batch_size']))
+            'transcription_batch_size', transcriber.cfg.get('inference', {}).get('batch_size', 8)))
         notes = decoded['base']
         if 'shift' in decoded:
             shifted = note_events(decoded['shift'], duration, shift)

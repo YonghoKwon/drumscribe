@@ -116,7 +116,7 @@ def sample(model, src, max_length, start_token, end_token):
 
 def _sample_batch(helper, batch):
     src = torch.cat([chunk for _, _, chunk in batch])
-    return sample(helper.model, src, helper.cfg['inference']['max_length'],
+    return sample(helper.model, src, helper.cfg.get('inference', {}).get('max_length', 1024),
                   helper.tokenizer.BOS_token, helper.tokenizer.EOS_token).cpu().numpy()
 
 

@@ -69,7 +69,7 @@ def transcribe(path,config):
         stage=time.perf_counter();mode_time={}
         checkpoint=resolve(config,mode=mode)['path']
         identity=tuple(file_digest(runtime.ROOT/checkpoint/name) for name in ('model.safetensors','config.json','adt_config.yaml'))
-        helper=_load_model(checkpoint, identity)
+        helper=_load_model(checkpoint, identity, runtime.device())
         mode_time['load_seconds']=time.perf_counter()-stage;stage=time.perf_counter()
         wave=helper._prepare_waveform(torch.from_numpy(samples.mean(axis=1).copy()),sr)
         wave,normalization=normalize_peak(wave)

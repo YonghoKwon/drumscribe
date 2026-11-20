@@ -15,27 +15,26 @@ from unittest.mock import patch
 
 
 def measure(path, incremental, helper):
-    from backend.app.pipeline import adt_decode, transcribe
+    from backend.app.pipeline import adt_decode, details, toms, transcribe
     import torch
 
     sequences = []
-    model_seconds = 0.
+    timings = dict(model=0., waveform=0., toms=0., hats=0.)
     decode = helper.tokenizer.decode
 
     def synchronize():
         if helper.device.type == 'cuda':
             torch.cuda.synchronize(helper.device)
 
-    def timed(original):
-        def sample(*args, **kwargs):
-            nonlocal model_seconds
+    def timed(original, stage):
+        def run(*args, **kwargs):
             synchronize()
             start = perf_counter()
             result = original(*args, **kwargs)
             synchronize()
-            model_seconds += perf_counter() - start
+            timings[stage] += perf_counter() - start
             return result
-        return sample
+        return run
 
     def capture(tokens):
         # Padding after the first EOS depends on the longest batch companion.
@@ -48,15 +47,22 @@ def measure(path, incremental, helper):
     with ExitStack() as stack:
         # Quiet-intro recovery uses the native sampler in either mode.
         for owner in ([helper.model, adt_decode] if incremental else [helper.model]):
-            stack.enter_context(patch.object(owner, 'sample', timed(owner.sample)))
+            stack.enter_context(patch.object(owner, 'sample', timed(owner.sample, 'model')))
+        for stage, owner, name in (
+            ('waveform', helper, '_prepare_waveform'), ('waveform', transcribe, 'normalize_peak'),
+            ('toms', toms, 'centroids'), ('toms', toms, 'reassign'),
+            ('hats', details, 'hat_features'), ('hats', details, 'reclassify_hats'),
+        ):
+            stack.enter_context(patch.object(owner, name, timed(getattr(owner, name), stage)))
         stack.enter_context(patch.object(helper.tokenizer, 'decode', capture))
         synchronize()
         start = perf_counter()
         result = transcribe.transcribe(path, incremental=incremental)
         synchronize()
         total = perf_counter() - start
-    return result['events'], sequences, dict(transcribe=total, model=model_seconds,
-                                              other=total-model_seconds)
+    timings['other'] = total - sum(timings.values())
+    timings['transcribe'] = total
+    return result['events'], sequences, timings
 
 
 def compare(reference, predicted):

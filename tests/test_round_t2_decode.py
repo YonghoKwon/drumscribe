@@ -24,6 +24,7 @@ def public_audio():
     torch.set_num_threads(2)
     with patch.dict('os.environ', CUDA_VISIBLE_DEVICES=''):
         helper = model()
+        assert helper.device.type == 'cpu'
         with sf.SoundFile(source) as f:
             data = f.read(3 * f.samplerate, dtype='float32', always_2d=True)
             wave = helper._prepare_waveform(torch.from_numpy(data.mean(1)), f.samplerate)

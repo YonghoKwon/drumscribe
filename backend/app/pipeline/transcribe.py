@@ -1,5 +1,4 @@
 from backend.app import runtime
-from backend.app.notation.instruments import ADT_PITCH
 from functools import lru_cache
 import json
 import sys
@@ -21,12 +20,12 @@ def normalize_peak(waveform):
 
 
 @lru_cache(maxsize=1)
-def _load_model(checkpoint, identity=None):
+def _load_model(checkpoint, identity=None, device=None):
     import torch
     torch.manual_seed(0)
     sys.path.insert(0, str(runtime.VAR / 'models/adt-str-source'))
     from adt_transcriber import ADTTranscriber
-    return ADTTranscriber.from_pretrained(checkpoint, device=runtime.device())
+    return ADTTranscriber.from_pretrained(checkpoint, device=device or runtime.device())
 
 
 def model():
@@ -35,7 +34,7 @@ def model():
     from backend.app.pipeline.checkpoints import file_digest
     selected = effective_config(config)[1]
     identity = tuple(file_digest(runtime.ROOT / selected['path'] / name) for name in ('model.safetensors','config.json','adt_config.yaml'))
-    return _load_model(selected['path'], identity)
+    return _load_model(selected['path'], identity, runtime.device())
 
 
 def inference_signature(strategy=None):
@@ -77,7 +76,7 @@ def inference_signature(strategy=None):
     return signature
 
 
-def transcribe(path, *, strategy=None):
+def transcribe(path, *, strategy=None, incremental=True):
     config=json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
     from backend.app.pipeline.ensemble import requested,selected,transcribe as ensemble_transcribe
     if requested(config) and selected(config) is not None:
@@ -90,25 +89,39 @@ def transcribe(path, *, strategy=None):
     transcriber = model()
     waveform = transcriber._prepare_waveform(torch.from_numpy(samples.mean(axis=1)), sr)
     waveform, normalization = normalize_peak(waveform)
-    # The pinned helper exposes raw decoded times here, before MIDI serialization.
-    notes = transcriber._transcribe_waveform(waveform).cpu().tolist()
+    from backend.app.pipeline.candidates import note_events, compressed_wave
     duration = len(samples) / sr
-    events = []
-    for onset, offset, pitch, velocity in notes:
-        pitch = int(pitch)
-        if 0 <= onset < duration:
-            events.append({'onset': float(onset), 'offset': float(offset),
-                           'instrument': ADT_PITCH.get(pitch, 'unsupported'),
-                           'model_pitch': pitch, 'velocity': int(velocity)})
-    signature=inference_signature(strategy)
-    selected=signature['strategy']
+    signature = inference_signature(strategy)
+    selected = signature['strategy']
+    shifted = secondary = None
+    if incremental:
+        from backend.app.pipeline.adt_decode import decode_sources
+        waves = {'base': waveform}
+        if selected in ('overlap', 'weak', 'weak_onsets', 'overlap_hybrid'):
+            shift = transcriber.input_sec / 2
+            if duration > shift:
+                waves['shift'] = waveform[:, int(shift * transcriber.sample_rate):]
+        if selected in ('weak', 'weak_onsets'):
+            compressed = compressed_wave(waveform)
+            if compressed is not None:
+                waves['weak'] = compressed
+        decoded = decode_sources(transcriber, waves, config.get(
+            'transcription_batch_size', transcriber.cfg.get('inference', {}).get('batch_size', 8)))
+        notes = decoded['base']
+        if 'shift' in decoded:
+            shifted = note_events(decoded['shift'], duration, shift)
+        if 'weak' in decoded:
+            secondary = note_events(decoded['weak'], duration)
+    else:
+        notes = transcriber._transcribe_waveform(waveform)
+    events = note_events(notes, duration)
     if selected != 'peak08':
         from backend.app.pipeline.candidates import overlap_events, weak_events, weak_onsets_only, hybrid_events, adtof_events
         if selected in ('overlap','weak','weak_onsets','overlap_hybrid'):
-            events=overlap_events(transcriber,waveform,duration,events)
+            events=overlap_events(transcriber,waveform,duration,events,shifted=shifted)
         if selected in ('weak','weak_onsets'):
             overlap=events
-            events=weak_events(transcriber,waveform,duration,overlap)
+            events=weak_events(transcriber,waveform,duration,overlap,secondary=secondary)
             if selected=='weak_onsets':
                 if signature.get('quiet_intro'):
                     from backend.app.pipeline.candidates import recover_quiet_intro

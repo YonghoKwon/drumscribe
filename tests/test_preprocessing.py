@@ -45,6 +45,8 @@ def test_transcription_applies_normalization_to_model_input(tmp_path, monkeypatc
     seen = []
 
     class Model:
+        cfg = {'inference': {'batch_size': 8}}
+
         def _prepare_waveform(self, wave, sr):
             return wave.unsqueeze(0)
 
@@ -53,6 +55,9 @@ def test_transcription_applies_normalization_to_model_input(tmp_path, monkeypatc
             return torch.empty((0, 4))
 
     monkeypatch.setattr(module, 'model', Model)
+    from backend.app.pipeline import adt_decode
+    monkeypatch.setattr(adt_decode, 'decode_sources', lambda helper, waves, size:
+                        {key: helper._transcribe_waveform(w) for key, w in waves.items()})
     source = tmp_path / 'stem.wav'
     sf.write(source, np.array([[-.25, -.25], [.125, .125]]), 24000, subtype='FLOAT')
     result = module.transcribe(source,strategy='peak08')

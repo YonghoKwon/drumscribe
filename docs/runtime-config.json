@@ -1,5 +1,6 @@
 {
   "transcriber": "adt-str",
+  "transcription_batch_size": 8,
   "variant": "setting-tau-0.8",
   "transcription_strategy": "weak",
   "secondary_hat_policy": "onsets_only",

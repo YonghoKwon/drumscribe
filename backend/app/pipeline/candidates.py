@@ -52,18 +52,23 @@ def prepared(path):
 
 
 def decoded(transcriber, wave, duration, shift=0.):
-    rows=transcriber._transcribe_waveform(wave).cpu().tolist()
+    return note_events(transcriber._transcribe_waveform(wave), duration, shift)
+
+
+def note_events(notes, duration, shift=0.):
+    rows = notes.cpu().tolist()
     return [{'onset':float(onset+shift),'offset':float(offset+shift),
              'instrument':ADT_PITCH.get(int(pitch),'unsupported'),
              'model_pitch':int(pitch),'velocity':int(velocity)}
             for onset,offset,pitch,velocity in rows if 0 <= onset+shift < duration]
 
 
-def overlap_events(transcriber, wave, duration, baseline):
+def overlap_events(transcriber, wave, duration, baseline, *, shifted=None):
     shift=transcriber.input_sec/2
     if duration <= shift:
         return list(baseline)
-    shifted=decoded(transcriber,wave[:,int(shift*transcriber.sample_rate):],duration,shift)
+    if shifted is None:
+        shifted=decoded(transcriber,wave[:,int(shift*transcriber.sample_rate):],duration,shift)
     quarter=transcriber.input_sec/4
     def owns_original(t):
         return t < shift or quarter <= t%transcriber.input_sec < 3*quarter
@@ -130,15 +135,21 @@ def _merge_flux_confirmed(primary, candidates, peaks):
     return sorted(result, key=lambda e: (e['onset'], e['instrument']))
 
 
-def weak_events(transcriber, wave, duration, primary):
-    import torch
+def compressed_wave(wave):
     from backend.app.pipeline.transcribe import PREPROCESSING
     if not wave.numel() or float(wave.abs().max()) < PREPROCESSING['minimum_peak']:
-        return list(primary)
+        return None
     # Compression is a separate candidate. Model and all detector thresholds
     # stay fixed, and original onset/velocity data is never filtered for gates.
-    compressed=wave.sign()*wave.abs().sqrt()
-    secondary=decoded(transcriber,compressed,duration)
+    return wave.sign()*wave.abs().sqrt()
+
+
+def weak_events(transcriber, wave, duration, primary, *, secondary=None):
+    if secondary is None:
+        compressed = compressed_wave(wave)
+        if compressed is None:
+            return list(primary)
+        secondary = decoded(transcriber, compressed, duration)
     peaks = _flux_peaks(wave, transcriber.sample_rate)
     return _merge_flux_confirmed(primary, secondary, peaks)
 

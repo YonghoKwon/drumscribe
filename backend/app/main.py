@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 import mimetypes
+import logging
 
 # Windows' registry can label .mjs as text/plain. ES modules and Worklets
 # require a JavaScript MIME type. This changes this Python process only.
@@ -17,6 +18,13 @@ mimetypes.add_type('text/javascript','.mjs')
 @asynccontextmanager
 async def lifespan(app):
     from backend.app.scores.service import recover
+    from backend.app.pipeline import separate, transcribe
+    for pipeline in (transcribe, separate):
+        try:
+            pipeline.model()
+        except Exception:
+            # Other app features can still run. Audio jobs retry the same loader.
+            logging.getLogger(__name__).exception("Could not preload %s", pipeline.__name__)
     recover()
     service.start()
     yield

@@ -25,5 +25,7 @@ if sys.platform == 'win32' and BIN.is_dir():
 
 
 def device():
+    if os.environ.get('CUDA_VISIBLE_DEVICES') == '':
+        return 'cpu'
     import torch
     return 'cuda' if torch.cuda.is_available() else 'cpu'

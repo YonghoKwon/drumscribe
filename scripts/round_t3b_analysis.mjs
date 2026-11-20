@@ -53,9 +53,13 @@ for (const file of fs.readdirSync(tune).filter(n=>/^\d+-\d+\.json$/.test(n))) {
   const active = new DisplayTempo(bpm,bars[0].start);
   const extraFree = new DisplayTempo(bpm,bars[0].start);
   const filled = new DisplayTempo(bpm,bars[0].start);
+  const noRest = new DisplayTempo(bpm,bars[0].start);
+  const restHits = clocks.filter(c=>!gold.some(n=>Math.floor(n.tick/16)+1===c.bar))
+    .flatMap(c=>Array.from({length:8},(_,i)=>c.start+i*30/c.bpm));
   const extras = sounds.filter(([t])=>!gold.some(n=>n.time===t)).map(([t])=>t);
   const misses = gold.filter(n=>!observations.some(o=>n.time!=null && Math.abs(o.time-n.time)<.03))
     .map(n=>n.time??n.expected+n.error_ms/1000).sort((a,b)=>a-b);
+  let restIndex=0, lastClock=bpm, matchedTime=null;
   let next=0, boundary=0, missing=0, raw=bpm, tickError=null, boundaryError=null, assignedBpm=bpm;
   const trace=[];
   for (const {time,bpm:displayed} of mainTrace) {
@@ -71,6 +75,9 @@ for (const file of fs.readdirSync(tune).filter(n=>/^\d+-\d+\.json$/.test(n))) {
       if (!extras.some(t=>Math.abs(o.time-t)<.03)) extraFree.observe(o.time,o.bpm);
       while (missing<misses.length && misses[missing]<o.time) filled.observe(misses[missing++],o.bpm);
       filled.observe(o.time,o.bpm);
+      while (restIndex<restHits.length && restHits[restIndex]<o.time) noRest.observe(restHits[restIndex++],lastClock);
+      noRest.observe(o.time,o.bpm);
+      lastClock=o.bpm;
       let sum=0, weight=0;
       for (const m of active.models) {
         if (m.cost-active.best.cost>.003 || Math.abs(m.bpm-active.best.bpm)>3) continue;
@@ -80,6 +87,7 @@ for (const file of fs.readdirSync(tune).filter(n=>/^\d+-\d+\.json$/.test(n))) {
       raw=sum/weight;
       const n=gold.find(n=>n.time!=null && Math.abs(o.time-n.time)<.03);
       if (n) {
+        matchedTime=o.time;
         const predictedTick=Math.round((o.time-active.best.time)/active.best.seconds*2)*2;
         const delta=(predictedTick-n.tick)%16;
         tickError=delta>8?delta-16:delta< -8?delta+16:delta;
@@ -90,7 +98,7 @@ for (const file of fs.readdirSync(tune).filter(n=>/^\d+-\d+\.json$/.test(n))) {
     }
     resetUntil(time);
     if (Math.abs(active.value-displayed)>1e-8) throw Error('main replay mismatch');
-    trace.push({time,displayed,raw,tickError,boundaryError,assignedBpm,extraFree:extraFree.value,filled:filled.value,oracle:oracle.value,blind:blind.value});
+    trace.push({time,displayed,raw,tickError,matchedTime,boundaryError,assignedBpm,noRest:noRest.value,extraFree:extraFree.value,filled:filled.value,oracle:oracle.value,blind:blind.value});
   }
   for (const [i,b] of bars.entries()) {
     const end=bars[i+1]?.start??clocks.at(-1).start+240/clocks.at(-1).bpm;
@@ -109,8 +117,9 @@ for (const file of fs.readdirSync(tune).filter(n=>/^\d+-\d+\.json$/.test(n))) {
     function finish() {
       if (!group.length) return;
       const peak=group.reduce((a,s)=>Math.abs(s.displayed-b.bpm)>Math.abs(a.displayed-b.bpm)?s:a);
+      const near=samples.find(s=>s.time<=peak.time && Math.abs(s.displayed-b.bpm)<=1+1e-9);
       episodes.push({seed,rate,bar:b.bar,truth:b.bpm,start:beats(group[0].time),end:beats(group.at(-1).time),
-        peak:beats(peak.time),...peak,previous:bars[i-1]?.bpm});
+        peak:beats(peak.time),firstNear:near ? beats(near.time) : null,...peak,previous:bars[i-1]?.bpm});
       group=[];
     }
     for (const s of steady) {
@@ -120,4 +129,3 @@ for (const file of fs.readdirSync(tune).filter(n=>/^\d+-\d+\.json$/.test(n))) {
   }
 }
 fs.writeFileSync(path.join(out,'analysis.json'),JSON.stringify({refs,episodes,windows}));
-

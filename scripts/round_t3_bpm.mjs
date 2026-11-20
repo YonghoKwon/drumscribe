@@ -29,8 +29,8 @@ for (let frame = 0; frame/50 < m.end; frame++) {
       follower.hit(hit, offset/m.rate);
       if (follower.lastTimingHit) {
         const bpm = 60/follower.clock.seconds;
-        observations.push({time:hit.time, available:offset/m.rate, bpm});
-        display?.observe(hit.time,bpm);
+        observations.push({time:hit.time, available:offset/m.rate, family:hit.family, bpm});
+        display?.observe(hit.time,bpm,hit.family);
       }
     }
   }

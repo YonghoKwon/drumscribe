@@ -71,10 +71,67 @@ def overlap_events(transcriber, wave, duration, baseline):
                   [e for e in shifted if not owns_original(e['onset'])],key=lambda e:(e['onset'],e['instrument']))
 
 
-def weak_events(transcriber, wave, duration, primary):
+def _flux_peaks(wave, sample_rate):
     import numpy as np
-    import torch
     from scipy.signal import find_peaks
+    hop=max(1,int(sample_rate/100))
+    mono=wave.detach().cpu().numpy().reshape(-1)
+    frames=np.pad(mono,(0,(-len(mono))%hop)).reshape(-1,hop)
+    envelope=np.sqrt(np.mean(frames**2,axis=1))
+    flux=np.maximum(0,np.diff(envelope,prepend=0))
+    positive=flux[flux>0]
+    return find_peaks(flux,distance=2,prominence=float(np.median(positive)*.5) if len(positive) else 1.)[0]/100
+
+
+def quiet_prefix(wave, sample_rate):
+    # Compare one-second peaks against a typical loud second. A lone accent
+    # should not make the rest of the song look like a low-level introduction.
+    import numpy as np
+    mono = wave.detach().cpu().numpy().reshape(-1)
+    seconds = len(mono) // sample_rate
+    if seconds < 5:
+        return 0
+    peaks = np.max(np.abs(mono[:seconds * sample_rate].reshape(seconds, sample_rate)), axis=1)
+    typical = np.quantile(peaks, .75)
+    loud = np.flatnonzero(peaks > .25 * typical)
+    if not len(loud) or loud[0] < 4:
+        return 0
+    end = int(loud[0])
+    # Silence and a single count-in do not justify another model pass.
+    if np.count_nonzero(peaks[:end] >= max(1e-5, typical / 100)) < 3:
+        return 0
+    return end
+
+
+def recover_quiet_intro(transcriber, wave, events):
+    end = quiet_prefix(wave, transcriber.sample_rate)
+    if not end:
+        return events
+    intro = wave[:, :end * transcriber.sample_rate]
+    peaks = _flux_peaks(intro, transcriber.sample_rate)
+    if len(peaks) < 4:
+        return events
+    gain = min(16., 1. / float(intro.abs().max()))
+    candidates = decoded(transcriber, intro * gain, end)
+    return _merge_flux_confirmed(events, candidates, peaks)
+
+
+def _merge_flux_confirmed(primary, candidates, peaks):
+    import numpy as np
+    result = list(primary)
+    for hit in candidates:
+        family = BASIC.get(hit['instrument'])
+        if family is None or not len(peaks) or np.min(abs(peaks - hit['onset'])) > .03:
+            continue
+        if any(BASIC.get(e['instrument']) == family and abs(e['onset'] - hit['onset']) <= .05
+               for e in result):
+            continue
+        result.append(hit)
+    return sorted(result, key=lambda e: (e['onset'], e['instrument']))
+
+
+def weak_events(transcriber, wave, duration, primary):
+    import torch
     from backend.app.pipeline.transcribe import PREPROCESSING
     if not wave.numel() or float(wave.abs().max()) < PREPROCESSING['minimum_peak']:
         return list(primary)
@@ -82,24 +139,8 @@ def weak_events(transcriber, wave, duration, primary):
     # stay fixed, and original onset/velocity data is never filtered for gates.
     compressed=wave.sign()*wave.abs().sqrt()
     secondary=decoded(transcriber,compressed,duration)
-    hop=max(1,int(transcriber.sample_rate/100))
-    mono=wave.detach().cpu().numpy().reshape(-1)
-    frames=np.pad(mono,(0,(-len(mono))%hop)).reshape(-1,hop)
-    envelope=np.sqrt(np.mean(frames**2,axis=1))
-    flux=np.maximum(0,np.diff(envelope,prepend=0))
-    positive=flux[flux>0]
-    peaks=find_peaks(flux,distance=2,prominence=float(np.median(positive)*.5) if len(positive) else 1.)[0]/100
-    result=list(primary)
-    for e in secondary:
-        family=BASIC.get(e['instrument'])
-        if family not in ('kick','snare','hat'):
-            continue
-        if not len(peaks) or float(np.min(abs(peaks-e['onset']))) > .03:
-            continue
-        if any(BASIC.get(p['instrument'])==family and abs(p['onset']-e['onset']) <= .05 for p in result):
-            continue
-        result.append(e)
-    return sorted(result,key=lambda e:(e['onset'],e['instrument']))
+    peaks = _flux_peaks(wave, transcriber.sample_rate)
+    return _merge_flux_confirmed(primary, secondary, peaks)
 
 
 @lru_cache(maxsize=1)

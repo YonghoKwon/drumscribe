@@ -46,6 +46,10 @@ def performance_window(events, duration, audio=None, sr=None):
     a song with a long break is no longer cut down to its longest passage.
     Raw events, including weak hits, remain intact for analysis and evaluation.
     """
+    return _passage_window(_audible_attacks(events, audio, sr), duration)
+
+
+def _audible_attacks(events, audio, sr):
     from backend.app.notation.instruments import INSTRUMENTS
     times = sorted(e['onset'] for e in events if e['instrument'] in INSTRUMENTS)
     if audio is not None:
@@ -55,6 +59,10 @@ def performance_window(events, duration, audio=None, sr=None):
             window = audio[max(0,int((t-.01)*sr)):int((t+.02)*sr)]
             return len(window) and float(np.sqrt(np.mean(window**2))) >= max(1e-5, .01*rms)
         times = [t for t in times if audible(t)]
+    return times
+
+
+def _passage_window(times, duration):
     if not times:
         return 0., duration
     passages, start, last, count = [], times[0], times[0], 1
@@ -73,6 +81,36 @@ def performance_window(events, duration, audio=None, sr=None):
     return real[0][0], real[-1][1]
 
 
+def _sparse_intro_start(attacks, start, period, phase):
+    # Work backwards from established playing. Break at an unrelated phrase
+    # or a long silence. Within each phrase, chords vote as one attack.
+    import numpy as np
+    earlier = np.asarray([t for t in attacks if t < start])
+    if not len(earlier):
+        return start
+    phrases = np.split(earlier, np.flatnonzero(np.diff(earlier) >= 3.) + 1)
+    grid = period / 2
+    boundary = start
+    first = last = None
+    count = 0
+    for phrase in reversed(phrases):
+        if boundary - phrase[-1] > 8 * period + .05:
+            break
+        onsets = phrase[np.r_[True, np.diff(phrase) > .05]]
+        distance = np.abs((onsets - phase + grid/2) % grid - grid/2)
+        aligned = onsets[distance <= min(.05, grid/5)]
+        if len(aligned) < .75 * len(onsets):
+            break
+        if last is None:
+            last = aligned[-1]
+        first = aligned[0]
+        count += len(aligned)
+        boundary = phrase[0]
+    if count >= 6 and last - first >= 8 * period:
+        return float(first)
+    return start
+
+
 def drum_grid(events, duration, seed_bpm, *, audio=None, sr=None, allow_octaves=True):
     """Refine a beat autocorrelation seed with raw drum attacks and backbeats.
 
@@ -83,7 +121,8 @@ def drum_grid(events, duration, seed_bpm, *, audio=None, sr=None, allow_octaves=
     import numpy as np
     from scipy.optimize import minimize_scalar
     from backend.app.notation.instruments import BASIC
-    start, end = performance_window(events, duration, audio, sr)
+    attacks = _audible_attacks(events, audio, sr)
+    start, end = _passage_window(attacks, duration)
     playing = [e for e in events if start <= e['onset'] <= end]
     basic = [e for e in playing if e['instrument'] in BASIC]
     if len(basic) < 8:
@@ -153,6 +192,12 @@ def drum_grid(events, duration, seed_bpm, *, audio=None, sr=None, allow_octaves=
     phases = [phase % bar, (phase+2*period) % bar]
     # All crash arrivals vote on the bar cycle rather than the first crash.
     phase = max(phases, key=lambda p:float(np.mean(np.cos(2*np.pi*(np.asarray(crashes)-p)/bar)))) if crashes else min(phases, key=lambda p:abs((anchor-p+bar/2)%bar-bar/2))
+    if not opening_removed:
+        intro = _sparse_intro_start(attacks, start, period, phase)
+        if intro < start:
+            # A model onset can precede its audible chord mate by a few frames.
+            start = min((e['onset'] for e in events
+                         if intro - min(.05, period/8) <= e['onset'] <= intro), default=intro)
     first = phase + math.floor((start-phase+.05)/bar)*bar
     # Clamping a negative value to zero would silently move the bar line; step one bar forward instead.
     while first < 0.:

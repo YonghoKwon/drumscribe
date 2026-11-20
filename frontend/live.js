@@ -1,7 +1,7 @@
 ﻿import {listeningPlan} from './listen-plan.mjs';
 import {family} from './live-engine.mjs';
 import {BeatClock,BeatPlan,ClickScheduler} from './timing-engine.mjs';
-import {DisplayTempo} from './display-tempo.mjs';
+import {DisplayTempo} from './display-tempo.mjs?v=round-t3b';
 import {FlowFollower} from './performance-engine.mjs';
 import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs';
 import {attachCalibration} from './calibration.mjs';
@@ -491,7 +491,7 @@ async function begin(microphone,continuation=false,seek=null){
     beatClock.followPlan(beatPlan,onset.time);
     window.liveTelemetry.onsets.push(onset);const notes=follower.hit(onset,ctx.currentTime),hit=follower.lastTimingHit;accept(notes);
     if(hit){
-      displayTempo.observe(onset.time,60/beatClock.seconds);
+      displayTempo.observe(onset.time,60/beatClock.seconds,onset.family);
       pendingPaint.push({index:beatClock.hits.length,played_time:onset.time,status:hit.status,expected_time:onset.time-hit.offset_ms/1000});
     }
   }};

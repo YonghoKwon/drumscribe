@@ -164,7 +164,7 @@ export class OnsetDetector {
   constructor(sampleRate,parameters={}) {
     this.sampleRate=sampleRate;this.p={...LIVE_PARAMETERS,...parameters};this.fft=new Spectrum(this.p.fftSize);
     this.ring=new Float32Array(this.p.fftSize);this.previous=new Float64Array(this.p.fftSize/2);
-    this.samples=0;this.offset=0;this.clicks=[];this.pendingEvents=[];
+    this.samples=0;this.offset=0;this.clicks=[];this.pendingEvents=[];this.tones=[];
     this.bands=Array.from({length:3},()=>({history:[],powerHistory:[],previous:0,previousPower:0,peak:0,pending:null,last:-Infinity}));
   }
   excludeClick(time){this.clicks.push(time);}
@@ -201,6 +201,11 @@ export class OnsetDetector {
         novelty[band]+=delta;powerByBand[band]+=power;
       }
       const clickOnly=clicking&&clickPower>totalPower*.60;
+      // Power below 1kHz and overall, so a later reader can tell hat or stick
+      // from drums. Kept back far enough to see the frame before an attack.
+      let low=0,all=0;
+      for(let k=1;k<this.previous.length;k++){const power=this.previous[k]**4;all+=power;if(k*this.sampleRate/this.ring.length<1000)low+=power;}
+      this.tones.push({time,low,all});if(this.tones.length>40)this.tones.shift();
       for(let b=0;b<3;b++){
         const state=this.bands[b],audible=powerByBand[b]>=Math.max(...powerByBand)*[.02,.02,.005][b];
         const flux=clickOnly||!audible?0:novelty[b]*[12,2,1][b];
@@ -227,7 +232,10 @@ export class OnsetDetector {
           // attack by roughly a quarter analysis window. Report its attack
           // coordinate, not that early window-centre coordinate. This is a
           // sample-rate-derived timestamp correction, not a judge tolerance.
-          const {band,...publicEvent}=event;events.push({...publicEvent,time:this.attackTime(publicEvent.time+this.p.fftSize/(4*this.sampleRate)),detectedAt:this.samples/this.sampleRate});
+          const {band,...publicEvent}=event;
+          const before=this.tones.findLast(f=>f.time<=event.time-this.p.fftSize/(2*this.sampleRate))??{low:0,all:0};
+          const lowShare=Math.max(0,low-before.low)/Math.max(1e-12,all-before.all);
+          events.push({...publicEvent,lowShare:Math.min(1,lowShare),time:this.attackTime(publicEvent.time+this.p.fftSize/(4*this.sampleRate)),detectedAt:this.samples/this.sampleRate});
         }
         return false;
       });

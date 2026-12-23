@@ -147,15 +147,56 @@ body.stand.compact { padding-bottom: var(--safe-b); }
 }
 
 /* Score focus: one button collapses the page around the score and restores it. */
-.score-frame { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.score-frame .score-scroll { flex: 1; }
+.score-frame { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.score-pane { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.score-pane .score-scroll { flex: 1; }
+.score-tools { position: absolute; top: 6px; right: 6px; z-index: 3; display: flex; gap: 6px; }
 #scoreFocus {
-  position: absolute; top: 6px; right: 6px; z-index: 3; display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex; align-items: center; gap: 4px;
   min-width: var(--touch, 44px); min-height: var(--touch, 44px); padding: 0 10px;
   background: rgba(255,255,255,.92); color: #14171c; border: 1px solid #c9ced5; border-radius: 22px;
   box-shadow: 0 1px 4px rgba(0,0,0,.12); font-size: 13px; font-weight: 600;
 }
+#kitToggle svg { width: 20px; height: 20px; }
+#kitToggle[aria-pressed=true] { box-shadow: inset 0 -4px var(--brass); }
 #scoreFocus svg { width: 18px; height: 18px; }
 #scoreFocus .focus-off { display: none; }
 #scoreFocus[aria-pressed=true] .focus-on { display: none; }
 #scoreFocus[aria-pressed=true] .focus-off { display: inline; }
+
+/* Drum kit view: below the score when upright, beside it when the screen is wide. */
+#drumKit { position: relative; flex: none; margin-top: 4px; padding: 2px 4px 4px; background: #222830; border-radius: 8px; }
+#kitArt { display: flex; flex-direction: column; min-height: 0; }
+#kitArt svg { display: block; width: 100%; height: min(61vw, 26dvh); }
+#drumKit #kitToggle { position: absolute; top: 0; right: 0; color: #f7f8fa; background: transparent; border-color: transparent; }
+/* The kit needs the room the page heading takes on phone-sized screens. */
+@media (max-height: 900px) { .with-kit .page-intro { display: none; } }
+.kit-now { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0; padding: 0 44px; min-height: 22px; font-size: 14px; line-height: 22px; color: #f7f8fa; white-space: nowrap; overflow: hidden; }
+.kit-now span { font-size: 11px; color: #aab1ba; }
+@media (orientation: landscape) and (min-width: 600px) {
+  .with-kit .score-frame { flex-direction: row; gap: 4px; }
+  /* Only as tall as the drawing needs; the score keeps the full height. */
+  #drumKit { display: flex; flex-direction: column; width: min(46%, 560px); margin-top: 0; align-self: center; max-height: 100%; min-height: 0; }
+  #drumKit[hidden] { display: none; }
+  #kitArt { flex: 0 1 auto; }
+  #kitArt svg { height: auto; aspect-ratio: 438 / 268; flex: 0 1 auto; min-height: 0; }
+}
+.kit-shadow { fill: rgba(0,0,0,.35); }
+.kit-rug { fill: #2e3540; }
+.kit-hoop { fill: none; stroke: #b9bfc7; stroke-width: 3.5; }
+.kit-rod { fill: none; stroke: #c9ced5; stroke-width: 1.4; }
+.kit-lug { fill: #e4e7eb; stroke: #6b727c; stroke-width: .8; }
+.kit-pole { fill: none; stroke: #8d949e; stroke-width: 4; stroke-linecap: round; }
+.kit-leg { fill: none; stroke: #8d949e; stroke-width: 3; stroke-linecap: round; }
+.kit-groove { fill: none; stroke: #7c6228; stroke-width: .7; }
+.kit-sheen { fill: #fff3cc; opacity: .22; }
+.kit-glow { fill: rgba(255,208,40,.8); stroke: #fff3a8; stroke-width: 2.5; }
+.kit-halo { fill: none; stroke: #ffc61a; stroke-width: 6; }
+.kit-glow[data-strength=accent] { fill: rgba(255,214,48,.92); stroke: #fff; stroke-width: 4; }
+[data-strength=ghost].kit-glow { fill: rgba(255,208,40,.75); stroke-width: 1.5; }
+.kit-next { fill: none; stroke: #8fc2ff; stroke-width: 2; stroke-dasharray: 5 4; }
+[data-lamp=side_stick] .kit-glow { stroke: none; }
+.kit-pedal { fill: #ffd028; stroke: #fff3a8; stroke-width: 2; }
+.kit-label rect { fill: rgba(20,23,28,.82); }
+.kit-label text { fill: #f7f8fa; font: 600 13px var(--font); text-anchor: middle; }
+.kit-small .kit-label { display: none; }

@@ -137,3 +137,20 @@ def test_written_hats_are_played_and_only_the_extra_two_count_in():
     assert alone['count_in']['count'] == 0 and alone['start_time'] == pytest.approx(1.0, abs=.05)
     forced = run(score, audio, count_in='played')
     assert forced['count_in']['count'] == 0 and forced['start_time'] == pytest.approx(1.0, abs=.05)
+
+
+def test_human_like_hits_still_place_the_take():
+    """Soft hats lost, snares heard as something else and loose timing are weak evidence."""
+    score = make(seed=3)
+    rng = np.random.default_rng(0)
+    onsets = []
+    for tick in sorted({e['grid_tick'] for e in score['events']}):
+        if not 128 <= tick < 320 or rng.random() < .1:
+            continue
+        names = {e['instrument'] for e in score['events'] if e['grid_tick'] == tick}
+        bands = ['kick'] if 'kick' in names else ['snare'] if 'snare' in names and rng.random() < .7 else ['cymbal']
+        onsets.append({'time': 1 + (tick - 128) * .15 + .02 * rng.standard_normal(), 'bands': bands, 'level': 1.0})
+    placed = score_take.locate(score, onsets, 1.0)
+    assert (placed['bars'][0]['bar'], placed['bars'][-1]['bar']) == (9, 20)
+    other = score_take.locate(make(seed=31), onsets, 1.0, start_bar=9)
+    assert other is None

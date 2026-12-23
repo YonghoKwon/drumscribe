@@ -187,7 +187,7 @@ function liveFactor(value){
 
 function begin(blob,name,chosen,notice=''){
   if(take?.url)URL.revokeObjectURL(take.url);
-  take={blob,name,chosen,notice,url:URL.createObjectURL(blob),factor:1,countIn:'auto',near:false,logId:null};
+  take={blob,name,chosen,notice,url:URL.createObjectURL(blob),factor:1,countIn:'auto',near:false,startBar:null,logId:null};
   $('player').src=take.url;
 }
 
@@ -206,6 +206,7 @@ async function analyse(){
     if(current.chosen.scoreId)form.append('score_id',current.chosen.scoreId);
     form.append('beats_per_bar',current.chosen.meter);form.append('beat_factor',current.factor);
     form.append('count_in',current.countIn);form.append('near_target',current.near);
+    if(current.startBar)form.append('start_bar',current.startBar);
     const response=await fetch('/api/beat-check',{method:'POST',body:form});
     if(!response.ok)throw new Error(response.status===429?'다른 분석이 밀려 있어요. 잠시 뒤 다시 분석해 주세요.':
       response.status===413?'파일이 너무 커요. 128MB까지 올릴 수 있어요.':response.status===415?'이 파일 형식은 분석할 수 없어요.':
@@ -278,6 +279,7 @@ function showResult(r,sound){
   $('habitList').replaceChildren(...[['kick','킥'],['snare','스네어'],['cymbal','하이햇']].flatMap(([band,name])=>[item('dt',name),item('dd',r.habits[band].label)]));
 
   const aligned=score?.state==='aligned';
+  offerStartBar(score,sound);
   $('scoreCard').hidden=!aligned;
   if(aligned){
     $('scoreRange').textContent=score.message;
@@ -289,6 +291,18 @@ function showResult(r,sound){
     $('barCaveat').textContent=problems.length?'앱이 잘못 들었을 수 있어요':'';
   }
   $('resultHalf').disabled=sound&&take.factor<=.5;$('resultDouble').disabled=sound&&take.factor>=2;
+}
+
+// Repeating bars cannot be told apart by ear alone, so the player may say where they began.
+// Under the verdict when the score could not be placed, inside the score card when it was.
+function offerStartBar(score,sound){
+  const form=$('startBarForm'),aligned=score?.state==='aligned';
+  form.hidden=!(sound&&score);
+  if(form.hidden)return;
+  if(aligned)$('scoreCard').append(form);else document.querySelector('.verdicts').before(form);
+  form.classList.toggle('card',!aligned);
+  $('startBar').value=aligned?score.first_bar:take.startBar??'';
+  $('startBarNote').textContent=!aligned&&score.start_bar?`${score.start_bar}마디부터 친 것으로 보기 어려워요.`:'';
 }
 
 function drawChart(sound){
@@ -343,6 +357,7 @@ $('beatFile').onchange=()=>{
 };
 $('liveHalf').onclick=()=>liveFactor(.5);$('liveDouble').onclick=()=>liveFactor(2);
 $('failRetry').onclick=$('lastAnalyse').onclick=()=>analyse();$('lastSave').onclick=save;$('failSave').onclick=save;$('resultSave').onclick=save;
+$('startBarForm').onsubmit=event=>{event.preventDefault();again({startBar:Number($('startBar').value)});};
 $('resultHalf').onclick=()=>again({factor:take.factor/2,near:false});
 $('resultDouble').onclick=()=>again({factor:take.factor*2,near:false});
 $('resultNear').onclick=()=>again({factor:1,near:true});

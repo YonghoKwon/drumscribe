@@ -93,6 +93,16 @@ async function sizes(b,url,size){
   await screen(b,'7-result-score',size,{full:true});
   report['result-'+tag]=await b.js("({message:resultMessage.textContent,start:resultStart.textContent,range:scoreRange.textContent,spots:[...spotList.querySelectorAll('span')].map(e=>e.textContent)})");
 
+  // A take the chosen score does not explain: the player may name the start bar.
+  await b.js('beatHome.click()');await b.js(PICK_SCORE);await upload(b,`${OUT}/take-plain.wav`);await b.wait(shown('result'),60);await b.sleep(400);
+  gate(await b.js("!startBarForm.hidden&&beatTest.result.score.state==='unmatched'&&scoreCard.hidden"),'start bar offered');
+  await screen(b,'7-result-unmatched',size);
+  await b.js("(window.before_=beatTest.result,startBar.value=3,startBarForm.querySelector('button').click(),true)");
+  await b.wait(`${shown('result')}&&beatTest.result!==window.before_`,60);await b.sleep(400);
+  gate(await b.js("beatTest.result.score.state==='unmatched'&&startBarNote.textContent.startsWith('3마디')"),'start bar that does not fit');
+  await b.js("startBarForm.scrollIntoView({block:'center'})");await picture(b,`${size[0]}x${size[1]}-7-result-unmatched-bar`);
+  await screen(b,'7-result-unmatched-bar-given',size);
+
   // Recording screen, then a file without a score.
   await b.js('beatHome.click()');await b.js(pick('practice'));await b.js("beatScore.value='';beatScore.onchange();beatBpm.value=''");
   await b.js('beatStart.click()');await b.wait(shown('recording'));await b.sleep(3500);
@@ -128,6 +138,11 @@ async function flows(b,url){
   gate(report.played.count===0&&report.played.start<first.start-.5,'count-in off '+JSON.stringify(report.played));
   await press('countCounted');
   gate(await b.js('beatTest.result.count_in.count')===2,'count-in on');
+  // Correcting the start bar on an aligned result.
+  const give=async bar=>{await b.js(`(window.before_=beatTest.result,startBar.value=${bar},startBarForm.querySelector('button').click(),true)`);await b.wait(done,60);await b.sleep(500);
+    return b.js("({state:beatTest.result.score.state,first:beatTest.result.score.first_bar,shown:!startBarForm.hidden,inCard:scoreCard.contains(startBarForm),note:startBarNote.textContent})");};
+  report.wrongBar=await give(6);gate(report.wrongBar.state==='unmatched'&&report.wrongBar.shown&&!report.wrongBar.inCard,'wrong start bar '+JSON.stringify(report.wrongBar));
+  report.rightBar=await give(1);gate(report.rightBar.state==='aligned'&&report.rightBar.first===1&&report.rightBar.inCard,'right start bar '+JSON.stringify(report.rightBar));
   // Listen from a spot, from the chart, play/pause.
   await b.js("spotList.querySelector('button').click()");await b.wait('!player.paused&&player.currentTime>5',15);
   report.listen={from:first.spots[0].start,at:await b.js('player.currentTime')};
@@ -154,7 +169,7 @@ async function flows(b,url){
   await b.js("document.querySelector('#setupScreen summary').click()");
   report.log=await b.js('beatLog.innerText');gate(report.log.includes('이전 방식'),'old entry label');
   await b.js("beatLog.querySelector('[aria-label$=\"결과 보기\"]').click()");await b.wait(shown('result'));
-  gate(await b.js("playRow.hidden&&factorCard.hidden&&!spotList.querySelector('button')&&resultNote.textContent.includes('소리는')"),'reopened result has no sound');
+  gate(await b.js("startBarForm.hidden&&playRow.hidden&&factorCard.hidden&&!spotList.querySelector('button')&&resultNote.textContent.includes('소리는')"),'reopened result has no sound');
   await screen(b,'12-result-reopened',size);
   await b.go(url+'/live.html');await b.wait("liveLog.textContent.includes('박자 점검')",15);
   report.practicePage=await b.js('liveLog.innerText.slice(0,300)');

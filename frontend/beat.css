@@ -11,6 +11,9 @@
   border-radius: var(--radius); min-height: 44px; padding: 0 12px;
 }
 .beat-field select { flex: 1; min-width: 0; max-width: 100%; }
+.start-bar label { display: block; font-weight: 700; }
+.start-bar input { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); width: 6em; min-height: 44px; padding: 0 12px; }
+#scoreCard .start-bar { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .beat-page .practice-head { margin-bottom: 6px; }
 .beat-page .practice-head .bpm-field input { width: 8.5em; }
 .pair { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }

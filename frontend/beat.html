@@ -76,6 +76,11 @@
       <p id="resultStart"></p>
       <div id="resultCountButtons" class="pair" hidden><button id="countPlayed" class="btn" type="button">처음부터 연주예요</button><button id="countCounted" class="btn" type="button">세고 시작했어요</button></div>
     </div>
+    <form id="startBarForm" class="card start-bar" hidden>
+      <label for="startBar">몇 마디부터 쳤나요?</label>
+      <div class="pair"><input id="startBar" type="number" min="1" step="1" inputmode="numeric" required><button class="btn" type="submit">이 마디부터로 맞추기</button></div>
+      <p id="startBarNote" class="hint"></p>
+    </form>
     <div class="verdicts">
       <div class="card"><h3>빠르기 지키기</h3><p id="keepWord" class="verdict"></p><p id="keepNumber" class="hint"></p></div>
       <div class="card"><h3>고르게 치기</h3><p id="evenWord" class="verdict"></p><p id="evenNumber" class="hint"></p></div>

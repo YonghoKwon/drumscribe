@@ -1,6 +1,6 @@
 // Score identity/recovery uses the same causal flow as score-free practice.
-import {LocalFollower,LiveFollower,toleranceMs,family} from './live-engine.mjs';
-import {BeatClock} from './timing-engine.mjs';
+import {LocalFollower,LiveFollower,toleranceMs,family} from './live-engine.mjs?v=round-b1';
+import {BeatClock} from './timing-engine.mjs?v=round-b1';
 
 export class FlowFollower extends LocalFollower {
   constructor(events,bpm,options={}){

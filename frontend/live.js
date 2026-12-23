@@ -1,10 +1,10 @@
-﻿import {listeningPlan} from './listen-plan.mjs';
-import {family} from './live-engine.mjs';
-import {BeatClock,BeatPlan,ClickScheduler} from './timing-engine.mjs';
+﻿import {listeningPlan} from './listen-plan.mjs?v=round-b1';
+import {family} from './live-engine.mjs?v=round-b1';
+import {BeatClock,BeatPlan,ClickScheduler} from './timing-engine.mjs?v=round-b1';
 import {DisplayTempo} from './display-tempo.mjs?v=round-t3b';
-import {FlowFollower} from './performance-engine.mjs';
-import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs';
-import {attachCalibration} from './calibration.mjs';
+import {FlowFollower} from './performance-engine.mjs?v=round-b1';
+import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs?v=round-b1';
+import {attachCalibration} from './calibration.mjs?v=round-b1';
 import {attachPedals} from './pedals.mjs';
 import {prepareKit} from './acoustic-kit.mjs?v=round-k1';
 import {createKitView} from './drum-kit-view.mjs?v=round-k1';
@@ -477,7 +477,7 @@ async function begin(microphone,continuation=false,seek=null){
   const step=Number($('liveStepBpm').value),pass=Number($('livePassRatio').value)/100,percent=Number($('liveLoopPercent').value);
   if(!Number.isFinite(step)||step<0||step>40||!Number.isFinite(pass)||pass<0||pass>1||!Number.isFinite(percent)||percent<50||percent>120)throw new Error('반복 빠르기·통과 기준을 확인해 주세요');
   runOptions={loop,microphone,measure,end:loop?end:barStarts.length,step,pass};
-  await openAudio(microphone);await ctx.audioWorklet.addModule('/live-worklet.mjs');
+  await openAudio(microphone);await ctx.audioWorklet.addModule('/live-worklet.mjs?v=round-b1');
   node=new AudioWorkletNode(ctx,'drum-onsets');mute=ctx.createGain();mute.gain.value=0;node.connect(mute).connect(ctx.destination);
   inputFile=selectedFile;runToken++;const token=runToken;lastLost=false;$('liveRecovery').textContent='';window.liveTelemetry={paintEvents:[],onsets:[],trackerEvents:[],audioStarted:null,finished:false,sampleRate:ctx.sampleRate};
   if(microphone){micStream=await navigator.mediaDevices.getUserMedia(calibration.constraints());source=ctx.createMediaStreamSource(micStream);await calibration.configure(node,micStream,ctx);

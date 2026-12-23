@@ -1,5 +1,5 @@
-import {OnsetDetector,LIVE_PARAMETERS} from './live-engine.mjs';
-import {scheduleClick,median} from './timing-engine.mjs';
+import {OnsetDetector,LIVE_PARAMETERS} from './live-engine.mjs?v=round-b1';
+import {scheduleClick,median} from './timing-engine.mjs?v=round-b1';
 
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 export function manualLatency(expected,observed){

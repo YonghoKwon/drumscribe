@@ -1,13 +1,14 @@
 // ROUND-B1 U1 and both tempo check modes end to end, on an own server with a synthesised microphone.
 // Run from the repo root after `python scripts/round_b1_fixture.py`.
 //   node scripts/round_b1_browser.mjs <393|852|1180|flows>
+//   node scripts/round_b1_browser.mjs session [tree]   only the iPhone audio session check
 import {cpSync,rmSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {server,chrome,stopAll} from './round_k1_cdp.mjs';
 
 const part=process.argv[2];
 const SIZES={393:[393,852],852:[852,393],1180:[1180,820]};
-const PORT={393:8801,852:8802,1180:8803,flows:8804}[part],DEBUG=PORT+40;
+const PORT={393:8801,852:8802,1180:8803,flows:8804,session:8805}[part],DEBUG=PORT+40;
 const OUT=resolve('var/qa/round-b1'),SHOTS=`${OUT}/screens`;
 mkdirSync(SHOTS,{recursive:true});mkdirSync(resolve('var/qa/round-k1'),{recursive:true});
 const report={},failures=[];
@@ -121,8 +122,55 @@ async function sizes(b,url,size){
   await screen(b,'10-log',size,{full:true});
 }
 
+// Safari on iPhone: getUserMedia is refused unless the audio session allows capture.
+const FAKE_SESSION=`(()=>{
+  const session={type:'playback'};window.micTypes=[];
+  Object.defineProperty(Navigator.prototype,'audioSession',{configurable:true,get:()=>session});
+  const real=MediaDevices.prototype.getUserMedia;
+  MediaDevices.prototype.getUserMedia=function(constraints){
+    micTypes.push(session.type);
+    if(session.type!=='play-and-record')return Promise.reject(new DOMException('AudioSession category is not compatible with audio capture.','InvalidStateError'));
+    return real.call(this,constraints);
+  };
+})();`;
+async function audioSession(b,url){
+  const size=SIZES[393];
+  const {identifier}=await b.send('Page.addScriptToEvaluateOnNewDocument',{source:FAKE_SESSION});
+  const check=report.audioSession={};
+  const starts=async(label,screen)=>{
+    await b.js('beatStart.click()');
+    const ok=await b.wait(shown(screen),8).then(()=>true,()=>false);
+    check[label]=ok?'ok':await b.js('beatError.textContent');gate(ok,`audio session, ${label}: ${check[label]}`);
+    return ok;
+  };
+  for(const [mode,screen] of [['live','live'],['practice','recording']]){
+    await open(b,url,size);await b.js(pick(mode));await b.js("beatBpm.value=100");
+    await starts(`first start, ${mode}`,screen);
+  }
+  // Start again after listening to a result.
+  await open(b,url,size);await b.js("beatBpm.value=100");await upload(b,`${OUT}/take-plain.wav`);await b.wait(shown('result'),60);
+  await b.js('playToggle.click()');await b.wait('!player.paused',10);
+  await b.js('beatHome.click()');await b.js(pick('practice'));
+  if(await starts('start after listening','recording')){
+    await b.sleep(2500);await b.js('beatStop.click()');await b.wait(`${shown('result')}||${shown('failure')}`,60);
+    check.afterStop=await b.js('navigator.audioSession.type');gate(check.afterStop==='playback','speaker after recording '+check.afterStop);
+    await b.js('beatHome.click()');await starts('second start after a recording','recording');
+  }
+  // Both microphone openings of the calibration.
+  for(const [label,button] of [['calibration','manual'],['calibration reset','reset']]){
+    await open(b,url,size);
+    await b.js(`(document.querySelector('[data-sheet]').click(),document.querySelector('[data-cal=${button}]').click(),true)`);
+    await b.wait('micTypes.length>0',10);await b.sleep(button==='manual'?10000:1500);
+    const state=await b.js("({types:micTypes,after:navigator.audioSession.type,status:document.querySelector('[data-cal=status]').textContent})");
+    check[label]=state;
+    gate(state.types.every(t=>t==='play-and-record')&&!/AudioSession/.test(state.status)&&state.after==='playback',`audio session, ${label}: ${JSON.stringify(state)}`);
+  }
+  await b.send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
+}
+
 async function flows(b,url){
   const real=b.js;b.js=async e=>{try{return await real(e);}catch(error){error.message+=' in '+e.slice(0,200);throw error;}};
+  await audioSession(b,url);
   const size=SIZES[393];
   await open(b,url,size);await b.js("localStorage.clear()");await open(b,url,size);
   // Count-in override, on the score take.
@@ -210,12 +258,13 @@ async function flows(b,url){
 const root=`${OUT}/server-${part}`;
 rmSync(root,{recursive:true,force:true});cpSync(`${OUT}/server/jobs`,`${root}/jobs`,{recursive:true});
 try{
-  const url=await server(PORT,'.',`var/qa/round-b1/server-${part}`);
+  const tree=process.argv[3]??'.';
+  const url=await server(PORT,tree,`var/qa/round-b1/server-${part}`);
   // The live view and the flows hear the score take; a hidden-screen check needs playing from the start too.
   const b=await chrome(DEBUG,['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream',
     `--use-file-for-fake-audio-capture=${OUT}/take-score.wav`]);
   try{
-    if(part==='flows')await flows(b,url);else await sizes(b,url,SIZES[part]);
+    if(part==='flows')await flows(b,url);else if(part==='session')await audioSession(b,url);else await sizes(b,url,SIZES[part]);
   }catch(e){failures.push(String(e.stack??e));await picture(b,`error-${part}`).catch(()=>{});}
   gate(!b.exceptions.length,'exceptions '+b.exceptions.join(' | '));
   report.exceptions=b.exceptions;

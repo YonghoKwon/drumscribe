@@ -1,8 +1,9 @@
 import {BeatPlan,ClickScheduler,median} from './timing-engine.mjs?v=round-b1';
 import {TempoFollower} from './tempo-follow.mjs?v=round-b1';
 import {showPractice,trainingOptions} from './practice-log.mjs?v=round-b1';
-import {attachCalibration} from './calibration.mjs?v=round-b1';
+import {attachCalibration} from './calibration.mjs?v=round-b1-audio';
 import {attachPedals} from './pedals.mjs';
+import {forCapture,forPlayback} from './audio-session.mjs';
 import {MAX_SECONDS,chart,clockText,encodeWav,farFromTarget,joinBlocks,level,logEntry,startText} from './beat-report.mjs?v=round-b1';
 
 const $=id=>document.getElementById(id);
@@ -21,9 +22,15 @@ function show(screen){
   if(screen!=='result')$('player').pause();
   document.querySelector('main').scrollTop=0;
 }
-function showError(e){
-  $('beatError').textContent=e.name==='NotAllowedError'?'브라우저 설정에서 마이크를 허용하거나 녹음 파일로 분석해 주세요.':
-    e.name==='NotFoundError'?'마이크를 찾지 못했어요. 녹음 파일로 분석할 수 있어요.':e.message||String(e);
+// The browser's own errors are English: say it in Korean and keep the original small behind it.
+function showError(e,fallback='문제가 생겼어요. 다시 시도해 주세요.'){
+  const message=e.message||String(e);
+  const known=e.name==='NotAllowedError'?'브라우저 설정에서 마이크를 허용하거나 녹음 파일로 분석해 주세요.':
+    e.name==='NotFoundError'?'마이크를 찾지 못했어요. 녹음 파일로 분석할 수 있어요.':
+    e.name==='InvalidStateError'&&/audiosession/i.test(message)?'마이크를 켜지 못했어요. 페이지를 새로고침한 뒤 다시 시작해 주세요.':
+    /[가-힣]/.test(message)?message:null;
+  $('beatError').textContent=known??fallback;
+  if(known===null){const original=document.createElement('small');original.textContent=` (${message})`;$('beatError').append(original);}
   $('beatError').hidden=false;
 }
 const clearError=()=>{$('beatError').hidden=true;};
@@ -73,6 +80,7 @@ async function start(){
     if((clicking||lead)&&!chosen.target)throw new Error('클릭이나 준비 마디를 쓰려면 목표 BPM을 넣어 주세요');
     if(!isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('마이크를 쓰려면 https 주소로 열어야 해요. 녹음 파일로는 분석할 수 있어요.');
     if(!window.AudioWorkletNode)throw new Error('이 브라우저는 소리 분석을 지원하지 않아요. 최신 Safari나 Chrome에서 열어 주세요.');
+    forCapture();
     context=new AudioContext({latencyHint:'interactive',sampleRate:44100});await context.resume();
     await context.audioWorklet.addModule('/live-worklet.mjs?v=round-b1');
     await context.audioWorklet.addModule('/calibration-worklet.mjs');
@@ -104,7 +112,9 @@ async function start(){
     show(watch?'live':'recording');tick(run);
     navigator.wakeLock?.request('screen').then(lock=>{if(session===run)run.lock=lock;else lock.release();}).catch(()=>{});
   }catch(e){
-    stream?.getTracks().forEach(t=>t.stop());context?.close().catch(()=>{});showError(e);
+    stream?.getTracks().forEach(t=>t.stop());context?.close().catch(()=>{});
+    if(!calibration.busy)forPlayback();
+    showError(e,'마이크를 켜지 못했어요. 다시 시작해 주세요.');
   }finally{starting=false;}
 }
 
@@ -118,7 +128,7 @@ function release(run){
 
 async function stop(reason){
   const run=session;if(!run)return;
-  session=null;release(run);
+  session=null;release(run);forPlayback();
   const samples=joinBlocks(run.blocks,run.context.sampleRate);
   const blob=new Blob([encodeWav(samples,run.context.sampleRate)],{type:'audio/wav'});
   begin(blob,`박자점검-${new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')}.wav`,run.chosen,NOTICES[reason]||'');

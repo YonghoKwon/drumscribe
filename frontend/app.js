@@ -13,6 +13,7 @@ const MODE_HINT = {band: '드럼 소리를 골라 채보합니다.', drums: '드
 // Explicit band also keeps the safe default on an older running backend.
 const mode = () => document.querySelector('input[name="mode"]:checked') ? 'drums' : 'band';
 function setView(view) { document.body.dataset.view = view; document.querySelector('main').scrollTop = 0; window.scrollTo(0, 0); }
+const audioSession = import('/audio-session.mjs');
 function showError(message) { $('error').textContent = message; $('error').hidden = false; }
 function clearError() { $('error').hidden = true; }
 function busy(value) {
@@ -132,6 +133,7 @@ $('record').addEventListener('click', async () => {
   clearError();
   try {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('지금 주소로는 녹음할 수 없습니다. https 주소로 접속하거나, 녹음한 파일을 올려 주세요.');
+    (await audioSession).forCapture();
     stream = await navigator.mediaDevices.getUserMedia({audio: true});
     const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(x => MediaRecorder.isTypeSupported(x));
     recorder = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined); chunks = [];
@@ -139,13 +141,14 @@ $('record').addEventListener('click', async () => {
     recorder.onstop = () => {
       const type = recorder.mimeType || mime || 'audio/webm';
       const extension = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
-      stream.getTracks().forEach(x => x.stop());
+      stream.getTracks().forEach(x => x.stop()); audioSession.then(session => session.forPlayback());
       recordingUi(false); busy(false);
       chooseFile(new File(chunks, `recording.${extension}`, {type}), '방금 녹음한 연주');
     };
     recorder.start(); busy(true); recordingUi(true);
   } catch (error) {
     stream?.getTracks().forEach(x => x.stop()); recordingUi(false); busy(false);
+    audioSession.then(session => session.forPlayback());
     showError(error.name === 'NotAllowedError' ? '마이크 사용이 허용되지 않았습니다. 브라우저 설정에서 마이크를 허용해 주세요.' : error.message);
   }
 });
@@ -591,6 +594,7 @@ $('practiceRecord').addEventListener('click', async () => {
   try {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('지금 주소로는 녹음할 수 없습니다. https 주소로 접속하거나, 녹음한 파일을 선택해 주세요.');
     audio.pause();
+    (await audioSession).forCapture();
     practiceStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
     const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(type => MediaRecorder.isTypeSupported(type));
     practiceRecorder = new MediaRecorder(practiceStream, mime ? {mimeType: mime} : undefined); practiceChunks = [];
@@ -599,6 +603,7 @@ $('practiceRecord').addEventListener('click', async () => {
       const type = practiceRecorder.mimeType || mime || 'audio/webm';
       const extension = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
       practiceStream.getTracks().forEach(track => track.stop()); clearInterval(practiceTimer);
+      audioSession.then(session => session.forPlayback());
       $('practiceRecording').hidden = true; $('practiceActions').hidden = false;
       checkPractice(new File(practiceChunks, `practice.${extension}`, {type}));
     };
@@ -609,6 +614,7 @@ $('practiceRecord').addEventListener('click', async () => {
     tick(); practiceTimer = setInterval(tick, 500);
   } catch (error) {
     practiceStream?.getTracks().forEach(track => track.stop());
+    audioSession.then(session => session.forPlayback());
     showError(error.name === 'NotAllowedError' ? '마이크 사용이 허용되지 않았습니다. 브라우저 설정에서 마이크를 허용해 주세요.' : error.message);
   }
 });

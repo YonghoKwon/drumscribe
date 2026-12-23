@@ -501,15 +501,18 @@ def _find_spots(rows, reference, beats_per_bar):
     return spots[:5]
 
 
-def analyze(audio, sr, target=None, beats_per_bar=4, beat_factor=1, count_in=None):
-    return analyze_events(detect(audio, sr), len(audio) / sr, target, beats_per_bar, beat_factor, count_in)
+def analyze(audio, sr, target=None, beats_per_bar=4, beat_factor=1, count_in=None, near_target=False):
+    return analyze_events(detect(audio, sr), len(audio) / sr, target, beats_per_bar, beat_factor, count_in,
+                          near_target)
 
 
-def analyze_events(events, duration, target=None, beats_per_bar=4, beat_factor=1, count_in=None):
+def analyze_events(events, duration, target=None, beats_per_bar=4, beat_factor=1, count_in=None,
+                   near_target=False):
     """`events`: attacks with time, strength, bands (timbre/level optional).
 
     `beat_factor` .5 or 2 halves or doubles the automatically chosen beat.
     `count_in` 'played' or 'count' overrides how leading hi-hats are read.
+    `near_target` takes the target as the beat instead of choosing one.
     """
     result = {'state': 'too_short', 'message': '분석하기엔 짧아요', 'duration': round(float(duration), 3),
               'target': target, 'beats_per_bar': beats_per_bar, 'beat_factor': beat_factor,
@@ -526,8 +529,9 @@ def analyze_events(events, duration, target=None, beats_per_bar=4, beat_factor=1
     for event in events:
         event['weight'] = float(np.clip(event['strength'] / strength, .25, 1.5))
     times = np.array([e['time'] for e in events])
-    period = overall_period(times, np.array([e['weight'] for e in events]), [e['bands'] for e in events],
-                            target, beat_factor)
+    period = 60 / target / beat_factor if near_target and target else \
+        overall_period(times, np.array([e['weight'] for e in events]), [e['bands'] for e in events],
+                       target, beat_factor)
     # A rest of four beats or more starts a new run of beats.
     cuts = [0, *(np.flatnonzero(np.diff(times) > 4.5 * period) + 1).tolist(), len(events)]
     segments = []

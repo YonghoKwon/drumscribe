@@ -102,7 +102,11 @@ export class TempoFollower {
     this.reference=this.target;this.hits=[];this.period=null;this.unit=null;this.decided=0;this.unsure=false;this.first=null;this.spreadMs=null;this.stable=[];
     this.state=new Held(null);this.steady=new Held(null);this.clickOffsetMs=null;
     this.counting=true;this.count=[];this.total=0;this.lastTime=-Infinity;
+    this.factor=1;
   }
+  // The player says the beat was taken at half or double: 2 or .5 from then on.
+  // Only what is shown and graded changes, not how hits are followed.
+  setFactor(factor){this.factor=factor;this.state=new Held(null);}
   restart(){
     this.hits=[];this.period=null;this.unit=null;this.decided=0;this.first=null;this.spreadMs=null;this.stable=[];this.reference=this.target;
     this.state=new Held(null);this.steady=new Held(null);this.counting=true;this.count=[];this.total=0;
@@ -226,22 +230,23 @@ export class TempoFollower {
     const ready=this.reference!==null&&now-this.first>=4*this.period;
     // Even playing gives a firm estimate, so a change in it is believed sooner.
     const hold=this.spreadMs!==null&&this.spreadMs<=12?.75*this.period:this.period;
-    this.state.update(ready&&!this.unsure?paceState(60/this.period,this.reference):'measuring',now,hold);
+    this.state.update(ready&&!this.unsure?paceState(60/this.period*(this.target?this.factor:1),this.reference):'measuring',now,hold);
     if(this.spreadMs!==null)this.steady.update(steadyState(this.spreadMs),now,this.period);
   }
   snapshot(now){
     const last=this.hits.at(-1),period=this.period;
     const resting=Boolean(last&&period&&now-last.time>REST_BEATS*period);
     if(!resting)this.words(now);
-    const bpm=period===null?null:Number((60/period).toFixed(1));
+    const bpm=period===null?null:Number((60/period*this.factor).toFixed(1));
+    const reference=this.target||this.reference===null?this.reference:Number((this.reference*this.factor).toFixed(1));
     const counting=this.counting&&this.count.length>0;
     const state=counting?'counting':period===null?(this.first===null?'waiting':'measuring'):this.state.value;
-    const difference=bpm===null||this.reference===null?null:Number((bpm-this.reference).toFixed(1));
+    const difference=bpm===null||reference===null?null:Number((bpm-reference).toFixed(1));
     const whole=difference===null?0:Math.round(Math.abs(difference));
     const suffix=/fast|slow/.test(state)&&whole?` ${difference>0?'+':'−'}${whole}`:'';
     const gaps=this.count.slice(1).map((h,i)=>h.time-this.count[i].time);
     return {counting,countHits:this.count.length,countBpm:counting&&gaps.length?Number((60/median(gaps)).toFixed(1)):null,
-      started:this.first!==null,resting,bpm,reference:this.reference,
+      started:this.first!==null,resting,bpm,reference,
       referenceKind:this.target?'target':this.reference===null?'pending':'own',difference,
       state,label:STATE_LABELS[state]+suffix,steady:this.steady.value,
       steadyLabel:this.steady.value?STEADY_LABELS[this.steady.value]:'',clickOffsetMs:this.clickOffsetMs===null?null:Math.round(this.clickOffsetMs)};

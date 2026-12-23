@@ -1,4 +1,4 @@
-import {OnsetDetector} from './live-engine.mjs';
+import {OnsetDetector} from './live-engine.mjs?v=round-b1';
 class DrumOnsets extends AudioWorkletProcessor {
   constructor(){super();this.detector=new OnsetDetector(sampleRate);this.epoch=currentTime;this.active=true;this.latencySeconds=0;
     this.port.onmessage=event=>{

@@ -13,15 +13,35 @@ export async function savePractice(screen,title,clock,plan,startBar=1,endBar=1){
     ok_ratio:s.ok_ratio,mean_ms:s.mean_ms,hits:s.hits,tempo_start:s.tempo_start,tempo_end:s.tempo_end,silent_ratio:silent.ratio})});
   if(!response.ok)throw new Error('연습 기록을 저장하지 못했어요');return response.json();
 }
-export async function showPractice(container){
+// Entries from the tempo check ('analysis') mean something else than the older
+// "맞음 %" ones, so the two are never put side by side.
+function trendText(rows){
+  const latest=rows[0];
+  if(latest.kind==='analysis'){
+    const same=rows.filter(r=>r.kind==='analysis'&&r.title===latest.title).slice(0,10).reverse();
+    return `${latest.title} 회차별 ±2% 안: `+same.map(r=>Math.round(r.keep_ratio*100)+'%').join(' → ');
+  }
+  if(latest.screen==='beat')return '';
+  const same=rows.filter(r=>r.kind!=='analysis'&&r.screen===latest.screen&&r.title===latest.title&&r.start_bar===latest.start_bar&&r.end_bar===latest.end_bar).slice(0,20).reverse();
+  return `${latest.title} ${latest.start_bar}~${latest.end_bar}마디 회차별 맞음: `+same.map(r=>(r.ok_ratio*100).toFixed(1)+'%').join(' → ');
+}
+function rowText(row){
+  const date=new Date(row.date).toLocaleString('ko-KR');
+  if(row.kind==='analysis')return `${date} · 박자 점검 · ${row.title} · ${row.target_bpm?`목표 ${row.target_bpm} · `:''}평균 ${row.bpm_average.toFixed(1)} BPM · ±2% 안 ${Math.round(row.keep_ratio*100)}% · ${row.even_label} · 처음과 끝 ${row.trend_label}${row.spots.length?` · 흔들린 곳 ${row.spots.length}`:''} `;
+  return `${row.screen==='beat'?'이전 방식 · ':''}${date} · ${row.screen==='beat'?'박자 점검':'연주 점검'} · ${row.title} ${row.start_bar}~${row.end_bar}마디 · ${row.target_bpm} BPM · 맞음 ${(row.ok_ratio*100).toFixed(1)}% · 평균 ${row.mean_ms.toFixed(1)}ms · BPM ${row.tempo_start.toFixed(1)} → ${row.tempo_end.toFixed(1)}${row.silent_ratio==null?'':` · 끊김 맞음 ${(row.silent_ratio*100).toFixed(1)}%`} `;
+}
+// `open(row)` reopens a tempo check result; pages without one leave it out.
+export async function showPractice(container,{open}={}){
   const response=await fetch('/api/practice-log');if(!response.ok)throw new Error('연습 기록을 불러오지 못했어요');
   const rows=await response.json();container.replaceChildren();
   if(!rows.length){container.textContent='아직 저장된 연습이 없어요';return;}
-  const latest=rows[0],same=rows.filter(r=>r.screen===latest.screen&&r.title===latest.title&&r.start_bar===latest.start_bar&&r.end_bar===latest.end_bar).slice(0,20).reverse();
-  const trend=document.createElement('p');trend.className='hint';trend.textContent=`${latest.title} ${latest.start_bar}~${latest.end_bar}마디 회차별 맞음: `+same.map(r=>(r.ok_ratio*100).toFixed(1)+'%').join(' → ');container.append(trend);
+  const summary=trendText(rows);
+  if(summary){const trend=document.createElement('p');trend.className='hint';trend.textContent=summary;container.append(trend);}
   for(const row of rows){const p=document.createElement('p'),text=document.createElement('span'),button=document.createElement('button');button.type='button';button.className='btn quiet';button.textContent='삭제';button.setAttribute('aria-label',`${row.title} 연습 기록 삭제`);
-    text.textContent=`${new Date(row.date).toLocaleString('ko-KR')} · ${row.screen==='beat'?'박자 점검':'연주 점검'} · ${row.title} ${row.start_bar}~${row.end_bar}마디 · ${row.target_bpm} BPM · 맞음 ${(row.ok_ratio*100).toFixed(1)}% · 평균 ${row.mean_ms.toFixed(1)}ms · BPM ${row.tempo_start.toFixed(1)} → ${row.tempo_end.toFixed(1)}${row.silent_ratio==null?'':` · 끊김 맞음 ${(row.silent_ratio*100).toFixed(1)}%`} `;
-    button.onclick=async()=>{if (!confirm(`‘${row.title}’의 이 연습 기록을 삭제할까요?`)) return;button.disabled=true;try{const r=await fetch('/api/practice-log/'+row.id,{method:'DELETE'});if(!r.ok)throw new Error('기록 삭제 실패');await showPractice(container);}catch(e){button.disabled=false;const error=document.createElement('span');error.textContent=e.message;p.append(error);}};
-    p.append(text,button);container.append(p);
+    text.textContent=rowText(row);
+    button.onclick=async()=>{if (!confirm(`‘${row.title}’의 이 연습 기록을 삭제할까요?`)) return;button.disabled=true;try{const r=await fetch('/api/practice-log/'+row.id,{method:'DELETE'});if(!r.ok)throw new Error('기록 삭제 실패');await showPractice(container,{open});}catch(e){button.disabled=false;const error=document.createElement('span');error.textContent=e.message;p.append(error);}};
+    p.append(text);
+    if(open&&row.kind==='analysis'){const again=document.createElement('button');again.type='button';again.className='btn';again.textContent='결과 보기';again.setAttribute('aria-label',`${row.title} 결과 보기`);again.onclick=()=>open(row);p.append(again,' ');}
+    p.append(button);container.append(p);
   }
 }

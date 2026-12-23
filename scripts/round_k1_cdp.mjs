@@ -32,12 +32,12 @@ export async function server(port,tree='.',jobs='var/qa/round-k1/server'){
   await until(async()=>(await fetch(url+'/health')).ok);
   return url;
 }
-export async function chrome(port=8849){
+export async function chrome(port=8849,extra=[]){
   mkdirSync(OUT,{recursive:true});
   const profile=resolve(OUT,'chrome-'+process.pid);
   start(CHROME,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--disable-sync',
     '--disable-background-networking','--autoplay-policy=no-user-gesture-required','--remote-debugging-port='+port,
-    '--user-data-dir='+profile,'about:blank'],'.','chrome');
+    '--user-data-dir='+profile,...extra,'about:blank'],'.','chrome');
   const tab=await until(async()=>(await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t=>t.type==='page'));
   const ws=new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((ok,bad)=>{ws.onopen=ok;ws.onerror=bad;});
@@ -47,9 +47,9 @@ export async function chrome(port=8849){
     if(m.method==='Runtime.exceptionThrown')exceptions.push(m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text);
     if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')exceptions.push(m.params.args.map(a=>a.value??a.description).join(' '));
     const w=waiting.get(m.id);
-    if(w){waiting.delete(m.id);m.error?w.bad(new Error(m.error.message)):w.ok(m.result);}
+    if(w){waiting.delete(m.id);m.error?w.bad(new Error(w.method+': '+m.error.message)):w.ok(m.result);}
   };
-  const send=(method,params={})=>new Promise((ok,bad)=>{waiting.set(++id,{ok,bad});ws.send(JSON.stringify({id,method,params}));});
+  const send=(method,params={})=>new Promise((ok,bad)=>{waiting.set(++id,{ok,bad,method});ws.send(JSON.stringify({id,method,params}));});
   const js=async expression=>{
     const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:true});
     if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description??r.exceptionDetails.text);

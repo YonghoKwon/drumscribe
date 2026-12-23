@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 import json,re,uuid,threading
 from fastapi import APIRouter,HTTPException
-from pydantic import BaseModel,ConfigDict,Field
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from backend.app import runtime
 
 router=APIRouter(prefix='/api/practice-log')
@@ -23,6 +23,29 @@ class Entry(BaseModel):
     tempo_end:float=Field(ge=1,le=1000)
     silent_ratio:float|None=Field(default=None,ge=0,le=1)
 
+class Analysis(BaseModel):
+    """Summary of one recorded tempo check; `report` reopens the result without sound."""
+    model_config=ConfigDict(extra='forbid',allow_inf_nan=False)
+    screen:str=Field(pattern='^beat$')
+    kind:str=Field(pattern='^analysis$')
+    title:str=Field(max_length=240)
+    target_bpm:float|None=Field(default=None,ge=20,le=400)
+    bpm_average:float=Field(ge=1,le=1000)
+    keep_ratio:float=Field(ge=0,le=1)
+    even_ms:float=Field(ge=0,le=10000)
+    even_label:str=Field(max_length=40)
+    trend_label:str=Field(max_length=40)
+    spots:list[str]=Field(max_length=5)
+    report:dict
+
+    @field_validator('report')
+    @classmethod
+    def bounded(cls,value):
+        try:size=len(json.dumps(value,allow_nan=False))
+        except ValueError:raise ValueError('report must hold finite numbers')
+        if size>200_000:raise ValueError('report is too large')
+        return value
+
 @router.get('')
 def listing():
     with LOCK:
@@ -34,8 +57,8 @@ def listing():
     return sorted(rows,key=lambda r:r['date'],reverse=True)[:500]
 
 @router.post('',status_code=201)
-def create(entry:Entry):
-    if entry.end_bar<entry.start_bar:raise HTTPException(422,'끝 마디를 확인해 주세요')
+def create(entry:Entry|Analysis):
+    if isinstance(entry,Entry) and entry.end_bar<entry.start_bar:raise HTTPException(422,'끝 마디를 확인해 주세요')
     row={**entry.model_dump(),'id':uuid.uuid4().hex,'date':datetime.now(timezone.utc).isoformat()}
     with LOCK:
         LOGS.mkdir(parents=True,exist_ok=True);dest=LOGS/(row['id']+'.json');temp=dest.with_suffix('.tmp')

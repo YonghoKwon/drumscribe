@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#edeff2">
 <link rel="icon" href="/favicon.svg">
-<title>박자 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=20261120focus"><link rel="stylesheet" href="/beat.css?v=20261120focus"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><script defer src="/ui.js?v=20261120focus"></script><script type="module" src="/beat.js?v=20261120focus"></script></head>
+<title>박자 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=20261120focus"><link rel="stylesheet" href="/beat.css?v=round-b1"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><script defer src="/ui.js?v=20261120focus"></script><script type="module" src="/beat.js?v=round-b1"></script></head>
 <body class="beat-page">
 <header class="appbar no-print">
   <a class="wordmark" href="/" aria-label="drumscribe 처음 화면"><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M3 15l8 8M11 15l-8 8M11.5 19V2l6 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>drumscribe</span></a>
@@ -12,62 +12,113 @@
   </ul></nav>
 </header>
 <main class="practice-page">
-  <header class="page-intro"><h1>박자 점검</h1><p>목표 BPM에 맞춰 타격이 빠른지 늦은지 확인하세요.</p></header>
-  <div class="practice-head">
-    <label class="bpm-field">목표 BPM <input id="beatBpm" type="number" min="20" max="400" value="120" step=".1" inputmode="decimal"></label>
-    <button id="beatTap" class="btn" type="button">탭 템포</button>
-  </div>
-  <p id="beatTapHint" class="hint">4번 이상 일정하게 누르면 BPM이 정해져요.</p>
+  <header class="page-intro"><h1>박자 점검</h1><p>목표 빠르기를 잘 지키는지 확인하세요.</p></header>
   <p id="beatError" class="error" role="alert" hidden></p>
 
-  <section class="stage" aria-label="지금 박과 템포">
-    <div class="count" data-source="beatCount" data-meter="beatMeter">
-      <div class="count-dots" aria-hidden="true"></div>
-      <p class="count-label" role="status"><strong id="beatBar">준비</strong> · <span id="beatCount">—</span></p>
+  <section id="setupScreen" data-view-of="setup" aria-label="준비">
+    <fieldset class="segment beat-modes"><legend class="visually-hidden">점검 방식</legend>
+      <label><input type="radio" name="beatModeChoice" value="live" checked><span>실시간 보기</span></label>
+      <label><input type="radio" name="beatModeChoice" value="practice"><span>연습하고 분석</span></label>
+    </fieldset>
+    <p id="beatModeHint" class="hint"></p>
+    <label class="beat-field">악보 <select id="beatScore"><option value="">악보 없이</option></select></label>
+    <div class="practice-head">
+      <label class="bpm-field">목표 BPM <input id="beatBpm" type="number" min="20" max="400" step=".1" inputmode="decimal" placeholder="비워도 돼요"></label>
+      <button id="beatTap" class="btn" type="button">탭 템포</button>
     </div>
-    <div class="needle" data-source="beatOffset" data-bpm="beatTarget">
-      <div class="needle-scale" aria-hidden="true"><span>빠름</span><span>박</span><span>늦음</span></div>
-      <div class="needle-track" aria-hidden="true"><span class="needle-zone"></span><span class="needle-pin"></span></div>
-      <p id="beatOffset" class="needle-text" role="status">첫 타격을 기다려요</p>
-    </div>
-    <div class="tempo" role="status"><strong id="beatCurrent">—</strong><span>목표 <strong id="beatTarget">120</strong> · 맞음 <strong id="beatRatio">—</strong></span></div>
+    <p id="beatTapHint" class="hint">4번 이상 일정하게 누르면 BPM이 정해져요.</p>
+    <p id="beatTargetHint" class="hint"></p>
+    <div id="lastTake" class="card" hidden><p>방금 녹음이 남아 있어요. 페이지를 떠나면 사라져요.</p><div class="pair"><button id="lastAnalyse" class="btn" type="button">다시 분석</button><button id="lastSave" class="btn" type="button">녹음 저장</button></div></div>
+    <details class="records"><summary>연습 기록</summary><div class="records-body"><button id="beatLogReload" class="btn" type="button">새로고침</button><div id="beatLog"></div></div></details>
   </section>
 
-  <svg id="beatStrip" viewBox="0 0 640 100" role="img" aria-label="박 격자와 타격 위치"></svg>
-  <p id="beatStatus" class="status" role="status"></p>
-  <p id="beatSilentResult" class="hint"></p>
+  <section id="liveScreen" data-view-of="live" aria-label="실시간 보기" hidden>
+    <div class="live-now">
+      <p class="live-head"><span id="liveElapsed">0:00</span> · <span id="liveRef">목표 —</span></p>
+      <p class="live-bpm"><strong id="liveBpm">—</strong><span>BPM</span></p>
+      <p id="liveWord" class="live-word" role="status">치기 시작하면 바로 잡아요</p>
+      <p id="liveSteady" class="live-steady"></p>
+      <p id="liveClick" class="hint"></p>
+    </div>
+    <div class="live-side">
+      <p class="live-caption">최근 30초 · 띠는 목표 ±2%</p>
+      <svg id="liveTrace" role="img" aria-label="최근 30초 BPM"></svg>
+      <div class="pair"><button id="liveHalf" class="btn" type="button" aria-pressed="false">BPM ÷2</button><button id="liveDouble" class="btn" type="button" aria-pressed="false">×2</button></div>
+      <p class="live-note">참고용이에요. 정확한 결과는 끝낸 뒤 분석에서 보세요</p>
+    </div>
+  </section>
 
-  <section id="beatSummary" class="card" hidden><h2>이번 연습</h2><p id="beatSummaryText"></p><h3>BPM 흐름</h3><svg id="beatTempo" viewBox="0 0 640 180" role="img" aria-label="시간에 따른 BPM 흐름"></svg><h3>빠름·늦음 분포</h3><svg id="beatHistogram" viewBox="0 0 640 180" role="img" aria-label="타격 어긋남 분포"></svg><h3>박 위치별 평균 어긋남</h3><div id="beatPositions" class="beat-positions"></div></section>
+  <section id="recordScreen" data-view-of="recording" class="center" aria-label="녹음" hidden>
+    <p class="record-title"><span class="rec-dot" aria-hidden="true"></span> 녹음 중</p>
+    <p id="recordElapsed" class="record-time">0:00</p>
+    <div class="level" role="meter" aria-label="소리 크기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="recordLevel"></i></div>
+    <p class="hint">치는 데만 집중하세요. 끝내면 분석해요.</p>
+  </section>
 
-  <details class="records"><summary>연습 기록</summary><div class="records-body"><button id="beatLogReload" class="btn" type="button">새로고침</button><div id="beatLog"></div></div></details>
+  <section id="analyseScreen" data-view-of="analysing" class="center" aria-label="분석 중" hidden>
+    <span class="spinner" aria-hidden="true"></span>
+    <h2>분석 중</h2>
+    <p id="analyseStatus" class="hint" role="status">녹음을 보내고 있어요</p>
+  </section>
+
+  <section id="failScreen" data-view-of="failure" class="center" aria-label="분석 실패" hidden>
+    <h2 id="failTitle">분석하지 못했어요</h2>
+    <p id="failText" role="alert"></p>
+    <div class="pair"><button id="failRetry" class="btn primary" type="button">다시 분석</button><button id="failSave" class="btn" type="button">녹음 저장</button></div>
+    <p class="hint">녹음은 이 페이지를 떠나기 전까지 남아 있어요.</p>
+  </section>
+
+  <section id="resultScreen" data-view-of="result" aria-label="결과" hidden>
+    <div class="card">
+      <h2 id="resultMessage"></h2>
+      <p id="resultNote" class="hint"></p>
+      <div id="resultFar" class="far" hidden><p>목표와 많이 달라요. 박을 잘못 잡았을 수 있어요</p><button id="resultNear" class="btn" type="button">목표 근처로 다시 분석</button></div>
+      <p id="resultStart"></p>
+      <div id="resultCountButtons" class="pair" hidden><button id="countPlayed" class="btn" type="button">처음부터 연주예요</button><button id="countCounted" class="btn" type="button">세고 시작했어요</button></div>
+    </div>
+    <div class="verdicts">
+      <div class="card"><h3>빠르기 지키기</h3><p id="keepWord" class="verdict"></p><p id="keepNumber" class="hint"></p></div>
+      <div class="card"><h3>고르게 치기</h3><p id="evenWord" class="verdict"></p><p id="evenNumber" class="hint"></p></div>
+      <div class="card"><h3>처음과 끝</h3><p id="trendWord" class="verdict"></p><p id="trendNumber" class="hint"></p></div>
+    </div>
+    <div class="card">
+      <h3>BPM 흐름</h3>
+      <p class="hint" id="chartHint">띠는 목표 ±2%, 칠한 곳은 흔들린 구간이에요. 누르면 거기부터 들려요.</p>
+      <svg id="resultChart" role="img" aria-label="시간에 따른 BPM"></svg>
+      <div id="playRow" class="pair"><button id="playToggle" class="btn" type="button">▶ 처음부터 듣기</button><span id="playTime" class="hint">0:00</span></div>
+      <audio id="player" preload="auto"></audio>
+    </div>
+    <div class="card"><h3>흔들린 곳</h3><ul id="spotList" class="spots"></ul><p id="spotNote" class="hint"></p></div>
+    <div class="card"><h3>악기별 버릇</h3><dl id="habitList" class="habits"></dl></div>
+    <div class="card" id="scoreCard" hidden><h3>악보와 비교</h3><p id="scoreRange"></p><ol id="barList" class="bars"></ol><p id="barProblems"></p><p id="barCaveat" class="hint"></p></div>
+    <div class="card" id="factorCard"><h3>빠르기가 절반이나 두 배로 잡혔나요?</h3><div class="pair"><button id="resultHalf" class="btn" type="button">BPM ÷2</button><button id="resultDouble" class="btn" type="button">×2</button></div></div>
+    <div class="pair"><button id="resultSave" class="btn" type="button">녹음 저장</button></div>
+  </section>
 </main>
 
 <div id="beatControls" class="transport" role="group" aria-label="연습 시작과 정지">
-  <div class="file"><label class="btn" for="beatFile" aria-label="녹음 파일"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="label-long">녹음 파일</span></label><input id="beatFile" class="visually-hidden" type="file" accept="audio/*,.mp4,.m4a,.webm"><span id="beatFileName" class="hint"></span></div>
-  <button id="beatPlay" class="btn go" type="button" disabled>파일로 점검</button>
-  <button id="beatMic" class="btn go" type="button">마이크로 점검</button>
-  <button id="beatStop" class="btn stop" type="button" disabled>끝내기</button>
-  <button class="btn" type="button" data-sheet="beatSheet" aria-label="연습 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  <div class="file" data-show="setup"><label class="btn" for="beatFile">녹음 파일로 분석</label><input id="beatFile" class="visually-hidden" type="file" accept="audio/*,.mp4,.m4a,.webm"></div>
+  <button id="beatStart" class="btn go" type="button" data-show="setup">시작</button>
+  <button class="btn" type="button" data-sheet="beatSheet" data-show="setup" aria-label="연습 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  <button id="beatStop" class="btn stop" type="button" data-show="live recording">끝내기</button>
+  <button id="beatHome" class="btn" type="button" data-show="analysing failure result">처음으로</button>
 </div>
 
 <dialog id="beatSheet" class="settings" aria-labelledby="beatSheetTitle">
   <div class="sheet-head"><h2 id="beatSheetTitle">연습 설정</h2><button class="btn quiet" type="button" data-close>닫기</button></div>
   <div class="sheet-body">
-    <fieldset><legend>연습 구간</legend><label class="row">시작 마디<input id="beatStartBar" type="number" min="1" step="1" value="1"></label></fieldset>
     <fieldset><legend>박자</legend>
-      <label class="row"><span>한 마디</span><select id="beatMeter"><option value="4">4박</option><option value="3">3박</option></select></label>
-      <label class="row"><span>박 격자<small>타격을 맞춰 볼 가장 작은 단위</small></span><select id="beatGrid"><option value="1">4분음표</option><option value="2" selected>8분음표</option><option value="4">16분음표</option></select></label>
-      <label class="row"><span>판정 기준<small>내 흐름: 템포가 조금 변해도 고르게 쳤는지</small></span><select id="beatMode"><option value="target">목표 BPM 기준</option><option value="local">내 흐름 기준</option></select></label>
+      <label class="row"><span>한 마디<small>악보를 고르면 악보를 따라요</small></span><select id="beatMeter"><option value="4">4박</option><option value="3">3박</option></select></label>
     </fieldset>
     <fieldset><legend>박자 세기</legend>
-      <label class="row"><span>준비 마디<small>시작 전에 박을 세어 주는 마디</small></span><input id="beatLead" type="number" min="0" max="4" value="1"></label>
+      <label class="row"><span>준비 마디<small>시작 전에 박을 세어 주는 마디</small></span><input id="beatLead" type="number" min="0" max="4" value="0"></label>
       <label class="row"><span>연주 중에도 세기</span><input id="beatClick" type="checkbox"></label>
     </fieldset>
     <fieldset><legend>메트로놈 끊기 훈련</legend>
       <label class="row"><span>클릭 들림</span><input id="beatSoundBars" type="number" min="1" max="16" value="2" aria-label="클릭 들림 마디 수"></label>
       <label class="row"><span>클릭 끊김<small>0이면 계속 세요</small></span><input id="beatSilentBars" type="number" min="0" max="16" value="0" aria-label="클릭 끊김 마디 수"></label>
     </fieldset>
-    <p class="hint">PC에서는 마이크를 바로 쓸 수 있어요. 녹음 파일은 실제 속도로 재생해요. 반주 없이 드럼만 들려주세요.</p>
+    <p class="hint">클릭은 헤드폰으로 들으세요. 스피커 소리는 녹음에 섞여요. 반주 없이 드럼만 들려주세요.</p>
   </div>
 </dialog>
 </body></html>

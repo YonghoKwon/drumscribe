@@ -1,0 +1,118 @@
+"""Tempo check of one uploaded recording.
+
+Uses the shared job executor and pending limit. Nothing is kept: the audio sits
+in var/tmp only while it is analysed and results live in memory.
+"""
+import json
+import logging
+import re
+import shutil
+import uuid
+
+from backend.app import runtime
+from backend.app.jobs import service as jobs
+
+KEEP = 20  # finished results held for polling
+RUNS = {}
+
+
+def root():
+    return runtime.VAR / 'tmp' / 'beat-check'
+
+
+def sweep():
+    """Recordings left behind by a stopped server."""
+    shutil.rmtree(root(), ignore_errors=True)
+
+
+def read(run_id):
+    with jobs.LOCK:
+        return dict(RUNS[run_id])
+
+
+def update(run_id, **values):
+    with jobs.LOCK:
+        RUNS[run_id].update(values)
+
+
+def create(extension):
+    """Reserve a queue slot; returns (run id, upload destination)."""
+    with jobs.LOCK:
+        if len(jobs.PENDING) >= jobs.MAX_PENDING:
+            raise jobs.QueueFull('At most 4 uploads or analyses may be pending. Try again later.')
+        run_id = uuid.uuid4().hex
+        folder = root() / run_id
+        folder.mkdir(parents=True)
+        finished = [key for key, run in RUNS.items() if run['status'] in ('done', 'failed')]
+        for key in finished[:max(0, len(finished) - KEEP + 1)]:
+            del RUNS[key]
+        RUNS[run_id] = {'id': run_id, 'status': 'uploading', 'stage': 'uploading', 'error': None, 'result': None}
+        jobs.PENDING.add(run_id)
+        return run_id, folder / ('source' + extension)
+
+
+def discard(run_id):
+    """Forget an upload that was not accepted."""
+    with jobs.LOCK:
+        RUNS.pop(run_id, None)
+        jobs.release(run_id)
+    shutil.rmtree(root() / run_id, ignore_errors=True)
+
+
+def score_snapshot(score_id):
+    """(score, title) of a finished score job, read only."""
+    from backend.app.practice.file_alignment import with_bar_lengths
+    if not re.fullmatch('[0-9a-f]{32}', score_id):
+        raise FileNotFoundError(score_id)
+    with jobs.LOCK:
+        state = jobs.read(score_id)
+        if state['status'] != 'done':
+            raise FileNotFoundError(score_id)
+        folder = jobs.folder(score_id)
+        score = json.loads((folder / 'events.json').read_text(encoding='utf-8'))
+        xml = (folder / 'score.musicxml').read_bytes()
+    return with_bar_lengths(score, xml), state.get('title') or ''
+
+
+def submit(run_id, source, options):
+    if jobs.EXECUTOR is None:
+        raise RuntimeError('Job executor is not running')
+    update(run_id, status='queued', stage='queued')
+    jobs.EXECUTOR.submit(process, run_id, source, options)
+
+
+def analyse(source, decoded, options):
+    import soundfile as sf
+    from backend.app.pipeline.audio import decode
+    from backend.app.practice import score_take, tempo
+    decode(source, decoded, channels=1, rate=44100)
+    audio, sr = sf.read(decoded, dtype='float32')
+    events = tempo.detect(audio, sr)
+    count_in = None if options['count_in'] == 'auto' else options['count_in']
+    keys = ('target', 'beats_per_bar', 'beat_factor', 'near_target')
+    settings = {key: options[key] for key in keys}
+    if options.get('score_id'):
+        score, title = score_snapshot(options['score_id'])
+        result = score_take.analyze(audio, sr, events, score, title=title, count_in=count_in, **settings)
+    else:
+        result = tempo.analyze_events(events, len(audio) / sr, count_in=count_in, **settings)
+        result['score'] = None
+    # Whether leading hi-hats exist that could be read either way.
+    ordered = sorted(events, key=lambda e: e['time'])
+    result['can_count'] = bool(result['count_in']['count'] or tempo.split_lead_in(ordered, 'count')[1])
+    result.pop('onsets', None)
+    return result
+
+
+def process(run_id, source, options):
+    try:
+        update(run_id, status='running', stage='analysing')
+        result = analyse(source, source.parent / 'decoded.wav', options)
+        update(run_id, status='done', stage='done', result=result)
+    except Exception as exc:
+        logging.getLogger(__name__).exception('Tempo check failed')
+        message = '파일 소리를 읽지 못했어요' if isinstance(exc, ValueError) else '분석하지 못했어요'
+        update(run_id, status='failed', stage='failed', error=message)
+    finally:
+        shutil.rmtree(source.parent, ignore_errors=True)
+        jobs.release(run_id)

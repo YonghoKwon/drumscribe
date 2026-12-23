@@ -286,7 +286,7 @@ const audio = $('audio');
 const SPEEDS = [1, .75, .5];
 let steps = [], timing = null, hits = [], hitIndex = 0, head;
 let audioKind = null, pendingTime = null, source = 'original', overlay = true, rate = 1;
-let audioCtx, master, noise, tickTimer, lastRow = null, dragging = false;
+let audioCtx, master, tickTimer, lastRow = null, dragging = false;
 const clockText = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 const playTime = () => pendingTime ?? audio.currentTime ?? 0;
 
@@ -342,48 +342,23 @@ function paint() {
   if (!audio.paused) requestAnimationFrame(paint);
 }
 
-// Small synthesized kit, so the transcription can be heard against the recording.
+// The same acoustic kit as the practice screen, so the transcription can be heard against the recording.
+const KIT = ['kick','snare','side_stick','high_tom','mid_tom','floor_tom','closed_hat','pedal_hat','open_hat','ride','ride_bell','crash','china','splash'];
+let kitPlay = null, kitLoading = null;
 function ensureSound() {
   if (!audioCtx) {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return;
     audioCtx = new Context();
     master = audioCtx.createGain(); master.gain.value = .7; master.connect(audioCtx.destination);
-    noise = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
-    const data = noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
   if (audioCtx.state === 'suspended') audioCtx.resume();
+  // Hits that fall due while the voices are still being built are skipped.
+  kitLoading ??= import('/acoustic-kit.mjs?v=round-k1')
+    .then(kit => kit.prepareKit(audioCtx, master, 'acoustic', KIT))
+    .then(play => { kitPlay = play; })
+    .catch(() => { kitLoading = null; });
 }
-function envelope(when, length, level) {
-  const gain = audioCtx.createGain();
-  gain.gain.setValueAtTime(Math.max(.001, level), when);
-  gain.gain.exponentialRampToValueAtTime(.001, when + length);
-  gain.connect(master); return gain;
-}
-function tone(when, from, to, length, level, type = 'sine') {
-  const osc = audioCtx.createOscillator(); osc.type = type;
-  osc.frequency.setValueAtTime(from, when); osc.frequency.exponentialRampToValueAtTime(to, when + length);
-  osc.connect(envelope(when, length, level)); osc.start(when); osc.stop(when + length + .02);
-}
-function hiss(when, kind, frequency, length, level) {
-  const node = audioCtx.createBufferSource(); node.buffer = noise;
-  const filter = audioCtx.createBiquadFilter(); filter.type = kind; filter.frequency.value = frequency;
-  node.connect(filter); filter.connect(envelope(when, length, level)); node.start(when); node.stop(when + length + .02);
-}
-const VOICE = {
-  kick: (w, v) => tone(w, 150, 45, .16, v),
-  snare: (w, v) => { hiss(w, 'highpass', 1800, .14, v * .8); tone(w, 200, 150, .08, v * .5, 'triangle'); },
-  side_stick: (w, v) => hiss(w, 'bandpass', 2200, .04, v),
-  high_tom: (w, v) => tone(w, 230, 150, .2, v * .9),
-  mid_tom: (w, v) => tone(w, 170, 110, .22, v * .9),
-  floor_tom: (w, v) => tone(w, 115, 75, .26, v * .9),
-  closed_hat: (w, v) => hiss(w, 'highpass', 7500, .04, v * .5),
-  pedal_hat: (w, v) => hiss(w, 'highpass', 7500, .03, v * .35),
-  open_hat: (w, v) => hiss(w, 'highpass', 7000, .26, v * .5),
-  crash: (w, v) => hiss(w, 'highpass', 4500, .9, v * .6),
-  ride: (w, v) => hiss(w, 'bandpass', 6500, .3, v * .4),
-};
 function resync() {
   const time = playTime();
   hitIndex = hits.findIndex(hit => hit.t >= time - .01);
@@ -394,7 +369,7 @@ function schedule() {
   const now = audio.currentTime, until = now + .15 * rate;
   while (hitIndex < hits.length && hits[hitIndex].t < until) {
     const hit = hits[hitIndex++];
-    if (hit.t >= now - .03) VOICE[hit.i]?.(audioCtx.currentTime + Math.max(0, (hit.t - now) / rate), hit.v);
+    if (hit.t >= now - .03) kitPlay?.(hit.note, audioCtx.currentTime + Math.max(0, (hit.t - now) / rate));
   }
 }
 
@@ -423,8 +398,8 @@ async function loadListening(state) {
   if (!response.ok) return;
   const data = await response.json(), sixteenth = 15 / state.bpm;
   timing = {start: data.notation.first_beat + (data.notation.lead_in_origin_tick || 0) * sixteenth, whole: 240 / state.bpm};
-  hits = data.events.filter(event => VOICE[event.instrument])
-    .map(event => ({t: timing.start + (event.grid_tick + (event.subtick || 0) / 2) * sixteenth, i: event.instrument, v: Math.max(.25, Math.min(1, (event.velocity || 90) / 127))}))
+  hits = data.events.filter(event => KIT.includes(event.instrument))
+    .map(event => ({t: timing.start + (event.grid_tick + (event.subtick || 0) / 2) * sixteenth, note: {...event, velocity: event.velocity || 90}}))
     .sort((a, b) => a.t - b.t);
   $('seek').max = state.duration; $('playTotal').textContent = clockText(state.duration);
   $('play').disabled = false; $('seek').disabled = false;

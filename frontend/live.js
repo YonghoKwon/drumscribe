@@ -6,7 +6,8 @@ import {FlowFollower} from './performance-engine.mjs';
 import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs';
 import {attachCalibration} from './calibration.mjs';
 import {attachPedals} from './pedals.mjs';
-import {prepareKit} from './acoustic-kit.mjs?v=20261120focus';
+import {prepareKit} from './acoustic-kit.mjs?v=round-k1';
+import {createKitView} from './drum-kit-view.mjs?v=round-k1';
 import {scoreSchedule} from './score-audio.mjs?v=20261120focus';
 let beatClock, displayTempo, referenceTick=0, performanceTick=0;
 let beatPlan,clickScheduler,scorePump,scoreGain,clickGain,listening=false,transition=false;
@@ -136,6 +137,8 @@ function renderLayout(){
   const large=$('liveZoom').value==='large';
   renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=large ? (innerWidth < 500 ? 1 : 2) : (innerWidth < innerHeight ? 2 : 4);
   renderer.Zoom=(innerWidth<500?.72:innerWidth<900?.84:1)*(large?1.24:1);
+  // Beside the drum kit the score is narrow: fewer bars per line keep it readable.
+  if(!large&&!$('drumKit').hidden&&$('liveScore').clientWidth<640)renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=2;
   renderer.render();mapScore();mountTargets();
 }
 function syncTargets(){
@@ -229,7 +232,7 @@ async function seekTo(seconds){
     const limit=runOptions.loop?Math.min(source.buffer.duration,mappedFile()?fileBar(runOptions.end+1):offset+beatPlan.endTime-beatPlan.startTime):source.buffer.duration;
     const target=Math.max(offset,Math.min(seconds,limit-.02));
     if(mappedFile()&&!runOptions.loop&&target<fileBar(runOptions.measure))$('liveMeasure').value=1;
-    running=false;runToken++;clearInterval(timer);cancelAnimationFrame(frame);clickScheduler.stop();
+    running=false;runToken++;clearInterval(timer);cancelAnimationFrame(frame);clickScheduler.stop();kitView.off();
     source.onended=null;source.stop();node.disconnect();await ctx.close();ctx=null;lapDeadline=Infinity;
     try{await begin(false,true,target);}catch(e){if(ctx)await ctx.close();ctx=null;busy(false);throw e;}
   }
@@ -337,6 +340,7 @@ async function loadReference(id){
     busy(false);
   }
   reference=null;
+  kitView.off();syncKit();
   $('liveControls').disabled=true;
   resetAlignment();
   if(!id){history.replaceState({},'', '/live.html');reference=null;xmlDocument=null;barStarts=[];renderer=null;$('liveScore').replaceChildren();return;}
@@ -346,6 +350,7 @@ async function loadReference(id){
   const xml=await r.text();
   if(revision!==referenceRevision)return;
   reference=job;scoreData=events;
+  kitView.load(scoreData.events);syncKit();
   xmlDocument=new DOMParser().parseFromString(xml,'application/xml');for(const words of xmlDocument.querySelectorAll('direction words'))words.closest('direction').remove();
   if(!renderer)renderer=new opensheetmusicdisplay.OpenSheetMusicDisplay($('liveScore'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false,followCursor:false,newSystemFromXML:false,drawMetronomeMarks:false});
   renderer.EngravingRules.AutoGenerateMultipleRestMeasuresFromRestMeasures=false;
@@ -372,6 +377,23 @@ function mapScore(){
       measureGeometry.push({number:baseIndex+i-leads+1,left:s.x*zoom+offset,width:s.width*zoom,tick,length:b.length,x:(s.getNoteStartX?.()??s.x+12)*zoom+offset,right:(s.getNoteEndX?.()??s.x+s.width-6)*zoom+offset,y:point.y,h:point.h,empty:m.hasOnlyRests,lead:i<leads});
     }
   }
+}
+// Drum kit picture: what the score says to hit at the position the bar is on.
+const kitHost=$('drumKit'),kitView=createKitView($('kitArt'));
+let kitOn=true;
+try{kitOn=localStorage.getItem('drumscribe.kit')!=='0';}catch{}
+function syncKit(){
+  const shown=kitOn&&!!reference;
+  $('kitToggle').hidden=!reference;
+  $('kitToggle').setAttribute('aria-pressed',String(kitOn));
+  kitHost.hidden=!shown;
+  document.body.classList.toggle('with-kit',shown);
+  // The switch sits on the kit while it shows, and beside the score picker while it is off: never on the score.
+  const toggle=$('kitToggle'),home=shown?kitHost:$('emptyHint').parentNode;
+  if(toggle.parentNode!==home){const focused=document.activeElement===toggle;home.insertBefore(toggle,shown?null:$('emptyHint'));if(focused)toggle.focus();}
+}
+function driveKit(tick,secondsPerTick,first,last){
+  if(!kitHost.hidden)kitView.update(tick,secondsPerTick,barStarts[first-1].tick,barStarts[last-1].tick+barStarts[last-1].length);
 }
 async function preview(practice=false,retainMarks=false){
   if(!xmlDocument||running)return;
@@ -420,6 +442,8 @@ function paint(){
     highlightNotes(referenceTick);
     if(window.liveTelemetry.cursorSamples.length<40000)window.liveTelemetry.cursorSamples.push({ctxTime:heard,tick:referenceTick});
   }
+  const playing=beatPlan.segments.findLast(s=>s.time<=now)??beatPlan.segments[0];
+  driveKit(referenceTick,15/playing.bpm,runOptions.measure,runOptions.end);
   $('liveGap').textContent=`${Math.abs(timing.gapBeats).toFixed(2)}박 · ${Math.abs(timing.gapMs).toFixed(0)}ms ${timing.gapMs<0?'빠름':'늦음'}`;$('liveGap').dataset.direction=timing.gapMs<0?'early':'late';
   const count=beatPlan.now(Math.max(now,beatPlan.at(beatPlan.first).time));$('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?`준비 ${count.bar+beatPlan.leadBars+1}마디`:`${count.measure}마디`;
   $('liveBpm').textContent=displayTempo.value.toFixed(1);$('livePosition').dataset.lost=String(timing.lost);
@@ -446,7 +470,7 @@ async function begin(microphone,continuation=false,seek=null){
   if(!Number.isInteger(measure)||measure<1||measure>barStarts.length||!Number.isFinite(bpm)||bpm<20||bpm>400||!Number.isFinite(offset)||offset<0)throw new Error('시작 마디·BPM·파일 위치를 확인해 주세요');
   if(microphone&&(!isSecureContext||!navigator.mediaDevices?.getUserMedia))throw new Error('아이폰에서 마이크를 쓰려면 https 연결이 필요해요. 지금은 녹음 파일로 볼 수 있어요');
   if(!microphone&&!selectedFile)throw new Error('녹음 파일을 골라 주세요');
-  if(!isSecureContext)throw new Error(`이 주소(${location.host})는 보안 연결(https)이 아니라서 브라우저가 소리 분석을 막아요. https://desktop-f791fh6.tailb93959.ts.net 으로 열어 주세요.`);
+  if(!isSecureContext)throw new Error(`이 주소(${location.host})는 보안 연결(https)이 아니라서 브라우저가 소리 분석을 막아요. https로 시작하는 주소로 열어 주세요.`);
   if(!window.AudioWorkletNode)throw new Error('이 브라우저는 소리 분석 기능을 지원하지 않아요. 최신 Safari나 Chrome에서 열어 주세요.');
   const training=trainingOptions($('liveSoundBars').value,$('liveSilentBars').value),end=Number($('liveEndMeasure').value),loop=$('liveLoop').checked;
   if(loop&&(!Number.isInteger(end)||end<measure||end>barStarts.length))throw new Error('반복 끝 마디를 시작 마디 이후로 골라 주세요');
@@ -545,7 +569,7 @@ async function finish(submit,repeat=false){
   running=false;runToken++;clearInterval(timer);cancelAnimationFrame(frame);clickScheduler?.stop();
   try{source?.stop?.();}catch{}source?.disconnect();node?.port.postMessage({type:'stop'});node?.disconnect();mute?.disconnect();
   if(recorder?.state==='recording'){recorder.stop();await recordDone;}micStream?.getTracks().forEach(t=>t.stop());
-  highlightNotes(null);accept(follower.advance(ctx.currentTime+.25));drawMarks();window.liveTelemetry.finished=true;
+  highlightNotes(null);kitView.off();accept(follower.advance(ctx.currentTime+.25));drawMarks();window.liveTelemetry.finished=true;
   const playedBpm=displayTempo.value;window.liveTelemetry.finalBpm=playedBpm;
   const finishedRevision=referenceRevision, finishedJob=reference.id, finishedFile=inputFile;
   await ctx.close();ctx=null;busy(false);syncTargets();$('liveStatus').textContent='박자 위주의 빠른 표시를 마쳤습니다';
@@ -647,6 +671,7 @@ async function listen(seek=null,startPaused=false){
       const log=window.liveTelemetry.cursorSamples;
       if(log.length<20000)log.push({ctxTime:ctx.currentTime,shown:now,tick:referenceTick,lap:lap.number});
       drawMarks(referenceTick);followRow(referenceTick);highlightNotes(referenceTick);
+      driveKit(referenceTick,15/(segment?.bpm??lap.tempo),lap.start,lap.end);
       const scale=first.bpm/lap.tempo;
       showTime(first.seconds*scale+Math.max(0,now-plan.startTime),scoreDuration*scale,count.measure);
       frame=requestAnimationFrame(cursor);
@@ -667,7 +692,7 @@ async function listen(seek=null,startPaused=false){
   finally{$('liveDetailStatus').textContent='';}
 }
 async function stopListening(){
-  highlightNotes(null);running=false;clearInterval(timer);cancelAnimationFrame(frame);
+  highlightNotes(null);kitView.off();running=false;clearInterval(timer);cancelAnimationFrame(frame);
   if(ctx&&ctx.state!=='closed')await ctx.close();
   refreshUpcoming=null;ctx=null;listening=false;busy(false);syncTargets();drawMarks();window.liveTelemetry.finished=true;
   $('liveStatus').textContent='악보 듣기를 마쳤어요';
@@ -835,6 +860,15 @@ ${note} 되돌릴 수 없어요.`))return;
   history.replaceState({},'','/live.html');location.reload();
 });
 
+$('kitToggle').onclick=()=>{
+  kitOn=!kitOn;
+  try{localStorage.setItem('drumscribe.kit',kitOn?'1':'0');}catch{}
+  const width=$('liveScore').clientWidth;
+  syncKit();
+  if(!kitOn)kitView.off();
+  // A side-by-side layout changes the score width, so engrave it again.
+  if(renderer&&Math.abs($('liveScore').clientWidth-width)>1){renderLayout();drawMarks(running?referenceTick:null);}
+};
 $('scoreFocus').onclick=()=>{
   const compact=document.body.classList.contains('compact');
   scoreFocus=!compact;autoFocus=false;

@@ -86,6 +86,30 @@ def test_score_is_read_only_and_places_the_take(client, tmp_path):
     assert {p: (folder / p).read_bytes() for p in files_under(folder)} == before
 
 
+def test_a_given_start_bar_is_followed_only_if_the_playing_fits(client, tmp_path):
+    bar = make(seed=3, meters=[16])['events']
+    score = {'events': [{**e, 'grid_tick': e['grid_tick'] + 16 * i} for i in range(32) for e in bar],
+             'notation': {'bpm': 100, 'bars': [{'ticks': 16, 'bpm': 100}] * 32}}
+    score_id = 'b' * 32
+    folder = jobs.JOBS / score_id
+    folder.mkdir()
+    (folder / 'state.json').write_text(json.dumps({'status': 'done', 'title': '반복곡'}), encoding='utf-8')
+    (folder / 'events.json').write_text(json.dumps(score), encoding='utf-8')
+    (folder / 'score.musicxml').write_text('<score-partwise><part/></score-partwise>', encoding='utf-8')
+    data = wav(tmp_path, perform(score, 9, 24))
+    send = lambda **more: check(client, data, target='100', score_id=score_id, **more)['result']['score']
+    # Every bar is the same, so only the player knows where this began.
+    assert send()['state'] == 'unmatched'
+    section = send(start_bar='9')
+    assert (section['state'], section['first_bar'], section['last_bar']) == ('aligned', 9, 24)
+    # A start too late to hold the take, or past the end of the score, is not believed.
+    for bar_number in ('29', '40'):
+        refused = send(start_bar=bar_number)
+        assert refused['state'] == 'unmatched' and refused['start_bar'] == int(bar_number) and 'bars' not in refused
+    response = client.post('/api/beat-check', files={'file': ('a.wav', b'x')}, data={'start_bar': '0'})
+    assert response.status_code == 422
+
+
 def test_bad_requests_and_failed_analysis(client, tmp_path):
     send = lambda name, data, **fields: client.post('/api/beat-check', files={'file': (name, data)}, data=fields)
     assert send('a.txt', b'x').status_code == 415

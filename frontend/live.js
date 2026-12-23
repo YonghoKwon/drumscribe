@@ -4,7 +4,7 @@ import {BeatClock,BeatPlan,ClickScheduler} from './timing-engine.mjs?v=round-b1'
 import {DisplayTempo} from './display-tempo.mjs?v=round-t3b';
 import {FlowFollower} from './performance-engine.mjs?v=round-b1';
 import {savePractice,showPractice,silenceSummary,trainingOptions} from './practice-log.mjs?v=round-b1';
-import {attachCalibration} from './calibration.mjs?v=round-b1';
+import {attachCalibration} from './calibration.mjs?v=round-b1-audio';
 import {attachPedals} from './pedals.mjs';
 import {prepareKit} from './acoustic-kit.mjs?v=round-k1';
 import {createKitView} from './drum-kit-view.mjs?v=round-k1';

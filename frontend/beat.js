@@ -1,8 +1,9 @@
 import {BeatPlan,ClickScheduler,median} from './timing-engine.mjs?v=round-b1';
 import {TempoFollower} from './tempo-follow.mjs?v=round-b1';
 import {showPractice,trainingOptions} from './practice-log.mjs?v=round-b1';
-import {attachCalibration} from './calibration.mjs?v=round-b1';
+import {attachCalibration} from './calibration.mjs?v=round-b1-audio';
 import {attachPedals} from './pedals.mjs';
+import {forCapture,forPlayback} from './audio-session.mjs';
 import {MAX_SECONDS,chart,clockText,encodeWav,farFromTarget,joinBlocks,level,logEntry,startText} from './beat-report.mjs?v=round-b1';
 
 const $=id=>document.getElementById(id);
@@ -21,9 +22,15 @@ function show(screen){
   if(screen!=='result')$('player').pause();
   document.querySelector('main').scrollTop=0;
 }
-function showError(e){
-  $('beatError').textContent=e.name==='NotAllowedError'?'브라우저 설정에서 마이크를 허용하거나 녹음 파일로 분석해 주세요.':
-    e.name==='NotFoundError'?'마이크를 찾지 못했어요. 녹음 파일로 분석할 수 있어요.':e.message||String(e);
+// The browser's own errors are English: say it in Korean and keep the original small behind it.
+function showError(e,fallback='문제가 생겼어요. 다시 시도해 주세요.'){
+  const message=e.message||String(e);
+  const known=e.name==='NotAllowedError'?'브라우저 설정에서 마이크를 허용하거나 녹음 파일로 분석해 주세요.':
+    e.name==='NotFoundError'?'마이크를 찾지 못했어요. 녹음 파일로 분석할 수 있어요.':
+    e.name==='InvalidStateError'&&/audiosession/i.test(message)?'마이크를 켜지 못했어요. 페이지를 새로고침한 뒤 다시 시작해 주세요.':
+    /[가-힣]/.test(message)?message:null;
+  $('beatError').textContent=known??fallback;
+  if(known===null){const original=document.createElement('small');original.textContent=` (${message})`;$('beatError').append(original);}
   $('beatError').hidden=false;
 }
 const clearError=()=>{$('beatError').hidden=true;};
@@ -73,6 +80,7 @@ async function start(){
     if((clicking||lead)&&!chosen.target)throw new Error('클릭이나 준비 마디를 쓰려면 목표 BPM을 넣어 주세요');
     if(!isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('마이크를 쓰려면 https 주소로 열어야 해요. 녹음 파일로는 분석할 수 있어요.');
     if(!window.AudioWorkletNode)throw new Error('이 브라우저는 소리 분석을 지원하지 않아요. 최신 Safari나 Chrome에서 열어 주세요.');
+    forCapture();
     context=new AudioContext({latencyHint:'interactive',sampleRate:44100});await context.resume();
     await context.audioWorklet.addModule('/live-worklet.mjs?v=round-b1');
     await context.audioWorklet.addModule('/calibration-worklet.mjs');
@@ -104,7 +112,9 @@ async function start(){
     show(watch?'live':'recording');tick(run);
     navigator.wakeLock?.request('screen').then(lock=>{if(session===run)run.lock=lock;else lock.release();}).catch(()=>{});
   }catch(e){
-    stream?.getTracks().forEach(t=>t.stop());context?.close().catch(()=>{});showError(e);
+    stream?.getTracks().forEach(t=>t.stop());context?.close().catch(()=>{});
+    if(!calibration.busy)forPlayback();
+    showError(e,'마이크를 켜지 못했어요. 다시 시작해 주세요.');
   }finally{starting=false;}
 }
 
@@ -118,7 +128,7 @@ function release(run){
 
 async function stop(reason){
   const run=session;if(!run)return;
-  session=null;release(run);
+  session=null;release(run);forPlayback();
   const samples=joinBlocks(run.blocks,run.context.sampleRate);
   const blob=new Blob([encodeWav(samples,run.context.sampleRate)],{type:'audio/wav'});
   begin(blob,`박자점검-${new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')}.wav`,run.chosen,NOTICES[reason]||'');
@@ -187,7 +197,7 @@ function liveFactor(value){
 
 function begin(blob,name,chosen,notice=''){
   if(take?.url)URL.revokeObjectURL(take.url);
-  take={blob,name,chosen,notice,url:URL.createObjectURL(blob),factor:1,countIn:'auto',near:false,logId:null};
+  take={blob,name,chosen,notice,url:URL.createObjectURL(blob),factor:1,countIn:'auto',near:false,startBar:null,logId:null};
   $('player').src=take.url;
 }
 
@@ -206,6 +216,7 @@ async function analyse(){
     if(current.chosen.scoreId)form.append('score_id',current.chosen.scoreId);
     form.append('beats_per_bar',current.chosen.meter);form.append('beat_factor',current.factor);
     form.append('count_in',current.countIn);form.append('near_target',current.near);
+    if(current.startBar)form.append('start_bar',current.startBar);
     const response=await fetch('/api/beat-check',{method:'POST',body:form});
     if(!response.ok)throw new Error(response.status===429?'다른 분석이 밀려 있어요. 잠시 뒤 다시 분석해 주세요.':
       response.status===413?'파일이 너무 커요. 128MB까지 올릴 수 있어요.':response.status===415?'이 파일 형식은 분석할 수 없어요.':
@@ -278,6 +289,7 @@ function showResult(r,sound){
   $('habitList').replaceChildren(...[['kick','킥'],['snare','스네어'],['cymbal','하이햇']].flatMap(([band,name])=>[item('dt',name),item('dd',r.habits[band].label)]));
 
   const aligned=score?.state==='aligned';
+  offerStartBar(score,sound);
   $('scoreCard').hidden=!aligned;
   if(aligned){
     $('scoreRange').textContent=score.message;
@@ -289,6 +301,18 @@ function showResult(r,sound){
     $('barCaveat').textContent=problems.length?'앱이 잘못 들었을 수 있어요':'';
   }
   $('resultHalf').disabled=sound&&take.factor<=.5;$('resultDouble').disabled=sound&&take.factor>=2;
+}
+
+// Repeating bars cannot be told apart by ear alone, so the player may say where they began.
+// Under the verdict when the score could not be placed, inside the score card when it was.
+function offerStartBar(score,sound){
+  const form=$('startBarForm'),aligned=score?.state==='aligned';
+  form.hidden=!(sound&&score);
+  if(form.hidden)return;
+  if(aligned)$('scoreCard').append(form);else document.querySelector('.verdicts').before(form);
+  form.classList.toggle('card',!aligned);
+  $('startBar').value=aligned?score.first_bar:take.startBar??'';
+  $('startBarNote').textContent=!aligned&&score.start_bar?`${score.start_bar}마디부터 친 것으로 보기 어려워요.`:'';
 }
 
 function drawChart(sound){
@@ -343,6 +367,7 @@ $('beatFile').onchange=()=>{
 };
 $('liveHalf').onclick=()=>liveFactor(.5);$('liveDouble').onclick=()=>liveFactor(2);
 $('failRetry').onclick=$('lastAnalyse').onclick=()=>analyse();$('lastSave').onclick=save;$('failSave').onclick=save;$('resultSave').onclick=save;
+$('startBarForm').onsubmit=event=>{event.preventDefault();again({startBar:Number($('startBar').value)});};
 $('resultHalf').onclick=()=>again({factor:take.factor/2,near:false});
 $('resultDouble').onclick=()=>again({factor:take.factor*2,near:false});
 $('resultNear').onclick=()=>again({factor:1,near:true});

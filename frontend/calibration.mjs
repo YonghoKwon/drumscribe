@@ -1,5 +1,6 @@
 import {OnsetDetector,LIVE_PARAMETERS} from './live-engine.mjs?v=round-b1';
 import {scheduleClick,median} from './timing-engine.mjs?v=round-b1';
+import {forCapture,forPlayback} from './audio-session.mjs';
 
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 export function manualLatency(expected,observed){
@@ -91,6 +92,7 @@ export function attachCalibration(sheet,isPracticing){
     lock(true);abort=new AbortController();let context,stream,node,source,ticker;
     try{
       status('마이크를 연결하고 있어요.');
+      forCapture();
       context=new AudioContext({latencyHint:'interactive',sampleRate:44100});await context.resume();
       stream=await navigator.mediaDevices.getUserMedia(constraints());const previous=await resolve(stream,context);await devices();
       if(abort.signal.aborted)throw new Error('보정을 취소했어요.');
@@ -123,14 +125,14 @@ export function attachCalibration(sheet,isPracticing){
       saveProfile(localStorage,activeKey,value);await resolve(stream,context);
       status(kind==='levels'?`소리 크기를 저장했어요 · 방 잡음 RMS ${value.levels.noiseRms.toFixed(5)}`:`지연 ${value.latencyMs.toFixed(1)}ms를 저장했어요 · 흔들림 ${value.spreadMs.toFixed(1)}ms`);
       return value;
-    }finally{clearInterval(ticker);node?.disconnect();source?.disconnect();stream?.getTracks().forEach(t=>t.stop());await context?.close();lock(false);}
+    }finally{clearInterval(ticker);node?.disconnect();source?.disconnect();stream?.getTracks().forEach(t=>t.stop());await context?.close();if(!isPracticing())forPlayback();lock(false);}
   }
   for(const kind of ['auto','manual','levels'])get(kind).onclick=()=>capture(kind).catch(e=>status(e.message));
   get('cancel').onclick=()=>abort?.abort();
   get('device').onchange=()=>{localStorage.setItem(SELECTED,get('device').value);activeKey=null;get('saved').textContent='선택한 마이크의 저장값은 연결할 때 확인해요.';};
   get('reset').onclick=async()=>{if(isPracticing())return status('연습을 끝낸 뒤 지워 주세요.');let stream,context;
-    try{stream=await navigator.mediaDevices.getUserMedia(constraints());context=new AudioContext({sampleRate:44100});await resolve(stream,context);const all=JSON.parse(localStorage.getItem(STORE)||'{}');delete all[activeKey];localStorage.setItem(STORE,JSON.stringify(all));await resolve(stream,context);status('이 기기의 보정을 지웠어요.');}
-    catch(e){status(e.message);}finally{stream?.getTracks().forEach(t=>t.stop());await context?.close();}};
+    try{forCapture();stream=await navigator.mediaDevices.getUserMedia(constraints());context=new AudioContext({sampleRate:44100});await resolve(stream,context);const all=JSON.parse(localStorage.getItem(STORE)||'{}');delete all[activeKey];localStorage.setItem(STORE,JSON.stringify(all));await resolve(stream,context);status('이 기기의 보정을 지웠어요.');}
+    catch(e){status(e.message);}finally{stream?.getTracks().forEach(t=>t.stop());await context?.close();if(!isPracticing())forPlayback();}};
   devices().catch(e=>status(e.message));
   navigator.mediaDevices?.addEventListener('devicechange',()=>devices().catch(e=>status(e.message)));
   window.addEventListener('pagehide',()=>abort?.abort());

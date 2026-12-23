@@ -17,7 +17,8 @@ async def upload(file: UploadFile = File(...),
                  beat_factor: float = Form(1),
                  count_in: Literal['auto', 'played', 'count'] = Form('auto'),
                  near_target: bool = Form(False),
-                 score_id: str | None = Form(None)):
+                 score_id: str | None = Form(None),
+                 start_bar: int | None = Form(None, ge=1, le=10000)):
     try:
         if beat_factor not in (.5, 1, 2):
             raise HTTPException(422, 'beat_factor must be 0.5, 1 or 2')
@@ -45,7 +46,8 @@ async def upload(file: UploadFile = File(...),
                 raise HTTPException(422, 'File is empty')
             beat_check.submit(run_id, destination, {
                 'target': target, 'beats_per_bar': beats_per_bar, 'beat_factor': beat_factor,
-                'count_in': count_in, 'near_target': near_target, 'score_id': score_id})
+                'count_in': count_in, 'near_target': near_target, 'score_id': score_id,
+                'start_bar': start_bar})
         except BaseException:
             beat_check.discard(run_id)
             raise

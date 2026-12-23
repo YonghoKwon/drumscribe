@@ -93,7 +93,8 @@ def analyse(source, decoded, options):
     settings = {key: options[key] for key in keys}
     if options.get('score_id'):
         score, title = score_snapshot(options['score_id'])
-        result = score_take.analyze(audio, sr, events, score, title=title, count_in=count_in, **settings)
+        result = score_take.analyze(audio, sr, events, score, title=title, count_in=count_in,
+                                    start_bar=options.get('start_bar'), **settings)
     else:
         result = tempo.analyze_events(events, len(audio) / sr, count_in=count_in, **settings)
         result['score'] = None

@@ -1,4 +1,4 @@
-"""ROUND-B1 gates for the tempo engines: python scripts/round_b1_eval.py dev|holdout.
+"""ROUND-B1 gates for the tempo engines: python scripts/round_b1_eval.py dev|holdout|dev2|confirm2.
 
 Recordings come from E-GMD (read only). Tempo truth is the BPM in the file name,
 onset truth the MIDI beside it; changing tempo is made by resampling.
@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 from backend.app.practice import tempo  # noqa: E402
 
 DATA = Path('C:/Project/drumscribe/evaluation/datasets/egmd')
+FRESH = DATA.parent / 'finetune'  # ADD-B material: dev2 and confirm2
 OUTPUT = ROOT / 'var/qa/round-b1'
 SR = 44100
 
@@ -30,6 +31,58 @@ SR = 44100
 def split(path):
     name = path.stem.rsplit('_', 1)[0]  # performance without the kit number
     return 'holdout' if int(hashlib.sha256(('B1:' + name).encode()).hexdigest()[-1], 16) % 2 else 'dev'
+
+
+def fresh(part, data=FRESH, used=DATA):
+    """ADD-B selection: one kit per 4/4 beat performance of 30 s or more.
+
+    Performances already in the E-GMD evaluation folder are left out.
+    """
+    def performance(path):
+        return f"{path.parts[-3]}/{path.parts[-2]}/{path.stem.rsplit('_', 1)[0]}"
+
+    def digest(text):
+        return hashlib.sha256(('B1B:' + text).encode()).hexdigest()
+
+    seen = {performance(p) for p in used.glob('audio/*/*/*.wav')}
+    odd = 1 if part == 'confirm2' else 0
+    kits = {}
+    for path in (data / 'audio').glob('*/*/*.wav'):
+        name = performance(path)
+        if name in seen or int(digest(name)[-1], 16) % 2 != odd:
+            continue
+        if '_beat_' in path.name and '_4-4_' in path.name and sf.info(path).duration >= 30:
+            kits.setdefault(name, []).append(path)
+    return [min(paths, key=lambda p: digest(p.name)) for _, paths in sorted(kits.items())]
+
+
+def recordings(part, data):
+    """[(audio, midi)] of one part."""
+    if part.endswith('2'):
+        paths, root = fresh(part, data), data
+    else:
+        paths, root = [p for p in sorted(data.glob('audio/*/*/*.wav'))
+                       if split(p) == part and sf.info(p).duration >= 30], data
+    return [(p, root / 'midi' / p.relative_to(root / 'audio').with_suffix('.midi')) for p in paths]
+
+
+def engine_stamp():
+    """Changes whenever an engine or the scoring does, so saved rows are redone."""
+    files = ('backend/app/practice/tempo.py', 'frontend/tempo-follow.mjs', 'frontend/live-engine.mjs',
+             'scripts/round_b1_eval.py', 'scripts/round_b1_live.mjs')
+    return hashlib.sha256(b''.join((ROOT / f).read_bytes() for f in files)).hexdigest()[:12]
+
+
+def saved_evaluate(job):
+    """One recording, kept on disk as soon as it is done."""
+    target = job[-1]
+    if target.exists():
+        return json.loads(target.read_text(encoding='utf-8'))
+    row = evaluate(job[:-1])
+    part = target.with_suffix('.tmp')
+    part.write_text(json.dumps(row, default=lambda v: v.item()), encoding='utf-8')
+    part.replace(target)
+    return row
 
 
 # ---------------------------------------------------------------- synthesis
@@ -168,7 +221,8 @@ def evaluate(job):
     midi = pretty_midi.PrettyMIDI(str(midi_path))
     notes = sorted(n.start for i in midi.instruments for n in i.notes)
     entry, hats = midi_entry(midi)
-    name = f'{path.parts[-3]}/{path.stem}'
+    name = f'{path.parts[-3]}/{path.stem}' if 'finetune' not in path.parts else \
+        f'{path.parts[-3]}/{path.parts[-2]}/{path.stem}'
     tag = hashlib.sha256(name.encode()).hexdigest()[:10]
     seed = int(tag[:8], 16)
     row = {'file': name, 'bpm': bpm, 'seconds': len(audio) / sr}
@@ -201,6 +255,8 @@ def evaluate(job):
     count = np.zeros(max(int(.3 * sr), int((5 * beat - notes[0]) * sr)), np.float32)
     t = np.arange(int(.025 * sr)) / sr
     click = .2 * float(np.abs(audio).max()) * np.sin(2 * np.pi * 2300 * t) * np.exp(-t * 260)
+    if int(3.5 * beat * sr) > len(count):  # the recording's own lead is longer than the count
+        count = np.zeros(int(3.5 * beat * sr) + len(click), np.float32)
     for k in range(4):
         start = int((k + .5) * beat * sr)
         count[start:start + len(click)] += click[:len(count) - start].astype(np.float32)
@@ -368,7 +424,7 @@ def report(rows, synth, seconds):
     within = sum(b is not None and b <= 8 for b in told)
     gate('R2', wrong <= .05 and within == n,
          f'wrong word {wrong:.1%}, +5% told within 8 beats {within}/{n} '
-         f'(median {np.median([b for b in told if b is not None] or [99]):.1f} beats)')
+         f'= {within / n:.1%} (median {np.median([b for b in told if b is not None] or [99]):.1f} beats)')
     cases = [c for r in rows for c in r['counts']]
     right = share([c['got'] == c['want'] and abs(c['start_error']) <= .05 for c in cases])
     gate('C1', right >= .9, f'count and start right in {right:.1%} of {len(cases)}')
@@ -391,25 +447,32 @@ def report(rows, synth, seconds):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('part', choices=['dev', 'holdout'])
-    parser.add_argument('--data', type=Path, default=DATA)
+    parser.add_argument('part', choices=['dev', 'holdout', 'dev2', 'confirm2'])
+    parser.add_argument('--data', type=Path)
+    parser.add_argument('--limit', type=int, help='every n-th recording only, up to this many (while iterating)')
     args = parser.parse_args()
+    args.data = args.data or (FRESH if args.part.endswith('2') else DATA)
     os.environ['CUDA_VISIBLE_DEVICES'] = ''
     for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
-        os.environ.setdefault(name, '1')  # the four workers are the parallelism
+        os.environ[name] = '1'  # the four workers are the parallelism
     began = time.perf_counter()
-    jobs = []
-    OUTPUT.mkdir(parents=True, exist_ok=True)
+    chosen = recordings(args.part, args.data)
+    if args.limit:
+        chosen = chosen[::max(1, len(chosen) // args.limit)][:args.limit]
+    saved = OUTPUT / f'{args.part}-rows' / engine_stamp()
+    saved.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUTPUT) as folder:
-        for path in sorted(args.data.glob('audio/*/*/*.wav')):
-            if split(path) == args.part and sf.info(path).duration >= 30:
-                midi = args.data / 'midi' / path.relative_to(args.data / 'audio').with_suffix('.midi')
-                jobs.append((path, midi, Path(folder)))
-        numbered = [(i, *job) for i, job in enumerate(jobs)]
+        jobs = [(i, path, midi, Path(folder),
+                 saved / (hashlib.sha256(str(path.relative_to(args.data)).encode()).hexdigest()[:16] + '.json'))
+                for i, (path, midi) in enumerate(chosen)]
         with ProcessPoolExecutor(max_workers=4) as pool:
-            rows = list(pool.map(evaluate, sorted(numbered, key=lambda j: -j[1].stat().st_size)))
+            queued = sorted(jobs, key=lambda j: -j[1].stat().st_size)
+            rows = []
+            for row in pool.map(saved_evaluate, queued):
+                rows.append(row)
+                print(f'.. {len(rows)}/{len(jobs)}', file=sys.stderr, flush=True)
     synth = synthetic()
-    seconds = performance_time([j[0] for j in jobs])
+    seconds = performance_time([path for path, _ in chosen])
     gates = report(rows, synth, seconds)
     for g in gates:
         print(f"{g['gate']:3} {'PASS' if g['pass'] else 'FAIL'}  {g['value']}")

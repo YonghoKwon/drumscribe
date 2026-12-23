@@ -2,6 +2,15 @@
 // detected onsets in time order, ask for a snapshot at any later time.
 const GRID=[0,.25,1/3,.5,2/3,.75,1];
 const WINDOW_BEATS=8,REST_BEATS=2,MERGE_SECONDS=.03,FADE_BEATS=3;
+// Beat choice: history kept for the pattern test, and the same limits as tempo.py.
+const HISTORY_SECONDS=60,LONGEST_LAG=10,NEAR=1.08,CLEARLY=.95,EXPLAINED=.8;
+const BIT={kick:1,snare:2,cymbal:4};
+const bitCount=n=>(n&1)+(n>>1&1)+(n>>2&1);
+const pick=(low,high,value)=>{
+  let best=null;
+  for(let bpm=low;bpm<=high;bpm*=1.006){const score=value(bpm);if(!best||score>best.score)best={bpm,score};}
+  return best;
+};
 export const STATE_LABELS=Object.freeze({waiting:'치기 시작하면 바로 잡아요',counting:'세는 중',measuring:'빠르기를 재는 중',good:'딱 좋아요',
   bit_fast:'조금 빨라요',much_fast:'많이 빨라요',bit_slow:'조금 느려요',much_slow:'많이 느려요'});
 export const STEADY_LABELS=Object.freeze({even:'고르게',uneven:'조금 들쭉날쭉',rough:'들쭉날쭉'});
@@ -12,28 +21,40 @@ export const paceState=(bpm,reference)=>{const change=bpm/reference-1,size=Math.
   return size<=.02?'good':(size<=.05?'bit_':'much_')+(change>0?'fast':'slow');};
 export const steadyState=ms=>ms<=12?'even':ms<=20?'uneven':'rough';
 
-// A word on screen changes only after the new one has lasted one beat.
+// A word on screen changes only after the new one has lasted one beat. To say
+// for the first time which way the pace is off, the direction lasting that long
+// is enough: flicker between "a bit" and "much" must not delay it.
+const direction=word=>/_(fast|slow)$/.exec(word)?.[1]??word;
 class Held {
-  constructor(value){this.value=value;this.next=value;this.since=0;}
+  constructor(value){this.value=value;this.next=value;this.since=0;this.sinceDirection=0;}
   update(next,time,hold){
-    if(next!==this.next){this.next=next;this.since=time;}
-    if(this.value===null||time-this.since>=hold)this.value=this.next;
+    if(next!==this.next){
+      if(direction(next)!==direction(this.next))this.sinceDirection=time;
+      this.next=next;this.since=time;
+    }
+    const since=direction(next)===direction(this.value??'')?this.since:this.sinceDirection;
+    if(this.value===null||time-since>=hold)this.value=this.next;
     return this.value;
   }
 }
 
 // Weighted repetition at a lag: how often two recent hits are this far apart.
-function repetition(hits,weight){
-  const step=.004,size=Math.ceil(5/step),table=new Float64Array(size);let norm=0;
+// Each `shared(a,b)` weighs a pair of hits (a hit with itself gives the zero
+// lag); all of them are gathered in one pass over the pairs.
+function repetition(hits,...shared){
+  const step=.004,size=Math.ceil(LONGEST_LAG/step),tables=shared.map(()=>new Float64Array(size)),norms=shared.map(()=>0);
   for(let i=0;i<hits.length;i++){
-    const own=weight(hits[i]);norm+=own**2;
+    shared.forEach((f,n)=>{norms[n]+=f(hits[i],hits[i]);});
     for(let j=i-1;j>=0;j--){
       const lag=(hits[i].time-hits[j].time)/step;if(lag>=size-8)break;
-      const at=Math.round(lag),product=own*weight(hits[j]);
-      for(let k=Math.max(0,at-7);k<Math.min(size,at+8);k++)table[k]+=product*Math.exp(-.5*((k-lag)*step/.012)**2);
+      const at=Math.round(lag),from=Math.max(0,at-7),to=Math.min(size,at+8),products=shared.map(f=>f(hits[i],hits[j]));
+      for(let k=from;k<to;k++){
+        const near=Math.exp(-.5*((k-lag)*step/.012)**2);
+        for(let n=0;n<tables.length;n++)tables[n][k]+=products[n]*near;
+      }
     }
   }
-  return seconds=>{const x=seconds/step,i=Math.floor(x);return i<0||i+1>=size?0:(table[i]+(table[i+1]-table[i])*(x-i))/(norm||1);};
+  return tables.map((table,n)=>seconds=>{const x=seconds/step,i=Math.floor(x);return i<0||i+1>=size?0:(table[i]+(table[i+1]-table[i])*(x-i))/(norms[n]||1);});
 }
 
 // Follow grid positions hit by hit, then fit time = origin + position*period.
@@ -67,12 +88,12 @@ function fit(hits,period){
 export class TempoFollower {
   constructor({target=null,clickStart=null}={}){
     this.target=target>0?target:null;this.clickStart=this.target?clickStart:null;
-    this.reference=this.target;this.hits=[];this.period=null;this.first=null;this.spreadMs=null;this.stable=[];
+    this.reference=this.target;this.hits=[];this.period=null;this.unit=null;this.decided=0;this.first=null;this.spreadMs=null;this.stable=[];
     this.state=new Held(null);this.steady=new Held(null);this.clickOffsetMs=null;
     this.counting=true;this.count=[];this.total=0;this.lastTime=-Infinity;
   }
   restart(){
-    this.hits=[];this.period=null;this.first=null;this.spreadMs=null;this.stable=[];this.reference=this.target;
+    this.hits=[];this.period=null;this.unit=null;this.decided=0;this.first=null;this.spreadMs=null;this.stable=[];this.reference=this.target;
     this.state=new Held(null);this.steady=new Held(null);this.counting=true;this.count=[];this.total=0;
   }
   // Hi-hat or stick hits before any other drum only count the player in: up to
@@ -86,7 +107,7 @@ export class TempoFollower {
     }else if(!drum&&!crash){
       this.count.push({time:onset.time,strength,drum:false});
       if(this.count.length<=8)return true;
-      this.counting=false;this.hits=this.count.slice(0,-1);this.total=this.hits.length;this.first=this.hits[0].time;this.count=[];
+      this.counting=false;this.hits=this.count.slice(0,-1).map(h=>({...h,bits:BIT.cymbal}));this.total=this.hits.length;this.first=this.hits[0].time;this.count=[];
       return false;
     }
     this.counting=false;this.count=[];return false;
@@ -99,40 +120,74 @@ export class TempoFollower {
     this.lastTime=time;
     if(this.counting&&this.countIn(onset,drum))return;
     const last=this.hits.at(-1);
-    if(last&&time-last.time<MERGE_SECONDS){last.strength=Math.max(last.strength,onset.strength??1);last.drum||=drum;return;}
+    const bit=BIT[onset.family]??BIT.snare;
+    if(last&&time-last.time<MERGE_SECONDS){last.strength=Math.max(last.strength,onset.strength??1);last.drum||=drum;last.bits|=bit;return;}
     this.total++;
     // After a long rest the old hits say nothing about the current pace.
-    if(last&&this.period&&time-last.time>4*this.period){this.hits=[];this.stable=[];}
+    if(last&&this.period&&time-last.time>4*this.period){this.hits=[];this.stable=[];this.unit=null;}
     this.first??=time;
-    this.hits.push({time,strength:onset.strength??1,drum});
-    const keep=this.period?Math.max(6,WINDOW_BEATS*this.period):8;
-    while(this.hits.length>6&&time-this.hits[0].time>keep)this.hits.shift();
+    this.hits.push({time,strength:onset.strength??1,drum,bits:bit});
+    while(this.hits.length>6&&time-this.hits[0].time>HISTORY_SECONDS)this.hits.shift();
     if(this.clickStart!==null){const half=30/this.target,d=time-this.clickStart;this.clickOffsetMs=1000*(d-Math.round(d/half)*half);}
     this.estimate(time);
+  }
+  // Which beat unit is being played, decided as in the offline analysis on all
+  // that has been heard so far: with a target, the beat near it stands if each
+  // instrument's pattern repeats well on it, or unless a beat elsewhere makes
+  // the pattern repeat clearly better over two, four and eight beats.
+  beatUnit(now){
+    const hits=this.hits,length=now-hits[0].time;
+    // Kick and snare mark the beat; anything may carry the half beat.
+    const beat=h=>h.weight*(h.drum?1:.1);
+    const [every,skeleton,each]=repetition(hits,(a,b)=>a.weight*b.weight,(a,b)=>beat(a)*beat(b),
+      (a,b)=>a.weight*b.weight*bitCount(a.bits&b.bits));
+    const lags=longest=>{const fit=[2,4,8].filter(k=>k*longest<=.75*length);return fit.length?fit:[2];};
+    const evidence=(p,set)=>set.reduce((sum,k)=>sum+Math.min(1,each(k*p)/Math.max(.25,1-k*p/length)),0)/set.length;
+    const structure=p=>{
+      const score=skeleton(p)+.5*skeleton(2*p)+.5*skeleton(4*p)+every(p/2);
+      // Stay on the current beat unless another is clearly better.
+      return this.unit&&Math.abs(Math.log(p/this.unit))<.06?1.3*score:score;
+    };
+    const natural=(bpm,spread)=>Math.exp(-.5*(Math.log2(bpm/108)/spread)**2);
+    if(!this.target){
+      const set=lags(.75),best=pick(55,200,bpm=>structure(60/bpm)*natural(bpm,.45)*(.3+evidence(60/bpm,set)));
+      return best.score>0?60/best.bpm:null;
+    }
+    const near=pick(this.target/NEAR,this.target*NEAR,bpm=>structure(60/bpm));
+    const low=this.target/1.42,all=lags(60/low);
+    const far=pick(low,this.target*1.42,bpm=>Math.abs(Math.log(bpm/this.target))<=Math.log(NEAR)?-1:
+      structure(60/bpm)*natural(bpm,.7)*Math.exp(-.5*(Math.max(0,Math.abs(Math.log2(bpm/this.target))-.42)/.15)**2)*evidence(60/bpm,all)**2);
+    const set=lags(60/Math.min(far.bpm,near.bpm));
+    const nearest=pick(this.target/NEAR,this.target*NEAR,bpm=>evidence(60/bpm,set)).score;
+    const clearly=far.score>0&&nearest<EXPLAINED&&evidence(60/far.bpm,set)*CLEARLY>nearest;
+    return 60/(clearly?far.bpm:near.bpm);
+  }
+  // The pace now: the peak of recent repetition close to the chosen beat.
+  beatPeriod(now){
+    // The unit is looked at once a beat; that is enough and keeps phones cool.
+    if(!this.unit||now-this.decided>=.9*this.unit){this.decided=now;this.unit=this.beatUnit(now);}
+    if(!this.unit)return null;
+    const span=Math.max(6,WINDOW_BEATS*this.unit);
+    const recent=this.hits.filter(h=>now-h.time<=span);
+    const beat=h=>h.weight*(h.drum?1:.1);
+    const [every,skeleton]=repetition(recent,(a,b)=>a.weight*b.weight,(a,b)=>beat(a)*beat(b));
+    const best=pick(60/this.unit/NEAR,60/this.unit*NEAR,bpm=>{
+      const p=60/bpm,score=skeleton(p)+.5*skeleton(2*p)+.5*skeleton(4*p)+every(p/2);
+      return this.period&&Math.abs(Math.log(p/this.period))<.06?1.3*score:score;
+    });
+    return best.score>0?60/best.bpm:this.unit;
   }
   estimate(now){
     if(this.hits.length<5||now-this.hits[0].time<1.2)return;
     const typical=median(this.hits.map(h=>h.strength))||1;
     for(const h of this.hits)h.weight=Math.max(.25,Math.min(1.5,h.strength/typical));
-    // Kick and snare mark the beat; anything may carry the half beat. A target
-    // only bounds the choice (.75 to 1.33 times the target counts the same).
-    const every=repetition(this.hits,h=>h.weight),skeleton=repetition(this.hits,h=>h.weight*(h.drum?1:.1));
-    const low=this.target?this.target/1.42:55,high=this.target?this.target*1.42:200;
-    let best=null;
-    for(let bpm=low;bpm<=high;bpm*=1.006){
-      const p=60/bpm;
-      let score=(skeleton(p)+.5*skeleton(2*p)+.5*skeleton(4*p)+every(p/2))*Math.exp(-.5*(Math.log2(bpm/108)/(this.target?.7:.45))**2);
-      if(this.target)score*=Math.exp(-.5*(Math.max(0,Math.abs(Math.log2(bpm/this.target))-.42)/.15)**2);
-      // Stay on the current beat unless another is clearly better.
-      if(this.period&&Math.abs(Math.log(p/this.period))<.06)score*=1.3;
-      if(!best||score>best.score)best={p,score};
-    }
-    if(!best||!(best.score>0))return;
+    const best={p:this.beatPeriod(now)};
+    if(!(best.p>0))return;
     const recent=this.hits.filter(h=>now-h.time<=WINDOW_BEATS*best.p+.05);
     const hits=recent.length>=6?recent:this.hits.slice(-6);
     let result=fit(hits,best.p);
     if(result&&Math.abs(Math.log(result.period/best.p))>.04)result=null;
-    this.period=result?result.period:best.p;
+    this.period=result?Math.sqrt(result.period*best.p):best.p;
     if(result&&result.span>=2)this.spreadMs=result.spreadMs;
     const bpm=60/this.period;
     this.stable.push({time:now,bpm});

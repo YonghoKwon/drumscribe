@@ -57,3 +57,19 @@ assert.ok(only.filter(s=>s.now>4).every(s=>!s.counting));
 const tapped=play(new TempoFollower({target:120}),[{time:.5,strength:1,family:'snare'},...groove(24,120,5)]);
 assert.ok(Math.abs(tapped.at(-1).bpm-120)<=1);
 console.log('tempo follow tests passed');
+
+// Shuffle, triplets and a fast groove stay on the target beat; playing that
+// really is at .75 or 1.3 times the target is still followed.
+function feel(bpm,fractions,beats=48){
+  return Array.from({length:beats},(_,beat)=>fractions.map((part,i)=>({
+    time:1+(beat+part)*60/bpm+.006*Math.sin((beat*fractions.length+i)*7.3),strength:1,
+    family:i?'cymbal':beat%2?'snare':'kick'}))).flat();
+}
+for(const [bpm,fractions,target] of [[130,[0,2/3],130],[96,[0,1/3,2/3],96],[190,[0,.5],190],
+  [72,[0,.5],96],[125,[0,.5],96]]){
+  const trace=play(new TempoFollower({target}),feel(bpm,fractions));
+  const late=trace.filter(s=>s.now>1+8*60/bpm);
+  const wrong=late.filter(s=>Math.abs(s.bpm-bpm)>2);
+  assert.ok(!wrong.length,`${bpm} with target ${target}: ${wrong[0]?.bpm} at ${wrong[0]?.now.toFixed(2)}`);
+}
+console.log('metre tests passed');

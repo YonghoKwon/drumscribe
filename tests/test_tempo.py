@@ -79,3 +79,32 @@ def test_nine_or_more_hats_are_playing_unless_forced():
     result = tempo.analyze(audio, SR, 120)
     assert result['count_in']['count'] == 0 and result['start_time'] == pytest.approx(0, abs=.05)
     assert tempo.analyze(audio, SR, 120, count_in='count')['count_in']['count'] == 12
+
+
+def pattern(bpm, fractions, beats=64):
+    """Kick/snare on the beats, hi-hat at the given fractions of each beat."""
+    rng = np.random.default_rng(5)
+    hits = []
+    for beat in range(beats):
+        for part in fractions:
+            at = .5 + (beat + part) * 60 / bpm + .006 * rng.standard_normal()
+            hits.append((at, 'hat'))
+            if not part:
+                hits.append((at, 'kick' if beat % 2 == 0 else 'snare'))
+    return hits
+
+
+FEELS = {'shuffle': (130, (0, 2 / 3)), 'triplet': (96, (0, 1 / 3, 2 / 3)), 'fast': (190, (0, .5))}
+
+
+@pytest.mark.parametrize('feel', FEELS)
+def test_a_target_is_not_traded_for_another_metre(feel):
+    bpm, fractions = FEELS[feel]
+    result = run(pattern(bpm, fractions), bpm)
+    assert result['bpm_average'] == pytest.approx(bpm, rel=.005)
+
+
+@pytest.mark.parametrize('ratio', [.75, 1.3])
+def test_playing_far_from_the_target_is_still_followed(ratio):
+    result = run(pattern(96 * ratio, (0, .5)), 96)
+    assert result['bpm_average'] == pytest.approx(96 * ratio, rel=.005)

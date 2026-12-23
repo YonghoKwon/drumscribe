@@ -13,6 +13,9 @@ MIN_BEATS, MIN_HITS = 16, 24
 STRAIGHT = (0, .25, .5, .75, 1)
 TRIPLET = (0, 1 / 3, 2 / 3, 1)
 FRAME = .0087  # beat-phase search step, seconds
+NEAR = 1.08  # within this ratio of the target counts as playing on it
+CLEARLY = .95  # a beat elsewhere must repeat better than the near one by 1/this
+EXPLAINED = .8  # a near beat repeating this well needs no other reading
 # How much an attack at each position inside a beat supports that beat phase.
 SUPPORT = {0: 1.0, .5: .65, .25: .4, .75: .4, 1 / 3: .4, 2 / 3: .4, 1: 1.0}
 
@@ -200,32 +203,65 @@ def split_lead_in(events, mode=None):
 
 # ---------------------------------------------------------------- beats
 
-def overall_period(times, strengths, drums, target=None, factor=1):
+def overall_period(times, strengths, bands, target=None, factor=1):
     """Beat period in seconds from repetition across the whole performance.
 
-    The beat, two beats and four beats are where kick and snare repeat; the half
-    beat may be carried by anything. A target only bounds the choice: playing
-    .75 to 1.33 times the target counts the same as playing on it.
+    A candidate is scored by where kick and snare repeat (one, two and four
+    beats) and what repeats at the half beat. `evidence` is how well each
+    instrument repeats after two, four and eight of its beats: the pattern test.
+
+    With a target, the beat near the target stands if the pattern repeats well on
+    it, or unless a beat elsewhere makes the pattern repeat clearly better. Other metres of the same playing (3/4,
+    2/3, 4/3 ...) score well on short lags but not on that test, while playing
+    that really is faster or slower leaves nothing repeating near the target.
     """
     step = .005
+    length = times[-1] - times[0]
 
-    def repetition(weights):
-        train = np.zeros(int((times[-1] - times[0]) / step) + 8)
+    def counts(weights):
+        train = np.zeros(int(length / step) + 8)
         np.add.at(train, ((times - times[0]) / step).astype(int), weights)
         train = ndimage.gaussian_filter1d(train, 3)
         n = 1 << int(math.ceil(math.log2(len(train) * 2)))
-        correlation = np.fft.irfft(np.abs(np.fft.rfft(train, n)) ** 2, n)[:len(train)]
+        return np.fft.irfft(np.abs(np.fft.rfft(train, n)) ** 2, n)[:len(train)]
+
+    def repetition(correlation):
         correlation = np.maximum(correlation / max(correlation[0], 1e-9), 0)
         return lambda seconds: np.interp(seconds / step, np.arange(len(correlation)), correlation, right=0)
 
-    every, skeleton = repetition(strengths), repetition(strengths * np.where(drums, 1.0, .1))
-    bpms = np.geomspace(target / 1.42, target * 1.42, 400) if target else np.geomspace(55, 200, 600)
-    periods = 60 / bpms
-    score = skeleton(periods) + .5 * skeleton(2 * periods) + .5 * skeleton(4 * periods) + every(periods / 2)
-    score *= np.exp(-.5 * (np.log2(bpms / 108) / (.7 if target else .45)) ** 2)
-    if target:
-        score *= np.exp(-.5 * (np.maximum(0, np.abs(np.log2(bpms / target)) - .42) / .15) ** 2)
-    return float(periods[int(np.argmax(score))]) / factor
+    drums = np.array([bool({'kick', 'snare'} & set(b)) for b in bands])
+    every = repetition(counts(strengths))
+    skeleton = repetition(counts(strengths * np.where(drums, 1.0, .1)))
+    each = repetition(sum(counts(strengths * np.array([name in b for b in bands])) for name in BANDS))
+
+    def evidence(periods, longest):
+        # Only lags that the performance can show for every candidate compared.
+        lags = [k for k in (2, 4, 8) if k * longest <= .75 * length] or [2]
+        # Fewer hit pairs overlap at a long lag; make up for it, but never beyond one.
+        return sum(np.minimum(1, each(k * periods) / np.maximum(1 - k * periods / length, .25)) for k in lags) / len(lags)
+
+    def structure(bpms):
+        p = 60 / bpms
+        return skeleton(p) + .5 * skeleton(2 * p) + .5 * skeleton(4 * p) + every(p / 2)
+
+    def natural(bpms, spread):
+        return np.exp(-.5 * (np.log2(bpms / 108) / spread) ** 2)
+
+    if not target:
+        bpms = np.geomspace(55, 200, 600)
+        score = structure(bpms) * natural(bpms, .45) * (.3 + evidence(60 / bpms, 60 / 80))
+        return float(60 / bpms[int(np.argmax(score))]) / factor
+    close = np.geomspace(target / NEAR, target * NEAR, 120)
+    near = close[int(np.argmax(structure(close)))]
+    bpms = np.geomspace(target / 1.42, target * 1.42, 500)
+    bpms = bpms[np.abs(np.log(bpms / target)) > math.log(NEAR)]
+    bound = np.exp(-.5 * (np.maximum(0, np.abs(np.log2(bpms / target)) - .42) / .15) ** 2)
+    score = structure(bpms) * natural(bpms, .7) * bound
+    far = bpms[int(np.argmax(score * evidence(60 / bpms, 60 / bpms.min()) ** 2))]
+    longest = 60 / min(far, near)
+    here = evidence(60 / close, longest).max()
+    clearly = here < EXPLAINED and evidence(60 / far, longest) * CLEARLY > here
+    return float(60 / (far if clearly else near)) / factor
 
 
 def _support(phase_seconds, period):
@@ -437,8 +473,8 @@ def analyze_events(events, duration, target=None, beats_per_bar=4, beat_factor=1
     for event in events:
         event['weight'] = float(np.clip(event['strength'] / strength, .25, 1.5))
     times = np.array([e['time'] for e in events])
-    drums = np.array([bool({'kick', 'snare'} & set(e['bands'])) for e in events])
-    period = overall_period(times, np.array([e['weight'] for e in events]), drums, target, beat_factor)
+    period = overall_period(times, np.array([e['weight'] for e in events]), [e['bands'] for e in events],
+                            target, beat_factor)
     # A rest of four beats or more starts a new run of beats.
     cuts = [0, *(np.flatnonzero(np.diff(times) > 4.5 * period) + 1).tolist(), len(events)]
     segments = []

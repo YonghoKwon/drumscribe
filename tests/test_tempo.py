@@ -108,3 +108,23 @@ def test_a_target_is_not_traded_for_another_metre(feel):
 def test_playing_far_from_the_target_is_still_followed(ratio):
     result = run(pattern(96 * ratio, (0, .5)), 96)
     assert result['bpm_average'] == pytest.approx(96 * ratio, rel=.005)
+
+
+def test_soft_drum_strokes_leading_into_the_playing_belong_to_it():
+    hits = groove(np.arange(33) * .5 + 2.45)
+    audio = kit(hits)
+    soft = .08 * kit([(2.0, 'snare'), (2.15, 'snare')], tail=.2)
+    audio[:len(soft)] += soft
+    result = tempo.analyze(audio, SR, 120)
+    assert result['count_in']['count'] == 0
+    assert result['first_hit'] == pytest.approx(2.0, abs=.05)
+
+
+def test_counting_in_eighths_over_soft_playing_is_still_a_count():
+    audio = .1 * kit(groove(np.arange(33) * .5 + 6))
+    click = (.2 * stick()).astype(np.float32)
+    for at in 6 - .23 * np.arange(1, 5):
+        audio[int(at * SR):int(at * SR) + len(click)] += click
+    result = tempo.analyze(audio, SR, 120)
+    assert result['count_in']['count'] == 4
+    assert result['first_hit'] == pytest.approx(6, abs=.05)

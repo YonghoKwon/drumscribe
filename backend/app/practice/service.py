@@ -50,7 +50,7 @@ def update(job_id, practice_id, **values):
 def ensure_deletable(root):
     for path in root.glob('practice/*/state.json'):
         try:
-            state = read_record(path, {'status': str}, statuses=JOB_STATUSES)
+            state = read_record(path, jobs.PRACTICE_FIELDS, statuses=JOB_STATUSES)
         except FileNotFoundError as exc:
             raise ValueError('읽을 수 없는 연주 점검 기록이 있어 삭제할 수 없어요') from exc
         if state['status'] in ACTIVE:

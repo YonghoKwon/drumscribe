@@ -27,7 +27,9 @@ def setup_records(root):
     jobs.write_json(practice_root / healthy_practice / 'state.json',
                     dict(id=healthy_practice, job_id=job, status='running'))
     cases = []
-    for i, content in enumerate((b'{', b'', b'{"status":"queued"}'), 1):
+    invalid = (b'{', b'', b'{"status":"queued"}',
+               b'{"id":"invalid","job_id":"invalid","status":"done","bpm":NaN}')
+    for i, content in enumerate(invalid, 1):
         bad_id = str(i)*32
         for directory, endpoint in (
             (jobs_root / bad_id, f'/api/jobs/{bad_id}'),

@@ -98,13 +98,15 @@ def test_delete_app_made_score_but_not_pdf_backed(client):
     def make(job_id,**extra):
         root=service.JOBS/job_id;(root/'practice'/'p1').mkdir(parents=True)
         (root/'state.json').write_text(json.dumps(dict(id=job_id,status='done',**extra)),encoding='utf-8')
-        (root/'practice'/'p1'/'state.json').write_text(json.dumps(dict(status='done')),encoding='utf-8')
+        (root/'practice'/'p1'/'state.json').write_text(
+            json.dumps(dict(id='p1',job_id=job_id,status='done')),encoding='utf-8')
         return root
     made=make('a'*32)
     assert client.post(f"/api/jobs/{'a'*32}/delete").json()=={'deleted':True}
     assert not made.exists()
     pdf=make('b'*32,score_id='c'*32,source_type='pdf')
     assert client.post(f"/api/jobs/{'b'*32}/delete").status_code==409 and pdf.exists()
-    busy=make('d'*32);(busy/'practice'/'p1'/'state.json').write_text(json.dumps(dict(status='running')),encoding='utf-8')
+    busy=make('d'*32);(busy/'practice'/'p1'/'state.json').write_text(
+        json.dumps(dict(id='p1',job_id='d'*32,status='running')),encoding='utf-8')
     assert client.post(f"/api/jobs/{'d'*32}/delete").status_code==409 and busy.exists()
     assert client.post(f"/api/jobs/{'e'*32}/delete").status_code==404

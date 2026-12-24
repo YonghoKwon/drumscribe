@@ -542,15 +542,33 @@ function busy(value,active=value&&!uploading){
 }
 async function references(){
   const rows=await request('/api/practice-scores');
-  const wanted=new URLSearchParams(location.search).get('job')??stored(referenceKey);
+  const asked=new URLSearchParams(location.search).get('job'),wanted=asked??stored(referenceKey);
   $('liveReference').replaceChildren(new Option('기준 악보를 골라 주세요',''),...rows.map(r=>new Option(`${r.kind} · ${r.title}`,r.id)));
   practiceRows=new Map(rows.map(r=>[r.id,r]));syncDelete();
   $('emptyHint').textContent='';
-  if(rows.some(r=>r.id===wanted)){$('liveReference').value=wanted;await loadReference(wanted);}
+  // An address opens exactly its version; the remembered score opens as its latest one.
+  let known=rows.some(r=>r.id===wanted)||asked&&await knownReference(asked)?wanted:null;
+  if(!known&&!asked&&wanted){const old=await request(`/api/jobs/${wanted}`).catch(()=>null);known=rows.find(r=>r.score_id&&r.score_id===old?.score_id)?.id;}
+  if(known){$('liveReference').value=known;syncDelete();await loadReference(known);}
   else {
     await loadReference('');
     if(!rows.length)$('emptyHint').innerHTML='<strong>연습할 악보가 없어요</strong><a class="btn primary" href="/scores.html">PDF 가져오기</a><a class="btn" href="/">녹음으로 악보 만들기</a>';
   }
+}
+// The list shows each score once. An older version is added only when an address or a record asks for it.
+async function knownReference(id){
+  if(!id)return false;
+  if(practiceRows.has(id))return true;
+  if(!roundId.test(id))return false;
+  let job;
+  try{job=await request(`/api/jobs/${id}`);}catch{return false;}
+  if(job.status!=='done')return false;
+  const latest=[...practiceRows.values()].find(r=>r.score_id&&r.score_id===job.score_id),made=new Date(job.created_at);
+  const when=isNaN(made)?'':` ${made.getMonth()+1}월 ${made.getDate()}일 ${String(made.getHours()).padStart(2,'0')}:${String(made.getMinutes()).padStart(2,'0')}`;
+  const row={id,kind:job.source_type==='pdf'?'PDF 악보':'앱이 만든 악보',title:`${latest?.title??job.title}${job.score_id?` · 이전 버전${when}`:''}`,score_id:job.score_id,versions:latest?.versions,name:latest?.title??job.title};
+  practiceRows.set(id,row);
+  $('liveReference').append(new Option(`${row.kind} · ${row.title}`,id));
+  return true;
 }
 let referenceRevision=0;
 async function loadReference(id){
@@ -682,6 +700,11 @@ function drawMarks(tick=null){
   for(const [kind,at] of (listening?[['reference',referenceTick]]:[['reference',referenceTick],['performance',performanceTick]])){const p=tick==null?null:locate(at);if(p)parts.push(`<path class="live-current live-${kind}" d="M${p.x} ${p.y}v${p.h}"/>`);}svg.innerHTML=parts.join('');
 }
 function accept(notes){for(const n of notes){visibleNotes.set(n.index,n);if(n.played_time!=null)pendingPaint.push(n);}}
+// Set before the count itself, so the dots change in the same frame as the bar.
+function showBeats(count,plan){
+  const beats=count.lead||!barStarts[count.measure-1]?plan.barBeats:barStarts[count.measure-1].length/4;
+  document.querySelector('.count').dataset.beats=Math.max(1,Math.ceil(beats-1e-9));
+}
 function paint(){
   if(!running)return;const now=ctx.currentTime;beatClock.followPlan(beatPlan,now);accept(follower.advance(now));const state=follower.snapshot(now);const timing=beatClock.snapshot(now);referenceTick=follower.baseTick+timing.targetBeat*4;performanceTick=follower.baseTick+timing.beat*4;
   if(mappedFile()){
@@ -693,7 +716,7 @@ function paint(){
   const playing=beatPlan.segments.findLast(s=>s.time<=now)??beatPlan.segments[0];
   driveKit(referenceTick,15/playing.bpm,runOptions.measure,runOptions.end);
   $('liveGap').textContent=`${Math.abs(timing.gapBeats).toFixed(2)}박 · ${Math.abs(timing.gapMs).toFixed(0)}ms ${timing.gapMs<0?'빠름':'늦음'}`;$('liveGap').dataset.direction=timing.gapMs<0?'early':'late';
-  const count=beatPlan.now(Math.max(now,beatPlan.at(beatPlan.first).time));$('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?`준비 ${count.bar+beatPlan.leadBars+1}마디`:`${count.measure}마디`;
+  const count=beatPlan.now(Math.max(now,beatPlan.at(beatPlan.first).time));showBeats(count,beatPlan);$('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?`준비 ${count.bar+beatPlan.leadBars+1}마디`:`${count.measure}마디`;
   $('liveBpm').textContent=displayTempo.value.toFixed(1);$('livePosition').dataset.lost=String(timing.lost);
   const scoreBpm=Number($('liveScoreBpm').textContent)||120;
   const tolerance=Math.min(40,.18*15000/scoreBpm);
@@ -1180,7 +1203,7 @@ async function openOutcome(row){
   showOutcome(entry);
   statusText('결과를 불러오고 있어요',true);
   history.replaceState({},'',resultAddress(entry.job,entry.id));
-  if(reference?.id!==entry.job&&practiceRows.has(entry.job)){
+  if(reference?.id!==entry.job&&await knownReference(entry.job)&&outcome===entry){
     $('liveReference').value=entry.job;
     try{await loadReference(entry.job);}catch{/* The result can still be read without the score. */}
   }
@@ -1193,7 +1216,7 @@ async function openOutcome(row){
 async function reopenUnsent(){
   if(!unsent||running||finishing)return;
   const {take,entry}=unsent;
-  if(reference?.id!==entry.job&&practiceRows.has(entry.job)){
+  if(reference?.id!==entry.job&&await knownReference(entry.job)){
     $('liveReference').value=entry.job;
     await loadReference(entry.job);
   }
@@ -1409,7 +1432,7 @@ async function listen(seek=null,startPaused=false){
       const label=lap.repeat?lap.number+'회째':'';
       if($('lapNumber').textContent!==label)$('lapNumber').textContent=label;
       $('liveLoopStatus').textContent=lap.repeat?lap.number+'회차 · '+lap.start+'~'+lap.end+'마디':'';
-      $('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?'준비':count.measure+'마디';
+      showBeats(count,plan);$('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?'준비':count.measure+'마디';
       showPlayBar(count.measure,count.lead);
       $('practiceLap').textContent=lap.repeat?lap.number+'회차 · '+lap.start+'–'+lap.end+'마디':'';
       $('livePosition').textContent=$('liveCountBar').textContent;$('liveBpm').textContent=(segment?.bpm??lap.tempo).toFixed(1);
@@ -1662,8 +1685,8 @@ function syncDelete(){const b=$('liveDelete');if(b)b.disabled=running||!practice
 $('liveDelete').onclick=()=>action(async()=>{
   const row=practiceRows.get($('liveReference').value);if(!row||running)return;
   const pdf=Boolean(row.score_id);
-  const note=pdf?'악보 탭의 PDF 악보와 연습 기록도 함께 지워져요.':'이 채보 결과와 연습 기록이 지워져요.';
-  if(!confirm(`「${row.title}」을(를) 지울까요?
+  const note=(pdf?`악보 탭의 PDF 악보와 확정한 버전 ${row.versions??1}개, 녹음으로 점검한 자세한 결과가 모두 지워져요.`:'이 채보 결과와 녹음으로 점검한 자세한 결과가 지워져요.')+' 연습 기록의 날짜와 수치는 남아요.';
+  if(!confirm(`「${row.name??row.title}」을(를) 지울까요?
 ${note} 되돌릴 수 없어요.`))return;
   await request(pdf?`/api/scores/${row.score_id}/delete`:`/api/jobs/${row.id}/delete`,{method:'POST'});
   rememberReference(null);history.replaceState({},'','/live.html');location.reload();

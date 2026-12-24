@@ -138,7 +138,7 @@ def write_score(score,path):
     for index,bar in enumerate(score['bars']):
         measure=element(part,'measure',number=str(index+1),width='260')
         if index and index%4==0:element(measure,'print',**{'new-system':'yes'})
-        n,d=map(int,bar['time_signature'].split('/'));length=F(n*4,d)
+        n,d=map(int,bar['time_signature'].split('/'));length=F(bar.get('written_quarters') or F(n*4,d))
         active_divisions=divisions if bar.get('engraved') else DIVISIONS
         if previous!=bar['time_signature'] or active_divisions!=previous_divisions:
             previous_divisions=active_divisions

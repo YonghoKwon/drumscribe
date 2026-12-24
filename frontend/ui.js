@@ -30,7 +30,9 @@
       const dots = count.querySelector('.count-dots');
       const meter = count.dataset.meter ? document.getElementById(count.dataset.meter) : null;
       const build = () => {
-        const n = Math.max(2, Math.min(7, Number(meter?.value) || 4));
+        // The practice screen says how many beats the metronome counts in this bar.
+        const beats = Number(count.dataset.beats);
+        const n = beats ? Math.max(1, Math.min(16, beats)) : Math.max(2, Math.min(7, Number(meter?.value) || 4));
         if (dots.children.length === n) return;
         dots.replaceChildren(...Array.from({ length: n }, (_, i) => {
           const dot = document.createElement('i');

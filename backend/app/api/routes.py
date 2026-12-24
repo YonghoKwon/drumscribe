@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from backend.app.jobs import service
 from backend.app.practice import service as practice
 from backend.app.practice.log import PracticeMetadata
+from backend.app.scores.service import ensure_deletable
 
 router = APIRouter(prefix='/api')
 MAX_BYTES = 128*1024*1024
@@ -145,7 +146,7 @@ async def upload(file: UploadFile=File(...),mode: str=Form('auto')):
         return {'id':job_id,'status_url':f'/api/jobs/{job_id}'}
     except BaseException:
         destination.unlink(missing_ok=True)
-        service.update(job_id,status='failed',error='Upload was not accepted')
+        service.update(job_id,status='failed',error='Upload was not accepted',source=None)
         service.release(job_id)
         raise
     finally:
@@ -163,7 +164,7 @@ def artifact(job_id: str, artifact: str):
     if state['status']!='done':
         raise HTTPException(409,'Job is not complete')
     if artifact == 'midi':
-        title = (Path(state['title']).stem if state.get('title')
+        title = (re.sub(r'[\\/:*?"<>|]', '_', re.sub(r'\.(?:pdf|wav|mp3|m4a|mp4|flac|ogg|aac|webm)$', '', state['title'], flags=re.I)) if state.get('title')
                  else state.get('created_at', '')[:16].replace('T', ' ').replace(':', '-') + ' 채보')
         with service.LOCK:
             data = score_midi(service.folder(job_id))
@@ -306,8 +307,36 @@ def delete_job(job_id:str):
         if state['status'] in ('uploading','queued','running'):raise HTTPException(409,'채보가 끝난 뒤 삭제해 주세요')
         root=service.folder(job_id)
         try:
-            practice.ensure_deletable(root)
+            ensure_deletable(root)
         except ValueError as exc:
             raise HTTPException(409, str(exc))
+        original=service.owned_source(state)
         shutil.rmtree(root)
+        if original:original.unlink(missing_ok=True)
     return dict(deleted=True)
+
+
+class Title(BaseModel):
+    title: str = Field(max_length=2000)
+
+
+@router.post('/jobs/{job_id}/rename')
+def rename_job(job_id: str, body: Title):
+    state = state_or_404(job_id)
+    if state.get('score_id'):
+        raise HTTPException(409, 'PDF 악보의 이름은 악보 탭에서 바꿔 주세요')
+    try:
+        return service.update(job_id, title=service.clean_title(body.title))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@router.post('/jobs/{job_id}/retry', status_code=202)
+def retry_job(job_id: str):
+    state_or_404(job_id)
+    try:
+        return service.retry(job_id)
+    except service.QueueFull as exc:
+        raise HTTPException(429, str(exc), headers={'Retry-After': '10'})
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))

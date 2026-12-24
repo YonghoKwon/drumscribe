@@ -76,7 +76,7 @@ def test_score_is_read_only_and_places_the_take(client, tmp_path):
     score_id = 'a' * 32
     folder = jobs.JOBS / score_id
     folder.mkdir()
-    (folder / 'state.json').write_text(json.dumps({'status': 'done', 'title': '내 노래'}), encoding='utf-8')
+    (folder / 'state.json').write_text(json.dumps({'id': folder.name, 'status': 'done', 'title': '내 노래'}), encoding='utf-8')
     (folder / 'events.json').write_text(json.dumps(score), encoding='utf-8')
     (folder / 'score.musicxml').write_text('<score-partwise><part/></score-partwise>', encoding='utf-8')
     before = {p: (folder / p).read_bytes() for p in files_under(folder)}
@@ -93,7 +93,7 @@ def test_a_given_start_bar_is_followed_only_if_the_playing_fits(client, tmp_path
     score_id = 'b' * 32
     folder = jobs.JOBS / score_id
     folder.mkdir()
-    (folder / 'state.json').write_text(json.dumps({'status': 'done', 'title': '반복곡'}), encoding='utf-8')
+    (folder / 'state.json').write_text(json.dumps({'id': folder.name, 'status': 'done', 'title': '반복곡'}), encoding='utf-8')
     (folder / 'events.json').write_text(json.dumps(score), encoding='utf-8')
     (folder / 'score.musicxml').write_text('<score-partwise><part/></score-partwise>', encoding='utf-8')
     data = wav(tmp_path, perform(score, 9, 24))

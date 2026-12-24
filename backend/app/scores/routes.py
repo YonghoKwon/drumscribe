@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, ConfigDict, field_validator
 from backend.app.scores import service
 from backend.app.jobs import service as jobs
 from backend.app.notation.instruments import INSTRUMENTS
+from backend.app.state import JOB_STATUSES, SCORE_STATUSES, records
 
 router=APIRouter(prefix='/api')
 
@@ -60,19 +61,21 @@ async def upload(file:UploadFile=File(...)):
 
 @router.get('/scores')
 def listing():
-    import json
     with jobs.LOCK:
-        return sorted([json.loads(p.read_text(encoding='utf-8')) for p in service.SCORES.glob('*/state.json')],key=lambda x:x['updated_at'],reverse=True)
+        rows = [state for _, state in records(service.SCORES.glob('*/state.json'), service.FIELDS,
+                                              statuses=SCORE_STATUSES)]
+    return sorted(rows,key=lambda x:x['updated_at'],reverse=True)
 
 
 @router.get('/practice-scores')
 def references():
-    import json
     rows=[]
     with jobs.LOCK:
-        for path in jobs.JOBS.glob('*/state.json'):
-            state=json.loads(path.read_text(encoding='utf-8'))
-            if state['status']=='done':rows.append(dict(id=state['id'],kind='PDF 악보' if state.get('source_type')=='pdf' else '앱이 만든 악보',title=state.get('title') or f"{state.get('created_at','')[:16].replace('T',' ')} 채보",score_id=state.get('score_id'),bpm=state.get('bpm')))
+        for _, state in records(jobs.JOBS.glob('*/state.json'), jobs.FIELDS, statuses=JOB_STATUSES):
+            if state['status']=='done':
+                created_at = str(state.get('created_at') or '')[:16].replace('T', ' ')
+                rows.append(dict(id=state['id'],kind='PDF 악보' if state.get('source_type')=='pdf' else '앱이 만든 악보',
+                                 title=state.get('title') or f'{created_at} 채보',score_id=state.get('score_id'),bpm=state.get('bpm')))
     return rows
 
 

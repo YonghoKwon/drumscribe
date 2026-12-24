@@ -1,5 +1,6 @@
 """Practice runs live under jobs/{job_id}/practice/{pid}/ and share the job queue."""
 from backend.app.jobs import service as jobs
+from backend.app.state import ACTIVE, JOB_STATUSES, read_record
 import json
 import re
 import uuid
@@ -31,7 +32,7 @@ def folder(job_id, practice_id):
 def read(job_id, practice_id):
     with jobs.LOCK:
         target = folder(job_id, practice_id)
-        state = json.loads((target / 'state.json').read_text(encoding='utf-8'))
+        state = read_record(target / 'state.json', jobs.PRACTICE_FIELDS, statuses=JOB_STATUSES)
     if state['status'] == 'done':
         state['result'] = json.loads((target / 'result.json').read_text(encoding='utf-8'))
     return state
@@ -40,10 +41,20 @@ def read(job_id, practice_id):
 def update(job_id, practice_id, **values):
     with jobs.LOCK:
         path = folder(job_id, practice_id) / 'state.json'
-        state = json.loads(path.read_text(encoding='utf-8'))
+        state = read_record(path, jobs.PRACTICE_FIELDS, statuses=JOB_STATUSES)
         state.update(values, updated_at=jobs.now())
         jobs.write_json(path, state)
         return state
+
+
+def ensure_deletable(root):
+    for path in root.glob('practice/*/state.json'):
+        try:
+            state = read_record(path, {'status': str}, statuses=JOB_STATUSES)
+        except FileNotFoundError as exc:
+            raise ValueError('읽을 수 없는 연주 점검 기록이 있어 삭제할 수 없어요') from exc
+        if state['status'] in ACTIVE:
+            raise ValueError('연주 점검이 끝난 뒤 삭제해 주세요')
 
 
 def create(job_id, extension, **options):

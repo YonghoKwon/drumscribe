@@ -86,8 +86,10 @@ def _headline(ratio):
     return '다시 맞춰 볼 곳이 많아요'
 
 
-def _focus(cards):
+def _focus(cards, ratio):
     if not cards:
+        if ratio is None:
+            return '악보와 맞는 소리를 충분히 찾지 못했어요'
         return '틀린 마디가 없어요'
     card = cards[0]
     start, end = card['start_bar'], card['end_bar']
@@ -149,4 +151,4 @@ def build_report(result, *, score=None, whole_score=None):
                 ok_ratio=ratio, counts={status: scored[status] for status in STATUSES},
                 top_issues=sorted(ISSUES, key=lambda status: -scored[status])[:2],
                 excluded_measures=excluded, measures=measures, cards=cards,
-                headline=_headline(ratio), focus=_focus(cards))
+                headline=_headline(ratio), focus=_focus(cards, ratio))

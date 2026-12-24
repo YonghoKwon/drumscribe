@@ -84,6 +84,7 @@ def test_no_judgment_when_all_notes_excluded():
     report = fixture(bar(missed=8, extra=4), bar())
     assert report['ok_ratio'] is None
     assert report['headline'] == '판단하기 어려워요'
+    assert '틀린 마디가 없어요' not in report['focus']
     assert report['excluded_measures'] == 1
 
 
@@ -108,3 +109,45 @@ def test_retry_expands_through_rests_and_pickup(problem):
 def test_short_chart_retry_has_all_available_notes():
     report = fixture(bar(missed=2), bar(), bar(2))
     assert report['cards'][0]['practice_range'] == {'start_bar': 1, 'end_bar': 3}
+
+
+def graded(data, played):
+    result = compare(data[0], 120, played, bars=data[1], start_seconds=2)
+    result['range'] = {'start_bar': 1, 'end_bar': len(data[1]), 'start_bpm': None}
+    return build_report(result, score={'events': data[0], 'notation': {'bpm': 120, 'bars': data[1]}})
+
+
+def test_injected_mistakes_become_the_cards():
+    data = chart([16] * 32, [120] * 32)
+    played = []
+    for hit in take(data, 7):
+        bar = int((hit['onset'] - 1.98) / 2) + 1
+        if bar == 6 and hit['instrument'] == 'kick' or bar == 6 and hit['instrument'] == 'closed_hat':
+            continue
+        shift = {13: -.05, 25: .05}.get(bar, 0) if hit['instrument'] in ('snare', 'kick') else 0
+        played.append(dict(hit, onset=hit['onset'] + shift))
+    report = graded(data, played)
+    states = {row['bar']: row['state'] for row in report['measures'] if row['state'] != 'ok'}
+    assert states == {6: 'missed', 13: 'early', 25: 'late'}
+    assert [(card['start_bar'], card['status']) for card in report['cards']] == [
+        (6, 'missed'), (13, 'early'), (25, 'late')]
+    assert report['focus'] == '6마디에서 빠뜨린 음이 있어요'
+
+
+@pytest.mark.parametrize('bar_number', [1, 2, 16])
+def test_retry_range_on_a_real_pickup_chart(bar_number):
+    data = chart([4] + [16] * 14 + [8], [120] * 16)
+    first, last = data[2][bar_number - 1], data[2][bar_number]
+    skipped = {round(2 + note['grid_tick'] * .125, 3) for note in data[0] if first <= note['grid_tick'] < last}
+    clean = [dict(onset=2 + note['grid_tick'] * .125, instrument=note['instrument']) for note in data[0]]
+    report = graded(data, [hit for hit in clean if round(hit['onset'], 3) not in skipped])
+    if bar_number == 16:
+        assert report['measures'][-1]['state'] == 'not_played'
+        return
+    card = next(card for card in report['cards'] if card['start_bar'] == bar_number)
+    chosen = card['practice_range']
+    ticks = data[2]
+    assert sum(ticks[chosen['start_bar'] - 1] <= note['grid_tick'] < ticks[chosen['end_bar']]
+               for note in data[0]) >= 8
+    assert compare(data[0], 120, clean, bars=data[1], start_seconds=2 + ticks[chosen['start_bar'] - 1] * .125,
+                   start_bar=chosen['start_bar'], end_bar=chosen['end_bar'])['summary']['missed'] == 0

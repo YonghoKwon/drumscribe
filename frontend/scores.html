@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.svg">
-<title>PDF 악보 · drumscribe</title>
-<link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=20261120focus"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><script defer src="/ui.js?v=20261120focus"></script>
+<title>내 악보 · drumscribe</title>
+<link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=round-ux4"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><script defer src="/ui.js?v=20261120focus"></script>
 <script defer src="/ghost-notes.js?v=round-t1"></script>
 <script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261120focus"></script>
-<script defer src="/scores.js?v=20261120focus"></script>
+<script type="module" src="/scores.js?v=round-ux4"></script>
 </head>
-<body class="pdf-page">
+<body class="scores-page">
 <header class="appbar no-print">
   <a class="wordmark" href="/" aria-label="drumscribe 처음 화면"><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M3 15l8 8M11 15l-8 8M11.5 19V2l6 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>drumscribe</span></a>
   <nav aria-label="주요 화면"><ul class="tabs">
@@ -19,48 +19,99 @@
     <li><a href="/beat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 16l4-9"/></svg>박자 점검</a></li>
   </ul></nav>
 </header>
-<main class="pdf-main">
-  <header class="page-intro"><h1>악보</h1>
-  <p class="hint">PDF를 원본과 대조하고 연습 악보로 확정하세요.</p></header>
-  <form id="pdfForm" class="uploader">
-    <div id="pdfDrop" class="drop"><div class="pick-row">
-    <label class="btn primary" for="pdfFile">PDF 파일 고르기</label>
-    <input id="pdfFile" class="visually-hidden" type="file" accept="application/pdf" aria-label="PDF 악보 선택">
-    </div><p id="pdfFileName" class="file-name">PDF 악보를 여기에 끌어다 놓아도 됩니다.</p></div>
-    <button id="pdfUpload" class="btn primary wide" type="submit">PDF 가져오기</button>
-  </form>
-  <p id="pdfStatus" class="status" role="status" aria-live="polite"></p>
-  <p id="pdfError" class="error" role="alert" hidden></p>
-  <section id="pdfEditor" hidden>
-    <h2 id="pdfTitle"></h2>
-    <p id="pdfScanNotice" class="hint" hidden>원본의 붙임줄 양끝과 다시 치는 음, 손순서(R/L), 악센트와 트레몰로 획 수를 대조해 주세요. 심벌은 머리 모양(×·원 안 ×·마름모)과 그 위의 열림·닫힘(○·+)을 확인해 주세요.</p>
-    <div id="pdfQuestions" role="region" aria-label="악보 전체 확인 필요" aria-live="polite"></div>
-    <div class="pdf-actions">
-      <label>마디 <select id="pdfMeasure" aria-label="대조할 마디"></select></label>
-      <button id="pdfPrevious" class="btn" type="button">이전 마디</button><button id="pdfNext" class="btn" type="button">다음 마디</button>
-      <button id="pdfReviewNext" class="btn" type="button">다음 확인 필요</button>
+<main class="sc-page">
+<section id="libraryView" class="sc-library" aria-labelledby="libraryTitle" hidden>
+  <header class="sc-head">
+    <h1 id="libraryTitle">내 악보</h1>
+    <button id="importButton" class="btn primary" type="button">PDF 가져오기</button>
+    <input id="pdfFile" type="file" accept="application/pdf,.pdf" aria-label="PDF 악보 고르기" hidden>
+  </header>
+  <p id="libraryNotice" class="sc-notice" role="status" hidden></p>
+  <p id="libraryError" class="sc-error" role="alert" hidden></p>
+  <div id="searchBox" class="sc-search" hidden><input id="scoreSearch" type="search" placeholder="제목으로 찾기" aria-label="제목으로 찾기" autocomplete="off"></div>
+  <ul id="scoreList" class="sc-list" aria-label="악보 목록"></ul>
+  <p id="searchEmpty" class="sc-hint" hidden>찾는 제목의 악보가 없어요.</p>
+  <div id="libraryEmpty" class="sc-empty" hidden>
+    <h2>아직 악보가 없어요</h2>
+    <p>드럼 악보 PDF를 고르면 바로 읽어서 연습할 수 있는 악보로 만들어요.</p>
+    <button id="emptyImport" class="btn primary" type="button">PDF 가져오기</button>
+    <a class="btn" href="/">녹음으로 악보 만들기</a>
+  </div>
+  <p class="sc-drop" aria-hidden="true">여기에 PDF를 놓으면 바로 읽어요</p>
+</section>
+
+<section id="reviewView" class="rv" aria-labelledby="rvTitle" hidden>
+  <header class="rv-head">
+    <div class="rv-heading"><h1 id="rvTitle"></h1><p id="rvCount" role="status"></p></div>
+    <p id="rvName"></p>
+    <button id="rvMore" class="btn sc-more" type="button" aria-label="더 보기">···</button>
+    <button id="rvClose" class="btn" type="button">닫기</button>
+  </header>
+  <div id="rvBody" class="rv-body">
+    <p id="rvError" class="sc-error" role="alert" hidden></p>
+    <div id="rvBar">
+      <div id="rvReason" class="rv-reason"><div id="rvReasonText" aria-live="polite"></div><button id="rvReasons" class="btn" type="button" hidden></button><button id="rvRemedy" class="btn" type="button" hidden></button></div>
+      <div class="rv-compare">
+        <figure><figcaption>PDF 원본</figcaption><button id="rvOriginal" type="button" aria-label="PDF 원본 크게 보기"><canvas id="rvCrop"></canvas><span id="rvNoCrop" hidden>새로 넣은 마디라서 원본이 없어요</span></button></figure>
+        <figure><figcaption id="rvReadLabel">읽은 악보</figcaption><button id="rvRead" type="button" aria-label="읽은 악보 크게 보기"><span id="rvNotation"></span></button></figure>
+      </div>
+      <div class="rv-edit">
+        <p id="rvSpecial" class="sc-hint" hidden></p>
+        <div id="rvGridScroll" class="rv-grid-scroll"><table id="rvGrid" class="rv-grid" aria-label="치는 자리. 칸을 누르면 음을 넣거나 빼요"></table></div>
+        <button id="rvAllRows" class="btn" type="button" aria-expanded="false">전체 악기 보기</button>
+      </div>
     </div>
-    <p id="pdfReview" class="hint"></p>
-    <div class="pdf-comparison">
-      <figure><figcaption>PDF 원본 · 같은 마디</figcaption><canvas id="pdfCrop" aria-label="선택한 마디의 PDF 영역"></canvas><p id="pdfNoCrop" class="hint" hidden>새로 추가한 마디입니다. PDF 영역이 없습니다.</p></figure>
-      <figure><figcaption>가져온 악보</figcaption><label><input type="checkbox" id="pdfLabels"> 악기 약자 보기</label><div id="pdfNotation" class="pdf-notation"></div></figure>
+    <div id="rvKit" class="rv-kit" hidden></div>
+  </div>
+  <footer class="rv-foot">
+    <div id="rvTools" class="rv-tools">
+      <button id="rvPrevious" class="btn" type="button" aria-label="이전 마디"><span aria-hidden="true">‹</span></button>
+      <button id="rvGo" class="btn" type="button"></button>
+      <button id="rvNext" class="btn" type="button" aria-label="다음 마디"><span aria-hidden="true">›</span></button>
+      <button id="rvMeter" class="btn" type="button"></button>
     </div>
-    <div class="pdf-actions">
-      <label>빠르기 (BPM) <input id="pdfBpm" type="number" min="20" max="400" step=".1" required></label>
-      <label>박자표 <select id="pdfSignature"><option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option><option>7/8</option><option>5/4</option><option>12/8</option></select></label>
+    <div class="rv-actions">
+      <button id="rvSecond" class="btn" type="button" hidden></button>
+      <button id="rvPrimary" class="btn primary" type="button"></button>
     </div>
-    <p class="hint">칸을 눌러 타격을 넣거나 빼세요. 셋잇단·32분 위치와 꾸밈음은 보기만 가능합니다. 박자표 변경은 전체 마디에 적용됩니다.</p>
-    <div class="pdf-grid-scroll"><table id="pdfGrid" class="pdf-grid" aria-label="악기별 16분 타격 편집기"></table></div>
-    <p id="pdfSpecial" class="hint"></p>
-    <label class="pdf-reviewed"><input id="pdfReviewed" type="checkbox"> 이 마디를 원본과 대조했어요</label>
-    <div class="pdf-actions">
-      <button id="pdfSave" class="btn primary" type="button">수정 저장</button>
-      <button id="pdfAdd" class="btn" type="button">뒤에 마디 추가</button><button id="pdfRemove" class="btn" type="button">이 마디 삭제</button>
-      <label>수정 이력 <select id="pdfHistory" aria-label="되돌릴 수정 이력"></select></label><button id="pdfUndo" class="btn" type="button">이 이력으로 되돌리기</button>
-    </div>
-    <div class="pdf-actions"><button id="pdfConfirm" class="btn primary" type="button">이 악보로 연습하기</button><a id="pdfMidi" class="btn" hidden download>MIDI 파일</a><a id="pdfPractice" class="btn" hidden>연주 점검 열기</a></div>
-    <p class="hint">확정한 뒤 수정하면 다시 확정해야 합니다. 이전 점검은 당시 확정한 악보로 남습니다.</p>
-  </section>
-  <section class="pdf-library"><h2>내 PDF 악보</h2><div id="pdfList"></div></section>
+  </footer>
+</section>
 </main>
+
+<dialog id="scoreMenu" class="settings sc-sheet" aria-labelledby="scoreMenuTitle"><div class="sheet-head"><h2 id="scoreMenuTitle"></h2><button class="btn" type="button" data-close>닫기</button></div><div id="scoreMenuItems" class="sheet-body sc-items"></div></dialog>
+
+<dialog id="meterSheet" class="settings sc-sheet" aria-labelledby="meterTitle"><form id="meterForm" method="dialog">
+  <div class="sheet-head"><h2 id="meterTitle"></h2><button class="btn" type="button" data-close>닫기</button></div>
+  <div class="sheet-body">
+    <fieldset><legend>박자</legend><div id="meterChoices" class="sc-meters"></div></fieldset>
+    <fieldset><legend>바꿀 마디</legend><div id="meterScopes" class="sc-scopes"></div></fieldset>
+    <p id="meterError" class="sc-error" role="alert" hidden></p>
+  </div>
+  <div class="sc-sheet-foot"><button id="meterApply" class="btn primary" type="submit"></button></div>
+</form></dialog>
+
+<dialog id="goSheet" class="settings sc-sheet" aria-labelledby="goTitle">
+  <div class="sheet-head"><h2 id="goTitle">마디 고르기</h2><button class="btn" type="button" data-close>닫기</button></div>
+  <div class="sheet-body">
+    <form id="goForm" class="sc-go"><label for="goNumber">마디 번호</label><input id="goNumber" type="number" inputmode="numeric" min="1" step="1" required><button class="btn" type="submit">이동</button></form>
+    <button id="goFilter" class="btn sc-toggle" type="button" aria-pressed="false">확인할 마디만 보기</button>
+    <div id="goBars" class="sc-bars"></div>
+  </div>
+</dialog>
+
+<dialog id="tempoSheet" class="settings sc-sheet" aria-labelledby="tempoTitle"><form id="tempoForm" method="dialog" novalidate>
+  <div class="sheet-head"><h2 id="tempoTitle">빠르기</h2><button class="btn" type="button" data-close>닫기</button></div>
+  <div class="sheet-body"><label class="sc-field">BPM<input id="tempoInput" type="number" inputmode="decimal" min="20" max="400" step=".1"></label><p id="tempoNote" class="sc-hint"></p><p id="tempoError" class="sc-error" role="alert" hidden></p></div>
+  <div class="sc-sheet-foot"><button id="tempoApply" class="btn primary" type="submit">빠르기 저장</button></div>
+</form></dialog>
+
+<dialog id="historySheet" class="settings sc-sheet" aria-labelledby="historyTitle"><div class="sheet-head"><h2 id="historyTitle">수정 이력</h2><button class="btn" type="button" data-close>닫기</button></div><div id="historyList" class="sheet-body"></div></dialog>
+<dialog id="versionSheet" class="settings sc-sheet" aria-labelledby="versionTitle"><div class="sheet-head"><h2 id="versionTitle">이전 버전</h2><button class="btn" type="button" data-close>닫기</button></div><div id="versionList" class="sheet-body"></div></dialog>
+<dialog id="zoomSheet" class="settings sc-zoom" aria-labelledby="zoomTitle"><div class="sheet-head"><h2 id="zoomTitle"></h2><button class="btn" type="button" data-close>닫기</button></div><div id="zoomBody" class="sc-zoom-body" tabindex="0"></div></dialog>
+<dialog id="renameSheet" class="settings sc-sheet" aria-labelledby="renameTitle"><form id="renameForm" method="dialog" novalidate>
+  <div class="sheet-head"><h2 id="renameTitle">이름 바꾸기</h2><button class="btn" type="button" data-close>닫기</button></div>
+  <div class="sheet-body"><label class="sc-field">악보 이름<input id="renameInput" type="text" autocomplete="off" enterkeyhint="done"></label><p id="renameError" class="sc-error" role="alert" hidden></p></div>
+  <div class="sc-sheet-foot"><button class="btn primary" type="submit">이름 저장</button></div>
+</form></dialog>
+<dialog id="askSheet" class="settings sc-sheet sc-ask" aria-labelledby="askTitle" aria-describedby="askBody"><div class="sheet-body"><h2 id="askTitle"></h2><div id="askBody"></div></div><div id="askActions" class="sc-sheet-foot"></div></dialog>
 </body></html>

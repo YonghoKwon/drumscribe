@@ -1,8 +1,8 @@
 // Pure rules for the PDF review screen. No DOM here, so Node can test them.
 export const KIT=[['kick','킥'],['snare','스네어'],['side_stick','림'],['closed_hat','하이햇'],['open_hat','오픈 하이햇'],['pedal_hat','페달 하이햇'],
   ['high_tom','스몰 탐'],['mid_tom','미들 탐'],['floor_tom','플로어 탐'],['crash','크래시'],['ride','라이드'],['ride_bell','라이드 벨'],['china','차이나'],['splash','스플래시']];
-// Top to bottom like the staff: cymbals first, kick last.
-export const ROWS=['crash','china','splash','ride','ride_bell','open_hat','closed_hat','high_tom','mid_tom','snare','side_stick','floor_tom','kick','pedal_hat'];
+// The three played most come first, so a phone shows them without scrolling; the order never changes between bars.
+export const ROWS=['closed_hat','snare','kick','crash','ride','open_hat','high_tom','mid_tom','floor_tom','china','splash','ride_bell','side_stick','pedal_hat'];
 export const NAMES=Object.fromEntries(KIT);
 export const METERS=['4/4','3/4','2/4','6/8','7/8','5/4','12/8'];
 const METER_REASON='음길이 합이 박자표와 달라요';
@@ -44,6 +44,19 @@ export function localReviews(score,bar){
   return bar.review.filter(r=>!(bar.scan_geometry&&r.reason===SCAN_REASON)&&(!r.question||!score.questions?.some(q=>q.id===r.question)));
 }
 export const reviewIndexes=score=>score.bars.flatMap((bar,i)=>localReviews(score,bar).length?[i]:[]);
+// Meter, tempo and note length reasons change what is played, so those bars are always looked at one by one.
+// The server checks the same words (service.ALONE).
+export const ALONE=/박자|박과|시작 박|빠르기|BPM|길이|음가|시점/;
+export function onlyReason(score,bar){
+  const list=new Set(localReviews(score,bar).map(r=>r.reason)),[reason]=list;
+  return list.size===1&&!ALONE.test(reason)?reason:null;
+}
+export const sameReason=(score,reason)=>score.bars.flatMap((bar,i)=>reason&&onlyReason(score,bar)===reason?[i]:[]);
+export function numbersText(indexes){
+  const runs=[];
+  for(const i of indexes){const last=runs.at(-1);if(last&&last[1]===i-1)last[1]=i;else runs.push([i,i]);}
+  return runs.map(([a,b])=>a===b?`${a+1}`:b===a+1?`${a+1}, ${b+1}`:`${a+1}~${b+1}`).join(', ')+'마디';
+}
 export function nextReview(indexes,from){
   return indexes.find(i=>i>from)??indexes.find(i=>i!==from)??null;
 }

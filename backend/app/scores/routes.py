@@ -1,9 +1,9 @@
 import re
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field, ConfigDict, field_validator
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 from backend.app.scores import service
 from backend.app.jobs import service as jobs
 from backend.app.notation.instruments import INSTRUMENTS
@@ -127,6 +127,7 @@ class Edit(BaseModel):
     reviewed:bool=False
     signature_scope:Literal['bar','until_change','all']|None=None
     drop_overflow:bool=False
+    pass_measures:list[Annotated[int,Field(ge=1,le=10000)]]|None=Field(default=None,min_length=1,max_length=10000)
     @field_validator('operation')
     @classmethod
     def valid_operation(cls,v):
@@ -137,6 +138,10 @@ class Edit(BaseModel):
     def valid_signature(cls,v):
         if v is not None and not re.fullmatch(r'(?:[1-9]|1[0-6])/(?:2|4|8|16)',v):raise ValueError('Invalid time signature')
         return v
+    @model_validator(mode='after')
+    def pass_alone(self):
+        if self.pass_measures is not None and self.model_fields_set-{'revision','pass_measures','drop_overflow'}:raise ValueError('Pass bars without other changes')
+        return self
 
 
 @router.post('/scores/{score_id}/edit')

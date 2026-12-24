@@ -4,6 +4,7 @@ from fractions import Fraction
 import hashlib
 from io import BytesIO
 import json
+from pathlib import Path
 import time
 import xml.etree.ElementTree as ET
 
@@ -503,3 +504,72 @@ def test_library_order_counts_and_last_ratio(client, tmp_path):
     assert [r['id'] for r in rows] == [first, second]
     assert rows[0]['last_practice'] == dict(date='2027-01-01T00:00:00+00:00', ok_ratio=.912)
     assert rows[1]['last_practice'] is None
+
+
+# Review fixes: many bars with one shared reason
+
+SHAPE = '읽지 못한 윤곽 도형을 확인해 주세요'
+
+
+def flagged_score(client, tmp_path):
+    sid = upload(client, tmp_path, ['4/4'] * 12)
+    data = scores.score(sid)
+    for i in range(8):
+        data['bars'][i]['review'] = [dict(reason=SHAPE, xy=[1, 2])]
+    data['bars'][1]['review'].append(dict(reason=SHAPE))
+    data['bars'][2]['review'].append(dict(reason='괄호 한 쌍을 확인해 주세요'))
+    data['bars'][8]['review'] = [dict(reason='음길이 합이 박자표와 달라요', actual='2')]
+    data['bars'][3].update(scan_geometry=True, review=[dict(reason=scores.SCAN_REASON), dict(reason=SHAPE)])
+    data['bars'][4]['hits'][0].update(ghost=True, articulations=['tenuto'])
+    scores.snapshot(sid, data, '준비')
+    return sid
+
+
+def test_passing_one_shared_reason_is_one_save_and_changes_nothing_else(client, tmp_path):
+    sid = flagged_score(client, tmp_path)
+    before = saved(client, sid)
+    folder, events, _ = files(sid)
+    xml = (folder / 'score.musicxml').read_bytes()
+    chosen = [1, 2, 4, 5, 6, 7, 8]
+    state = edit(client, sid, pass_measures=chosen)
+    after = saved(client, sid)
+    assert state['revision'] == before['state']['revision'] + 1
+    assert [h['action'] for h in state['history']][len(before['state']['history']):] == ['같은 이유 7마디 넘김']
+    expected = deepcopy(before['score'])
+    for n in chosen:
+        expected['bars'][n - 1]['review'] = [r for r in expected['bars'][n - 1]['review'] if r['reason'] != SHAPE]
+    assert after['score'] == expected
+    folder, now, _ = files(sid)
+    assert now == events and (folder / 'score.musicxml').read_bytes() == xml
+    assert client.get('/api/library').json()[0]['review_count'] == 2
+    client.post(f'/api/scores/{sid}/restore', json=dict(revision=before['state']['revision']))
+    assert saved(client, sid)['score'] == before['score']
+
+
+@pytest.mark.parametrize('chosen', [[1, 2, 3], [1, 9], [9], [1, 10], [10], [1, 13]])
+def test_other_reasons_are_never_passed_in_bulk(client, tmp_path, chosen):
+    sid = flagged_score(client, tmp_path)
+    before = saved(client, sid)
+    edit(client, sid, status=409, pass_measures=chosen)
+    assert saved(client, sid) == before
+
+
+def test_bulk_pass_refuses_a_stale_screen_and_mixed_requests(client, tmp_path):
+    sid = flagged_score(client, tmp_path)
+    before = saved(client, sid)
+    revision = before['state']['revision']
+    assert edit(client, sid, status=409, revision=revision - 1, pass_measures=[1])['detail']['code'] == 'revision'
+    for extra in (dict(bpm=90), dict(measure=1, reviewed=True), dict(measure=1, hits=[]), dict(operation='delete', measure=1)):
+        edit(client, sid, status=422, pass_measures=[1], **extra)
+    for wrong in ([], [0], ['a']):
+        edit(client, sid, status=422, pass_measures=wrong)
+    assert saved(client, sid) == before
+
+
+def test_screen_and_server_keep_the_same_reasons_apart():
+    source = (Path(__file__).parents[1] / 'frontend/score-edit.mjs').read_text(encoding='utf-8')
+    assert f'export const ALONE=/{scores.ALONE.pattern}/;' in source
+    for reason in ('음길이 합이 박자표와 달라요', '두 성부의 길이가 달라요', '빠르기를 읽지 못했어요. BPM을 확인해 주세요',
+                   '두 성부의 음표 열과 타격 시점이 달라요', '꾸밈음의 빗금과 음가를 확인해 주세요', '박자표와 성부 길이를 대조해 주세요'):
+        assert scores.ALONE.search(reason)
+    assert not scores.ALONE.search(SHAPE)

@@ -273,10 +273,14 @@ body.stand.compact:not(.active-session) { padding-bottom: var(--safe-b); }
 .practice-ux.active-session .reference-name { color: #edf0f3; font-size: 14px; }
 .practice-ux.active-session .count-label { white-space: normal; line-height: 1; }
 .practice-ux.active-session #liveCountBar { color: white; font-size: 28px; }
-.practice-ux.active-session .count-dots { justify-content: center; }
+/* Up to seven beats stay on one line; the circles shrink instead of pushing the bar and the tempo. */
+.practice-ux.active-session .count, .practice-ux.active-session .count-dots { min-width: 0; }
+.practice-ux.active-session .count-dots { justify-content: center; align-items: center; min-height: 19px; }
 .practice-ux.active-session .count-dots i {
-  width: 19px;
-  height: 19px;
+  flex: 0 1 19px;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1;
   background: #434b56;
   color: #edf0f3;
   font-size: 14px;

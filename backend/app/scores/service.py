@@ -21,6 +21,8 @@ SCORES=runtime.VAR/'scores'
 FIELDS={'id':str,'status':str,'updated_at':str,'revision':int}
 METER_REASON='음길이 합이 박자표와 달라요'
 SCAN_REASON='스캔한 악보는 틀릴 수 있으니 확인해 주세요'
+# Reasons about time are never passed in bulk. score-edit.mjs shows the choice by the same words.
+ALONE=re.compile('박자|박과|시작 박|빠르기|BPM|길이|음가|시점')
 
 
 class EditRefused(ValueError):
@@ -228,6 +230,27 @@ def _overflow(bars,indexes):
     return rows
 
 
+def _shown_reviews(bar,known):
+    """The reviews the screen asks about; whole-score questions and the general scan note are not among them."""
+    return [r for r in bar['review'] if not (bar.get('scan_geometry') and r.get('reason')==SCAN_REASON)
+            and (not r.get('question') or r['question'] not in known)]
+
+
+def _pass_bars(score_id,patch):
+    """Clear one shared reason from many bars. Nothing else in the score changes."""
+    with jobs.LOCK:
+        if read(score_id)['revision']!=patch.revision:
+            raise EditRefused('revision','다른 창에서 수정됐어요. 다시 불러와 주세요')
+        data=score(score_id);bars=data['bars'];known={q['id'] for q in data.get('questions',[])};chosen=sorted(set(patch.pass_measures))
+        if chosen[-1]>len(bars):raise ValueError('마디 번호를 확인해 주세요')
+        found=[{r['reason'] for r in _shown_reviews(bars[n-1],known)} for n in chosen]
+        if any(len(f)!=1 or f!=found[0] for f in found) or ALONE.search(next(iter(found[0]))):
+            raise EditRefused('reviews','같은 이유 하나만 있는 마디가 아니어서 저장하지 않았어요')
+        reason=next(iter(found[0]))
+        for n in chosen:bars[n-1]['review']=[r for r in bars[n-1]['review'] if r['reason']!=reason]
+        return snapshot(score_id,data,f'같은 이유 {len(chosen)}마디 넘김',patch.revision)
+
+
 def _edit_bars(score_id,patch):
     """Edits from the review screen: one meter per bar, and nothing dropped without consent."""
     with jobs.LOCK:
@@ -267,6 +290,7 @@ def _edit_bars(score_id,patch):
 
 
 def edit(score_id,patch):
+    if patch.pass_measures is not None:return _pass_bars(score_id,patch)
     if patch.model_fields_set & {'signature_scope','drop_overflow'}:return _edit_bars(score_id,patch)
     with jobs.LOCK:
         data=score(score_id)
@@ -401,8 +425,7 @@ def _checks(score_id,revision):
     key=score_id,revision
     if key not in CHECKS:
         data=score(score_id,revision);questions=data.get('questions',[]);known={q['id'] for q in questions}
-        count=sum(any(not (b.get('scan_geometry') and r.get('reason')==SCAN_REASON)
-                      and (not r.get('question') or r['question'] not in known) for r in b['review']) for b in data['bars'])
+        count=sum(bool(_shown_reviews(b,known)) for b in data['bars'])
         CHECKS[key]=count,sum(not q.get('answer') for q in questions)
     return CHECKS[key]
 

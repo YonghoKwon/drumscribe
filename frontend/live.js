@@ -700,6 +700,11 @@ function drawMarks(tick=null){
   for(const [kind,at] of (listening?[['reference',referenceTick]]:[['reference',referenceTick],['performance',performanceTick]])){const p=tick==null?null:locate(at);if(p)parts.push(`<path class="live-current live-${kind}" d="M${p.x} ${p.y}v${p.h}"/>`);}svg.innerHTML=parts.join('');
 }
 function accept(notes){for(const n of notes){visibleNotes.set(n.index,n);if(n.played_time!=null)pendingPaint.push(n);}}
+// Set before the count itself, so the dots change in the same frame as the bar.
+function showBeats(count,plan){
+  const beats=count.lead||!barStarts[count.measure-1]?plan.barBeats:barStarts[count.measure-1].length/4;
+  document.querySelector('.count').dataset.beats=Math.max(1,Math.ceil(beats-1e-9));
+}
 function paint(){
   if(!running)return;const now=ctx.currentTime;beatClock.followPlan(beatPlan,now);accept(follower.advance(now));const state=follower.snapshot(now);const timing=beatClock.snapshot(now);referenceTick=follower.baseTick+timing.targetBeat*4;performanceTick=follower.baseTick+timing.beat*4;
   if(mappedFile()){
@@ -711,7 +716,7 @@ function paint(){
   const playing=beatPlan.segments.findLast(s=>s.time<=now)??beatPlan.segments[0];
   driveKit(referenceTick,15/playing.bpm,runOptions.measure,runOptions.end);
   $('liveGap').textContent=`${Math.abs(timing.gapBeats).toFixed(2)}박 · ${Math.abs(timing.gapMs).toFixed(0)}ms ${timing.gapMs<0?'빠름':'늦음'}`;$('liveGap').dataset.direction=timing.gapMs<0?'early':'late';
-  const count=beatPlan.now(Math.max(now,beatPlan.at(beatPlan.first).time));$('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?`준비 ${count.bar+beatPlan.leadBars+1}마디`:`${count.measure}마디`;
+  const count=beatPlan.now(Math.max(now,beatPlan.at(beatPlan.first).time));showBeats(count,beatPlan);$('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?`준비 ${count.bar+beatPlan.leadBars+1}마디`:`${count.measure}마디`;
   $('liveBpm').textContent=displayTempo.value.toFixed(1);$('livePosition').dataset.lost=String(timing.lost);
   const scoreBpm=Number($('liveScoreBpm').textContent)||120;
   const tolerance=Math.min(40,.18*15000/scoreBpm);
@@ -1427,7 +1432,7 @@ async function listen(seek=null,startPaused=false){
       const label=lap.repeat?lap.number+'회째':'';
       if($('lapNumber').textContent!==label)$('lapNumber').textContent=label;
       $('liveLoopStatus').textContent=lap.repeat?lap.number+'회차 · '+lap.start+'~'+lap.end+'마디':'';
-      $('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?'준비':count.measure+'마디';
+      showBeats(count,plan);$('liveCount').textContent=count.label;$('liveCountBar').textContent=count.lead?'준비':count.measure+'마디';
       showPlayBar(count.measure,count.lead);
       $('practiceLap').textContent=lap.repeat?lap.number+'회차 · '+lap.start+'–'+lap.end+'마디':'';
       $('livePosition').textContent=$('liveCountBar').textContent;$('liveBpm').textContent=(segment?.bpm??lap.tempo).toFixed(1);

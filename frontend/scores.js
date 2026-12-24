@@ -1,8 +1,8 @@
 // The PDF review screen, and which of the two views the address asks for.
 import {$,RequestError,ask,closeSheets,el,removeScore,renameScore,request,showVersions,timeText} from './score-ui.mjs?v=round-ux4';
 import {hideLibrary,showLibrary,startLibrary} from './score-library.mjs?v=round-ux4';
-import {KIT,METERS,NAMES,ROWS,changeText,changes,cleanHit,columns,barTicks,explain,findBar,localReviews,markPoints,meterHint,nextReview,
-  overflowText,rangeText,reapply,reasons,remedy,reviewIndexes,sameHits,signatureRange,toggleHit,usedInstruments} from './score-edit.mjs?v=round-ux4';
+import {KIT,METERS,NAMES,ROWS,changeText,changes,cleanHit,columns,barTicks,explain,findBar,localReviews,markPoints,meterHint,nextReview,numbersText,onlyReason,
+  overflowText,rangeText,reapply,reasons,remedy,reviewIndexes,sameHits,sameReason,signatureRange,toggleHit,usedInstruments} from './score-edit.mjs?v=round-ux4b';
 
 let id=null,state=null,score=null,emptyXml=null,measures=[],index=0,draft=[],saved=[],total=0,allRows=false,labels=false;
 let renderer=null,ghosts=new Set(),drawing=0,busy=false,leaving=false,kitLater=false,message='';
@@ -117,6 +117,9 @@ function drawBar(){
   $('rvReasons').onclick=()=>void ask({title:`${index+1}마디를 확인할 이유`,lines:[el('ul',{className:'sc-lines'},...list.map(text=>el('li',{textContent:text})))],choices:[[null,'닫기']]});
   $('rvRemedy').hidden=!fix;$('rvRemedy').textContent=fix==='tempo'?'빠르기 고치기':'박자 고치기';
   $('rvRemedy').onclick=fix==='tempo'?openTempo:openMeter;
+  const same=flagged?sameReason(score,onlyReason(score,b)):[];
+  $('rvPass').hidden=same.length<5;$('rvPass').replaceChildren(el('span',{textContent:`같은 이유 ${same.length}마디`}),' ',el('span',{textContent:'한꺼번에 넘기기'}));
+  $('rvPass').onclick=()=>void run(()=>guard(passSame));
   $('rvReadLabel').textContent=edited?'읽은 악보 · 저장하면 바뀌어요':'읽은 악보';
   $('rvPrevious').disabled=index===0;$('rvNext').disabled=index===score.bars.length-1;
   $('rvGo').replaceChildren(el('strong',{textContent:String(index+1)}),` / ${score.bars.length}마디`);
@@ -221,6 +224,7 @@ async function drawPictures(){
   const holder=$('rvNotation');holder.classList.add('measuring');
   try{
     renderer??=new opensheetmusicdisplay.OpenSheetMusicDisplay(holder,{autoResize:false,backend:'svg',stretchLastSystemLine:true,drawTitle:false,drawPartNames:false,drawComposer:false,drawMeasureNumbers:false});
+    renderer.EngravingRules.PercussionOneLineCutoff=0; // Always five lines, like the original beside it.
     await renderer.load(xml);
     if(mine!==drawing)return;
     ghosts=readGhostCells(xml);renderer.render();
@@ -309,6 +313,19 @@ async function approve(){
     await load(next??done,{keepTotal:true});
   }else if(next!==null)await show(next);
   message='';
+}
+// Many bars marked for one and the same reason, taken as read in one save.
+async function passSame(){
+  const reason=onlyReason(score,bar()),same=sameReason(score,reason);
+  if(same.length<5)return; // Saving the open bar first may have changed the group.
+  const answer=await ask({title:`${same.length}마디를 한꺼번에 넘길까요?`,lines:[explain(bar(),{reason}),
+    el('p',{className:'sc-lines sc-numbers',textContent:numbersText(same)}),
+    '음이 빠졌는지는 확인하지 않아요. 읽은 그대로 두고 확인 표시만 지워요.','수정 이력에서 한 번에 되돌릴 수 있어요.'],
+    choices:[['pass',`${same.length}마디 넘기기`],[null,'취소']]});
+  if(answer!=='pass')return;
+  if(!await send({pass_measures:same.map(i=>i+1)}))return;
+  message=`${same.length}마디를 넘겼어요.`;
+  await load(nextReview(reviewIndexes(score).filter(i=>!same.includes(i)),index)??index,{keepTotal:true});message='';
 }
 async function finish(){
   const left=reviewIndexes(score),asked=questions().length;

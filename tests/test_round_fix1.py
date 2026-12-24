@@ -340,6 +340,25 @@ def test_practice_form_and_snapshot(client, monkeypatch):
     check_perfect(result, len(current['events']))
 
 
+@pytest.mark.parametrize('seed', SEEDS)
+@pytest.mark.parametrize('instrument', ['china', 'splash', 'ride_bell'])
+def test_extra_cymbal_articulations(seed, instrument):
+    score = [dict(e, instrument=instrument) if e['instrument'] == 'crash' else e for e in rock_score()]
+    dropped_tick = 64
+    rng = random.Random(seed)
+    played = perform([e for e in score if (e['grid_tick'], e['instrument']) != (dropped_tick, instrument)],
+                     shift=lambda _: rng.gauss(0, .005))
+    played.append(dict(instrument=instrument, onset=3+22*15/BPM))
+    result = compare(score, BPM, played, bars=[dict(ticks=16, bpm=BPM)]*16)
+    cymbals = [n for n in result['notes'] if n['instrument'] == instrument]
+    assert len(cymbals) == 4
+    assert [(n['family'], n['status']) for n in cymbals] == [
+        ('cymbal', 'ok'), ('cymbal', 'missed'), ('cymbal', 'ok'), ('cymbal', 'ok')]
+    assert result['summary']['ok'] == len(score)-1
+    assert result['summary']['missed'] == 1
+    assert [(e['instrument'], e['family']) for e in result['extras']] == [(instrument, 'cymbal')]
+
+
 if __name__ == '__main__':
     BASELINE.write_text(json.dumps({
         seed: {name: compare(events, BPM, played) for name, events, played in regression_cases(seed)}

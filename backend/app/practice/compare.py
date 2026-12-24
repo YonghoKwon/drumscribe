@@ -22,6 +22,7 @@ FAMILIES = {
     'closed_hat': 'hat', 'open_hat': 'hat', 'pedal_hat': 'hat',
     'high_tom': 'tom', 'mid_tom': 'tom', 'floor_tom': 'tom',
     'crash': 'cymbal', 'ride': 'cymbal',
+    'china': 'cymbal', 'splash': 'cymbal', 'ride_bell': 'cymbal',
 }
 FAMILY_ORDER = ('kick', 'snare', 'hat', 'tom', 'cymbal')
 MIN_MATCHED = 8

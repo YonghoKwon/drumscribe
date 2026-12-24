@@ -1,18 +1,10 @@
-.live-readout { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 28px; margin: 16px 0; padding: 12px 16px; background: var(--floor); border-bottom: 1px solid var(--line); }
-.live-readout strong { font-size: 32px; font-weight: 700; }
-.live-readout p { color: var(--ink-soft); }
 #livePosition[data-lost=true] { color: var(--alert); }
 #liveScore { position: relative; }
 #liveScore .live-current { stroke: var(--brass-deep); stroke-width: 2; }
 #liveStatus { margin: 12px 0; }
-.beat-count { padding: 12px 16px; display: flex; align-items: center; gap: 24px; background: var(--floor); border: 1px solid var(--line); }
-.beat-count strong { font-size: 48px; font-variant-numeric: tabular-nums; }
 #liveFinal { margin: 16px 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); }
 
 #liveScore .live-performance { stroke: var(--early); stroke-width: 3; stroke-dasharray: 6 3; }
-#liveGap[data-direction=early] { color: var(--early); }
-#liveGap[data-direction=late] { color: var(--late); }
-@media(max-width: 500px) { .live-readout { gap: 6px 12px; padding: 8px; } .live-readout strong { font-size: 24px; }  }
 @media(max-width: 500px) { .score-scroll:has(#liveScore) .sheet { min-width: 0; } }
 
 .stand {
@@ -46,10 +38,6 @@
 .stand summary { display:flex; align-items:center; }
 .stand dialog { max-height:calc(100dvh - var(--safe-t) - var(--safe-b)); max-width:calc(100vw - var(--safe-l) - var(--safe-r)); }
 .stand .sheet-body { padding-bottom:max(20px,var(--safe-b)); }
-@media (max-width:600px) {
-  .timeline output { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-  .stand .transport .btn { font-size:13px; }
-}
 .timeline.looping input::-webkit-slider-runnable-track {
   background: linear-gradient(to right,#717982 0 var(--from),var(--brass) var(--from) var(--to),#717982 var(--to) 100%) center / 100% 6px no-repeat;
 }
@@ -70,81 +58,15 @@
 
 .practice-head .icon-btn { min-width:44px; min-height:44px; padding:0; display:inline-grid; place-items:center; }
 
-.stand .practice-head select { flex: 1; }
-.stand .practice-head { flex-wrap: nowrap; margin-bottom: 8px; }
 .stand #emptyHint:empty { display: none; }
 .stand .practice-dashboard { flex: none; }
 .stand .back-link { display: inline-flex; align-items: center; min-width: var(--touch); min-height: var(--touch); margin-right: 12px; color: var(--ink); }
 .stand .transport { display: block; }
-.stand.compact .appbar, .stand.compact .page-intro, .stand.compact #liveDelete { display: none; }
-body.stand.compact { padding-bottom: var(--safe-b); }
-.stand.compact .practice-page { padding: 0 4px; gap: 0; }
-.stand.compact .practice-dashboard {
-  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 6px;
-}
-.stand.compact .practice-head { margin: 0; }
-.stand.compact .practice-head select {
-  appearance: none; opacity: 1; color: var(--ink-soft); padding: 0 6px; font-size: 13px;
-}
-.stand.compact .stage { padding: 3px 6px; gap: 5px; }
-.stand.compact .transport { margin: 2px auto; padding: 2px 6px; }
-.stand.compact .dock-actions:has(.timeline:not([hidden])) :is(.file, #livePlay, #liveMic, #liveListen) { display: none; }
-.stand .timeline { flex: 3 1 90px; }
-@media (width < 760px) {
-  .stand .practice-page .page-intro { margin-bottom: 8px; }
-
-  .stand .practice-head:has(#emptyHint:not(:empty)) { flex-wrap: wrap; }
-  .stand.compact .stage .count-dots i { width: 15px; height: 15px; }
-}
-
-@media (width < 760px) {
-  .stand.compact .stage {
-    display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto;
-    gap: 0 4px; padding: 0 5px;
-  }
-  .stand.compact .count { gap: 0; }
-  .stand.compact .count-label { font-size: 12px; white-space: nowrap; line-height: 1; }
-  .stand.compact .tempo { grid-column: 2; grid-row: 1; }
-  .stand.compact .tempo > strong { font-size: 15px; }
-  .stand.compact .tempo span { display: block; font-size: 12px; line-height: 1; white-space: nowrap; }
-  .stand.compact .needle {
-    grid-column: 1 / -1; grid-row: 2; position: relative;
-    grid-template-columns: 1fr auto; align-items: center; gap: 0 4px;
-  }
-  .stand.compact .needle-scale { grid-column: 1; white-space: nowrap; }
-  .stand.compact .needle-track { grid-column: 1; }
-  .stand.compact .needle-text { grid-column: 2; grid-row: 1 / 3; white-space: nowrap; }
-}
-
-.stand.compact .timeline input { margin: 0; }
-@media (width < 760px) {
-  .stand.compact .needle-track { height: 4px; }
-  .stand.compact .needle-scale { line-height: 1.2; }
-  .stand.compact .needle-scale span:nth-child(2) { visibility: hidden; }
-  .stand.compact .stage { row-gap: 2px; }
-  .stand.compact .needle-pin { top: -2px; height: 8px; }
-}
-
-.reference-picker { position: relative; flex: 1; min-width: 0; max-width: 420px; }
-.reference-picker select { width: 100%; }
-.reference-caption {
-  position: absolute; inset: 0 26px 0 12px; align-content: center;
-  pointer-events: none; color: var(--ink); font-size: 14px; line-height: 1.35;
-}
-.reference-caption .reference-name { overflow-wrap: anywhere; }
-.reference-picker:has(.reference-caption:not([hidden])) select { color: transparent; }
+/* Score-only view can also be used before a session starts. */
+.stand.compact:not(.active-session) .appbar { display: none; }
+body.stand.compact:not(.active-session) { padding-bottom: var(--safe-b); }
+.reference-picker { position: relative; min-width: 0; }
 .reference-picker select option { color: var(--ink); background: var(--paper); }
-.reference-caption:not([hidden]) {
-  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-}
-.stand.compact .reference-caption { display: grid; inset-inline: 6px; color: var(--ink-soft); }
-.stand.compact .reference-kind { font-size: var(--caption); }
-.stand.active-session .reference-kind::after { content: "연습 중"; }
-.stand.compact .reference-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ink); }
-.stand.compact .reference-picker:has(.reference-caption:not([hidden])) select { color: transparent; }
-@media (width < 365px) {
-  .dock-actions { flex-wrap: wrap; }
-}
 
 /* Score focus: one button collapses the page around the score and restores it. */
 .score-frame { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -157,7 +79,6 @@ body.stand.compact { padding-bottom: var(--safe-b); }
   background: rgba(255,255,255,.92); color: #14171c; border: 1px solid #c9ced5; border-radius: 22px;
   box-shadow: 0 1px 4px rgba(0,0,0,.12); font-size: 13px; font-weight: 600;
 }
-#kitToggle svg { width: 20px; height: 20px; }
 #kitToggle[aria-pressed=true] { box-shadow: inset 0 -4px var(--brass); }
 #scoreFocus svg { width: 18px; height: 18px; }
 #scoreFocus .focus-off { display: none; }
@@ -168,15 +89,12 @@ body.stand.compact { padding-bottom: var(--safe-b); }
 #drumKit { position: relative; flex: none; margin-top: 4px; padding: 2px 4px 4px; background: #222830; border-radius: 8px; }
 #kitArt { display: flex; flex-direction: column; min-height: 0; }
 #kitArt svg { display: block; width: 100%; height: min(61vw, 26dvh); }
-#drumKit #kitToggle { position: absolute; top: 0; right: 0; color: #f7f8fa; background: transparent; border-color: transparent; }
-/* The kit needs the room the page heading takes on phone-sized screens. */
-@media (max-height: 900px) { .with-kit .page-intro { display: none; } }
 .kit-now { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0; padding: 0 44px; min-height: 22px; font-size: 14px; line-height: 22px; color: #f7f8fa; white-space: nowrap; overflow: hidden; }
 .kit-now span { font-size: 11px; color: #aab1ba; }
-@media (orientation: landscape) and (min-width: 600px) {
+@media (min-width: 760px) {
   .with-kit .score-frame { flex-direction: row; gap: 4px; }
   /* Only as tall as the drawing needs; the score keeps the full height. */
-  #drumKit { display: flex; flex-direction: column; width: min(46%, 560px); margin-top: 0; align-self: center; max-height: 100%; min-height: 0; }
+  #drumKit { display: flex; flex-direction: column; width: 29%; margin-top: 0; align-self: center; max-height: 100%; min-height: 0; }
   #drumKit[hidden] { display: none; }
   #kitArt { flex: 0 1 auto; }
   #kitArt svg { height: auto; aspect-ratio: 438 / 268; flex: 0 1 auto; min-height: 0; }
@@ -200,3 +118,392 @@ body.stand.compact { padding-bottom: var(--safe-b); }
 .kit-label rect { fill: rgba(20,23,28,.82); }
 .kit-label text { fill: #f7f8fa; font: 600 13px var(--font); text-anchor: middle; }
 .kit-small .kit-label { display: none; }
+
+/* Practice preparation and the in-session readout. */
+.practice-ux .page-intro,
+.practice-ux:not(.has-reference) :is(.score-frame, #liveControls),
+.practice-ux:not(.active-session) .stage,
+.practice-ux:not(.active-session) .cue-strip,
+.practice-ux:not(.active-session) .practice-finish,
+.practice-ux.active-session :is(.appbar, .start-actions, .practice-settings, #liveFileName, #alignStatus, #liveSilentResult, #practiceEnded, #practiceSave, #micAvailability),
+.practice-ux:not(.has-reference) #micAvailability,
+.practice-ux .practice-feedback:has(#liveError:not([hidden])) #micAvailability {
+  display: none;
+}
+
+.practice-ux .practice-page {
+  padding: 0 12px;
+  gap: 0;
+}
+
+.practice-ux .practice-dashboard { display: block; }
+.practice-ux .practice-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  margin: 0;
+  padding: 5px 0;
+}
+
+.practice-ux .reference-caption:not([hidden]) {
+  position: static;
+  display: grid;
+  line-height: 1.2;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.practice-ux .reference-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 18px;
+}
+
+.practice-ux .reference-kind { color: var(--ink-soft); font-size: 14px; }
+.practice-ux .reference-kind::after { content: none; }
+.practice-ux .reference-picker { max-width: none; grid-column: 2; }
+.practice-ux .reference-picker label,
+.practice-ux .reference-picker select {
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.practice-ux .reference-picker label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  pointer-events: none;
+}
+.practice-ux .reference-picker select {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.practice-ux .reference-picker:focus-within { outline: 2px solid var(--brass-deep); border-radius: 10px; }
+.practice-ux .practice-dashboard:has(#emptyHint a) { flex: 1; display: grid; place-items: center; }
+.practice-ux:not(.has-reference) .practice-dashboard:has(.reference-picker select:enabled) { flex: 1; display: grid; place-items: center; }
+.practice-ux #emptyHint { grid-column: 1 / -1; display: grid; gap: 10px; text-align: center; }
+.practice-ux #emptyHint strong { font-size: 19px; }
+.practice-ux #emptyHint .btn { min-height: 44px; justify-content: center; text-decoration: none; }
+.practice-ux .practice-head:has(.reference-caption[hidden]) .reference-picker { grid-column: 1 / -1; }
+.practice-ux .practice-head:has(.reference-caption[hidden]):has(#emptyHint a) .reference-picker { display: none; }
+.practice-ux .practice-feedback > :is(p, a, div) { margin: 2px 0; font-size: 14px; }
+.practice-ux .practice-feedback > #liveFinal { padding: 6px 10px; }
+.practice-ux .recovery-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.practice-ux #scoreFocus { font-size: 14px; }
+.practice-ux #kitToggle { min-width: 44px; min-height: 44px; font-size: 14px; }
+.practice-ux #liveControls {
+  width: min(100%, 900px);
+  margin: 0 auto;
+  padding: 8px 12px;
+  border-radius: 0;
+  background: var(--floor);
+  color: var(--ink);
+}
+.practice-ux #dockOptions,
+.practice-ux .start-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  justify-content: stretch;
+}
+.practice-ux .practice-settings,
+.practice-ux .secondary-actions,
+.practice-ux .bpm-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.practice-ux .secondary-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.practice-ux .secondary-actions:has(#returnToMic:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.practice-ux #dockOptions .btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 6px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.18;
+}
+.practice-ux #dockOptions .btn:focus-visible { outline-color: var(--brass-deep); }
+.practice-ux #dockOptions .btn:disabled { opacity: .6; }
+.practice-ux #dockOptions .go { min-height: 52px; background: var(--brass); font-size: 17px; font-weight: 750; }
+.practice-ux .practice-settings .btn { display: grid; align-content: center; gap: 2px; justify-items: center; }
+.practice-ux .practice-settings .btn span { color: var(--ink-soft); }
+.practice-ux #liveFileName {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.practice-ux #liveFileName:empty { display: none; }
+
+.practice-ux.active-session .stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(72px, .88fr) minmax(122px, 1fr);
+  grid-template-rows: auto;
+  gap: 4px;
+  padding: 3px 8px;
+  background: #171c22;
+  border: 0;
+  border-radius: 0;
+  color: #fff;
+}
+.practice-ux.active-session .practice-head {
+  min-height: 23px;
+  padding: 0 8px;
+  grid-template-columns: minmax(0, 1fr);
+  background: #171c22;
+}
+.practice-ux.active-session .reference-picker { position: absolute; inset: 0; grid-column: auto; }
+.practice-ux.active-session .reference-picker select { min-height: 0; }
+.practice-ux.active-session .reference-picker label,
+.practice-ux.active-session .reference-kind { display: none; }
+.practice-ux.active-session .reference-name { color: #edf0f3; font-size: 14px; }
+.practice-ux.active-session .count-label { white-space: normal; line-height: 1; }
+.practice-ux.active-session #liveCountBar { color: white; font-size: 28px; }
+.practice-ux.active-session .count-dots { justify-content: center; }
+.practice-ux.active-session .count-dots i {
+  width: 19px;
+  height: 19px;
+  background: #434b56;
+  color: #edf0f3;
+  font-size: 14px;
+}
+.practice-ux.active-session .count-dots i.on { background: var(--brass); color: #171c22; }
+.practice-ux.active-session .stage .tempo { grid-area: 1 / 3; line-height: 1; }
+.practice-ux.active-session .stage .tempo > strong { font-size: 42px; }
+.practice-ux.active-session .stage .tempo span,
+.practice-ux.active-session .stage .tempo span strong { color: #edf0f3; font-size: 14px; }
+.practice-ux .cue-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 29px;
+  padding: 2px 8px;
+  background: #f4e7d0;
+  color: #643b08;
+  font-size: 14px;
+  line-height: 1.15;
+}
+.practice-ux #practiceCue { font-size: 20px; }
+.practice-ux #practiceProvisional { margin-inline-start: auto; white-space: nowrap; }
+.practice-ux .cue-strip[data-cue=ok] { background: #dfebe5; color: #244c3e; }
+.practice-ux .cue-strip[data-cue=late] { background: #e4eaf2; color: #224760; }
+.practice-ux.active-session #liveControls { padding-block: 2px; }
+.practice-ux.active-session #dockOptions { gap: 0; }
+.practice-ux .practice-finish { display: flex; gap: 6px; }
+.practice-ux #dockOptions .stop { flex: 1; color: #fff; background: #171c22; font-size: 17px; font-weight: 700; }
+.practice-ux .timeline { width: 100%; }
+.practice-ux .timeline output {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  font-size: 14px;
+}
+.practice-ux .playing-bar { background: rgba(191, 146, 44, .19); box-shadow: inset 0 -2px var(--brass); }
+.practice-ux .score-scroll { scrollbar-gutter: stable; }
+
+.practice-ux #liveSheet .sheet-head { z-index: 1; padding-block: 6px; }
+.practice-ux #liveSheet .sheet-body { padding-bottom: max(12px, var(--safe-b)); }
+.practice-ux #liveSheet .row,
+.practice-ux #liveSheet .btn { min-height: 44px; min-width: 44px; }
+.practice-ux #liveSheet :is(input[type=checkbox], summary) { min-height: 44px; min-width: 44px; }
+.practice-ux #liveSheet input[type=checkbox] { margin: 0; }
+.practice-ux #liveSheet .row input[type=range] { min-width: 80px; max-width: 48%; }
+.practice-ux #liveSheet .row :is(input, select) { max-width: 60%; }
+.practice-ux #liveSheet .lead-help { margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+.practice-ux #liveSheet details { margin: 0; border-bottom: 1px solid var(--line); }
+.practice-ux #liveSheet details .btn { margin-block: 3px; }
+.practice-ux #liveSheet .range-actions { display: grid; gap: 4px; margin-top: 6px; }
+.practice-ux #loopTools { margin: 0; }
+.practice-ux #rangeListen { flex: 1 0 100%; }
+.practice-ux .kit-now span { font-size: 14px; }
+
+@media (width < 760px) {
+  .practice-ux .appbar .wordmark { display: none; }
+  .practice-ux .appbar { min-height: 0; padding: 0; border: 0; }
+  body.practice-ux.active-session.has-tabs { padding-bottom: var(--safe-b); }
+  .practice-ux.active-session .practice-page { padding: 0; }
+  .practice-ux.active-session .score-scroll { border-radius: 0; }
+  .practice-ux.active-session #drumKit { padding: 0 4px 2px; margin-top: 2px; }
+  .practice-ux.active-session #kitArt svg { height: min(28vw, 13dvh); }
+  .practice-ux.active-session #kitArt .kit-label { display: none; }
+}
+
+/* The short, wide phone layout keeps the readout and controls beside the score. */
+@media (orientation: landscape) and (min-width: 760px) and (max-height: 480px) {
+  .practice-ux:not(.active-session) #dockOptions {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    align-items: center;
+  }
+  .practice-ux:not(.active-session) .start-actions {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    align-items: center;
+  }
+  .practice-ux #liveFileName { grid-column: 1 / -1; }
+
+  /* Put the navigation, score title and zoom control on one safe-area row. */
+  body.practice-ux.has-reference:not(.active-session) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 100px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  }
+  .practice-ux.has-reference:not(.active-session) :is(.practice-page, .practice-dashboard) { display: contents; }
+  .practice-ux.has-reference:not(.active-session) .appbar {
+    display: flex;
+    grid-area: 1 / 1;
+    padding: 0 4px;
+    border: 0;
+  }
+  .practice-ux.has-reference:not(.active-session) .appbar :is(.wordmark, .tabs svg) { display: none; }
+  .practice-ux.has-reference:not(.active-session) .tabs a { padding-inline: 7px; }
+  .practice-ux.has-reference:not(.active-session) .practice-head {
+    grid-area: 1 / 2;
+    min-height: 48px;
+    padding: 2px 4px;
+  }
+  .practice-ux.has-reference:not(.active-session) .score-tools {
+    position: fixed;
+    top: calc(var(--safe-t) + 2px);
+    right: calc(var(--safe-r) + 4px);
+  }
+  .practice-ux.has-reference:not(.active-session) .practice-feedback {
+    grid-area: 2 / 1 / 3 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding-inline: 4px;
+  }
+  .practice-ux.has-reference:not(.active-session) .practice-feedback > * { margin: 0; }
+  .practice-ux.has-reference:not(.active-session) .practice-feedback > :is(#liveError, #liveFinal) {
+    flex: 1 1 260px;
+    min-width: 0;
+    padding: 4px 8px;
+  }
+  .practice-ux.has-reference:not(.active-session) .score-frame { grid-area: 3 / 1 / 4 / -1; padding-inline: 4px; }
+  .practice-ux.has-reference:not(.active-session) #liveSilentResult {
+    grid-area: 4 / 1 / 5 / -1;
+    padding-inline: 4px;
+    line-height: 1.2;
+  }
+  .practice-ux.has-reference:not(.active-session) #liveControls {
+    grid-area: 5 / 1 / 6 / -1;
+    padding: 4px;
+  }
+  .practice-ux.has-reference:not(.active-session) #dockOptions {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+  .practice-ux.has-reference:not(.active-session) .practice-settings {
+    grid-template-columns: repeat(4, minmax(64px, max-content));
+    gap: 4px;
+  }
+  .practice-ux.has-reference:not(.active-session) :is(.start-actions, .secondary-actions) { display: flex; gap: 4px; }
+  .practice-ux.has-reference:not(.active-session) .start-actions > :is(.go, .secondary-actions),
+  .practice-ux.has-reference:not(.active-session) .secondary-actions > .btn { flex: 1 1 auto; }
+  .practice-ux.has-reference:not(.active-session) #dockOptions .btn {
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  .practice-ux.has-reference:not(.active-session) #dockOptions .go { min-height: 44px; font-size: 15px; }
+  .practice-ux.has-reference:not(.active-session) #liveFinal { margin: 0; line-height: 1.2; }
+}
+
+@media (orientation: landscape) and (min-width: 760px) {
+  body.practice-ux.active-session {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 27%);
+    grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto;
+    background: #171c22;
+  }
+  .practice-ux.active-session :is(.practice-page, .practice-dashboard) { display: contents; }
+  .practice-ux.active-session .score-frame {
+    grid-area: 1 / 1 / -1;
+    flex-direction: column;
+    padding: 4px;
+  }
+  .practice-ux.active-session .practice-head { grid-area: 1 / 2; min-height: 30px; padding-inline: 12px; }
+  .practice-ux.active-session .stage { display: contents; }
+  .practice-ux.active-session .stage .tempo { grid-area: 2 / 2; padding: 4px 12px 8px; text-align: left; }
+  .practice-ux.active-session .stage .tempo > strong { font-size: 54px; }
+  .practice-ux.active-session .count-label { grid-area: 4 / 2; padding: 9px 12px 2px; text-align: left; }
+  .practice-ux.active-session .count { grid-area: 5 / 2; padding: 4px 12px; }
+  .practice-ux.active-session .count-dots { justify-content: flex-start; }
+  .practice-ux.active-session .cue-strip { grid-area: 3 / 2; flex-wrap: wrap; padding-inline: 12px; }
+  .practice-ux.active-session .practice-feedback { grid-area: 6 / 2; min-width: 0; color: #edf0f3; overflow: auto; }
+  .practice-ux.active-session #liveControls { grid-area: 7 / 2; padding: 8px; background: transparent; }
+  .practice-ux.active-session #dockOptions .stop { background: var(--paper); color: var(--ink); }
+  .practice-ux.active-session #drumKit { width: 100%; }
+  .practice-ux.active-session #kitArt svg { height: min(95px, 24dvh); aspect-ratio: auto; }
+  .practice-ux.active-session #kitArt .kit-label { display: none; }
+  .practice-ux .timeline { display: grid; grid-template-columns: auto 1fr; gap: 2px 6px; padding-bottom: 4px; }
+  .practice-ux .timeline input { grid-column: 1 / -1; width: 100%; }
+  .practice-ux .timeline output { grid-column: 2; grid-row: 1; color: #edf0f3; }
+  .practice-ux .timeline #listenOptions { grid-column: 2; grid-row: 2; }
+  .practice-ux .timeline:has(#listenOptions:not([hidden])) { grid-template-columns: auto auto minmax(0,1fr); }
+  .practice-ux .timeline:has(#listenOptions:not([hidden])) output { grid-column: 3; }
+  .practice-ux .timeline:has(#listenOptions:not([hidden])) #listenOptions { grid-column: 2; grid-row: 1; }
+}
+
+@media (orientation: landscape) and (min-width: 760px) and (max-height: 480px) {
+  .practice-ux #liveSheet { width: min(740px, 100%); }
+  .practice-ux #rangePanel { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .practice-ux #rangePanel .range-mode { grid-column: 1 / -1; }
+  .practice-ux #rangePanel .range-actions { grid-column: 1; grid-row: 3; }
+  .practice-ux #repeatSettings { grid-column: 2; grid-row: 2 / 4; }
+}
+
+@media (orientation: landscape) and (min-width: 760px) and (max-height: 374px) {
+  .practice-ux.active-session .practice-head { min-height: 24px; }
+  .practice-ux.active-session .stage .tempo { padding-block: 2px; }
+  .practice-ux.active-session .stage .tempo > strong { font-size: 42px; }
+  .practice-ux.active-session .count-label { padding-block: 2px; }
+  .practice-ux.active-session .count { padding-block: 0; }
+  .practice-ux.active-session #liveControls { padding-block: 4px; }
+}
+
+@media (orientation: landscape) and (min-width: 760px) and (min-height: 481px) {
+  body.practice-ux.active-session {
+    grid-template-columns: minmax(0, 7fr) minmax(220px, 3fr);
+    grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto;
+  }
+  .practice-ux.active-session .score-frame { display: contents; }
+  .practice-ux.active-session .score-pane { grid-area: 1 / 1 / -1; padding: 4px; }
+  .practice-ux.active-session #drumKit {
+    grid-area: 7 / 2;
+    width: auto;
+    margin: 0 8px;
+  }
+  .practice-ux.active-session #kitArt svg { height: auto; aspect-ratio: 438 / 268; max-height: 32dvh; }
+  .practice-ux.active-session #kitArt .kit-label { display: revert; }
+  .practice-ux.active-session #liveControls { grid-area: 8 / 2; }
+}
+
+@media (min-width: 1000px) and (min-height: 600px) {
+  .practice-ux:not(.active-session) #liveControls { width: min(1120px, 100%); }
+  .practice-ux:not(.active-session) #dockOptions {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  }
+  .practice-ux:not(.active-session) .start-actions {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+  }
+  .practice-ux #liveFileName { grid-column: 1 / -1; }
+}

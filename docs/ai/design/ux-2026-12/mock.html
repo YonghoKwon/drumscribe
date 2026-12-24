@@ -1,0 +1,66 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>drumscribe 화면 시안</title>
+<style>
+.mk{--floor:#edeff2;--paper:#fff;--ink:#14171c;--soft:#5d6570;--line:#d3d8de;--brass:#d2a03a;--ok:#2f7d5c;--early:#a85a00;--late:#2c6db0;--bad:#b3261e;font:16px/1.4 Pretendard,-apple-system,"Malgun Gothic",sans-serif;display:flex;flex-wrap:wrap;gap:28px 24px;word-break:keep-all}
+.mk *{box-sizing:border-box;margin:0}.mk figure{width:393px}.mk figure.w{width:852px;max-width:100%}
+.mk figcaption{font-weight:700;margin:0 0 8px;color:var(--foreground,#171717)}
+.ph{width:393px;height:760px;background:var(--floor);color:var(--ink);border-radius:26px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line)}
+.ph.tall{height:852px}.ph.tall .hud{padding:9px 16px}.ph.tall .st{padding:7px 16px}.ph.tall .pad{padding:7px 16px}.w .ph{width:852px;height:393px}
+.pad{padding:14px 16px}.row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}
+.mk h2{font-size:21px;line-height:1.3;letter-spacing:-.02em}.mk h3{font-size:15px}.s{color:var(--soft);font-size:14px}
+.b{min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.go{background:var(--brass);border:0;font-size:19px;font-weight:700;min-height:60px;width:100%}.dark{background:var(--ink);color:#fff;border:0}
+.f1{flex:1}.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sc{flex:1;min-height:0;background:#fff;overflow:hidden;position:relative;border-block:1px solid var(--line)}.sc img{width:100%;display:block}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border-top:1px solid var(--line);text-align:center;padding:10px 0 14px;font-size:13px;color:var(--soft)}.tabs b{color:var(--ink);border-bottom:3px solid var(--brass);justify-self:center;padding-bottom:3px}
+.set .b{flex:1;flex-direction:column;gap:2px;padding:8px 4px;min-height:58px;font-size:17px}.set small{font-size:13px;font-weight:500;color:var(--soft)}
+.hud{background:var(--ink);color:#fff;padding:12px 16px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px}
+.hud .bar{font-size:30px;font-weight:800;line-height:1}.hud .bpm{font-size:46px;font-weight:800;line-height:.95;letter-spacing:-.03em;text-align:right}.hud small{display:block;font-size:14px;font-weight:500;color:#c4c8ce;letter-spacing:0;margin-top:4px}
+.dots{display:flex;gap:8px;justify-content:center}.dots i{width:22px;height:22px;border-radius:50%;background:#3a424d}.dots .on{background:var(--brass);transform:scale(1.25)}
+.st{font-size:20px;font-weight:700;padding:9px 16px;background:#f6e6cf;color:#6e3a00;display:flex;justify-content:space-between}.st span{font-size:14px;font-weight:500}
+.cur{position:absolute;background:rgba(210,160,58,.2);border-bottom:4px solid var(--brass);border-radius:4px}
+.strip{display:grid;grid-template-columns:repeat(16,1fr);gap:4px}.strip i{height:26px;border-radius:5px;background:#cfe3d9;font-size:12px;font-weight:700;line-height:26px;font-style:normal;text-align:center;color:#1d5a40}.strip .e{background:#f3d3a6;color:#6e3a00}.strip .m{background:#f2c3be;color:#8a1b14}.strip .x{background:repeating-linear-gradient(45deg,#e4e7eb 0 4px,#d3d8de 4px 8px)}
+.num{font-size:30px;font-weight:800;line-height:1.1}.tag{font-size:13px;font-weight:600;border-radius:99px;padding:3px 9px;background:#e2e5e9}.tag.k{background:#cfe3d9;color:#1d5a40}.tag.w1{background:#f6e6cf;color:#6e3a00}
+.stack{display:grid;gap:10px;align-content:start}.g{display:grid;grid-template-columns:58px repeat(16,44px);gap:3px;overflow:hidden;font-size:13px;align-items:center}.g i{height:44px;border-radius:5px;background:#fff;border:1px solid var(--line)}.g span{position:sticky;left:0}.g .h{background:var(--brass);border-color:var(--brass)}
+</style>
+<div class="mk">
+<figure><figcaption>1. 연습 준비</figcaption><div class="ph">
+ <div class="pad row sp"><div><h2>시험 악보</h2><p class="s">PDF 악보 · 32마디</p></div><button class="b">악보 바꾸기</button></div>
+ <div class="sc"><img src="score-phone.png" alt="악보"></div>
+ <div class="pad stack"><div class="row set"><button class="b">100<small>BPM</small></button><button class="b">전체<small>연습 구간</small></button><button class="b">1마디<small>준비 박</small></button><button class="b" aria-label="더 보기">⋯<small>더 보기</small></button></div>
+ <button class="b go">마이크로 연습 시작</button>
+ <div class="row"><button class="b f1">악보 듣기</button><button class="b f1">녹음 파일로 점검</button></div></div>
+ <div class="tabs"><span>채보</span><span>악보</span><b>연주 점검</b><span>박자 점검</span></div></div></figure>
+<figure><figcaption>2. 연습 중 (드럼 그림 끔)</figcaption><div class="ph tall">
+ <div class="hud"><div class="bar">3<small>마디</small></div><div class="dots"><i></i><i class="on"></i><i></i><i></i></div><div class="bpm">104<small>악보 100 BPM</small></div></div>
+ <div class="st">▲ 조금 빨라요 <span>시험 악보 · 참고용</span></div>
+ <div class="sc"><img src="score-phone.png" alt="악보"><div class="cur" style="left:61%;top:112px;width:31%;height:88px"></div></div>
+ <div class="pad row"><button class="b f1 dark" style="min-height:60px;font-size:19px">끝내고 결과 보기</button><button class="b" style="min-height:60px">드럼</button></div></div></figure>
+<figure><figcaption>3. 결과와 다시 연습</figcaption><div class="ph">
+ <div class="pad stack" style="flex:1"><p class="s">시험 악보 · 1~32마디 · 100 BPM</p><h2>대체로 잘 맞았어요.<br>13~14마디에서 빨라졌어요.</h2>
+ <div class="row"><div class="card f1"><p class="num">91%</p><p class="s">박자에 맞음</p></div><div class="card f1"><p class="num">▲ 14</p><p class="s">빠름</p></div><div class="card f1"><p class="num">○ 6</p><p class="s">안 침</p></div></div>
+ <div class="card stack"><h3>마디별 결과</h3><div class="strip" id="st"></div><p class="s">▲ 빠름 · ○ 안 침 · 빗금은 판단하기 어려움</p></div>
+ <div class="card row sp"><div><h3>13~14마디</h3><p class="s">필인에서 평균 32ms 빠름</p></div><button class="b">듣기</button></div>
+ <div class="card row sp"><div><h3>25마디</h3><p class="s">킥 3개를 못 들었어요</p></div><button class="b">듣기</button></div></div>
+ <div class="pad stack"><button class="b go">13~14마디 느리게 반복</button><div class="row"><button class="b f1">처음부터 다시</button><button class="b f1">자세히</button></div></div></div></figure>
+<figure><figcaption>4. 내 악보</figcaption><div class="ph">
+ <div class="pad stack" style="flex:1"><div class="row sp"><h2>내 악보</h2><button class="b" style="background:var(--brass);border:0">PDF 가져오기</button></div>
+ <div class="card stack"><div class="row sp"><h3>시험 악보</h3><span class="tag k">연습 가능</span></div><p class="s">PDF · 32마디 · 100 BPM<br>어제 91% · 지난번보다 4%p 올랐어요</p><div class="row"><button class="b f1 dark">연습</button><button class="b">⋯</button></div></div>
+ <div class="card stack"><div class="row sp"><h3>둘째 악보</h3><span class="tag w1">3마디 확인 필요</span></div><p class="s">PDF · 108마디 · 128 BPM</p><div class="row"><button class="b f1">이어서 확인</button><button class="b">⋯</button></div></div>
+ <div class="card stack"><div class="row sp"><h3>합주 녹음</h3><span class="tag">채보 초안</span></div><p class="s">녹음에서 만듦 · 84마디 · 아직 연습 안 함</p><div class="row"><button class="b f1">연습</button><button class="b">⋯</button></div></div></div>
+ <div class="tabs"><span>채보</span><b>악보</b><span>연주 점검</span><span>박자 점검</span></div></div></figure>
+<figure><figcaption>5. PDF 확인</figcaption><div class="ph">
+ <div class="pad row sp"><div><h2>17마디</h2><p class="s">확인할 마디 3개 중 1번째</p></div><button class="b">닫기</button></div>
+ <p class="s" style="padding:0 16px 8px;color:var(--early);font-weight:600">길이가 맞지 않아요. 원본과 비교해 주세요.</p>
+ <div class="sc" style="flex:none;height:142px"><p class="s" style="padding:4px 16px">PDF 원본</p><img src="score-phone.png" alt="원본" style="margin-top:-4px"></div>
+ <div class="sc" style="flex:none;height:142px"><p class="s" style="padding:4px 16px">읽은 악보</p><img src="score-phone.png" alt="읽은 악보" style="margin-top:-4px"></div>
+ <div class="pad stack" style="flex:1"><div class="g" id="gr"></div><button class="b">전체 악기 보기</button></div>
+ <div class="pad"><button class="b go">저장하고 다음 확인</button></div></div></figure>
+<figure class="w"><figcaption>6. 연습 중, 아이폰 가로</figcaption><div class="ph" style="flex-direction:row">
+ <div style="flex:1;background:#fff;position:relative;display:flex;align-items:center;overflow:hidden"><img src="score-wide.png" alt="악보" style="width:100%"><div class="cur" style="left:61.5%;top:24%;width:19%;height:25%"></div></div>
+ <div style="width:196px;background:var(--ink);color:#fff;padding:18px 16px;display:flex;flex-direction:column;gap:14px;justify-content:space-between"><div><p style="font-size:60px;font-weight:800;line-height:.9">104</p><p style="font-size:14px;color:#c4c8ce;margin-top:6px">시험 악보 · 100 BPM</p></div><p style="font-size:20px;font-weight:700;color:#f3c481">▲ 조금 빨라요</p><div class="row"><b style="font-size:28px">3마디</b></div><div class="dots" style="justify-content:start"><i></i><i class="on"></i><i></i><i></i></div><button class="b" style="border:0">끝내기</button></div></div></figure>
+</div>
+<script>
+const m={5:'e',13:'e',14:'e',25:'m',29:'x',30:'x'},g={e:'▲',m:'○',x:'',undefined:''};
+st.innerHTML=Array.from({length:32},(_,i)=>`<i class="${m[i+1]||''}">${g[m[i+1]]}</i>`).join('');
+gr.innerHTML=[['하이햇','1010101010101010'],['스네어','0000100000001000'],['킥','1000000010000000']].map(([n,p])=>`<span>${n}</span>`+[...p].map(c=>`<i class="${c==='1'?'h':''}"></i>`).join('')).join('');
+</script></html>

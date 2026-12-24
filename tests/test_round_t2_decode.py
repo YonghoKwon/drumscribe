@@ -10,10 +10,12 @@ import torch
 from backend.app import runtime
 from backend.app.pipeline import adt_decode
 from backend.app.pipeline.transcribe import model, normalize_peak
+from required_assets import require_transcriber
 
 
 @pytest.fixture(scope='module')
 def public_audio():
+    require_transcriber()
     manifest = json.loads((runtime.ROOT / 'evaluation/datasets/drums_only.json').read_bytes())
     audio = Path(manifest['tracks'][0]['audio'])
     source = next((base / audio for base in (runtime.ROOT, runtime.ROOT.parent / 'drumscribe')

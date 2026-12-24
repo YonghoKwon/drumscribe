@@ -1,4 +1,5 @@
 from backend.app import runtime
+from backend.app.state import ACTIVE, JOB_STATUSES, read_record, records
 from backend.app.notation.score import write_score
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -17,6 +18,8 @@ LOCK = threading.RLock()
 EXECUTOR = None
 MAX_PENDING = 4
 PENDING = set()
+FIELDS = {'id': str, 'status': str}
+PRACTICE_FIELDS = {**FIELDS, 'job_id': str}
 
 
 class QueueFull(Exception):
@@ -41,7 +44,7 @@ def write_json(path, value):
 
 def read(job_id):
     with LOCK:
-        return json.loads((folder(job_id)/'state.json').read_text(encoding='utf-8'))
+        return read_record(folder(job_id)/'state.json', FIELDS, statuses=JOB_STATUSES)
 
 
 def update(job_id, **values):
@@ -55,11 +58,11 @@ def update(job_id, **values):
 def start():
     global EXECUTOR
     # Interrupted work is never presented as still running after a restart.
-    for state_path in [*JOBS.glob('*/state.json'), *JOBS.glob('*/practice/*/state.json')]:
-        state = json.loads(state_path.read_text(encoding='utf-8'))
-        if state['status'] in ('uploading','queued','running'):
-            state.update(status='failed',error='Server restarted before this job finished. Upload again.',updated_at=now())
-            write_json(state_path,state)
+    for pattern, fields in (('*/state.json', FIELDS), ('*/practice/*/state.json', PRACTICE_FIELDS)):
+        for state_path, state in records(JOBS.glob(pattern), fields, statuses=JOB_STATUSES):
+            if state['status'] in ACTIVE:
+                state.update(status='failed',error='Server restarted before this job finished. Upload again.',updated_at=now())
+                write_json(state_path,state)
     EXECUTOR = ThreadPoolExecutor(max_workers=1,thread_name_prefix='drumscribe')
 
 

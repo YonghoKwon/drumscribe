@@ -337,8 +337,8 @@ $('monitorScore').onchange=()=>{$('monitorWarning').hidden=!$('monitorScore').ch
 }
 let runOptions,cycle=0,cycleReports=[];
 let displayBase=0,displayLeadTicks=0,measureGeometry=[];
-let reference,scoreData,xmlDocument,renderer,geometry=[],barStarts=[],selectedFile,ctx,source,node,mute,micStream,recorder,recordChunks=[],inputFile;
-let running=false,follower,runToken=0,frame,timer,startAt=0,uploading=false,recordDone,resolveRecord;
+let reference,scoreData,xmlDocument,renderer,geometry=[],barStarts=[],selectedFile,ctx,source,node,mute,micStream,inputFile;
+let running=false,follower,runToken=0,frame,timer,startAt=0,uploading=false;
 let markRevision=-1,pendingPaint=[],visibleNotes=new Map(),lastLost=false;
 const calibrationGroup=$('calibrationGroup');
 const calibration=attachCalibration(sheet,()=>running||transition);
@@ -369,18 +369,73 @@ async function keepAwake(){
 async function closeAudio(){
   const audio=ctx;
   ctx=null;
-  captureRun?.events.abort();
   captureRun=null;
   releaseWake();
   if(!calibration.busy)forPlayback();
   if(audio&&audio.state!=='closed')await audio.close();
 }
+async function startRecorder(run){
+  const signal=run.events.signal;
+  signal.throwIfAborted();
+  const recorder=new MediaRecorder(micStream),chunks=[];
+  run.recorder=recorder;
+  recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
+  run.done=new Promise(resolve=>{
+    recorder.onstop=()=>{
+      const type=recorder.mimeType;
+      resolve(new File(chunks,`practice.${type.includes('mp4')?'m4a':'webm'}`,{type}));
+    };
+  });
+  await new Promise((resolve,reject)=>{
+    const listeners=new AbortController(),options={signal:listeners.signal};
+    const settle=error=>{
+      clearTimeout(deadline);
+      listeners.abort();
+      signal.removeEventListener('abort',abort);
+      if(error)reject(error);else resolve();
+    };
+    const abort=()=>settle(signal.reason);
+    const deadline=setTimeout(()=>settle(new Error('녹음을 시작하지 못했어요. 마이크를 확인하고 다시 시도해 주세요.')),3000);
+    signal.addEventListener('abort',abort,{once:true});
+    recorder.addEventListener('start',()=>{
+      if(micStream.getAudioTracks().some(track=>track.readyState==='ended')){
+        interrupted('녹음 전에 마이크 연결이 끊겼어요. 다시 연결해 주세요.');
+        return;
+      }
+      run.recordedAt=performance.now();
+      settle();
+    },options);
+    recorder.addEventListener('error',event=>settle(event.error||new Error('녹음을 시작하지 못했어요.')),options);
+    recorder.addEventListener('stop',()=>settle(new Error('녹음 전에 마이크 연결이 끊겼어요. 다시 연결해 주세요.')),options);
+    try{recorder.start();}catch(error){settle(error);}
+  });
+}
 async function stopRecorder(save){
+  const run=captureRun,recorder=run?.recorder;
   if(!recorder)return;
-  if(recorder.state!=='inactive')recorder.stop();
-  await recordDone;
-  recorder=null;
-  if(save)offerRecording(inputFile);
+  let timeout;
+  try{
+    if(recorder.state!=='inactive'){
+      try{recorder.stop();}catch{/* The recorder or its track may already have stopped. */}
+    }
+    // An attempt with no start event may never emit stop either.
+    if(run.recordedAt==null)return;
+    const file=await Promise.race([run.done,new Promise(resolve=>{timeout=setTimeout(()=>resolve(null),3000);})]);
+    inputFile=file;
+    if(save)offerRecording(file);
+  }finally{
+    clearTimeout(timeout);
+    recorder.ondataavailable=null;
+    recorder.onstop=null;
+  }
+}
+async function stopCapture(save){
+  captureRun?.events.abort();
+  try{await stopRecorder(save);}
+  finally{
+    micStream?.getTracks().forEach(track=>track.stop());
+    micStream=null;
+  }
 }
 function resetRecording(){
   if(lastRecordingUrl)URL.revokeObjectURL(lastRecordingUrl);
@@ -397,22 +452,29 @@ function offerRecording(file){
 function interrupted(reason){
   if(!captureRun||captureRun.reason||finishing)return;
   captureRun.reason=reason;
-  $('practiceEnded').textContent=reason;
-  if(running)void action(()=>finish(false));
-  else captureRun.events.abort();
+  if(running){
+    $('practiceEnded').textContent=reason;
+    void action(()=>finish(false));
+  }else captureRun.events.abort(new Error(reason));
 }
 function watchCapture(){
   const events=new AbortController(),options={signal:events.signal};
   captureRun={events};
-  const lostMic=()=>interrupted('마이크가 끊겨서 여기까지 녹음했어요.');
-  for(const track of micStream.getAudioTracks())track.addEventListener('ended',lostMic,options);
+  const lostMic=()=>interrupted(captureRun.recordedAt==null?
+    '녹음 전에 마이크 연결이 끊겼어요. 다시 연결해 주세요.':'마이크가 끊겨서 여기까지 녹음했어요.');
+  const tracks=micStream.getAudioTracks();
+  for(const track of tracks)track.addEventListener('ended',lostMic,options);
   const audio=ctx;
   audio.addEventListener('statechange',()=>{if(running&&audio.state!=='running')lostMic();},options);
-  if(document.hidden)interrupted('화면이 꺼져서 여기까지 녹음했어요.');
-  else if(micStream.getAudioTracks().some(track=>track.readyState==='ended'))lostMic();
+  if(document.hidden)noteHiddenCapture();
+  else if(!tracks.length||tracks.some(track=>track.readyState==='ended'))lostMic();
+}
+function noteHiddenCapture(){
+  interrupted(captureRun?.recordedAt==null?
+    '화면이 가려져서 녹음을 시작하지 못했어요. 다시 시도해 주세요.':'화면이 꺼져서 여기까지 녹음했어요.');
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)interrupted('화면이 꺼져서 여기까지 녹음했어요.');
+  if(document.hidden)noteHiddenCapture();
   else if(running)void keepAwake();
 });
 // Explicit telemetry for headless latency measurement; no server round-trip.
@@ -629,19 +691,16 @@ async function begin(microphone,continuation=false,seek=null){
   if(running||uploading||finishing)return;
   try{await beginRun(microphone,continuation,seek);}
   catch(e){
+    const reason=captureRun?.reason;
     if(running)await finish(false);
     else {
-      const reason=captureRun?.reason;
-      captureRun?.events.abort();
-      if(captureRun)await stopRecorder(!!reason);
-      else recorder=null;
-      micStream?.getTracks().forEach(track=>track.stop());
-      micStream=null;
-      await closeAudio();
-      busy(false);
-      if(reason)return;
+      try{await stopCapture(!!reason);}
+      finally{
+        try{await closeAudio();}
+        finally{busy(false);}
+      }
     }
-    throw e;
+    throw reason?new Error(reason):e;
   }
 }
 async function beginRun(microphone,continuation,seek){
@@ -662,15 +721,20 @@ async function beginRun(microphone,continuation,seek){
   if(!Number.isFinite(step)||step<0||step>40||!Number.isFinite(pass)||pass<0||pass>1||!Number.isFinite(percent)||percent<50||percent>120)throw new Error('반복 빠르기·통과 기준을 확인해 주세요');
   const lead=Number($('liveLead').value);
   if(!Number.isInteger(lead)||lead<0||lead>4)throw new Error('준비 마디는 0~4개로 골라 주세요');
-  recorder=null;micStream=null;
   runOptions={loop,microphone,measure,end,step,pass};
+  const detailOptions={start_bar:measure,end_bar:end,revision:reference.revision};
+  runOptions.detail=detailOptions;
+  if(!microphone&&(mapped||manualFile))Object.assign(detailOptions,{start_seconds:offset,start_bpm:bpm});
   await openAudio(microphone);await ctx.audioWorklet.addModule('/live-worklet.mjs?v=round-b1');
   node=new AudioWorkletNode(ctx,'drum-onsets');mute=ctx.createGain();mute.gain.value=0;node.connect(mute).connect(ctx.destination);
   inputFile=selectedFile;runToken++;const token=runToken;lastLost=false;$('liveRecovery').textContent='';window.liveTelemetry={paintEvents:[],onsets:[],trackerEvents:[],audioStarted:null,finished:false,sampleRate:ctx.sampleRate};
-  if(microphone){micStream=await navigator.mediaDevices.getUserMedia(calibration.constraints());source=ctx.createMediaStreamSource(micStream);await calibration.configure(node,micStream,ctx);
-    recorder=new MediaRecorder(micStream);recordChunks=[];recordDone=new Promise(resolve=>resolveRecord=resolve);
-    recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data);};recorder.onstop=()=>{const type=recorder.mimeType;inputFile=new File(recordChunks,`practice.${type.includes('mp4')?'m4a':'webm'}`,{type});resolveRecord();};recorder.start();
+  if(microphone){
+    micStream=await navigator.mediaDevices.getUserMedia(calibration.constraints());
     watchCapture();
+    captureRun.events.signal.throwIfAborted();
+    source=ctx.createMediaStreamSource(micStream);
+    await calibration.configure(node,micStream,ctx);
+    await startRecorder(captureRun);
   }else{
     const decoded=decodedFile??=await ctx.decodeAudioData(await selectedFile.arrayBuffer());if(offset>=decoded.duration)throw new Error('파일 시작 위치가 녹음 길이를 벗어났어요');source=ctx.createBufferSource();source.buffer=decoded;
   }
@@ -680,9 +744,14 @@ async function beginRun(microphone,continuation,seek){
   // Anchor the count-in after Safari has resumed the microphone's audio clock.
   await resumeAudio(ctx,captureRun?.events.signal);
   const count=true,countSeconds=seek===null?lead*barStarts[measure-1].length/4*60/bpm:0;
-  fileAt=ctx.currentTime+.2+countSeconds;
+  const clockNow=ctx.currentTime;
+  fileAt=clockNow+.2+countSeconds;
   fileStart=seek??offset;
   startAt=fileAt-(fileStart-offset);
+  // The recorder can keep capturing while the AudioContext clock is suspended.
+  if(microphone)Object.assign(detailOptions,{
+    start_seconds:(performance.now()-captureRun.recordedAt)/1000+startAt-clockNow,start_bpm:bpm
+  });
   beatPlan=makePlan(measure,runOptions.end,bpm,startAt,lead,training,mapped);
   soundPlan(measure,runOptions.end,play);
   const endTick=barStarts[runOptions.end-1].tick+barStarts[runOptions.end-1].length;
@@ -729,7 +798,7 @@ async function beginRun(microphone,continuation,seek){
   lapDeadline=startAt+seconds;
   $('liveLoopStatus').textContent=loop?`${cycle+1}회차 · ${bpm} BPM · ${measure}~${end}마디`:'';
 }
-async function detail(file,job,revision,playedBpm){
+async function detail(file,job,revision,playedBpm,options){
   const current=()=>revision===referenceRevision;
   if(current()){
     uploading=true;
@@ -738,6 +807,7 @@ async function detail(file,job,revision,playedBpm){
   }
   const data=new FormData();
   data.append('file',file);
+  for(const [key,value] of Object.entries(options))if(value!=null)data.append(key,value);
   try {const started=await request(`/api/jobs/${job}/practice`,{method:'POST',body:data});
     while(current()){
       const state=await request(started.status_url);
@@ -761,14 +831,13 @@ async function finish(submit,repeat=false){
   if(!running)return;
   if(listening){await stopListening();return;}
   running=false;finishing=true;runToken++;clearInterval(timer);cancelAnimationFrame(frame);clickScheduler?.stop();
-  captureRun?.events.abort();releaseWake();
+  releaseWake();
   try{source?.stop?.();}catch{}source?.disconnect();node?.port.postMessage({type:'stop'});node?.disconnect();mute?.disconnect();
-  await stopRecorder(!repeat);
-  micStream?.getTracks().forEach(t=>t.stop());
-  micStream=null;
+  await stopCapture(!repeat);
   highlightNotes(null);kitView.off();accept(follower.advance(ctx.currentTime+.25));drawMarks();window.liveTelemetry.finished=true;
   const playedBpm=displayTempo.value;window.liveTelemetry.finalBpm=playedBpm;
   const finishedRevision=referenceRevision, finishedJob=reference.id, finishedFile=inputFile;
+  const finishedOptions=runOptions.detail;
   const summary=beatClock.summary(),silent=silenceSummary(beatClock,beatPlan);
   try{
     await closeAudio();
@@ -797,7 +866,7 @@ async function finish(submit,repeat=false){
     }
     await begin(runOptions.microphone,true);return;
   }
-  if(submit&&$('liveDetailed').checked&&finishedFile)void detail(finishedFile,finishedJob,finishedRevision,playedBpm);
+  if(submit&&$('liveDetailed').checked&&finishedFile)void detail(finishedFile,finishedJob,finishedRevision,playedBpm,finishedOptions);
 }
 async function listen(seek=null,startPaused=false){
   if(running||uploading||finishing||!reference)return;
@@ -1012,7 +1081,7 @@ $('liveZoom').onchange=()=>{renderLayout();drawMarks();};
 window.addEventListener('resize',()=>{const w=document.documentElement.clientWidth;if(Math.abs(w-(window.__liveLayoutWidth??0))<2)return;window.__liveLayoutWidth=w;if(renderer){renderLayout();drawMarks(follower?.snapshot(ctx?.currentTime||0).tick);}});
 window.addEventListener('pagehide',()=>{
   alignmentRequest?.abort();
-  if(captureRun)interrupted('화면이 꺼져서 여기까지 녹음했어요.');
+  if(captureRun)noteHiddenCapture();
   else if(running)void finish(false);
   releaseWake();
 });

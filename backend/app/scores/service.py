@@ -7,17 +7,19 @@ import shutil
 import uuid
 from backend.app import runtime
 from backend.app.jobs import service as jobs
+from backend.app.practice import service as practice
+from backend.app.state import ACTIVE, SCORE_STATUSES, read_record, records
 from backend.app.scores.importer import read_pdf, events, answer_mapping, bar_ticks
 from backend.app.scores.notation import write_score
 from backend.app.scores.tempo import practice_bpm
 
 SCORES=runtime.VAR/'scores'
+FIELDS={'id':str,'status':str,'updated_at':str,'revision':int}
 
 
 def recover():
-    for path in SCORES.glob('*/state.json'):
-        state=json.loads(path.read_text(encoding='utf-8'))
-        if state['status'] in ('uploading','queued','running'):
+    for path,state in records(SCORES.glob('*/state.json'),FIELDS,statuses=SCORE_STATUSES):
+        if state['status'] in ACTIVE:
             state.update(status='failed',error='서버가 다시 시작됐어요. PDF를 다시 올려 주세요')
             jobs.write_json(path,state)
 
@@ -28,7 +30,7 @@ def folder(score_id):
 
 
 def read(score_id):
-    with jobs.LOCK:return json.loads((folder(score_id)/'state.json').read_text(encoding='utf-8'))
+    with jobs.LOCK:return read_record(folder(score_id)/'state.json',FIELDS,statuses=SCORE_STATUSES)
 
 
 def score(score_id,revision=None):
@@ -163,10 +165,10 @@ def confirm(score_id,revision):
 def delete(score_id):
     with jobs.LOCK:
         state=read(score_id)
-        if state['status'] in ('uploading','running','queued'):raise ValueError('가져오기가 끝난 뒤 삭제해 주세요')
+        if state['status'] in ACTIVE:raise ValueError('가져오기가 끝난 뒤 삭제해 주세요')
         for job_id in state.get('backing_jobs',[]):
-            root=jobs.folder(job_id)
-            for path in root.glob('practice/*/state.json'):
-                if json.loads(path.read_text(encoding='utf-8'))['status'] in ('uploading','running','queued'):raise ValueError('연주 점검이 끝난 뒤 삭제해 주세요')
+            try:jobs.read(job_id)
+            except FileNotFoundError as exc:raise ValueError('읽을 수 없는 기준 악보가 있어 삭제할 수 없어요') from exc
+            practice.ensure_deletable(jobs.folder(job_id))
         for job_id in state.get('backing_jobs',[]):shutil.rmtree(jobs.folder(job_id))
         shutil.rmtree(folder(score_id))

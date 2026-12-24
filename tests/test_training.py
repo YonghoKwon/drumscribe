@@ -4,10 +4,16 @@ import pretty_midi
 import pytest
 from backend.app.notation.instruments import ADT_PITCH, EGMD_PITCH
 from training.data import midi_events, tokens_for, tokenizer
-from training.common import ROOT, read
+from training.common import ROOT, SOURCE, read
+from required_assets import require_asset
 
 
-def test_roland_training_roundtrip_agrees_with_evaluation(tmp_path):
+@pytest.fixture
+def tokenizer_source():
+    require_asset(SOURCE / 'modules/midi_tokenizer.py')
+
+
+def test_roland_training_roundtrip_agrees_with_evaluation(tmp_path, tokenizer_source):
     midi=pretty_midi.PrettyMIDI();drums=pretty_midi.Instrument(0,is_drum=True)
     for i,pitch in enumerate(EGMD_PITCH):
         drums.notes.append(pretty_midi.Note(velocity=1+i*5,pitch=pitch,start=.05+i*.1,end=.09+i*.1))
@@ -24,7 +30,7 @@ def test_roland_training_roundtrip_agrees_with_evaluation(tmp_path):
         assert int(velocity)==note.velocity  # weak hits retained, including velocity 1
 
 
-def test_training_boundary_no_duplicate_or_lost_hits():
+def test_training_boundary_no_duplicate_or_lost_hits(tokenizer_source):
     events=[dict(onset=t,offset=t+.1,pitch=36,velocity=12) for t in (0,2.559,2.56,5.119)]
     tok=tokenizer()
     pieces=[tok.decode(tokens_for(events,s)).tolist() for s in (0,2.56)]
@@ -54,7 +60,7 @@ def test_undocumented_pitch_fails_closed_without_dropping_notes(tmp_path):
     with pytest.raises(KeyError):midi_events(path)
 
 
-def test_complete_clean_chunks_preserve_weak_hits_and_reject_contaminated_guard(tmp_path,monkeypatch):
+def test_complete_clean_chunks_preserve_weak_hits_and_reject_contaminated_guard(tmp_path,monkeypatch,tokenizer_source):
     from training import data
     midi=pretty_midi.PrettyMIDI();drums=pretty_midi.Instrument(0,is_drum=True)
     drums.notes=[pretty_midi.Note(1,36,.1,.2),pretty_midi.Note(80,54,2.6,2.7),pretty_midi.Note(12,46,8.,8.1)]

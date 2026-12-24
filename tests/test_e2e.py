@@ -8,7 +8,7 @@ import pytest
 from backend.app import runtime
 from backend.app.jobs import service
 from backend.app.notation.score import measure_errors
-from required_assets import require_asset
+from required_assets import require_asset, require_transcriber
 
 
 def wait_for_job(client, job_id):
@@ -32,12 +32,7 @@ def test_real_upload_to_musicxml_and_rescore_without_retranscription(client,tmp_
     item = next(x for x in manifest['tracks'] if x.get('duration_metadata',x.get('duration',0))>=10)
     source = runtime.ROOT/item['audio']
     require_asset(source)
-    from backend.app.pipeline.checkpoints import effective_config
-    config = json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
-    checkpoint = runtime.ROOT / effective_config(config)[1]['path']
-    for name in ('model.safetensors', 'config.json', 'adt_config.yaml'):
-        require_asset(checkpoint / name)
-    require_asset(runtime.VAR / 'models/adt-str-source/adt_transcriber.py')
+    require_transcriber()
     if mode=='band':
         encoded = tmp_path/'band.mp3'
         subprocess.run([str(runtime.BIN/'ffmpeg.exe'),'-nostdin','-loglevel','error','-y','-i',str(source),'-c:a','libmp3lame','-b:a','192k',str(encoded)],check=True)

@@ -11,6 +11,7 @@ from backend.app.notation.midi import score_midi
 from pydantic import BaseModel, Field, ConfigDict
 from backend.app.jobs import service
 from backend.app.practice import service as practice
+from backend.app.practice.log import PracticeMetadata
 
 router = APIRouter(prefix='/api')
 MAX_BYTES = 128*1024*1024
@@ -198,7 +199,9 @@ async def practice_upload(job_id: str, request: Request, file: UploadFile=File(.
                           end_bar: int | None = Form(None, ge=1),
                           start_seconds: float | None = Form(None, ge=0, allow_inf_nan=False),
                           start_bpm: float | None = Form(None, ge=20, le=400, allow_inf_nan=False),
-                          revision: int | None = Form(None, ge=0)):
+                          revision: int | None = Form(None, ge=0),
+                          request_id: str | None = Form(None),
+                          log: str | None = Form(None)):
     try:
         state = state_or_404(job_id)
         if state['status']!='done':
@@ -207,16 +210,30 @@ async def practice_upload(job_id: str, request: Request, file: UploadFile=File(.
         if extension not in EXTENSIONS:
             raise HTTPException(415,'Unsupported audio extension')
         form = await request.form()
+        if 'request_id' in form and (request_id is None or not re.fullmatch('[0-9a-fA-F]{32}', request_id)):
+            raise HTTPException(422, '점검 번호를 확인해 주세요')
+        metadata = None
+        if 'log' in form:
+            try:
+                if log is None or len(log.encode('utf-8')) > 1024:
+                    raise ValueError('Practice log size')
+                metadata = PracticeMetadata.model_validate_json(log).model_dump()
+            except ValueError as exc:
+                raise HTTPException(422, '연습 기록 입력값을 확인해 주세요') from exc
         options = dict(start_bar=start_bar, end_bar=end_bar, start_seconds=start_seconds,
                        start_bpm=start_bpm, revision=revision)
         if any(key in form and value is None for key, value in options.items()):
             raise HTTPException(422, '빈 연습 조건을 확인해 주세요')
         try:
-            practice_id, destination = practice.create(job_id, extension, **options)
+            practice_id, destination = practice.create(job_id, extension,
+                                                       request_id=request_id.lower() if request_id else None,
+                                                       metadata=metadata, **options)
         except service.QueueFull as exc:
             raise HTTPException(429, str(exc), headers={'Retry-After': '10'})
         except practice.RevisionChanged as exc:
             raise HTTPException(409, str(exc))
+        except practice.UploadNotAccepted as exc:
+            raise HTTPException(409, str(exc)) from exc
         except FileNotFoundError:
             raise HTTPException(404, 'Score not found')
         except ValueError as exc:
@@ -225,6 +242,9 @@ async def practice_upload(job_id: str, request: Request, file: UploadFile=File(.
         await file.close()
         raise
     try:
+        accepted = {'id': practice_id, 'status_url': f'/api/jobs/{job_id}/practice/{practice_id}'}
+        if destination is None:
+            return accepted
         length = 0
         with destination.open('wb') as output:
             while data := await file.read(1024*1024):
@@ -235,11 +255,11 @@ async def practice_upload(job_id: str, request: Request, file: UploadFile=File(.
         if length==0:
             raise HTTPException(422,'File is empty')
         practice.submit(job_id,practice_id,destination)
-        return {'id':practice_id,'status_url':f'/api/jobs/{job_id}/practice/{practice_id}'}
+        return accepted
     except BaseException:
         destination.unlink(missing_ok=True)
         practice.update(job_id,practice_id,status='failed',error='Upload was not accepted')
-        service.release(practice_id)
+        service.release(destination.parent)
         raise
     finally:
         await file.close()

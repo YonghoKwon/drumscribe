@@ -1,7 +1,10 @@
 """Practice runs live under jobs/{job_id}/practice/{pid}/ and share the job queue."""
 from backend.app.jobs import service as jobs
+from backend.app.practice import log
+from backend.app.practice.report import build_report
 from backend.app.state import ACTIVE, JOB_STATUSES, read_record
 import json
+import logging
 import re
 import uuid
 
@@ -10,6 +13,10 @@ RANGE_FIELDS = ('start_bar', 'end_bar', 'start_seconds', 'start_bpm')
 
 
 class RevisionChanged(ValueError):
+    pass
+
+
+class UploadNotAccepted(ValueError):
     pass
 
 
@@ -53,7 +60,18 @@ def read(job_id, practice_id):
         target = folder(job_id, practice_id)
         state = read_record(target / 'state.json', jobs.PRACTICE_FIELDS, statuses=JOB_STATUSES)
     if state['status'] == 'done':
-        state['result'] = json.loads((target / 'result.json').read_text(encoding='utf-8'))
+        result = json.loads((target / 'result.json').read_text(encoding='utf-8'))
+        if 'report' not in result:
+            score = None
+            with jobs.LOCK:
+                if (target / 'reference.json').is_file():
+                    score = _with_bars(*_read_pair(target, pinned=True))
+                elif jobs.read(job_id).get('revision') == result.get('score_revision'):
+                    score = _with_bars(*_read_pair(jobs.folder(job_id)))
+            # After an edit, the archived range is the only evidence of the old chart.
+            whole = None if score or state.get('end_bar') is None else False
+            result['report'] = build_report(result, score=score, whole_score=whole)
+        state['result'] = result
     return state
 
 
@@ -76,10 +94,17 @@ def ensure_deletable(root):
             raise ValueError('연주 점검이 끝난 뒤 삭제해 주세요')
 
 
-def create(job_id, extension, **options):
+def create(job_id, extension, request_id=None, metadata=None, **options):
     """Reserve a queue slot and a folder; returns (practice id, upload destination)."""
     with jobs.LOCK:
         state = jobs.read(job_id)
+        practice_id = request_id or uuid.uuid4().hex
+        target = folder(job_id, practice_id)
+        if target.exists():
+            saved = read_record(target / 'state.json', jobs.PRACTICE_FIELDS, statuses=JOB_STATUSES)
+            if saved['stage'] == 'uploading' and saved['status'] == 'failed':
+                raise UploadNotAccepted('녹음 접수가 끝나지 않았어요. 다시 보내 주세요')
+            return practice_id, None
         revision = options.get('revision')
         if revision is not None and revision != state.get('revision'):
             raise RevisionChanged('악보가 바뀌었어요. 다시 불러와 주세요')
@@ -87,17 +112,18 @@ def create(job_id, extension, **options):
         _range(_with_bars(snapshot, xml), options)
         if len(jobs.PENDING) >= jobs.MAX_PENDING:
             raise jobs.QueueFull('At most 4 uploads or analyses may be pending. Try again later.')
-        practice_id = uuid.uuid4().hex
-        target = folder(job_id, practice_id)
         target.mkdir(parents=True)
         if revision is not None:
             (target / 'reference.json').write_bytes(snapshot)
             if xml is not None:
                 (target / 'reference.musicxml').write_bytes(xml)
-        jobs.write_json(target / 'state.json', {
+        new_state = {
             'id': practice_id, 'job_id': job_id, 'status': 'uploading', 'stage': 'uploading', 'progress': 0,
-            'error': None, 'created_at': jobs.now(), 'updated_at': jobs.now(), **options})
-        jobs.PENDING.add(practice_id)
+            'error': None, 'created_at': jobs.now(), 'updated_at': jobs.now(), **options}
+        if metadata is not None:
+            new_state.update(log=metadata, title=state.get('title') or '연주 점검')
+        jobs.write_json(target / 'state.json', new_state)
+        jobs.PENDING.add(target)
         return practice_id, target / ('source' + extension)
 
 
@@ -137,8 +163,15 @@ def process(job_id, practice_id, source):
         result['range'] = region
         result['duration'] = performance.get('duration')
         result['score_revision'] = revision
-        jobs.write_json(target / 'result.json', result)
-        update(job_id, practice_id, status='done', stage='done', progress=100)
+        result['report'] = build_report(result, score=score)
+        with jobs.LOCK:
+            jobs.write_json(target / 'result.json', result)
+            update(job_id, practice_id, status='done', stage='done', progress=100)
+            if state.get('log') is not None:
+                try:
+                    log.record_practice(job_id, practice_id, state['title'], state['log'], result['report'])
+                except Exception:
+                    logging.getLogger(__name__).exception('Could not save completed practice log')
     except Exception as exc:
         message = re.sub(r'https?://\S+', '[remote resource]', str(exc))[:400]
         try:
@@ -151,4 +184,4 @@ def process(job_id, practice_id, source):
                 leftover.unlink(missing_ok=True)
             except OSError:
                 pass
-        jobs.release(practice_id)
+        jobs.release(target)

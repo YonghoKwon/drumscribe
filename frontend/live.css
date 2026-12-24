@@ -191,8 +191,10 @@ body.stand.compact:not(.active-session) { padding-bottom: var(--safe-b); }
   cursor: pointer;
 }
 .practice-ux .reference-picker:focus-within { outline: 2px solid var(--brass-deep); border-radius: 10px; }
-.practice-ux #emptyHint { grid-column: 1 / -1; font-size: 14px; }
-.practice-ux #emptyHint a { display: inline-flex; min-height: 44px; align-items: center; margin-inline-end: 12px; }
+.practice-ux .practice-dashboard:has(#emptyHint a) { flex: 1; display: grid; place-items: center; }
+.practice-ux #emptyHint { grid-column: 1 / -1; display: grid; gap: 10px; text-align: center; }
+.practice-ux #emptyHint strong { font-size: 19px; }
+.practice-ux #emptyHint .btn { min-height: 44px; justify-content: center; text-decoration: none; }
 .practice-ux .practice-head:has(.reference-caption[hidden]) .reference-picker { grid-column: 1 / -1; }
 .practice-ux .practice-head:has(.reference-caption[hidden]):has(#emptyHint a) .reference-picker { display: none; }
 .practice-ux .practice-feedback > :is(p, a, div) { margin: 2px 0; font-size: 14px; }
@@ -318,6 +320,7 @@ body.stand.compact:not(.active-session) { padding-bottom: var(--safe-b); }
 .practice-ux #liveSheet input[type=checkbox] { margin: 0; }
 .practice-ux #liveSheet .row input[type=range] { min-width: 80px; max-width: 48%; }
 .practice-ux #liveSheet .row :is(input, select) { max-width: 60%; }
+.practice-ux #liveSheet .lead-help { margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
 .practice-ux #liveSheet details { margin: 0; border-bottom: 1px solid var(--line); }
 .practice-ux #liveSheet details .btn { margin-block: 3px; }
 .practice-ux #liveSheet .range-actions { display: grid; gap: 4px; margin-top: 6px; }

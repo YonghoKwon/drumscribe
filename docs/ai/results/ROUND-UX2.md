@@ -64,3 +64,18 @@
 - `node --check frontend/live.js`, `git diff --check`, `tests/*.mjs` 각 파일의 `node` 실행, `python -m pytest -q -o cache_dir=var/qa/round-ux2/pytest-cache --basetemp=var/qa/round-ux2/pytest-after`를 실행했다. 검사 로그는 `var/qa/round-ux2/`에 있다. `detail()` 본문, `finish()`의 호출 줄, 녹음기 생성·시작 두 줄이 main과 동일함을 별도로 대조했다.
 - 실제 iPhone Safari, 드럼 앞 거리에서 읽기, 화면 절전 방지, 앱 전환과 실제 입력 장치에서의 녹음은 확인하지 못했다. 정밀 모델 채점과 실제 평가 파일의 자동 맞춤에 필요한 로컬 자료가 없었다. Playwright 기반 확인은 설치 대신 CDP로 제목·선택 잠금·탐색을 부분 확인했다.
 - 다음 결정은 iPhone에서 악보 선택과 한 번 시작, 의자에서 BPM·마디 읽기, 화면 유지와 앱 전환 뒤 녹음 저장을 실사용해 이전보다 나은지 판단하는 것이다. HTTPS 접속 방법은 Claude와 사용자 결정이 필요하다. B단계는 시작하지 않았다.
+
+## 검수 수정 · A단계
+
+초기 G1의 PASS 판정은 잘못됐다. 문서 전체 너비를 검사했지만 악보의 자체 스크롤 영역을 빠뜨렸다. 검수 전 `acceptance/interrupted-hidden.png`, `analysis-result.png`, `mic-denied.png`에서 가로 스크롤 막대와 오른쪽 악보 잘림이 확인됐다.
+
+| 수정 | 재검사 결과 |
+|---|---|
+| G1 악보 너비 | 종료 시 준비 화면 폭을 먼저 적용하고 그 폭으로 악보를 다시 그린다. 시작 실패와 듣기 종료에서도 폭이 바뀌면 다시 그린다. 채점 표식 SVG는 현재 표시 영역 크기를 사용한다. 마이크 정상 종료·화면 가림 중단·분석 결과·듣기 종료·마이크 거부를 드럼 그림 켬/끔으로 각각 검사했다. 10개 모두 악보 `scrollWidth / clientWidth`가 367 / 367px로 PASS였다. |
+| 마이크 오디오 재개 | 준비 중 오디오 상태 변화는 재개 시도 결과로 판단한다. 트랙 종료와 화면 가림은 준비 중에도 처리한다. Chromium에서 잠깐 중단된 뒤 재개한 경우 연습이 이어졌고, 재개 시점 이후 첫 준비 박은 0.200초, 연주 시작은 2.600초였다(100 BPM, 준비 1마디). 재개가 반환돼도 계속 중단된 경우와 재개가 끝나지 않은 경우 모두 이유를 표시하고 트랙을 해제했다. 재개 대기는 3초로 제한했고, 두 경우 모두 바로 다시 시작할 수 있었다. |
+| 빈 상태 | ‘PDF 가져오기’와 ‘녹음으로 악보 만들기’를 화면 중앙의 높이 44px 이상 단추로 표시했다. |
+| 준비 마디 | 한 가지 시작 방법을 줄바꿈 가능한 안내문으로 표시했다. 기존 `liveStartMode` ID와 `count` 값은 유지했다. |
+
+- `node var/qa/round-ux2/acceptance.mjs` 14/14 PASS, 페이지 JS 예외 0건. `tests/*.mjs` 20/20, `git diff --check` 통과. 로컬 검증 로그는 `var/qa/round-ux2/acceptance-review.log`, `node-review.log`다.
+- [수정 후 촬영](../../../var/qa/round-ux2/review/)에서 종료·가림·분석·듣기 종료·거부, 오디오 재개·시간 초과, 빈 상태, 준비 마디 사진을 직접 열어 확인했다.
+- `live.js`와 `live.css` 캐시 버전은 `round-ux2b`이다. FIX1 담당 줄은 기존 커밋과 대조해 동일함을 확인했다. 실제 iPhone Safari는 확인하지 못했다. B단계는 시작하지 않았다.

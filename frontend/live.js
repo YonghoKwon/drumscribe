@@ -83,8 +83,25 @@ async function openAudio(microphone){
   const unlock=ctx.createBufferSource();
   unlock.buffer=ctx.createBuffer(1,1,ctx.sampleRate);
   unlock.connect(ctx.destination);unlock.start();
-  await ctx.resume();
+  await resumeAudio(ctx);
   $('livePause').textContent='일시정지';
+}
+async function resumeAudio(audio,signal){
+  signal?.throwIfAborted();
+  const failure=new Error('오디오를 다시 시작하지 못했어요. 다시 시도해 주세요.');
+  let timeout,cancel;
+  const deadline=new Promise((_,reject)=>{
+    timeout=setTimeout(()=>reject(failure),3000);
+    cancel=()=>reject(signal.reason);
+    signal?.addEventListener('abort',cancel,{once:true});
+  });
+  try{
+    await Promise.race([audio.resume(),deadline]);
+    if(audio.state!=='running')throw failure;
+  }finally{
+    clearTimeout(timeout);
+    signal?.removeEventListener('abort',cancel);
+  }
 }
 function makeKit(){
   return prepareKit(ctx,scoreGain,$('kitKind').value,scoreData.events.map(e=>e.instrument));
@@ -178,7 +195,9 @@ function followRow(tick){
   const y=$('liveScore').getBoundingClientRect().top-pane.getBoundingClientRect().top+point.y;
   if(y<0||y+point.h>pane.clientHeight){const before=pane.scrollTop;pane.scrollTop+=y-pane.clientHeight*.25;if(pane.scrollTop!==before)autoScrolling=true;}
 }
+let renderedScoreWidth=0;
 function renderLayout(){
+  renderedScoreWidth=$('liveScore').clientWidth;
   const large=$('liveZoom').value==='large';
   renderer.EngravingRules.RenderXMeasuresPerLineAkaSystem=large ? (innerWidth < 500 ? 1 : 2) : (innerWidth < innerHeight ? 2 : 4);
   renderer.Zoom=(innerWidth<500?.72:innerWidth<900?.84:1)*(large?1.24:1);
@@ -371,6 +390,7 @@ function resetRecording(){
 function offerRecording(file){
   if(!file?.size)return;
   const link=$('practiceSave');
+  if(lastRecordingUrl)URL.revokeObjectURL(lastRecordingUrl);
   lastRecordingUrl=URL.createObjectURL(file);
   link.href=lastRecordingUrl;link.download=file.name;link.hidden=false;
 }
@@ -379,15 +399,17 @@ function interrupted(reason){
   captureRun.reason=reason;
   $('practiceEnded').textContent=reason;
   if(running)void action(()=>finish(false));
+  else captureRun.events.abort();
 }
 function watchCapture(){
   const events=new AbortController(),options={signal:events.signal};
   captureRun={events};
   const lostMic=()=>interrupted('마이크가 끊겨서 여기까지 녹음했어요.');
   for(const track of micStream.getAudioTracks())track.addEventListener('ended',lostMic,options);
-  ctx.addEventListener('statechange',()=>{if(ctx?.state!=='running')lostMic();},options);
+  const audio=ctx;
+  audio.addEventListener('statechange',()=>{if(running&&audio.state!=='running')lostMic();},options);
   if(document.hidden)interrupted('화면이 꺼져서 여기까지 녹음했어요.');
-  else if(micStream.getAudioTracks().some(track=>track.readyState==='ended')||ctx.state!=='running')lostMic();
+  else if(micStream.getAudioTracks().some(track=>track.readyState==='ended'))lostMic();
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)interrupted('화면이 꺼져서 여기까지 녹음했어요.');
@@ -416,8 +438,7 @@ function syncCompact(){
   b.setAttribute('aria-pressed',String(compact));
   b.setAttribute('aria-label',compact?'원래 화면으로':'악보 크게 보기');b.title=b.getAttribute('aria-label');
 }
-function busy(value){
-  const active=value && !uploading;
+function busy(value,active=value&&!uploading){
   document.body.classList.toggle('active-session',active);
   syncCompact();
   $('liveReference').disabled=value && !uploading;
@@ -440,6 +461,10 @@ function busy(value){
   $('alignAgain').disabled=value||!selectedFile||!!alignmentRequest;
   $('livePlay').disabled=value;
   $('liveStop').disabled=!running;
+  if(!value&&reference&&renderer&&renderedScoreWidth!==$('liveScore').clientWidth){
+    renderLayout();
+    drawMarks();
+  }
 }
 async function references(){
   const rows=await request('/api/practice-scores');
@@ -450,7 +475,7 @@ async function references(){
   if(rows.some(r=>r.id===wanted)){$('liveReference').value=wanted;await loadReference(wanted);}
   else {
     await loadReference('');
-    if(!rows.length)$('emptyHint').innerHTML='<strong>연습할 악보가 없어요</strong><br><a href="/scores.html">PDF 가져오기</a><a href="/">녹음으로 악보 만들기</a>';
+    if(!rows.length)$('emptyHint').innerHTML='<strong>연습할 악보가 없어요</strong><a class="btn primary" href="/scores.html">PDF 가져오기</a><a class="btn" href="/">녹음으로 악보 만들기</a>';
   }
 }
 let referenceRevision=0;
@@ -563,7 +588,7 @@ function locate(tick){
 function shape(status,x,y){if(status==='ok')return `<circle class="m-ok" cx="${x}" cy="${y}" r="2.6"/>`;if(status==='missed')return `<circle class="m-missed" cx="${x}" cy="${y}" r="3"/>`;return `<path class="m-${status}" d="${status==='early'?`M${x+3} ${y-3.6}L${x-3.8} ${y}L${x+3} ${y+3.6}Z`:`M${x-3} ${y-3.6}L${x+3.8} ${y}L${x-3} ${y+3.6}Z`}"/>`;}
 function drawMarks(tick=null){
   let svg=$('liveMarks');if(!svg){svg=document.createElementNS(NS,'svg');svg.id='liveMarks';svg.classList.add('marks');$('liveScore').append(svg);}
-  svg.setAttribute('width',$('liveScore').scrollWidth);svg.setAttribute('height',$('liveScore').scrollHeight);let parts=[];
+  svg.setAttribute('width',$('liveScore').clientWidth);svg.setAttribute('height',$('liveScore').clientHeight);let parts=[];
   for(const n of visibleNotes.values()){const p=locate(n.grid_tick);if(!p)continue;const row=['cymbal','snare','kick'].indexOf(family(n.instrument)),y=p.y+p.h+36+row*9;
     parts.push(`<g data-note="${n.index}">${shape(n.status,p.x,y)}<title>${n.status==='ok'?'맞음':n.status==='early'?'빠름':n.status==='late'?'늦음':'안 침'} ${n.offset_ms==null?'':Math.round(n.offset_ms)+'ms'}</title></g>`);}
   for(const [kind,at] of (listening?[['reference',referenceTick]]:[['reference',referenceTick],['performance',performanceTick]])){const p=tick==null?null:locate(at);if(p)parts.push(`<path class="live-current live-${kind}" d="M${p.x} ${p.y}v${p.h}"/>`);}svg.innerHTML=parts.join('');
@@ -606,13 +631,15 @@ async function begin(microphone,continuation=false,seek=null){
   catch(e){
     if(running)await finish(false);
     else {
+      const reason=captureRun?.reason;
       captureRun?.events.abort();
-      if(captureRun)await stopRecorder(false);
+      if(captureRun)await stopRecorder(!!reason);
       else recorder=null;
       micStream?.getTracks().forEach(track=>track.stop());
       micStream=null;
       await closeAudio();
       busy(false);
+      if(reason)return;
     }
     throw e;
   }
@@ -650,6 +677,8 @@ async function beginRun(microphone,continuation,seek){
   await preview(!(mapped&&!boundedRange()&&measure>1));
   clickGain=outputGain('clickVolume');scoreGain=outputGain('scoreVolume');
   const play=$('monitorScore').checked&&$('headphones').checked?await makeKit():null;
+  // Anchor the count-in after Safari has resumed the microphone's audio clock.
+  await resumeAudio(ctx,captureRun?.events.signal);
   const count=true,countSeconds=seek===null?lead*barStarts[measure-1].length/4*60/bpm:0;
   fileAt=ctx.currentTime+.2+countSeconds;
   fileStart=seek??offset;
@@ -685,7 +714,6 @@ async function beginRun(microphone,continuation,seek){
   $('practiceLap').textContent=loop?`${cycle+1}회차 · ${measure}–${end}마디`:'';
   $('practiceProvisional').hidden=false;
   showCue(lead&&seek===null?'lead':'first',true);
-  if(captureRun?.reason){$('practiceEnded').textContent=captureRun.reason;await finish(false);return;}
   if(!microphone){
     source.connect(ctx.destination);
     Object.assign(window.liveTelemetry,{audioStarted:startAt,fileAt,fileStart,cycle,cursorSamples:[]});
@@ -694,8 +722,6 @@ async function beginRun(microphone,continuation,seek){
     source.onended=()=>{if(running&&token===runToken)action(()=>finish(!loop,loop));};
   }
   else window.liveTelemetry.audioStarted=startAt;
-  await ctx.resume();
-  if(!running||token!==runToken)return;
   void keepAwake();
   lapDeadline=Infinity;timer=setInterval(scheduleClicks,25);scheduleClicks();paint();syncTargets();
   const lastBpm=beatPlan.segments.at(-1).bpm;
@@ -754,7 +780,10 @@ async function finish(submit,repeat=false){
     void savePractice('live',reference.title||reference.id,beatClock,beatPlan,runOptions.measure,runOptions.end)
       .then(()=>showPractice($('liveLog')))
       .catch(e=>{if(runToken===finishedToken)$('liveStatus').textContent=e.message;});
-    if(!repeat&&referenceRevision===finishedRevision)await preview(false,true);
+    if(!repeat&&referenceRevision===finishedRevision){
+      busy(true,false);
+      await preview(false,true);
+    }
   }finally{
     finishing=false;
     if(!repeat)busy(false);

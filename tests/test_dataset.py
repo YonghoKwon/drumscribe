@@ -4,6 +4,7 @@ import json
 from backend.app import runtime
 from backend.app.notation.instruments import G7, group
 from evaluation.integrity import reference_hash_matches
+from required_assets import require_asset
 
 
 def test_frozen_reference_manifest_and_assets_agree():
@@ -18,6 +19,7 @@ def test_frozen_reference_manifest_and_assets_agree():
         for key in ('audio', 'midi'):
             path = (runtime.ROOT / track[key]).resolve()
             assert path.is_relative_to(runtime.ROOT)
+            require_asset(path)
             assert hashlib.sha256(path.read_bytes()).hexdigest() == track[key+'_sha256']
         refs = json.loads((runtime.ROOT / track['reference']).read_text(encoding='utf-8'))
         assert reference_hash_matches(runtime.ROOT / track['reference'],track['reference_sha256'])
@@ -37,6 +39,7 @@ def test_frozen_band_fallback_has_eight_distinct_performances_and_fixed_gains():
     sources = {t['id']: t for t in source['tracks']}
     for track in manifest['tracks']:
         path = runtime.ROOT / track['audio']
+        require_asset(path)
         assert hashlib.sha256(path.read_bytes()).hexdigest() == track['audio_sha256']
         assert track['reference'] == sources[track['source_egmd_track']]['reference']
         assert track['midi'] == sources[track['source_egmd_track']]['midi']

@@ -477,12 +477,41 @@ async function begin(microphone,continuation=false,seek=null){
   const step=Number($('liveStepBpm').value),pass=Number($('livePassRatio').value)/100,percent=Number($('liveLoopPercent').value);
   if(!Number.isFinite(step)||step<0||step>40||!Number.isFinite(pass)||pass<0||pass>1||!Number.isFinite(percent)||percent<50||percent>120)throw new Error('반복 빠르기·통과 기준을 확인해 주세요');
   runOptions={loop,microphone,measure,end:loop?end:barStarts.length,step,pass};
+  const detailOptions={start_bar:measure,end_bar:runOptions.end,revision:reference.revision};
+  runOptions.detail=detailOptions;
+  if(!microphone&&(mapped||manualFile))Object.assign(detailOptions,{start_seconds:offset,start_bpm:bpm});
   await openAudio(microphone);await ctx.audioWorklet.addModule('/live-worklet.mjs?v=round-b1');
   node=new AudioWorkletNode(ctx,'drum-onsets');mute=ctx.createGain();mute.gain.value=0;node.connect(mute).connect(ctx.destination);
   inputFile=selectedFile;runToken++;const token=runToken;lastLost=false;$('liveRecovery').textContent='';window.liveTelemetry={paintEvents:[],onsets:[],trackerEvents:[],audioStarted:null,finished:false,sampleRate:ctx.sampleRate};
+  let recordedAt;
   if(microphone){micStream=await navigator.mediaDevices.getUserMedia(calibration.constraints());source=ctx.createMediaStreamSource(micStream);await calibration.configure(node,micStream,ctx);
     recorder=new MediaRecorder(micStream);recordChunks=[];recordDone=new Promise(resolve=>resolveRecord=resolve);
-    recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data);};recorder.onstop=()=>{const type=recorder.mimeType;inputFile=new File(recordChunks,`practice.${type.includes('mp4')?'m4a':'webm'}`,{type});resolveRecord();};recorder.start();
+    recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data);};recorder.onstop=()=>{const type=recorder.mimeType;inputFile=new File(recordChunks,`practice.${type.includes('mp4')?'m4a':'webm'}`,{type});resolveRecord();};
+    const tracks=micStream.getAudioTracks();
+    try{
+      recordedAt=await new Promise((resolve,reject)=>{
+        const listeners=new AbortController(),options={signal:listeners.signal};
+        const finishStart=error=>{
+          clearTimeout(deadline);listeners.abort();
+          if(error)reject(error);else resolve(ctx.currentTime);
+        };
+        const disconnected=()=>finishStart(new Error('녹음 전에 마이크 연결이 끊겼어요. 다시 연결해 주세요.'));
+        const deadline=setTimeout(()=>finishStart(new Error('녹음을 시작하지 못했어요. 마이크를 확인하고 다시 시도해 주세요.')),3000);
+        recorder.addEventListener('start',()=>tracks.some(track=>track.readyState==='ended')?disconnected():finishStart(),options);
+        recorder.addEventListener('error',event=>finishStart(event.error||new Error('녹음을 시작하지 못했어요.')),options);
+        recorder.addEventListener('stop',disconnected,options);
+        for(const track of tracks)track.addEventListener('ended',disconnected,options);
+        if(!tracks.length||tracks.some(track=>track.readyState==='ended')){disconnected();return;}
+        try{recorder.start();}catch(error){finishStart(error);}
+      });
+    }catch(error){
+      recorder.ondataavailable=null;recorder.onstop=null;
+      if(recorder.state!=='inactive')try{recorder.stop();}catch{}
+      micStream.getTracks().forEach(track=>track.stop());
+      await ctx.close().catch(()=>{});
+      ctx=null;busy(false);
+      throw error;
+    }
   }else{
     const decoded=decodedFile??=await ctx.decodeAudioData(await selectedFile.arrayBuffer());if(offset>=decoded.duration)throw new Error('파일 시작 위치가 녹음 길이를 벗어났어요');source=ctx.createBufferSource();source.buffer=decoded;
   }
@@ -494,6 +523,7 @@ async function begin(microphone,continuation=false,seek=null){
   fileAt=ctx.currentTime+.2+countSeconds;
   fileStart=seek??offset;
   startAt=fileAt-(fileStart-offset);
+  if(microphone)Object.assign(detailOptions,{start_seconds:startAt-recordedAt,start_bpm:bpm});
   beatPlan=makePlan(measure,runOptions.end,bpm,startAt,lead,training,mapped);
   soundPlan(measure,runOptions.end,play);
   const endTick=barStarts[runOptions.end-1].tick+barStarts[runOptions.end-1].length;
@@ -535,7 +565,7 @@ async function begin(microphone,continuation=false,seek=null){
   lapDeadline=startAt+seconds;
   $('liveLoopStatus').textContent=loop?`${cycle+1}회차 · ${bpm} BPM · ${measure}~${end}마디`:'';
 }
-async function detail(file,job,revision,playedBpm){
+async function detail(file,job,revision,playedBpm,options){
   const current=()=>revision===referenceRevision;
   if(current()){
     uploading=true;
@@ -544,6 +574,7 @@ async function detail(file,job,revision,playedBpm){
   }
   const data=new FormData();
   data.append('file',file);
+  for(const [key,value] of Object.entries(options))if(value!=null)data.append(key,value);
   try {const started=await request(`/api/jobs/${job}/practice`,{method:'POST',body:data});
     while(current()){
       const state=await request(started.status_url);
@@ -585,7 +616,7 @@ async function finish(submit,repeat=false){
     await begin(runOptions.microphone,true);return;
   }
   if(referenceRevision===finishedRevision)await preview(false,true);
-  if(submit&&$('liveDetailed').checked&&finishedFile)void detail(finishedFile,finishedJob,finishedRevision,playedBpm);
+  if(submit&&$('liveDetailed').checked&&finishedFile)void detail(finishedFile,finishedJob,finishedRevision,playedBpm,runOptions.detail);
 }
 async function listen(seek=null,startPaused=false){
   if(running||uploading||!reference)return;

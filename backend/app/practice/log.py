@@ -4,6 +4,7 @@ import json,re,uuid,threading
 from fastapi import APIRouter,HTTPException
 from pydantic import BaseModel,ConfigDict,Field,field_validator
 from backend.app import runtime
+from backend.app.state import invalid_record, read_record
 
 router=APIRouter(prefix='/api/practice-log')
 LOGS=runtime.VAR/'practice-log'
@@ -46,14 +47,24 @@ class Analysis(BaseModel):
         if size>200_000:raise ValueError('report is too large')
         return value
 
+def read(path):
+    row = read_record(path, {'id': str, 'date': str})
+    model = Analysis if row.get('kind') == 'analysis' else Entry
+    try:
+        model.model_validate({key: value for key, value in row.items() if key not in ('id', 'date')})
+    except ValueError as exc:
+        raise invalid_record(path) from exc
+    return row
+
+
 @router.get('')
 def listing():
     with LOCK:
         LOGS.mkdir(parents=True,exist_ok=True)
         rows=[]
         for p in LOGS.glob('*.json'):
-            try:rows.append(json.loads(p.read_text(encoding='utf-8')))
-            except (ValueError,OSError):continue
+            try:rows.append(read(p))
+            except FileNotFoundError:continue
     return sorted(rows,key=lambda r:r['date'],reverse=True)[:500]
 
 @router.post('',status_code=201)
@@ -70,5 +81,6 @@ def delete(entry_id:str):
     if not re.fullmatch('[0-9a-f]{32}',entry_id):raise HTTPException(404,'연습 기록을 찾을 수 없어요')
     with LOCK:
         path=LOGS/(entry_id+'.json')
-        if not path.is_file():raise HTTPException(404,'연습 기록을 찾을 수 없어요')
+        try:read(path)
+        except FileNotFoundError:raise HTTPException(404,'연습 기록을 찾을 수 없어요')
         path.unlink()

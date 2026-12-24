@@ -5,6 +5,7 @@ from backend.app import runtime
 from backend.app.notation.instruments import INSTRUMENTS
 from backend.app.notation.score import quantize, write_score, measure_errors
 from evaluation.cache import cache_directory
+from required_assets import require_asset
 
 
 def test_all_instruments_chords_and_original_times(tmp_path):
@@ -44,6 +45,7 @@ def test_all_evaluation_songs_have_complete_measures():
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
         for track in manifest['tracks']:
             path = cache_directory(manifest, set_name) / (track['id']+'.musicxml')
+            require_asset(path)
             assert path.exists(), f'Missing score: {track["id"]}'
             assert not measure_errors(path), track['id']
             checked += 1

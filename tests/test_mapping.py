@@ -5,6 +5,7 @@ from pathlib import Path
 from backend.app import runtime
 from backend.app.notation.instruments import ADT_PITCH, EGMD_PITCH
 import pretty_midi
+from required_assets import require_asset
 
 
 def test_official_roland_articulations():
@@ -22,7 +23,9 @@ def test_every_frozen_egmd_pitch_is_supported_and_matches_original_midi():
     for name in ('drums_only', 'drums_only_v1_remapped', 'band_mix'):
         manifest = json.loads((runtime.ROOT / f'evaluation/datasets/{name}.json').read_text(encoding='utf-8'))
         for track in manifest['tracks']:
-            midi = pretty_midi.PrettyMIDI(str(runtime.ROOT / track['midi']))
+            path = runtime.ROOT / track['midi']
+            require_asset(path)
+            midi = pretty_midi.PrettyMIDI(str(path))
             expected = [(float(n.start), n.pitch, n.velocity) for inst in midi.instruments if inst.is_drum for n in inst.notes]
             refs = json.loads((runtime.ROOT / track['reference']).read_text(encoding='utf-8'))
             assert [(x['onset'], x['egmd_pitch'], x['velocity']) for x in refs] == expected
@@ -33,6 +36,7 @@ def test_every_frozen_egmd_pitch_is_supported_and_matches_original_midi():
 def test_all_26_adt_outputs_match_pinned_upstream():
     # Read AST without importing upstream inference code or loading a model.
     source = runtime.VAR / 'models/adt-str-source/utils/mapping_utils.py'
+    require_asset(source)
     tree = ast.parse(source.read_text(encoding='utf-8'))
     names = next(ast.literal_eval(node.value) for node in ast.walk(tree)
                  if isinstance(node, ast.Assign) and any(isinstance(t, ast.Attribute) and

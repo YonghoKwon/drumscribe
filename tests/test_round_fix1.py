@@ -7,7 +7,7 @@ import random
 import pytest
 
 from backend.app.practice.compare import compare
-from test_practice import BPM, perform, rock_score
+from test_practice import BPM, done_job, perform, rock_score
 
 
 SEEDS = (7, 13, 23, 37, 53)
@@ -166,6 +166,61 @@ def test_combined(seed):
     result = compare(events, 120, take(data, seed, start=9, stop=16, prepare=True),
                      bars=bars, start_bar=9, end_bar=16, start_seconds=2.)
     check_perfect(result, sum(ticks[8] <= e['grid_tick'] < ticks[16] for e in events))
+
+
+def test_practice_form_and_snapshot(client, monkeypatch):
+    from backend.app.jobs import service as jobs
+    from backend.app.pipeline import audio, transcribe
+    from backend.app.practice import service as practice
+
+    job_id, events = done_job(jobs)
+    jobs.update(job_id, revision=4)
+    endpoint = f'/api/jobs/{job_id}/practice'
+    file = {'file': ('take.wav', b'placeholder for the stub decoder')}
+    for form in ({'start_bar': '0'}, {'start_bar': '17'}, {'end_bar': '17'},
+                 {'start_bar': '4', 'end_bar': '3'}, {'start_bar': '2.5'}, {'end_bar': ''},
+                 {'start_seconds': '-1'}, {'start_seconds': 'inf'}, {'start_seconds': 'nan'},
+                 {'start_bpm': '19.9'}, {'start_bpm': '401'}, {'revision': '-1'}):
+        assert client.post(endpoint, files=file, data=form).status_code == 422, form
+    mismatch = client.post(endpoint, files=file, data={'revision': '3'})
+    assert mismatch.status_code == 409
+    assert mismatch.json()['detail'] == '악보가 바뀌었어요. 다시 불러와 주세요'
+    assert not (jobs.folder(job_id)/'practice').exists()
+
+    queued = []
+    monkeypatch.setattr(practice, 'submit', lambda *args: queued.append(args))
+    monkeypatch.setattr(audio, 'decode', lambda source, destination: destination)
+    response = client.post(endpoint, files=file, data=dict(
+        start_bar=9, end_bar=12, start_seconds=3, start_bpm=BPM, revision=4))
+    assert response.status_code == 202, response.text
+    precise_url = response.json()['status_url']
+    expected_range = dict(start_bar=9, end_bar=12, start_seconds=3., start_bpm=BPM)
+    saved = client.get(precise_url).json()
+    assert {key: saved[key] for key in expected_range} == expected_range
+    assert saved['revision'] == 4
+
+    response = client.post(endpoint, files=file)
+    assert response.status_code == 202
+    legacy_url = response.json()['status_url']
+    events_path = jobs.folder(job_id)/'events.json'
+    current = json.loads(events_path.read_bytes())
+    current['events'] = [e for e in current['events'] if e['instrument'] != 'snare']
+    jobs.write_json(events_path, current)
+    jobs.update(job_id, revision=5)
+    section = [e for e in events if 128 <= e['grid_tick'] < 192]
+    monkeypatch.setattr(transcribe, 'transcribe', lambda _: {
+        'events': perform(section, warp=lambda tick: tick-128)})
+    practice.process(*queued[0])
+    result = client.get(precise_url).json()['result']
+    assert result['range'] == expected_range and result['score_revision'] == 4
+    check_perfect(result, len(section))
+
+    monkeypatch.setattr(transcribe, 'transcribe', lambda _: {'events': perform(current['events'])})
+    practice.process(*queued[1])
+    result = client.get(legacy_url).json()['result']
+    assert result['range'] == dict(start_bar=1, end_bar=16, start_seconds=None, start_bpm=None)
+    assert result['score_revision'] == 5
+    check_perfect(result, len(current['events']))
 
 
 if __name__ == '__main__':

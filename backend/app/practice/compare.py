@@ -32,7 +32,7 @@ def default_tolerance_ms(sixteenth_seconds):
     return min(40.0, 0.18 * sixteenth_seconds * 1000.0)
 
 
-def _vote(pairs, sixteenth, bin_fraction):
+def _vote(pairs, sixteenth, bin_fraction, hint, hint_radius, anchor_tick):
     """Best offset for one tempo: the fullest pair of adjacent histogram bins."""
     width = sixteenth * bin_fraction
     offsets = np.concatenate([(p[:, None] - s[None, :] * sixteenth).ravel() for s, p in pairs])
@@ -40,11 +40,21 @@ def _vote(pairs, sixteenth, bin_fraction):
     index = ((offsets - low) / width).astype(np.int64)
     counts = np.bincount(index, minlength=int(index.max()) + 2)
     joined = counts[:-1] + counts[1:]
-    best = int(joined.argmax())
+    if hint is None:
+        best = int(joined.argmax())
+    else:
+        anchor_times = low + (np.arange(len(joined)) + 1) * width + anchor_tick * sixteenth
+        distances = np.abs(anchor_times - hint)
+        valid = (distances <= hint_radius * sixteenth) & (joined > 0)
+        if not valid.any():
+            return -1, None
+        near_best = np.flatnonzero(valid & (joined >= .99 * joined[valid].max()))
+        best = int(near_best[distances[near_best].argmin()])
     return int(joined[best]), float(low + (best + 1) * width)
 
 
-def _global_line(score_by_family, performance_by_family, score_sixteenth):
+def _global_line(score_by_family, performance_by_family, score_sixteenth, *,
+                 hint=None, hint_radius=16, anchor_tick=0):
     pairs = []
     for family in FAMILY_ORDER:
         s = score_by_family.get(family)
@@ -57,12 +67,17 @@ def _global_line(score_by_family, performance_by_family, score_sixteenth):
         raise ValueError(TOO_FEW)
     coarse = (-1, None, None)
     for ratio in np.arange(MIN_RATIO, MAX_RATIO + 1e-9, 0.004):
-        count, offset = _vote(pairs, score_sixteenth / ratio, 0.25)
+        count, offset = _vote(pairs, score_sixteenth / ratio, 0.25, hint, hint_radius, anchor_tick)
         if count > coarse[0]:
             coarse = (count, ratio, offset)
-    fine = (-1, None, None)
+    if coarse[1] is None:
+        raise ValueError(TOO_FEW)
+    # Compare fine bins with each other, retaining the coarse fit if none survive.
+    fine = (-1, coarse[1], coarse[2])
     for ratio in np.arange(coarse[1] - 0.006, coarse[1] + 0.006 + 1e-9, 0.0005):
-        count, offset = _vote(pairs, score_sixteenth / ratio, 0.15)
+        count, offset = _vote(pairs, score_sixteenth / ratio, 0.15, hint, hint_radius, anchor_tick)
+        if offset is None:
+            continue
         if count > fine[0] or (count == fine[0] and abs(ratio - coarse[1]) < abs(fine[1] - coarse[1])):
             fine = (count, ratio, offset)
     count, ratio, offset = fine
@@ -178,7 +193,8 @@ def _round(value, digits=1):
     return None if value is None else round(float(value), digits)
 
 
-def compare(score_events, bpm, performance_events, *, tolerance_ms=None, boundary_ticks=None):
+def compare(score_events, bpm, performance_events, *, tolerance_ms=None, boundary_ticks=None,
+            start_bar=None, end_bar=None, start_seconds=None, start_bpm=None):
     """Grade a performance (transcribed onsets) against score notes on a 16th grid."""
     bpm = float(bpm)
     if not math.isfinite(bpm) or bpm <= 0:
@@ -191,11 +207,17 @@ def compare(score_events, bpm, performance_events, *, tolerance_ms=None, boundar
     played = sorted(({'time': float(e['onset']), 'instrument': e['instrument'], 'family': FAMILIES[e['instrument']]}
                      for e in performance_events if e.get('instrument') in FAMILIES),
                     key=lambda p: p['time'])
-    if len(notes) < MIN_MATCHED or len(played) < MIN_MATCHED:
+    ranged = start_bar is not None or end_bar is not None or start_seconds is not None
+    first_measure = (start_bar or 1) - 1
+    last_measure = end_bar - 1 if end_bar is not None else math.floor(notes[-1]['grid_tick'] / 16) if notes else 0
+    start_tick, end_tick = 16 * first_measure, 16 * (last_measure + 1)
+    selected = [n for n in notes if start_tick <= n['grid_tick'] < end_tick] if ranged else notes
+    alignment_notes = selected if start_seconds is not None else notes
+    if len(selected) < MIN_MATCHED or len(played) < MIN_MATCHED:
         raise ValueError(TOO_FEW)
 
     groups, families_at = {}, {}
-    for note in notes:
+    for note in alignment_notes:
         key = (note['grid_tick'], note['family'])
         groups[key] = groups.get(key, 0) + 1
         families_at.setdefault(note['grid_tick'], set()).add(note['family'])
@@ -213,7 +235,9 @@ def compare(score_events, bpm, performance_events, *, tolerance_ms=None, boundar
         return performance_by_family[key[1]][indices[0]]
 
     # 1. Global line.
-    sixteenth, offset = _global_line(score_arrays, performance_arrays, score_sixteenth)
+    sixteenth, offset = _global_line(score_arrays, performance_arrays,
+                                    15 / start_bpm if start_bpm is not None else score_sixteenth,
+                                    hint=start_seconds, anchor_tick=start_tick)
     ticks = sorted(families_at)
 
     def track(offset, sixteenth):
@@ -239,18 +263,33 @@ def compare(score_events, bpm, performance_events, *, tolerance_ms=None, boundar
     # Near-ties (a partial take of a repeating groove) go to the earliest score
     # position, because players start at the top.
     candidates = []
-    for shift in range(-8, 9):
-        count, found = track(offset + shift * 16 * sixteenth, sixteenth)
+    shifts = range(-8, 9)
+    if ranged and start_seconds is None:
+        # A recurring phrase can put the global peak far from the chosen
+        # section. Also test shifts around its first bar against the full score.
+        centre = round((played[0]['time'] - offset - start_tick * sixteenth) / (16 * sixteenth))
+        shifts = sorted(set(shifts) | set(range(centre - 8, centre + 9)))
+    for shift in shifts:
+        candidate_offset = offset + shift * 16 * sixteenth
+        distance = 0 if start_seconds is None else abs(candidate_offset + start_tick * sixteenth - start_seconds)
+        if distance > 16 * sixteenth:
+            continue
+        count, found = track(candidate_offset, sixteenth)
         if found:
-            candidates.append((count, shift, found))
+            in_range = sum(len(v) for k, v in found.items() if start_tick <= k[0] < end_tick) if ranged else 0
+            candidates.append((count, -distance, in_range, shift, found))
     if not candidates:
         raise ValueError(TOO_FEW)
     most = max(c[0] for c in candidates)
-    count, shift, matched = max((c for c in candidates if c[0] >= 0.99 * most), key=lambda c: c[1])
+    # A few prep hits can make the wrong occurrence look slightly fuller.
+    comparable = (0.95 if start_seconds is not None else 0.99) * most
+    _, _, _, shift, matched = max((c for c in candidates if c[0] >= comparable), key=lambda c: c[1:4])
     offset += shift * 16 * sixteenth
 
     # 3. Local beat per measure, then rematch against it (twice).
-    first_measure, last_measure = math.floor(ticks[0] / 16), math.floor(ticks[-1] / 16)
+    fit_first, fit_last = math.floor(ticks[0] / 16), math.floor(ticks[-1] / 16)
+    if not ranged:
+        first_measure, last_measure = fit_first, fit_last
     lines, line_for = {}, None
 
     def expected(tick):
@@ -264,13 +303,14 @@ def compare(score_events, bpm, performance_events, *, tolerance_ms=None, boundar
         if len(matched) < MIN_MATCHED:
             raise ValueError(TOO_FEW)
         lines, line_for = _local_beat([k[0] for k in matched], [time_of(k, v) for k, v in matched.items()],
-                                      first_measure, last_measure, sixteenth, (offset, sixteenth))
+                                      fit_first, fit_last, sixteenth, (offset, sixteenth))
         matched = _assign(groups, expected, performance_by_family, lambda t: 0.5 * line_for(t // 16)[1])
         gained = sum(len(v) for v in matched.values())
         if iteration and gained <= total:
             break
         total = gained
-    if sum(len(v) for v in matched.values()) < MIN_MATCHED:
+    if sum(len(v) for k, v in matched.items()
+           if not ranged or start_tick <= k[0] < end_tick) < MIN_MATCHED:
         raise ValueError(TOO_FEW)
 
     matched_ticks = np.asarray([k[0] for k in matched], dtype=float)
@@ -286,7 +326,7 @@ def compare(score_events, bpm, performance_events, *, tolerance_ms=None, boundar
     # group: each takes its own onset when there is one, else shares the first.
     taken, used = {}, set()
     graded = []
-    for note in notes:
+    for note in selected:
         key = (note['grid_tick'], note['family'])
         indices = matched.get(key, [])
         position = taken.get(key, 0)
@@ -304,10 +344,12 @@ def compare(score_events, bpm, performance_events, *, tolerance_ms=None, boundar
     # Extras on the score grid (inverse of the local beat).
     measures = list(range(first_measure, last_measure + 1))
     starts = [line_for(m)[0] + line_for(m)[1] * 16 * m for m in measures]
+    extra_start = starts[0] - 2 * line_for(first_measure)[1]
+    extra_end = line_for(last_measure)[0] + end_tick * line_for(last_measure)[1]
     extras = []
     for family, times in performance_by_family.items():
         for index, time in enumerate(times):
-            if (family, index) in used:
+            if (family, index) in used or (ranged and not extra_start <= time < extra_end):
                 continue
             measure = measures[max(0, min(len(measures) - 1, bisect_left(starts, time + 1e-9) - 1))]
             intercept, slope = line_for(measure)

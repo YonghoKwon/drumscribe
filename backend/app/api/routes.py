@@ -193,7 +193,12 @@ def audio(job_id: str, which: str):
 
 
 @router.post('/jobs/{job_id}/practice',status_code=202)
-async def practice_upload(job_id: str, file: UploadFile=File(...)):
+async def practice_upload(job_id: str, request: Request, file: UploadFile=File(...),
+                          start_bar: int | None = Form(None, ge=1),
+                          end_bar: int | None = Form(None, ge=1),
+                          start_seconds: float | None = Form(None, ge=0, allow_inf_nan=False),
+                          start_bpm: float | None = Form(None, ge=20, le=400, allow_inf_nan=False),
+                          revision: int | None = Form(None, ge=0)):
     try:
         state = state_or_404(job_id)
         if state['status']!='done':
@@ -201,10 +206,21 @@ async def practice_upload(job_id: str, file: UploadFile=File(...)):
         extension = Path(file.filename or '').suffix.lower()
         if extension not in EXTENSIONS:
             raise HTTPException(415,'Unsupported audio extension')
+        form = await request.form()
+        options = dict(start_bar=start_bar, end_bar=end_bar, start_seconds=start_seconds,
+                       start_bpm=start_bpm, revision=revision)
+        if any(key in form and value is None for key, value in options.items()):
+            raise HTTPException(422, '빈 연습 조건을 확인해 주세요')
         try:
-            practice_id, destination = practice.create(job_id,extension)
+            practice_id, destination = practice.create(job_id, extension, **options)
         except service.QueueFull as exc:
             raise HTTPException(429, str(exc), headers={'Retry-After': '10'})
+        except practice.RevisionChanged as exc:
+            raise HTTPException(409, str(exc))
+        except FileNotFoundError:
+            raise HTTPException(404, 'Score not found')
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
     except BaseException:
         await file.close()
         raise

@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#edeff2">
 <link rel="icon" href="/favicon.svg">
-<title>연주 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=20261120focus"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><link rel="stylesheet" href="/live.css?v=round-ux2c">
-<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261120focus"></script><script defer src="/ui.js?v=20261120focus"></script><script type="module" src="/live.js?v=round-ux2c"></script></head>
+<title>연주 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=20261120focus"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><link rel="stylesheet" href="/live.css?v=round-ux2d">
+<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261120focus"></script><script defer src="/ui.js?v=20261120focus"></script><script type="module" src="/live.js?v=round-ux2d"></script></head>
 <body class="stand practice-ux">
 <header class="appbar no-print">
   <a class="wordmark" href="/" aria-label="drumscribe 처음 화면"><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M3 15l8 8M11 15l-8 8M11.5 19V2l6 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>drumscribe</span></a>
@@ -35,6 +35,7 @@
     <p id="liveGap" hidden></p>
   </div>
   <div class="practice-feedback">
+    <p id="micAvailability" class="hint" hidden></p>
     <p id="liveError" class="error" role="alert" hidden></p>
     <div id="micRecovery" class="recovery-actions" hidden>
       <button id="micRetry" class="btn" type="button">다시 시도</button>

@@ -481,6 +481,12 @@ document.addEventListener('visibilitychange',()=>{
 window.liveTelemetry={paintEvents:[],onsets:[],audioStarted:null,finished:false,scoreNotes:[],cursorSamples:[]};
 async function request(url,options){const r=await fetch(url,options),data=await r.json();if(!r.ok)throw new Error(typeof data.detail==='string'?data.detail:'입력값을 확인해 주세요');return data;}
 function fileSupported(){return isSecureContext&&!!window.AudioWorkletNode;}
+function microphoneIssue(){
+  if(!isSecureContext)return '아이폰에서 마이크를 쓰려면 https로 열린 주소가 필요해요.';
+  if(!navigator.mediaDevices?.getUserMedia)return '이 브라우저에서는 마이크를 사용할 수 없어요.';
+  if(!window.AudioWorkletNode)return '소리 분석을 지원하는 Safari 또는 Chrome에서 열어 주세요.';
+  return '';
+}
 function error(e){
   const denied=e.name==='NotAllowedError';
   $('liveError').textContent=denied?'Safari에서는 주소 막대의 페이지 메뉴 → 웹 사이트 설정 → 마이크에서 허용을 선택해 주세요.':e.message||String(e);
@@ -711,7 +717,7 @@ async function beginRun(microphone,continuation,seek){
   const bpm=mapped?15*barStarts[measure-1].length/(fileBar(measure+1)-fileBar(measure)):Number($('liveStartBpm').value);
   const offset=mapped?fileBar(measure):Number($('liveOffset').value);
   if(!Number.isInteger(measure)||measure<1||measure>barStarts.length||!Number.isFinite(bpm)||bpm<20||bpm>400||!Number.isFinite(offset)||offset<0)throw new Error('시작 마디·BPM·파일 위치를 확인해 주세요');
-  if(microphone&&(!isSecureContext||!navigator.mediaDevices?.getUserMedia))throw new DOMException('아이폰에서 마이크를 쓰려면 https 연결이 필요해요.','SecurityError');
+  if(microphone&&microphoneIssue())throw new DOMException(microphoneIssue(),'SecurityError');
   if(!microphone&&!selectedFile)throw new Error('녹음 파일을 골라 주세요');
   if(!isSecureContext)throw new Error(`이 주소(${location.host})는 보안 연결(https)이 아니라서 브라우저가 소리 분석을 막아요. https로 시작하는 주소로 열어 주세요.`);
   if(!window.AudioWorkletNode)throw new Error('이 브라우저는 소리 분석 기능을 지원하지 않아요. 최신 Safari나 Chrome에서 열어 주세요.');
@@ -1066,6 +1072,9 @@ function selectRecording(file){
 $('liveFile').onchange=()=>selectRecording($('liveFile').files[0]);
 $('returnToMic').onclick=()=>{$('liveFile').value='';selectRecording();};
 $('chooseRecording').hidden=!fileSupported();
+const micAvailability=$('micAvailability');
+micAvailability.textContent=microphoneIssue();
+micAvailability.hidden=!micAvailability.textContent;
 $('chooseRecording').onclick=$('recoveryFile').onclick=()=>$('liveFile').click();
 $('micRetry').onclick=()=>transport(()=>startPractice('mic'));
 async function startPractice(mode){
@@ -1078,7 +1087,14 @@ $('liveMic').onclick=()=>transport(()=>startPractice('mic'));
 $('liveStop').onclick=()=>transport(()=>finish(true));
 $('liveMicHint').textContent=isSecureContext&&navigator.mediaDevices?.getUserMedia?'PC의 localhost에서는 마이크를 바로 쓸 수 있어요.':'아이폰에서 마이크를 쓰려면 https 연결이 필요해요. 지금은 녹음 파일로 볼 수 있어요';
 $('liveZoom').onchange=()=>{renderLayout();drawMarks();};
-window.addEventListener('resize',()=>{const w=document.documentElement.clientWidth;if(Math.abs(w-(window.__liveLayoutWidth??0))<2)return;window.__liveLayoutWidth=w;if(renderer){renderLayout();drawMarks(follower?.snapshot(ctx?.currentTime||0).tick);}});
+function fitResizedScore(){
+  if(!renderer?.GraphicSheet||!reference||renderedScoreWidth===$('liveScore').clientWidth)return;
+  renderLayout();
+  drawMarks(running?referenceTick:null);
+  if(running)followRow(referenceTick);
+}
+const scoreResize=new ResizeObserver(fitResizedScore);
+scoreResize.observe(document.querySelector('.score-scroll'));
 window.addEventListener('pagehide',()=>{
   alignmentRequest?.abort();
   if(captureRun)noteHiddenCapture();

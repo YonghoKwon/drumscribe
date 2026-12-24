@@ -1,7 +1,6 @@
 """Find where a take sits in a chosen score, and grade tempo against its bars.
 
-`file_alignment` fits the whole score and `compare` assumes 4/4 at one tempo, so
-neither can place a partial take. This matches the detected attacks (kick, snare
+`file_alignment` fits the whole score. This matches the detected attacks (kick, snare
 or cymbal) against the written notes, starting anywhere, on the written tempo
 map. Positions are compared by likelihood, so a soft note that was not heard or
 a snare heard as something else is weak evidence, not an error. A position is
@@ -11,6 +10,7 @@ said which bar they started from); otherwise the take is analysed without it.
 import numpy as np
 
 from backend.app.practice import tempo
+from backend.app.practice.bar_timing import bar_timing
 from backend.app.practice.compare import FAMILIES
 from backend.app.practice.file_alignment import align
 
@@ -40,15 +40,7 @@ OVERRUN_BARS = 2.0
 
 def written(score):
     """Distinct written attacks: tick, bands, seconds at the written tempo."""
-    notation = score['notation']
-    bars = notation.get('bars') or []
-    if not bars:
-        beats, unit = map(int, notation.get('time_signature', '4/4').split('/'))
-        bars = [dict(ticks=beats * 16 / unit)] * int(notation['measure_count'])
-    lengths = np.array([float(bar['ticks']) for bar in bars])
-    bpms = np.array([float(bar.get('bpm') or notation['bpm']) for bar in bars])
-    starts = np.concatenate(([0], np.cumsum(lengths)))
-    seconds = np.concatenate(([0], np.cumsum(lengths * 15 / bpms)))
+    starts, seconds, lengths, bpms = bar_timing(score['notation'])
     notes = {}
     for event in score['events']:
         family = FAMILIES.get(event.get('instrument'))

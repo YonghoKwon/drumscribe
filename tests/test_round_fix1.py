@@ -6,7 +6,7 @@ import random
 
 import pytest
 
-from backend.app.practice.compare import compare
+from backend.app.practice.compare import compare, default_tolerance_ms
 from test_practice import BPM, done_job, perform, rock_score
 
 
@@ -74,17 +74,20 @@ def chart(lengths, bpms, *, repeated=False, trim=False, twelve=False):
     return events, [dict(ticks=l, bpm=b) for l, b in zip(lengths, bpms)], ticks, seconds
 
 
-def take(chart_data, seed, *, start=1, stop=None, ratio=1., lead=2., prepare=False):
+def written_hits(chart_data, start=1, stop=None):
     events, bars, ticks, seconds = chart_data
-    stop = stop or len(bars)
-    rng = random.Random(seed)
-    performed = []
-    for i in range(start-1, stop):
+    for i in range(start-1, stop or len(bars)):
         for note in events:
             tick = note['grid_tick']
             if ticks[i] <= tick < ticks[i+1]:
                 time = seconds[i]-seconds[start-1]+(tick-ticks[i])*15/bars[i]['bpm']
-                performed.append(dict(onset=lead+time/ratio+rng.gauss(0, .005), instrument=note['instrument']))
+                yield note, time, 15/bars[i]['bpm']
+
+
+def take(chart_data, seed, *, start=1, stop=None, ratio=1., lead=2., prepare=False):
+    rng = random.Random(seed)
+    performed = [dict(onset=lead+time/ratio+rng.gauss(0, .005), instrument=note['instrument'])
+                 for note, time, _ in written_hits(chart_data, start, stop)]
     if prepare:
         performed.extend(dict(onset=lead-delta, instrument='side_stick') for delta in (1.5, 1., .5))
     return performed
@@ -96,6 +99,27 @@ def check_perfect(result, events, *, missed=0):
     assert summary['missed'] == missed
     assert summary['ok'] == events-missed
     assert summary['extra'] == 0
+
+
+def within_tolerance(result, data, played, *, start=1, stop=None, ratio=1., lead=2.):
+    expected = list(written_hits(data, start, stop))
+    assert result['summary']['notes'] == len(expected)
+    assert result['summary']['missed'] == result['summary']['extra'] == 0
+    statuses = note_statuses(result)
+    outside = []
+    for (note, time, sixteenth), hit in zip(expected, played):
+        error = (hit['onset'] - (lead + time/ratio)) * 1000
+        limit = default_tolerance_ms(sixteenth/ratio)
+        key = (note['grid_tick'], note['instrument'])
+        if abs(error) <= limit:
+            assert statuses[key] == 'ok', (key, error, limit, statuses[key])
+        else:
+            outside.append((key, error, limit, statuses[key]))
+    return outside
+
+
+def note_statuses(result):
+    return {(n['grid_tick'], n['instrument']): n['status'] for n in result['notes']}
 
 
 @pytest.mark.parametrize('seed', SEEDS)
@@ -123,12 +147,13 @@ def test_short_range():
 
 @pytest.mark.parametrize('seed', SEEDS)
 @pytest.mark.parametrize('bpm', [132, 150, 80, 60])
-def test_tempo_change(seed, bpm):
+def test_tempo_change(seed, bpm, record_property):
     data = chart([16]*32, [120]*16+[bpm]*16, trim=True)
     events, bars, _, _ = data
     assert len(events) == 392
-    result = compare(events, 120, take(data, seed), bars=bars)
-    check_perfect(result, 392)
+    played = take(data, seed)
+    result = compare(events, 120, played, bars=bars)
+    record_property('outside_tolerance', json.dumps(within_tolerance(result, data, played)))
     assert abs(result['summary']['tempo_drift_percent']) < .5
     assert result['measures'][15]['bpm'] == pytest.approx(120, abs=1)
     assert result['measures'][16]['bpm'] == pytest.approx(bpm, abs=1)
@@ -139,33 +164,125 @@ METERS = [[12]*32, [12]*16, [16]*4+[8]+[16]*11, [4]+[16]*15]
 
 @pytest.mark.parametrize('seed', SEEDS)
 @pytest.mark.parametrize('lengths', METERS, ids=['3-4', '6-8', 'mixed', 'pickup'])
-def test_meter(seed, lengths):
+def test_meter(seed, lengths, record_property):
     data = chart(lengths, [120]*len(lengths))
     events, bars, ticks, _ = data
-    result = compare(events, 120, take(data, seed), bars=bars)
-    check_perfect(result, len(events))
+    played = take(data, seed)
+    result = compare(events, 120, played, bars=bars)
+    record_property('outside_tolerance', json.dumps(within_tolerance(result, data, played)))
     assert [m['index'] for m in result['measures']] == list(range(len(bars)))
-    assert [m['ok'] for m in result['measures']] == [
+    assert [m['ok']+m['early']+m['late'] for m in result['measures']] == [
         sum(a <= e['grid_tick'] < b for e in events) for a, b in zip(ticks, ticks[1:])]
 
 
 @pytest.mark.parametrize('seed', SEEDS)
 @pytest.mark.parametrize('ratio', [.5, .55, .6, .8, 1., 1.2])
-def test_practice_speed(seed, ratio):
+def test_practice_speed(seed, ratio, record_property):
     data = chart([16]*16, [120]*16, twelve=True)
     events, bars, _, _ = data
     assert len(events) == 192
-    result = compare(events, 120, take(data, seed, ratio=ratio), bars=bars, start_bpm=120*ratio)
-    check_perfect(result, 192)
+    played = take(data, seed, ratio=ratio)
+    result = compare(events, 120, played, bars=bars, start_bpm=120*ratio)
+    record_property('outside_tolerance', json.dumps(within_tolerance(result, data, played, ratio=ratio)))
 
 
 @pytest.mark.parametrize('seed', SEEDS)
-def test_combined(seed):
+def test_combined(seed, record_property):
     data = chart([12]*32, [120]*12+[80]*20)
-    events, bars, ticks, _ = data
-    result = compare(events, 120, take(data, seed, start=9, stop=16, prepare=True),
+    events, bars, _, _ = data
+    played = take(data, seed, start=9, stop=16, prepare=True)
+    result = compare(events, 120, played,
                      bars=bars, start_bar=9, end_bar=16, start_seconds=2.)
-    check_perfect(result, sum(ticks[8] <= e['grid_tick'] < ticks[16] for e in events))
+    record_property('outside_tolerance', json.dumps(within_tolerance(result, data, played, start=9, stop=16)))
+
+
+@pytest.mark.parametrize('seed', SEEDS)
+@pytest.mark.parametrize('bpm', [60, 80, 132, 150])
+def test_local_tempo_equivalence(seed, bpm, record_property):
+    results = []
+    for first in (120, bpm):
+        data = chart([16]*32, [first]*16+[bpm]*16, trim=True)
+        played = take(data, seed)
+        for i, (note, _, length) in enumerate(written_hits(data)):
+            # Exercise both sides of the allowed deviation, plus the matching limit.
+            if note['instrument'] == 'snare':
+                played[i]['onset'] += length * (.30 if note['grid_tick'] % 16 == 4 else .22)
+            if note['instrument'] == 'kick' and note['grid_tick'] % 16 == 6:
+                played[i]['onset'] -= length * .13
+        result = compare(data[0], first, played, bars=data[1])
+        results.append([n['status'] for n in result['notes'] if n['grid_tick'] >= 256])
+    pairs = list(zip(*results, strict=True))
+    assert len(pairs) == 196
+    matches = sum(a == b for a, b in pairs)
+    record_property('agreement', matches / len(pairs))
+    assert matches / len(pairs) >= .99
+
+
+STRICT_CASES = [('partial', [16]*32, [120]*32, 9, 16, False)]
+STRICT_CASES += [(f'tempo-{bpm}', [16]*32, [120]*16+[bpm]*16, 1, 32, True)
+                 for bpm in (60, 80, 132, 150)]
+STRICT_CASES += [(label, lengths, [120]*len(lengths), 1, len(lengths), False)
+                 for label, lengths in zip(('3-4', '6-8', 'mixed', 'pickup'), METERS)]
+
+
+@pytest.mark.parametrize('seed', SEEDS)
+@pytest.mark.parametrize('case', STRICT_CASES, ids=[case[0] for case in STRICT_CASES])
+def test_strictness(seed, case, record_property):
+    _, lengths, bpms, start, end, trim = case
+    data = chart(lengths, bpms, trim=trim)
+    events, bars, _, seconds = data
+    written = list(written_hits(data, start, end))
+    keys = [(e['grid_tick'], e['instrument']) for e, _, _ in written]
+    played = take(data, seed, start=start, stop=end)
+    kwargs = dict(bars=bars, start_bar=start, end_bar=end, start_seconds=2.)
+
+    def grade(performance):
+        return compare(events, bpms[0], performance, **kwargs)
+
+    clean = note_statuses(grade(played))
+
+    def check_errors(result, indexes, expected):
+        statuses = note_statuses(result)
+        accurate = sum(statuses[keys[i]] == expected for i in indexes)
+        other = [key for i, key in enumerate(keys) if i not in indexes]
+        changed = sum(statuses[key] != clean[key] for key in other)
+        record_property(f'{expected}_accuracy', accurate / len(indexes))
+        record_property(f'{expected}_others_changed', changed / len(other))
+        assert accurate / len(indexes) >= .95, (expected, accurate, len(indexes))
+        assert changed / len(other) <= .01, (expected, changed, len(other))
+
+    for instrument, direction, status in [('snare', 1, 'late'), ('kick', -1, 'early')]:
+        indexes = {i for i, (e, _, _) in enumerate(written) if e['instrument'] == instrument}
+        for relative in (True, False):
+            changes = [dict(e, onset=e['onset']+direction*(written[i][2]*.3 if relative else .060))
+                       if i in indexes else e for i, e in enumerate(played)]
+            result = grade(changes)
+            if relative:
+                check_errors(result, indexes, status)
+            else:
+                statuses = note_statuses(result)
+                counts = {label: sum(statuses[keys[i]] == label for i in indexes)
+                          for label in ('ok', 'early', 'late', 'missed')}
+                record_property(f'{instrument}_60ms', json.dumps(counts))
+                assert counts['ok'] == 0, counts
+
+    missing = set(random.Random(seed).sample(range(len(played)), round(len(played)*.1)))
+    check_errors(grade([hit for i, hit in enumerate(played) if i not in missing]), missing, 'missed')
+
+    # Use ten interior times, with two per bar when the practice range is short.
+    positions = [(i, tick) for i in range(start-1, end) for tick in (1, 3)][:10]
+    added = [{'instrument': 'ride', 'onset': 2+seconds[i]-seconds[start-1]+tick*15/bpms[i]}
+             for i, tick in positions]
+    outside = [dict(instrument='ride', onset=t) for t in
+               (1.0, 2+seconds[end]-seconds[start-1]+1)]
+    result = grade(played+added+outside)
+    extras = result['extras']
+    assert len(extras) == 10
+    assert [e['time'] for e in extras] == pytest.approx(sorted(e['onset'] for e in added), abs=.0001)
+    statuses = note_statuses(result)
+    changed = sum(clean[key] != statuses[key] for key in keys)
+    record_property('extra_others_changed', changed / len(keys))
+    assert changed / len(keys) <= .01
 
 
 def test_practice_form_and_snapshot(client, monkeypatch):

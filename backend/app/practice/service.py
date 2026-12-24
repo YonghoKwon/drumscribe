@@ -23,6 +23,25 @@ def _range(score, options):
                 start_bpm=options.get('start_bpm'))
 
 
+def _with_bars(raw, xml):
+    score = json.loads(raw)
+    notation = score['notation']
+    if not notation.get('bars'):
+        if xml is not None:
+            from backend.app.practice.file_alignment import with_bar_lengths
+            with_bar_lengths(score, xml)
+        if not notation.get('bars'):
+            beats, unit = map(int, notation.get('time_signature', '4/4').split('/'))
+            notation['bars'] = [dict(ticks=beats * 16 / unit, bpm=notation['bpm'])] * notation['measure_count']
+    return score
+
+
+def _read_pair(target, pinned=False):
+    events, xml = ('reference.json', 'reference.musicxml') if pinned else ('events.json', 'score.musicxml')
+    xml_path = target / xml
+    return (target / events).read_bytes(), xml_path.read_bytes() if xml_path.is_file() else None
+
+
 def folder(job_id, practice_id):
     if not re.fullmatch(r'[0-9a-f]{32}', practice_id):
         raise FileNotFoundError('Practice not found')
@@ -64,9 +83,8 @@ def create(job_id, extension, **options):
         revision = options.get('revision')
         if revision is not None and revision != state.get('revision'):
             raise RevisionChanged('악보가 바뀌었어요. 다시 불러와 주세요')
-        reference = jobs.folder(job_id) / 'events.json'
-        snapshot = reference.read_bytes()
-        _range(json.loads(snapshot), options)
+        snapshot, xml = _read_pair(jobs.folder(job_id))
+        _range(_with_bars(snapshot, xml), options)
         if len(jobs.PENDING) >= jobs.MAX_PENDING:
             raise jobs.QueueFull('At most 4 uploads or analyses may be pending. Try again later.')
         practice_id = uuid.uuid4().hex
@@ -74,6 +92,8 @@ def create(job_id, extension, **options):
         target.mkdir(parents=True)
         if revision is not None:
             (target / 'reference.json').write_bytes(snapshot)
+            if xml is not None:
+                (target / 'reference.musicxml').write_bytes(xml)
         jobs.write_json(target / 'state.json', {
             'id': practice_id, 'job_id': job_id, 'status': 'uploading', 'stage': 'uploading', 'progress': 0,
             'error': None, 'created_at': jobs.now(), 'updated_at': jobs.now(), **options})
@@ -103,16 +123,17 @@ def process(job_id, practice_id, source):
         revision = state.get('revision')
         with jobs.LOCK:
             if revision is None:
-                reference = jobs.folder(job_id) / 'events.json'
+                raw, xml = _read_pair(jobs.folder(job_id))
                 revision = jobs.read(job_id).get('revision')
             else:
-                reference = target / 'reference.json'
-            score = json.loads(reference.read_bytes())
+                raw, xml = _read_pair(target, pinned=True)
+        score = _with_bars(raw, xml)
         region = _range(score, state)
         options = {'start_bpm': region['start_bpm']}
         if any(state.get(key) is not None for key in ('start_bar', 'end_bar', 'start_seconds')):
             options = region
-        result = compare(score['events'], score['notation']['bpm'], performance['events'], **options)
+        result = compare(score['events'], score['notation']['bpm'], performance['events'],
+                         bars=score['notation']['bars'], **options)
         result['range'] = region
         result['duration'] = performance.get('duration')
         result['score_revision'] = revision

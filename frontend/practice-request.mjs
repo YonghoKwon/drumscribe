@@ -93,7 +93,22 @@ export const stages={
   decoding:'녹음을 읽고 있어요',transcribing:'연주에서 타격을 찾고 있어요',comparing:'악보와 맞춰 보고 있어요'
 };
 
+const refusals={
+  404:'악보가 지워져서 점검할 수 없어요.',
+  413:'녹음이 너무 커요. 더 짧게 녹음해 주세요.',
+  415:'이 형식의 녹음은 읽을 수 없어요.',
+  429:'앞선 분석이 많아서 지금은 받을 수 없어요. 잠시 뒤 다시 보내 주세요.'
+};
+export const scoreChanged=error=>error.status===409&&error.message.includes('악보');
+export function uploadError(error){
+  if(scoreChanged(error))return '악보가 바뀌었어요. 다시 불러와 주세요';
+  if(error.status===409)return '녹음이 끝까지 전송되지 않았어요. 다시 보내 주세요.';
+  if(error.temporary)return '녹음을 보내지 못했어요. 녹음은 이 화면에 남아 있어요.';
+  return refusals[error.status]??(/[가-힣]/.test(error.message)?error.message:'녹음을 보내지 못했어요.');
+}
+
 export function analysisError(message){
+  if(/not accepted/i.test(message||''))return '녹음이 끝까지 전송되지 않았어요. 녹음이 남아 있으면 다시 보내 주세요.';
   if(/too few|not enough|matching hits/i.test(message||'')){
     return '악보와 맞는 타격을 충분히 찾지 못했어요. 같은 곡인지, 드럼 소리가 작게 녹음됐는지 확인해 주세요.';
   }

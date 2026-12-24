@@ -477,13 +477,13 @@ function resetPractice() {
   if (practiceRecorder?.state === 'recording') { practiceRecorder.onstop = null; practiceRecorder.stop(); }
   practiceStream?.getTracks().forEach(track => track.stop());
   clearInterval(practiceTimer);
-  $('practiceRecording').hidden = true; $('practiceActions').hidden = false; $('practiceResend').hidden = true;
+  $('practiceRecording').hidden = true; $('practiceActions').hidden = false; $('practiceRetry').hidden = true;
   practiceBusy('');
 }
 async function sendPractice(take, run) {
   const client = await practiceClient;
   clearError();
-  $('practiceResend').hidden = true;
+  $('practiceRetry').hidden = true;
   practiceBusy('녹음을 보내고 있어요');
   try {
     const accepted = await client.receivePractice(take);
@@ -496,8 +496,11 @@ async function sendPractice(take, run) {
     }
   } catch (error) {
     if (run !== practiceRun) return;
-    practiceBusy(error.temporary ? '녹음을 보내지 못했어요. 녹음은 이 화면에 남아 있어요' : error.message);
-    $('practiceResend').hidden = false;
+    practiceBusy(client.uploadError(error));
+    const reload = client.scoreChanged(error);
+    $('practiceResend').textContent = reload ? '악보 다시 불러오기' : '다시 보내기';
+    $('practiceResend').onclick = () => reload ? location.reload() : practiceTake && void sendPractice(practiceTake, practiceRun);
+    $('practiceRetry').hidden = false;
     $('practiceFile').disabled = false;
     $('practiceRecord').disabled = false;
     $('practicePick').classList.remove('disabled');
@@ -518,9 +521,6 @@ async function checkPractice(file, mode = 'file') {
   practiceTake = take;
   await sendPractice(take, run);
 }
-$('practiceResend').onclick = () => {
-  if (practiceTake) void sendPractice(practiceTake, practiceRun);
-};
 $('practiceFile').addEventListener('change', () => { const file = $('practiceFile').files[0]; $('practiceFile').value = ''; checkPractice(file); });
 $('practiceRecord').addEventListener('click', async () => {
   clearError();

@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import threading
 import time
+import unicodedata
 import uuid
 
 JOBS = runtime.VAR / 'jobs'
@@ -55,14 +56,72 @@ def update(job_id, **values):
         return state
 
 
+def clean_title(value):
+    """A display name only: it is never used as a path."""
+    title = ''.join(ch for ch in unicodedata.normalize('NFC', value)
+                    if unicodedata.category(ch) not in ('Cc', 'Cs', 'Zl', 'Zp')).strip()
+    if not any(ch.isprintable() and not ch.isspace() for ch in title):
+        raise ValueError('이름을 넣어 주세요')
+    if len(title) > 160:
+        raise ValueError('이름은 160자까지 쓸 수 있어요')
+    return title
+
+
+def owned_source(state):
+    """The uploaded original this state file says it owns, never a guess from the folder."""
+    name = state.get('source')
+    if isinstance(name, str) and re.fullmatch(re.escape(state['id']) + r'\.[a-z0-9]{1,5}', name):
+        return UPLOADS / name
+    return None
+
+
+def discard_source(job_id):
+    with LOCK:
+        state = read(job_id)
+        path = owned_source(state)
+        if path is None:
+            return
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            return  # Still recorded, so the next start tries again.
+        state['source'] = None
+        write_json(folder(job_id)/'state.json', state)
+
+
+def can_retry(state):
+    path = owned_source(state)
+    return state['status'] == 'failed' and path is not None and path.is_file()
+
+
+def retry(job_id):
+    with LOCK:
+        state = read(job_id)
+        if not can_retry(state):
+            raise ValueError('녹음 파일이 남아 있지 않아요. 파일을 다시 골라 주세요')
+        if len(PENDING) >= MAX_PENDING:
+            raise QueueFull('앞선 작업이 끝난 뒤 다시 시도해 주세요')
+        PENDING.add(job_id)
+        try:
+            update(job_id, error=None)
+            submit(job_id, owned_source(state))
+        except BaseException:
+            release(job_id)
+            raise
+        return read(job_id)
+
+
 def start():
     global EXECUTOR
     # Interrupted work is never presented as still running after a restart.
     for pattern, fields in (('*/state.json', FIELDS), ('*/practice/*/state.json', PRACTICE_FIELDS)):
         for state_path, state in records(JOBS.glob(pattern), fields, statuses=JOB_STATUSES):
+            unfinished_upload = state['status'] == 'uploading'
             if state['status'] in ACTIVE:
                 state.update(status='failed',error='Server restarted before this job finished. Upload again.',updated_at=now())
                 write_json(state_path,state)
+            if state.get('source') and 'job_id' not in state and (unfinished_upload or state['status'] == 'done'):
+                discard_source(state['id'])
     EXECUTOR = ThreadPoolExecutor(max_workers=1,thread_name_prefix='drumscribe')
 
 
@@ -79,6 +138,7 @@ def create(mode, extension, title=None):
             raise QueueFull('At most 4 uploads or analyses may be pending. Try again later.')
         job_id, destination = _create(mode, extension, title)
         PENDING.add(job_id)
+        update(job_id, source=destination.name)
         return job_id, destination
 
 
@@ -210,6 +270,7 @@ def process(job_id, source):
         notation(job_id,beat['bpm'],beat['first_beat'])
         update(job_id,status='done',stage='done',progress=100,elapsed_seconds=time.perf_counter()-started,
                result={'musicxml':f'/api/jobs/{job_id}/score.musicxml','events':f'/api/jobs/{job_id}/events.json'})
+        discard_source(job_id)
     except Exception as exc:
         # URL queries can contain credentials from a downstream download error.
         message = re.sub(r'https?://\S+','[remote resource]',str(exc))[:400]

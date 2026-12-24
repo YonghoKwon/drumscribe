@@ -1,12 +1,13 @@
 import re
 from pathlib import Path
+from typing import Literal
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 from backend.app.scores import service
 from backend.app.jobs import service as jobs
 from backend.app.notation.instruments import INSTRUMENTS
-from backend.app.state import JOB_STATUSES, SCORE_STATUSES, records
+from backend.app.state import SCORE_STATUSES, records
 
 router=APIRouter(prefix='/api')
 
@@ -69,14 +70,12 @@ def listing():
 
 @router.get('/practice-scores')
 def references():
-    rows=[]
-    with jobs.LOCK:
-        for _, state in records(jobs.JOBS.glob('*/state.json'), jobs.FIELDS, statuses=JOB_STATUSES):
-            if state['status']=='done':
-                created_at = str(state.get('created_at') or '')[:16].replace('T', ' ')
-                rows.append(dict(id=state['id'],kind='PDF 악보' if state.get('source_type')=='pdf' else '앱이 만든 악보',
-                                 title=state.get('title') or f'{created_at} 채보',score_id=state.get('score_id'),bpm=state.get('bpm')))
-    return rows
+    return service.practice_references()
+
+
+@router.get('/library')
+def library():
+    return service.library()
 
 
 @router.get('/scores/{score_id}')
@@ -95,7 +94,7 @@ def asset(score_id:str,name:str):
     state=state_or_404(score_id)
     if name in ('score.musicxml','events.json'):
         path=service.folder(score_id)/f'revision-{state["revision"]}'/name
-    elif re.fullmatch(r'page-[1-9][0-9]?\.png',name) or name=='source.pdf':path=service.folder(score_id)/name
+    elif re.fullmatch(r'page-[1-9][0-9]?(?:-large)?\.png',name) or name=='source.pdf':path=service.folder(score_id)/name
     else:raise HTTPException(404,'파일을 찾을 수 없어요')
     if not path.is_file():raise HTTPException(404,'파일을 찾을 수 없어요')
     return FileResponse(path,headers={'Cache-Control':'no-store'})
@@ -126,6 +125,8 @@ class Edit(BaseModel):
     time_signature:str|None=None
     hits:list[Hit]|None=Field(default=None,max_length=1024)
     reviewed:bool=False
+    signature_scope:Literal['bar','until_change','all']|None=None
+    drop_overflow:bool=False
     @field_validator('operation')
     @classmethod
     def valid_operation(cls,v):
@@ -144,6 +145,7 @@ def edit(score_id:str,patch:Edit):
     if state['status']!='ready':raise HTTPException(409,'악보를 읽은 뒤 수정해 주세요')
     if patch.operation!='edit' and patch.measure is None:raise HTTPException(422,'마디 번호를 골라 주세요')
     try:return service.edit(score_id,patch)
+    except service.EditRefused as exc:raise HTTPException(409,exc.detail)
     except ValueError as exc:raise HTTPException(409,str(exc))
 
 
@@ -196,3 +198,36 @@ def delete(score_id:str):
     try:service.delete(score_id)
     except ValueError as exc:raise HTTPException(409,str(exc))
     return dict(deleted=True)
+
+
+class Title(BaseModel):
+    title:str=Field(max_length=2000)
+
+
+@router.post('/scores/{score_id}/rename')
+def rename(score_id:str,body:Title):
+    state_or_404(score_id)
+    try:return service.rename(score_id,body.title)
+    except ValueError as exc:raise HTTPException(422,str(exc))
+
+
+@router.post('/scores/{score_id}/retry',status_code=202)
+def retry(score_id:str):
+    state_or_404(score_id)
+    try:return service.retry(score_id)
+    except jobs.QueueFull as exc:raise HTTPException(429,str(exc))
+    except ValueError as exc:raise HTTPException(409,str(exc))
+
+
+@router.get('/scores/{score_id}/versions')
+def versions(score_id:str):
+    state_or_404(score_id)
+    return service.versions(score_id)
+
+
+@router.post('/scores/{score_id}/versions/{job_id}/delete')
+def delete_version(score_id:str,job_id:str):
+    state_or_404(score_id)
+    try:return service.delete_version(score_id,job_id)
+    except FileNotFoundError:raise HTTPException(404,'이 버전을 찾을 수 없어요')
+    except ValueError as exc:raise HTTPException(409,str(exc))

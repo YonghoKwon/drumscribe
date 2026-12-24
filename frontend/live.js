@@ -5,7 +5,8 @@ import {DisplayTempo} from './display-tempo.mjs?v=round-t3b';
 import {FlowFollower} from './performance-engine.mjs?v=round-b1';
 import {showPractice,silenceSummary,trainingOptions} from './practice-log.mjs?v=round-ux3';
 import {analysisError,newPracticeId,pollPractice,practicePath,practiceRequest,receivePractice,
-  recentPractices,rememberPractice,resultAddress} from './practice-request.mjs?v=round-ux3';
+  recentPractices,rememberPractice,resultAddress,scoreChanged,uploadError} from './practice-request.mjs?v=round-ux3';
+import {clearResultView,renderDetails,renderProvisional,renderReport} from './practice-result.mjs?v=round-ux3';
 import {attachCalibration} from './calibration.mjs?v=round-b1-audio';
 import {attachPedals} from './pedals.mjs';
 import {prepareKit} from './acoustic-kit.mjs?v=round-k1';
@@ -658,12 +659,26 @@ function locate(tick){
   else if(bar&&here.tick<bar.tick+bar.length)x+=(bar.right-here.x)*Math.max(0,Math.min(1,(tick-here.tick)/(bar.tick+bar.length-here.tick)));
   return {...here,x};
 }
-function shape(status,x,y){if(status==='ok')return `<circle class="m-ok" cx="${x}" cy="${y}" r="2.6"/>`;if(status==='missed')return `<circle class="m-missed" cx="${x}" cy="${y}" r="3"/>`;return `<path class="m-${status}" d="${status==='early'?`M${x+3} ${y-3.6}L${x-3.8} ${y}L${x+3} ${y+3.6}Z`:`M${x-3} ${y-3.6}L${x+3.8} ${y}L${x-3} ${y+3.6}Z`}"/>`;}
+// Results use the same ▲ early and ▼ late as the measure map; live marks keep their arrows.
+function resultShape(status,x,y){
+  const down=status==='late';
+  return `<path class="m-${status}" d="M${x-3.8} ${y+(down?-3.2:3.2)}H${x+3.8}L${x} ${y+(down?3.6:-3.6)}Z"/>`;
+}
+function shape(status,x,y){if(outcome&&(status==='early'||status==='late'))return resultShape(status,x,y);if(status==='ok')return `<circle class="m-ok" cx="${x}" cy="${y}" r="2.6"/>`;if(status==='missed')return `<circle class="m-missed" cx="${x}" cy="${y}" r="3"/>`;return `<path class="m-${status}" d="${status==='early'?`M${x+3} ${y-3.6}L${x-3.8} ${y}L${x+3} ${y+3.6}Z`:`M${x-3} ${y-3.6}L${x+3.8} ${y}L${x-3} ${y+3.6}Z`}"/>`;}
 function drawMarks(tick=null){
   let svg=$('liveMarks');if(!svg){svg=document.createElementNS(NS,'svg');svg.id='liveMarks';svg.classList.add('marks');$('liveScore').append(svg);}
   svg.setAttribute('width',$('liveScore').clientWidth);svg.setAttribute('height',$('liveScore').clientHeight);let parts=[];
   for(const n of visibleNotes.values()){const p=locate(n.grid_tick);if(!p)continue;const row=['cymbal','snare','kick'].indexOf(family(n.instrument)),y=p.y+p.h+36+row*9;
     parts.push(`<g data-note="${n.index}">${shape(n.status,p.x,y)}<title>${n.status==='ok'?'맞음':n.status==='early'?'빠름':n.status==='late'?'늦음':'안 침'} ${n.offset_ms==null?'':Math.round(n.offset_ms)+'ms'}</title></g>`);}
+  if(outcome?.state?.result&&!outcome.changed&&$('practiceOutcome').classList.contains('details-open')){
+    for(const hit of outcome.state.result.extras??[]){
+      if(hit.tick<0)continue;
+      const position=locate(hit.tick);
+      if(!position)continue;
+      const {x}=position,y=position.y+position.h+48;
+      parts.push(`<path class="m-extra" d="M${x-2.6} ${y-2.6}l5.2 5.2M${x+2.6} ${y-2.6}l-5.2 5.2"><title>더 침</title></path>`);
+    }
+  }
   for(const [kind,at] of (listening?[['reference',referenceTick]]:[['reference',referenceTick],['performance',performanceTick]])){const p=tick==null?null:locate(at);if(p)parts.push(`<path class="live-current live-${kind}" d="M${p.x} ${p.y}v${p.h}"/>`);}svg.innerHTML=parts.join('');
 }
 function accept(notes){for(const n of notes){visibleNotes.set(n.index,n);if(n.played_time!=null)pendingPaint.push(n);}}
@@ -820,9 +835,20 @@ async function beginRun(microphone,continuation,seek){
   lapDeadline=startAt+seconds;
   $('liveLoopStatus').textContent=loop?`${cycle+1}회차 · ${bpm} BPM · ${measure}~${end}마디`:'';
 }
-let outcome=null,outcomePoll=null,latestTake=null,selectedCard=0,heardResult=false;
+let outcome=null,outcomePoll=null,latestTake=null,unsent=null,selectedCard=0,heardResult=false;
+const saveSlot=$('practiceSave').parentElement;
 const initialResult=new URLSearchParams(location.search);
 const roundId=/^[a-f0-9]{32}$/;
+// Tablets and computers keep the score beside the result. Phones show it inside the details.
+const besideScore=matchMedia('(min-width: 760px) and (min-height: 481px)');
+const scoreFrame=document.querySelector('.score-frame'),scoreHome=scoreFrame.parentElement;
+
+function placeScore(){
+  const inside=!!outcome&&!besideScore.matches;
+  if(inside===$('resultScoreSlot').contains(scoreFrame))return;
+  if(inside)$('resultScoreSlot').append(scoreFrame);
+  else scoreHome.insertBefore(scoreFrame,$('liveSilentResult'));
+}
 
 function resultButtons(action=null,label=''){
   const button=$('resultAction');
@@ -831,9 +857,9 @@ function resultButtons(action=null,label=''){
   button.onclick=action?()=>void transport(action):null;
 }
 
-function statusText(message){
+function statusText(message,busy=false){
   $('resultStatus').textContent=message;
-  $('liveDetailStatus').textContent='';
+  $('resultStatus').classList.toggle('busy',busy);
 }
 
 function showOutcome(entry){
@@ -842,12 +868,17 @@ function showOutcome(entry){
   selectedCard=0;
   $('practiceOutcome').hidden=false;
   document.body.classList.add('view-practice-result');
+  document.body.classList.remove('result-without-score');
+  $('resultQuickSave').append($('practiceSave'));
+  clearResultView(entry.title);
   $('liveFinal').hidden=true;
   $('resultCards').replaceChildren();
   $('resultPrimary').hidden=true;
   $('resultAgain').hidden=true;
   resultButtons();
   statusText('');
+  placeScore();
+  $('practiceOutcome').parentElement.scrollTop=$('practiceOutcome').scrollTop=0;
   drawRecent();
 }
 
@@ -859,7 +890,11 @@ function closeOutcome(){
   $('liveFinal').hidden=true;
   $('resultPrimary').hidden=true;
   $('resultAgain').hidden=true;
-  document.body.classList.remove('view-practice-result');
+  document.body.classList.remove('view-practice-result','result-without-score');
+  saveSlot.insertBefore($('practiceSave'),$('recentPractices'));
+  // The result already said how the practice ended.
+  $('practiceEnded').textContent=$('liveSilentResult').textContent='';
+  placeScore();
   if(reference)history.replaceState({},'',`/live.html?job=${reference.id}`);
   else history.replaceState({},'','/live.html');
   drawRecent();
@@ -875,11 +910,10 @@ const choice=(text,click)=>{
   return button;
 };
 
+let recentOpen=false;
 function drawRecent(){
-  const nav=$('recentPractices');
-  nav.replaceChildren();
-  const rows=recentPractices();
-  for(const row of rows){
+  const nav=$('recentPractices'),rows=recentPractices();
+  const items=rows.map(row=>{
     const label=row.status==='done'?'결과 보기':row.status==='failed'?'점검 열기':'분석 중';
     const link=document.createElement('a');
     link.href=resultAddress(row.job,row.id);
@@ -890,21 +924,36 @@ function drawRecent(){
       event.preventDefault();
       if(!running&&!finishing)void transport(()=>openOutcome(row));
     };
-    nav.append(link);
+    return link;
+  });
+  if(unsent)items.unshift(choice(`다시 보내기 · ${unsent.entry.title}`,()=>void transport(reopenUnsent)));
+  const visible=recentOpen?items:items.slice(0,1);
+  if(items.length>1){
+    const more=choice(recentOpen?'접기':`외 ${items.length-1}개`,()=>{recentOpen=!recentOpen;drawRecent();});
+    more.className='btn quiet recent-more';
+    more.setAttribute('aria-expanded',String(recentOpen));
+    more.setAttribute('aria-label',recentOpen?'최근 결과 접기':`최근 결과 ${items.length-1}개 더 보기`);
+    visible.splice(1,0,more);
   }
-  nav.hidden=!!outcome||running||!rows.length;
+  const focused=nav.contains(document.activeElement)&&document.activeElement.classList.contains('recent-more');
+  nav.replaceChildren(...visible);
+  nav.hidden=!!outcome||running||!items.length;
+  if(focused)nav.querySelector('.recent-more')?.focus();
 }
 
 async function refreshRecent(){
   const rows=recentPractices().filter(row=>!['done','failed'].includes(row.status));
   for(const row of rows){
+    let status,title;
     try{
-      const state=await practiceRequest(practicePath(row.job,row.id));
-      if(state.status==='done'||state.status==='failed'){
-        const current=recentPractices().find(item=>item.job===row.job&&item.id===row.id);
-        if(current){rememberPractice({...current,status:state.status,title:state.title||current.title},false);drawRecent();}
-      }
-    }catch{/* Current practice continues while the background check is unavailable. */}
+      ({status,title}=await practiceRequest(practicePath(row.job,row.id)));
+    }catch(error){
+      // A deleted score has no analysis left to wait for. Other errors are tried again.
+      if(error.status===404)status='failed';
+    }
+    if(status!=='done'&&status!=='failed')continue;
+    const current=recentPractices().find(item=>item.job===row.job&&item.id===row.id);
+    if(current){rememberPractice({...current,status,title:title||current.title},false);drawRecent();}
   }
 }
 let refreshingRecent=false;
@@ -930,94 +979,149 @@ function configureReplay(settings){
   syncLoop();
 }
 
-async function retryOriginal(){
-  const entry=outcome,settings=entry.original;
-  if(!settings||entry.changed||reference?.id!==entry.job)return;
+async function replay(settings,original,mode='mic'){
+  if(heardResult)await stopListening();
   closeOutcome();
   configureReplay(settings);
-  if(settings.mode==='file'){$('liveFile').click();return;}
-  nextResultStart={original:settings};
+  if(mode==='file'){$('liveFile').click();return;}
+  nextResultStart={original};
   try{await startPractice('mic');}finally{nextResultStart=null;}
+}
+
+async function retryOriginal(){
+  const {original:settings,changed,job}=outcome;
+  if(!settings||changed||reference?.id!==job)return;
+  await replay(settings,settings,settings.mode);
 }
 
 async function retrySlow(){
-  const entry=outcome,report=entry.state.result.report,card=report.cards[selectedCard];
-  if(entry.changed||reference?.id!==entry.job||!card)return;
+  const {state,changed,job,original}=outcome,{report}=state.result,card=report.cards[selectedCard];
+  if(changed||reference?.id!==job||!card)return;
   const {start_bar:start,end_bar:end}=card.practice_range;
-  const bpm=Math.max(20,Math.round(report.target_bpm*7)/10);
-  closeOutcome();
-  configureReplay({start,end,bpm,lead:1,loop:true});
-  nextResultStart={original:entry.original};
-  try{await startPractice('mic');}finally{nextResultStart=null;}
+  // The target belongs to the first bar of the graded range; keep the score's own tempo changes.
+  const written=barStarts[start-1].bpm/barStarts[report.start_bar-1].bpm;
+  const bpm=Math.max(20,Math.round(report.target_bpm*written*7)/10);
+  await replay({start,end,bpm,lead:1,loop:true},original);
 }
 
-async function listenResult(card){
+async function listenResult(card,button){
+  if(heardResult){
+    const same=button.getAttribute('aria-pressed')==='true';
+    await stopListening();
+    if(same)return;
+  }
   if(!outcome||running||outcome.changed||reference?.id!==outcome.job)return;
   const settings={start:Number($('liveMeasure').value),end:Number($('liveEndMeasure').value),
     bpm:Number($('liveStartBpm').value),lead:Number($('liveLead').value),loop:$('liveLoop').checked};
   configureReplay({start:card.start_bar,end:card.end_bar,bpm:barStarts[card.start_bar-1].bpm,lead:0,loop:false});
   heardResult=true;
-  $('resultListen').hidden=false;
   try{await listen();}finally{
     configureReplay(settings);
-    if(!running){heardResult=false;$('resultListen').hidden=true;}
+    if(!running)heardResult=false;
   }
+  const playing=$('resultCards').querySelector(`[data-listen="${card.start_bar}"]`);
+  if(running&&playing){playing.textContent='그만';playing.setAttribute('aria-pressed','true');}
+}
+
+const conditions=({start,end,bpm})=>
+  `${start===1&&end===barStarts.length?'전체':rangeLabel(start,end)} ${Number(bpm.toFixed(1))} BPM으로 다시`;
+
+// Whatever happened to the analysis, the player can start the same practice again.
+function offerRetry(entry){
+  const again=$('resultAgain'),settings=entry.original;
+  again.hidden=!settings||!!entry.changed||reference?.id!==entry.job;
+  if(again.hidden)return;
+  again.textContent=settings.mode==='file'?'다른 녹음 고르기':'처음부터 다시';
+  again.title=conditions(settings);
+  again.onclick=()=>void transport(retryOriginal);
+}
+
+async function leaveResult(){
+  if(heardResult)await stopListening();
+  closeOutcome();
+  $('liveMic').focus();
 }
 
 function showFinal(entry){
-  const {state}=entry,result=state.result,report=result.report,s=result.summary;
+  const {state}=entry,result=state.result,report=result.report;
+  const usable=!entry.changed&&reference?.id===entry.job;
+  document.body.classList.toggle('result-without-score',!usable);
   $('liveFinal').hidden=false;
-  $('liveFinal').textContent=report?`${report.headline} ${report.focus}`:
-    `맞음 ${s.ok||0}, 빠름 ${s.early||0}, 늦음 ${s.late||0}, 안 침 ${s.missed||0}`;
-  window.liveTelemetry.precise={id:state.id,summary:s};
+  renderReport(result,entry.title);
+  window.liveTelemetry.precise={id:state.id,summary:result.summary};
+  $('resultSaveSlot').append($('practiceSave'));
   statusText(entry.changed?'그 뒤에 악보가 바뀌었어요':'');
-  if(!entry.changed&&reference?.id===entry.job){
+  if(usable){
     visibleNotes.clear();
     result.notes.forEach((note,index)=>visibleNotes.set(index,{...note,index}));
     drawMarks();
   }
-  if(!report)return;
-  const {cards}=report;
-  const againText=entry.original.mode==='file'?'다른 녹음 고르기':'처음부터 다시';
+  $('resultCards').replaceChildren();
+  const {cards}=report,settings=entry.original;
+  const different=settings.bpm!==report.target_bpm||settings.start!==report.start_bar||settings.end!==report.end_bar;
+  offerRetry(entry);
   const primary=$('resultPrimary'),again=$('resultAgain');
-  const usable=!entry.changed&&reference?.id===entry.job;
+  if(usable&&different&&settings.mode!=='file')again.textContent=conditions(settings);
   function select(index){
     selectedCard=index;
-    for(const button of $('resultCards').querySelectorAll('[aria-pressed]')){
-      button.setAttribute('aria-pressed',String(Number(button.dataset.card)===index));
+    if(cards[index]&&!running){
+      $('resultMeasure').value=cards[index].start_bar;
+      showBar(cards[index].start_bar);
+    }
+    for(const button of $('resultCards').querySelectorAll('[data-card]')){
+      const chosen=Number(button.dataset.card)===index;
+      button.setAttribute('aria-pressed',String(chosen));
+      button.parentElement.classList.toggle('chosen',chosen&&usable);
     }
     const selected=cards[index];
-    primary.textContent=selected?`${rangeLabel(selected.practice_range.start_bar,selected.practice_range.end_bar)} 느리게 반복`:againText;
+    primary.textContent=selected?`${rangeLabel(selected.start_bar,selected.end_bar)} 느리게 반복`:again.textContent;
   }
   cards.forEach((card,index)=>{
     const row=document.createElement('div');
-    const selectButton=choice(`${rangeLabel(card.start_bar,card.end_bar)} · ${card.reason}`,()=>select(index));
+    row.className='result-card';
+    const selectButton=document.createElement('button');
+    selectButton.type='button';
+    selectButton.onclick=()=>select(index);
+    const label=document.createElement('strong'),reason=document.createElement('span');
+    label.textContent=rangeLabel(card.start_bar,card.end_bar);
+    reason.textContent=card.reason;
+    const {start_bar:from,end_bar:to}=card.practice_range;
+    if(from!==card.start_bar||to!==card.end_bar)reason.textContent+=` · ${rangeLabel(from,to)}로 연습`;
+    selectButton.append(label,' ',reason);
     selectButton.dataset.card=index;
-    selectButton.setAttribute('aria-pressed','false');
-    const listenButton=choice('듣기',()=>void transport(()=>listenResult(card)));
+    selectButton.disabled=!usable;
+    const listenButton=choice('듣기',()=>void transport(()=>listenResult(card,listenButton)));
+    listenButton.dataset.listen=card.start_bar;
+    listenButton.setAttribute('aria-pressed','false');
     listenButton.setAttribute('aria-label',`${rangeLabel(card.start_bar,card.end_bar)} 악보 듣기`);
     listenButton.disabled=!usable;
     row.append(selectButton,listenButton);
     $('resultCards').append(row);
   });
-  select(0);
+  $('resultMeasure').value=report.start_bar;
+  select(Math.min(selectedCard,Math.max(0,cards.length-1)));
   primary.hidden=!usable;
   primary.onclick=()=>void transport(cards.length?retrySlow:retryOriginal);
-  again.hidden=!usable||!cards.length;
-  again.textContent=againText;
-  const settings=entry.original;
-  again.title=`${rangeLabel(settings.start,settings.end)} ${settings.bpm} BPM으로 다시`;
-  again.onclick=()=>void transport(retryOriginal);
+  if(!cards.length)again.hidden=true;
+  if(!usable)resultButtons(leaveResult,entry.changed?'지금 악보로 연습하기':'연습할 악보 고르기');
+  $('resultJump').hidden=!usable;
+  $('resultMeasure').max=barStarts.length;
 }
 
 async function followOutcome(entry,url){
   outcomePoll?.abort();
   const controller=new AbortController();
   outcomePoll=controller;
+  const checkAgain=message=>{
+    statusText(message);
+    resultButtons(()=>followOutcome(entry,url),'다시 확인');
+  };
+  resultButtons();
+  offerRetry(entry);
   try{
     const state=await pollPractice(url,{signal:controller.signal,update:({message,manual})=>{
       if(outcome!==entry)return;
-      statusText(message);
+      statusText(message,true);
       resultButtons(manual?()=>followOutcome(entry,url):null,'다시 확인');
     }});
     if(outcome!==entry||!state)return;
@@ -1026,13 +1130,15 @@ async function followOutcome(entry,url){
     entry.status=state.status;
     entry.title=state.title||entry.title;
     if(state.status==='failed'){
+      $('liveFinal').hidden=true;
       statusText(analysisError(state.error));
       if(latestTake?.job===entry.job&&latestTake.file&&latestTake.id===entry.id){
         const take={...latestTake,id:newPracticeId(),attempted:false};
-        resultButtons(()=>uploadTake(take,entry),'다시 시도');
+        resultButtons(()=>uploadTake(take,entry),state.stage==='uploading'?'다시 보내기':'다시 시도');
       }
+      offerRetry(entry);
     }else{
-      const result=state.result,report=result.report;
+      const {result}=state,{report}=result;
       const current=await practiceRequest(`/api/jobs/${entry.job}`,{signal:controller.signal});
       if(outcome!==entry)return;
       entry.changed=result.score_revision!=null&&current.revision!==result.score_revision;
@@ -1040,8 +1146,8 @@ async function followOutcome(entry,url){
         await loadReference(entry.job);
         if(outcome!==entry)return;
       }
-      entry.original??={start:result.range?.start_bar??1,end:result.range?.end_bar??barStarts.length,
-        bpm:report?.target_bpm??result.score_bpm,lead:1,loop:(state.log?.laps??1)>1,mode:state.log?.mode??'mic'};
+      entry.original??={start:report.start_bar,end:report.end_bar,bpm:report.target_bpm,
+        lead:1,loop:(state.log?.laps??1)>1,mode:state.log?.mode??'mic'};
       showFinal(entry);
       void showPractice($('liveLog')).catch(()=>{});
     }
@@ -1049,22 +1155,22 @@ async function followOutcome(entry,url){
       range:state.result?.range??entry.range,original:entry.original},false);
   }catch(error){
     if(controller.signal.aborted||outcome!==entry)return;
-    if(error.status===404){
-      try{
-        await practiceRequest(`/api/jobs/${entry.job}`,{signal:controller.signal});
-        if(outcome===entry)statusText('연주 점검 결과를 찾을 수 없어요');
-      }catch(jobError){
-        if(outcome!==entry)return;
-        if(jobError.status===404)statusText('악보가 지워져서 열 수 없어요');
-        else{
-          statusText('다시 연결하고 있어요');
-          resultButtons(()=>followOutcome(entry,url),'다시 확인');
-        }
-      }
-    }else if(error.temporary){
-      statusText('다시 연결하고 있어요');
-      resultButtons(()=>followOutcome(entry,url),'다시 확인');
-    }else statusText(analysisError(error.message));
+    if(error.status!==404){
+      checkAgain(error.temporary?'다시 연결하고 있어요':'결과를 불러오지 못했어요');
+      return;
+    }
+    $('liveFinal').hidden=true;
+    try{
+      await practiceRequest(`/api/jobs/${entry.job}`,{signal:controller.signal});
+      if(outcome===entry)statusText('연주 점검 결과를 찾을 수 없어요');
+    }catch(jobError){
+      if(controller.signal.aborted||outcome!==entry)return;
+      if(jobError.status!==404){checkAgain('다시 연결하고 있어요');return;}
+      statusText('악보가 지워져서 열 수 없어요');
+      document.body.classList.add('result-without-score');
+      $('resultAgain').hidden=true;
+      resultButtons(leaveResult,'다른 악보로 연습하기');
+    }
   }
 }
 
@@ -1072,6 +1178,7 @@ async function openOutcome(row){
   if(running||finishing)return;
   const entry={...row};
   showOutcome(entry);
+  statusText('결과를 불러오고 있어요',true);
   history.replaceState({},'',resultAddress(entry.job,entry.id));
   if(reference?.id!==entry.job&&practiceRows.has(entry.job)){
     $('liveReference').value=entry.job;
@@ -1080,16 +1187,29 @@ async function openOutcome(row){
   if(outcome!==entry)return;
   if(latestTake?.job===entry.job&&latestTake.id===entry.id)offerRecording(latestTake.file);
   else resetRecording();
-  statusText('연주를 점검하고 있어요');
   void followOutcome(entry,practicePath(entry.job,entry.id));
+}
+
+async function reopenUnsent(){
+  if(!unsent||running||finishing)return;
+  const {take,entry}=unsent;
+  if(reference?.id!==entry.job&&practiceRows.has(entry.job)){
+    $('liveReference').value=entry.job;
+    await loadReference(entry.job);
+  }
+  showOutcome(entry);
+  renderProvisional(take.summary);
+  void uploadTake(take,entry);
 }
 
 async function uploadTake(take,entry){
   latestTake=take;
+  unsent=null;
   if(outcome===entry){
     offerRecording(take.file);
-    statusText('녹음을 보내고 있어요');
+    statusText('녹음을 보내고 있어요',true);
     resultButtons();
+    offerRetry(entry);
   }
   try{
     const started=await receivePractice(take);
@@ -1102,27 +1222,49 @@ async function uploadTake(take,entry){
       history.replaceState({},'',resultAddress(row.job,row.id));
       void followOutcome(entry,started.status_url);
     }
-    drawRecent();
   }catch(error){
-    if(outcome!==entry)return;
-    if(error.status===409&&error.message.includes('악보')){
-      statusText('악보가 바뀌었어요. 다시 불러와 주세요');
-      resultButtons(async()=>{closeOutcome();await references();},'다시 불러오기');
-    }else{
-      statusText(error.temporary?'녹음을 보내지 못했어요. 녹음은 이 화면에 남아 있어요':
-        /접수/.test(error.message)?'녹음 접수가 끝나지 않았어요':error.message);
-      resultButtons(()=>uploadTake(take,entry),'다시 보내기');
+    const changed=scoreChanged(error);
+    if(!changed)unsent={take,entry};
+    if(outcome===entry){
+      statusText(uploadError(error));
+      if(changed){
+        $('resultAgain').hidden=true;
+        resultButtons(async()=>{closeOutcome();await references();},'다시 불러오기');
+      }else resultButtons(()=>uploadTake(take,entry),'다시 보내기');
     }
   }
+  drawRecent();
 }
 
-$('resultBack').onclick=()=>void transport(async()=>{
-  if(heardResult)await stopListening();
-  closeOutcome();
-  $('liveMic').focus();
-});
-$('resultListen').onclick=()=>void transport(stopListening);
-
+$('resultBack').onclick=()=>void transport(leaveResult);
+$('resultDetails').onclick=()=>{
+  if(!outcome?.state?.result?.report)return;
+  const content=$('resultDetailContent'),opened=content.hidden;
+  content.hidden=!opened;
+  $('resultDetails').setAttribute('aria-expanded',String(opened));
+  $('resultDetails').textContent=opened?'자세히 닫기':'자세히';
+  $('practiceOutcome').classList.toggle('details-open',opened);
+  if(opened){
+    renderDetails(outcome.state.result,outcome.state.log?.silent_ratio);
+    showBar(Number($('resultMeasure').value));
+    content.scrollIntoView({block:'start'});
+    content.focus({preventScroll:true});
+  }else $('practiceOutcome').parentElement.scrollTop=0;
+  if(renderer&&$('liveScore').clientWidth)drawMarks();
+};
+function showBar(number){
+  if(!outcome||outcome.changed||reference?.id!==outcome.job||!$('liveScore').clientWidth)return;
+  const bar=barStarts[number-1];
+  if(!bar)return;
+  const pane=document.querySelector('.score-scroll');
+  fitResizedScore();
+  const point=locate(bar.tick);
+  if(point)pane.scrollTop+=$('liveScore').getBoundingClientRect().top-pane.getBoundingClientRect().top+point.y-40;
+}
+$('resultGoTo').onclick=()=>{
+  showBar(Number($('resultMeasure').value));
+  if(!besideScore.matches)document.querySelector('.score-scroll').scrollIntoView({block:'nearest'});
+};
 async function finish(submit,repeat=false){
   if(!running)return;
   if(listening){await stopListening();return;}
@@ -1172,24 +1314,25 @@ async function finish(submit,repeat=false){
   if(reason)statusText(reason);
   if(!selected.file?.size){
     statusText(reason||'녹음을 저장하지 못했어요. 마이크를 확인하고 다시 연습해 주세요.');
-    resultButtons(retryOriginal,'다시 연습');
+    offerRetry(entry);
     return;
   }
   selected.id=newPracticeId();
-  selected.metadata={mode:selected.mode,laps:cycle+1,first_bpm:originalSettings.bpm,
-    last_bpm:targetBpm,silent_ratio:selected.silent.ratio};
+  // An unfinished lap is not graded, so it is not counted either.
+  selected.metadata={mode:selected.mode,laps:selected===take?cycle+1:cycle,first_bpm:originalSettings.bpm,
+    last_bpm:selected.bpm,silent_ratio:selected.silent.ratio};
   offerRecording(reason&&take.file?.size?take.file:selected.file);
-  $('liveFinal').hidden=false;
-  $('liveFinal').textContent=`임시 · 맞음 ${Math.round(selected.summary.ok_ratio*100)}% · 타격 ${selected.summary.hits}개`;
+  renderProvisional(selected.summary);
   if(submit&&$('liveDetailed').checked)void uploadTake(selected,entry);
   else{
-    if(!reason)statusText('박자 위주의 빠른 표시예요');
     resultButtons(()=>uploadTake(selected,entry),reason?'여기까지 결과 보기':'정밀 점검하기');
+    offerRetry(entry);
   }
 }
 async function listen(seek=null,startPaused=false){
   if(running||uploading||finishing||!reference)return;
   if(calibration.busy)throw new Error('지연 보정이 끝난 뒤 시작해 주세요.');
+  if(!heardResult)closeOutcome();
   const loop=$('liveLoop').checked,measure=Number($('liveMeasure').value),end=lastBar();
   const lead=Number($('liveLead').value);
   const bpm=loop?scoreData.notation.bpm*Number($('rangeSpeed').value)/100:Number($('liveStartBpm').value);
@@ -1303,7 +1446,6 @@ async function stopListening(){
   $('liveStatus').textContent='악보 듣기를 마쳤어요';
   if(heardResult){
     heardResult=false;
-    $('resultListen').hidden=true;
     if(outcome?.state)showFinal(outcome);
   }
 }
@@ -1328,6 +1470,10 @@ attachPedals($('liveSheet'),command=>transport(async()=>{
   }
   if(pedalMode==='listen')await listen();else await startPractice(pedalMode);
 }));
+// Enter and Space on a focused result control press it. Elsewhere they stay pedal keys.
+for(const id of ['practiceOutcome','recentPractices'])$(id).addEventListener('keydown',event=>{
+  if([' ','Enter'].includes(event.key)&&event.target.closest('button,a,summary'))event.stopPropagation();
+});
 $('pedalGroup').append(sheet.querySelector('.sheet-body > fieldset'));
 $('liveListen').onclick=()=>transport(()=>{pedalMode='listen';return listen();});
 $('livePercent').oninput=()=>{if(scoreData)$('liveStartBpm').value=(scoreData.notation.bpm*Number($('livePercent').value)/100).toFixed(1);syncSettings();};
@@ -1410,13 +1556,14 @@ $('liveStop').onclick=()=>transport(()=>finish(true));
 $('liveMicHint').textContent=isSecureContext&&navigator.mediaDevices?.getUserMedia?'PC의 localhost에서는 마이크를 바로 쓸 수 있어요.':'아이폰에서 마이크를 쓰려면 https 연결이 필요해요. 지금은 녹음 파일로 볼 수 있어요';
 $('liveZoom').onchange=()=>{renderLayout();drawMarks();};
 function fitResizedScore(){
-  if(!renderer?.GraphicSheet||!reference||renderedScoreWidth===$('liveScore').clientWidth)return;
+  if(!renderer?.GraphicSheet||!reference||!$('liveScore').clientWidth||renderedScoreWidth===$('liveScore').clientWidth)return;
   renderLayout();
   drawMarks(running?referenceTick:null);
   if(running)followRow(referenceTick);
 }
 const scoreResize=new ResizeObserver(fitResizedScore);
 scoreResize.observe(document.querySelector('.score-scroll'));
+besideScore.addEventListener('change',placeScore);
 window.addEventListener('pagehide',()=>{
   alignmentRequest?.abort();
   if(captureRun)noteHiddenCapture();
@@ -1440,20 +1587,33 @@ if (previousPage && previousPage.origin === location.origin && history.length > 
     event.preventDefault();
     history.back();
   });
+  if(['/', '/index.html'].includes(previousPage.pathname)){
+    const link=$('resultSource');
+    link.href=previousPage.href;
+    link.hidden=false;
+    link.onclick=event=>{
+      if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      history.back();
+    };
+  }
 }
 window.liveTest={position:locate,calibration,get timing(){return beatClock;},get plan(){return beatPlan;},get cycles(){return cycleReports;},get follower(){return follower;},get context(){return ctx;},get running(){return running;},get renderer(){return renderer;},begin,finish};
 action(async()=>{
-  await references();
-  drawRecent();
   const job=initialResult.get('job'),id=initialResult.get('practice');
-  if(roundId.test(job||'')&&roundId.test(id||'')){
-    const stored=recentPractices().find(row=>row.job===job&&row.id===id);
-    await openOutcome(stored??{job,id,title:reference?.id===job?reference.title:null});
+  const wanted=roundId.test(job||'')&&roundId.test(id||'')?
+    recentPractices().find(row=>row.job===job&&row.id===id)??{job,id}:null;
+  if(wanted){
+    showOutcome(wanted);
+    statusText('결과를 불러오고 있어요',true);
+  }
+  try{await references();}
+  finally{
+    drawRecent();
+    if(wanted)await openOutcome({...wanted,title:wanted.title??(reference?.id===job?reference.title:null)});
   }
   refreshInBackground();
 });
-
-
 
 // The bar follows what is heard, not what is scheduled: subtract the device's
 // audio output delay (getOutputTimestamp when available, else output/base latency)

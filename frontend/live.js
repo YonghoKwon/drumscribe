@@ -487,11 +487,31 @@ async function begin(microphone,continuation=false,seek=null){
   if(microphone){micStream=await navigator.mediaDevices.getUserMedia(calibration.constraints());source=ctx.createMediaStreamSource(micStream);await calibration.configure(node,micStream,ctx);
     recorder=new MediaRecorder(micStream);recordChunks=[];recordDone=new Promise(resolve=>resolveRecord=resolve);
     recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data);};recorder.onstop=()=>{const type=recorder.mimeType;inputFile=new File(recordChunks,`practice.${type.includes('mp4')?'m4a':'webm'}`,{type});resolveRecord();};
-    recordedAt=await new Promise((resolve,reject)=>{
-      recorder.addEventListener('start',()=>resolve(ctx.currentTime),{once:true});
-      recorder.addEventListener('error',event=>reject(event.error),{once:true});
-      recorder.start();
-    });
+    const tracks=micStream.getAudioTracks();
+    try{
+      recordedAt=await new Promise((resolve,reject)=>{
+        const listeners=new AbortController(),options={signal:listeners.signal};
+        const finishStart=error=>{
+          clearTimeout(deadline);listeners.abort();
+          if(error)reject(error);else resolve(ctx.currentTime);
+        };
+        const disconnected=()=>finishStart(new Error('녹음 전에 마이크 연결이 끊겼어요. 다시 연결해 주세요.'));
+        const deadline=setTimeout(()=>finishStart(new Error('녹음을 시작하지 못했어요. 마이크를 확인하고 다시 시도해 주세요.')),3000);
+        recorder.addEventListener('start',()=>tracks.some(track=>track.readyState==='ended')?disconnected():finishStart(),options);
+        recorder.addEventListener('error',event=>finishStart(event.error||new Error('녹음을 시작하지 못했어요.')),options);
+        recorder.addEventListener('stop',disconnected,options);
+        for(const track of tracks)track.addEventListener('ended',disconnected,options);
+        if(!tracks.length||tracks.some(track=>track.readyState==='ended')){disconnected();return;}
+        try{recorder.start();}catch(error){finishStart(error);}
+      });
+    }catch(error){
+      recorder.ondataavailable=null;recorder.onstop=null;
+      if(recorder.state!=='inactive')try{recorder.stop();}catch{}
+      micStream.getTracks().forEach(track=>track.stop());
+      await ctx.close().catch(()=>{});
+      ctx=null;busy(false);
+      throw error;
+    }
   }else{
     const decoded=decodedFile??=await ctx.decodeAudioData(await selectedFile.arrayBuffer());if(offset>=decoded.duration)throw new Error('파일 시작 위치가 녹음 길이를 벗어났어요');source=ctx.createBufferSource();source.buffer=decoded;
   }

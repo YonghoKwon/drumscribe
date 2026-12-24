@@ -131,3 +131,21 @@
 - `git archive 5385673 frontend docs/runtime-config.json`으로 기준을 작업 폴더 아래 추출했다. `node var/qa/round-ux2/stage-b-pixels.mjs`와 지정 Python의 `stage-b-pixels.py`로 절대 픽셀 차이를 계산했다. 첫 촬영의 최대 1 색상값 편차는 두 주소 모두 동일한 결정적 Chrome 래스터 옵션을 적용한 뒤 0이었다. 증거는 `stage-b/pixels/differences.json`이다.
 - 각 `tests/*.mjs`를 설치된 Node로 실행했다. 전체 pytest는 지정된 Python으로 `var/qa/round-ux2/merge_qa.py pytest -q`를 실행했다. 합성 시험은 체크아웃 안의 전용 캐시·작업 폴더를 사용했고 모델 사전 로드와 다운로드 없이 CPU에서 실행했다. `git diff --check`를 통과했다.
 - 모델은 Codex GPT‑6이다. 세부 모델 ID와 추론 강도는 세션에서 확인할 수 없었다. 변경 파일의 캐시 버전은 `round-ux2d`다.
+
+## B단계 검수 수정
+
+초기 G7 PASS는 안전 여백이 0인 852×393에서 측정한 결과였다. Claude 검수에서 좌우 59px·아래 21px를 넣자 준비 악보 칸이 852×393에서 173px, 852×340에서 120px였고, 340px에서는 첫 줄 아래가 잘렸다.
+
+낮은 가로 준비 화면에서 탭·악보 제목·선택/드럼/확대 단추를 한 줄에 두었다. 탭 4개의 글자와 링크를 유지했다. 확대 단추는 악보 영역 밖에 두었고, 글자 확대와 원래 크기 복귀를 확인했다. 악보 배율은 0.84로 유지했다. 하단 단추 이름은 한 줄로 배치하고 거부·분석·결과 문구는 조작부와 분리했다.
+
+| 안전 여백 적용 준비 화면 | 드럼 | 악보 칸 높이 | 첫 줄 그림 하단 Y | 악보 칸 하단 Y |
+|---|---|---:|---:|---:|
+| 852×393 | 켬 | 272px | 200.62px | 320px |
+| 852×393 | 끔 | 272px | 199.78px | 320px |
+| 852×340 | 켬 | 219px | 200.62px | 267px |
+| 852×340 | 끔 | 219px | 199.78px | 267px |
+
+- CDP `Emulation.setSafeAreaInsetsOverride`로 두 뷰포트와 드럼 켬·끔에서 준비·파일 선택·마이크 거부·분석 중·결과 20개 상태를 검사했다. 첫 줄 SVG 그룹(음표·기둥·꼬리·강세 포함)의 아래 끝과 악보 칸 하단 사이 최소 여유는 5.58px였다. 확대 단추 겹침, 44px 미달, 버튼 가림·넘침·줄바꿈은 0건이었고 강조 버튼은 상태마다 1개였다. [수정 후 사진과 측정값](../../../var/qa/round-ux2/review-b-safe/screens/)
+- `9d1f7a7` 대비 다른 네 크기의 준비 화면과 연습 중 조작부 크기·위치를 대조했다. G12는 기준 `5385673`의 채보·악보·박자 점검과 비교한 15쌍의 RGB 픽셀 차이 0이었다.
+- `node var/qa/round-ux2/stage-b.mjs`와 `node var/qa/round-ux2/acceptance.mjs` 전체, `tests/*.mjs` 20/20, `pytest -q tests/test_static_cache.py tests/test_api.py` 10/10, `git diff --check`를 확인했다. 브라우저는 격리 서버와 작업 경로를 분리해 최대 두 검사씩 돌렸고 시험 프로세스만 종료했다.
+- 캐시 버전은 `round-ux2e`다. 백엔드 변경은 없다. 실제 iPhone Safari는 미확인이다.

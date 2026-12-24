@@ -497,15 +497,17 @@ function error(e){
 }
 async function action(fn){try{$('liveError').hidden=true;$('micRecovery').hidden=true;await fn();}catch(e){error(e);}}
 let scoreFocus=false;
+const shortLandscape=matchMedia('(orientation: landscape) and (min-width: 760px) and (max-height: 480px)');
 try{scoreFocus=localStorage.getItem('drumscribe.scoreFocus')==='1';}catch{}
 function syncCompact(){
   const active=document.body.classList.contains('active-session');
-  const compact=active?$('liveZoom').value==='large':scoreFocus;
+  const compact=active||shortLandscape.matches?$('liveZoom').value==='large':scoreFocus;
   document.body.classList.toggle('compact',compact);
   const b=$('scoreFocus');if(!b)return;
   b.setAttribute('aria-pressed',String(compact));
   b.setAttribute('aria-label',compact?'원래 화면으로':'악보 크게 보기');b.title=b.getAttribute('aria-label');
 }
+shortLandscape.addEventListener('change',syncCompact);
 function busy(value,active=value&&!uploading){
   document.body.classList.toggle('active-session',active);
   syncCompact();
@@ -1188,7 +1190,7 @@ $('kitToggle').onclick=()=>{
   if(renderer&&Math.abs($('liveScore').clientWidth-width)>1){renderLayout();drawMarks(running?referenceTick:null);}
 };
 $('scoreFocus').onclick=()=>{
-  if(document.body.classList.contains('active-session')){
+  if(document.body.classList.contains('active-session')||shortLandscape.matches){
     const zoom=$('liveZoom');
     zoom.value=zoom.value==='large'?'fit':'large';
     renderLayout();drawMarks(running?referenceTick:null);syncCompact();

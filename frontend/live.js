@@ -547,8 +547,8 @@ async function references(){
   practiceRows=new Map(rows.map(r=>[r.id,r]));syncDelete();
   $('emptyHint').textContent='';
   // An address opens exactly its version; the remembered score opens as its latest one.
-  const known=await knownReference(wanted)?asked?wanted:rows.find(r=>r.score_id&&r.score_id===practiceRows.get(wanted).score_id)?.id??wanted:null;
-  if(known&&known!==wanted){practiceRows.delete(wanted);$('liveReference').lastElementChild.remove();}
+  let known=rows.some(r=>r.id===wanted)||asked&&await knownReference(asked)?wanted:null;
+  if(!known&&!asked&&wanted){const old=await request(`/api/jobs/${wanted}`).catch(()=>null);known=rows.find(r=>r.score_id&&r.score_id===old?.score_id)?.id;}
   if(known){$('liveReference').value=known;syncDelete();await loadReference(known);}
   else {
     await loadReference('');

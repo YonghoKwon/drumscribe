@@ -1,6 +1,7 @@
 """Local practice summaries only; no recordings or score copies in the log."""
 from datetime import datetime, timezone
 import json,re,uuid,threading
+from typing import Literal
 from fastapi import APIRouter,HTTPException
 from pydantic import BaseModel,ConfigDict,Field,field_validator
 from backend.app import runtime
@@ -47,9 +48,54 @@ class Analysis(BaseModel):
         if size>200_000:raise ValueError('report is too large')
         return value
 
+
+class PracticeMetadata(BaseModel):
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False, strict=True)
+    mode: Literal['mic', 'file']
+    laps: int = Field(ge=1, le=10000)
+    first_bpm: float = Field(ge=20, le=400)
+    last_bpm: float = Field(ge=20, le=400)
+    silent_ratio: float | None = Field(ge=0, le=1)
+
+
+class PracticeEntry(PracticeMetadata):
+    kind: Literal['practice'] = 'practice'
+    screen: Literal['live'] = 'live'
+    job_id: str = Field(pattern='^[0-9a-f]{32}$')
+    practice_id: str = Field(pattern='^[0-9a-f]{32}$')
+    title: str = Field(max_length=240)
+    start_bar: int = Field(ge=1)
+    end_bar: int = Field(ge=1)
+    last_played_bar: int | None = Field(ge=1)
+    target_bpm: float = Field(gt=0)
+    played_bpm: float
+    ok_ratio: float | None = Field(ge=0, le=1)
+    counts: dict[Literal['ok', 'missed', 'early', 'late'], int]
+    excluded_measures: int = Field(ge=0)
+
+
+REPORT_FIELDS = ('start_bar', 'end_bar', 'last_played_bar', 'target_bpm', 'played_bpm',
+                 'ok_ratio', 'counts', 'excluded_measures')
+
+
+def record_practice(job_id, practice_id, title, metadata, report):
+    entry = PracticeEntry(job_id=job_id, practice_id=practice_id, title=title[:240], **metadata,
+                          **{field: report[field] for field in REPORT_FIELDS})
+    row = {**entry.model_dump(), 'id': practice_id, 'date': datetime.now(timezone.utc).isoformat()}
+    with LOCK:
+        # Request IDs belong to one score. The same ID may exist on another score.
+        dest = LOGS / job_id / (practice_id + '.json')
+        if dest.exists():
+            return
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        temporary = dest.with_suffix('.tmp')
+        temporary.write_text(json.dumps(row, ensure_ascii=False, allow_nan=False) + '\n', encoding='utf-8')
+        temporary.replace(dest)
+
 def read(path):
     row = read_record(path, {'id': str, 'date': str})
-    model = Analysis if row.get('kind') == 'analysis' else Entry
+    kind = row.get('kind')
+    model = Analysis if kind == 'analysis' else PracticeEntry if kind == 'practice' else Entry
     try:
         model.model_validate({key: value for key, value in row.items() if key not in ('id', 'date')})
     except ValueError as exc:
@@ -62,7 +108,7 @@ def listing():
     with LOCK:
         LOGS.mkdir(parents=True,exist_ok=True)
         rows=[]
-        for p in LOGS.glob('*.json'):
+        for p in (*LOGS.glob('*.json'), *LOGS.glob('*/*.json')):
             try:rows.append(read(p))
             except FileNotFoundError:continue
     return sorted(rows,key=lambda r:r['date'],reverse=True)[:500]
@@ -77,10 +123,12 @@ def create(entry:Entry|Analysis):
     return row
 
 @router.delete('/{entry_id}',status_code=204)
-def delete(entry_id:str):
+def delete(entry_id:str, job_id:str|None=None):
     if not re.fullmatch('[0-9a-f]{32}',entry_id):raise HTTPException(404,'연습 기록을 찾을 수 없어요')
     with LOCK:
-        path=LOGS/(entry_id+'.json')
+        if job_id is not None and not re.fullmatch('[0-9a-f]{32}', job_id):
+            raise HTTPException(404, '연습 기록을 찾을 수 없어요')
+        path=(LOGS/job_id if job_id is not None else LOGS)/(entry_id+'.json')
         try:read(path)
         except FileNotFoundError:raise HTTPException(404,'연습 기록을 찾을 수 없어요')
         path.unlink()

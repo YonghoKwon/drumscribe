@@ -1,6 +1,6 @@
 import {BeatPlan,ClickScheduler,median} from './timing-engine.mjs?v=round-b1';
 import {TempoFollower} from './tempo-follow.mjs?v=round-b1';
-import {showPractice,trainingOptions} from './practice-log.mjs?v=round-b1';
+import {showPractice,trainingOptions} from './practice-log.mjs?v=round-ux3';
 import {attachCalibration} from './calibration.mjs?v=round-b1-audio';
 import {attachPedals} from './pedals.mjs';
 import {forCapture,forPlayback} from './audio-session.mjs';

@@ -1,8 +1,8 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#edeff2">
 <link rel="icon" href="/favicon.svg">
-<title>연주 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=20261120focus"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><link rel="stylesheet" href="/live.css?v=round-k1">
-<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261120focus"></script><script defer src="/ui.js?v=20261120focus"></script><script type="module" src="/live.js?v=round-b1-audio"></script></head>
-<body class="stand">
+<title>연주 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=20261120focus"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><link rel="stylesheet" href="/live.css?v=round-ux2">
+<script defer src="/vendor/opensheetmusicdisplay.min.js?v=20261120focus"></script><script defer src="/ui.js?v=20261120focus"></script><script type="module" src="/live.js?v=round-ux2"></script></head>
+<body class="stand practice-ux">
 <header class="appbar no-print">
   <a class="wordmark" href="/" aria-label="drumscribe 처음 화면"><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M3 15l8 8M11 15l-8 8M11.5 19V2l6 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>drumscribe</span></a>
   <nav aria-label="주요 화면"><ul class="tabs">
@@ -15,96 +15,131 @@
 <main class="practice-page">
   <header class="page-intro"><h1>연주 점검</h1><p>악보를 듣거나 내 연주를 악보와 맞춰 보세요.</p></header>
   <div class="practice-dashboard">
-  <div class="practice-head">
-    <div class="reference-picker">
-      <select id="liveReference" aria-label="연습할 악보"></select>
-      <span class="reference-caption" aria-hidden="true" hidden><span class="reference-kind"></span><span class="reference-name"></span></span>
-    </div><button id="liveDelete" class="btn quiet icon-btn" type="button" aria-label="고른 악보를 목록에서 지우기" title="고른 악보 지우기" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg></button><button id="kitToggle" class="btn quiet icon-btn" type="button" aria-pressed="true" aria-label="드럼 세트 보기" title="드럼 세트 보기" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="10" rx="8" ry="3.5"/><path d="M4 10v6c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5v-6M5 3l6 5M19 3l-6 5"/></svg></button><span id="emptyHint"></span>
-
-  </div>
-
-
-  <section class="stage" aria-label="지금 박과 두 막대 간격">
-    <div class="count" data-source="liveCount">
-      <div class="count-dots" aria-hidden="true"></div>
-      <p class="count-label" role="status"><strong id="liveCountBar">준비</strong> · <span id="liveCount">—</span></p>
+    <div class="practice-head">
+      <div class="reference-caption" hidden>
+        <strong class="reference-name"></strong>
+        <span class="reference-kind"></span>
+      </div>
+      <div class="reference-picker">
+        <label for="liveReference" aria-hidden="true">악보 고르기</label>
+        <select id="liveReference" aria-label="연습할 악보"></select>
+      </div>
+      <span id="emptyHint"></span>
     </div>
-    <div class="needle" data-source="liveGap" data-bpm="liveScoreBpm">
-      <div class="needle-scale" aria-hidden="true"><span>빠름</span><span>기준 막대</span><span>늦음</span></div>
-      <div class="needle-track" aria-hidden="true"><span class="needle-zone"></span><span class="needle-pin"></span></div>
-      <p id="liveGap" class="needle-text" aria-label="두 막대 간격">—</p>
-    </div>
-    <div class="tempo" role="status" aria-live="polite"><strong id="liveBpm" class="num">—</strong><span>악보 <strong id="liveScoreBpm" class="num">—</strong> BPM</span></div>
-
-  </section>
-
+    <section class="stage" aria-label="현재 마디와 빠르기">
+      <p class="count-label"><strong id="liveCountBar">준비</strong><span class="visually-hidden" id="liveCount">—</span></p>
+      <div class="count" data-source="liveCount"><div class="count-dots" aria-hidden="true"></div></div>
+      <div class="tempo"><strong id="liveBpm" class="num">—</strong><span>악보 <strong id="liveScoreBpm" class="num">—</strong> BPM</span></div>
+    </section>
+    <p class="cue-strip"><strong id="practiceCue" role="status"></strong><span id="practiceLap"></span><span id="practiceProvisional">참고용</span></p>
+    <p id="liveGap" hidden></p>
   </div>
-  <p id="liveError" class="error" role="alert" hidden></p>
-  <p id="alignStatus" role="status"></p>
-  <p id="liveDetailStatus" class="hint" role="status"></p>
-  <p id="liveFinal" class="practice-summary" hidden></p>
+  <div class="practice-feedback">
+    <p id="liveError" class="error" role="alert" hidden></p>
+    <div id="micRecovery" class="recovery-actions" hidden>
+      <button id="micRetry" class="btn" type="button">다시 시도</button>
+      <button id="recoveryFile" class="btn" type="button">녹음 파일로 점검</button>
+    </div>
+    <p id="alignStatus" role="status"></p>
+    <p id="liveDetailStatus" class="hint" role="status"></p>
+    <p id="liveFinal" class="practice-summary" hidden></p>
+    <p id="practiceEnded" role="status"></p>
+    <a id="practiceSave" class="btn" download hidden>녹음 저장</a>
+  </div>
   <div class="score-frame"><div class="score-pane"><div class="score-tools"><button id="scoreFocus" type="button" aria-pressed="false" aria-label="악보 크게 보기" title="악보 크게 보기"><svg class="focus-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="focus-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="focus-on">크게</span><span class="focus-off">원래대로</span></button></div><div class="score-scroll"><div class="settings"><div id="liveScore"></div></div></div></div><section id="drumKit" aria-label="드럼 세트" hidden><div id="kitArt"></div></section></div>
   <p id="liveSilentResult" class="hint"></p>
 
 </main>
 
 <fieldset id="liveControls" class="transport" aria-label="연습 시작과 정지" disabled>
-  <div id="loopTools" hidden>
-    <button id="rangeListen" class="btn go" type="button"></button>
-    <output id="lapNumber" aria-live="polite"></output>
-    <label class="range-speed"><span>빠르기</span><select id="rangeSpeed" aria-label="반복 듣기 빠르기"></select></label>
-    <button id="rangeClear" class="btn" type="button" title="반복을 끄고 처음부터 다시 재생">초기화</button>
-  </div>
   <div id="dockOptions" class="dock-actions">
-    <div class="file"><label class="btn" for="liveFile" aria-label="녹음 파일"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="label-long">녹음 파일</span></label><input id="liveFile" class="visually-hidden" type="file" accept="audio/*,.mp4,.m4a,.webm"><span id="liveFileName" class="hint"></span></div>
-    <button id="livePlay" class="btn go" type="button">파일로 점검</button>
-    <button id="liveMic" class="btn go" type="button">마이크로 점검</button>
+    <div class="practice-settings">
+      <button id="bpmToggle" class="btn" type="button" data-practice-panel="bpm"><strong id="bpmSummary">—</strong><span>BPM</span></button>
+      <button id="rangeToggle" class="btn" type="button" data-practice-panel="range"><strong id="rangeSummary">전체</strong><span>연습 구간</span></button>
+      <button id="leadToggle" class="btn" type="button" data-practice-panel="lead"><strong id="leadSummary">1마디</strong><span>준비 마디</span></button>
+      <button id="dockToggle" class="btn" type="button" data-practice-panel="more"><strong aria-hidden="true">···</strong><span>더 보기</span></button>
+    </div>
+    <p id="liveFileName"></p>
+    <div class="start-actions">
+      <button id="liveMic" class="btn go" type="button">마이크로 연습 시작</button>
+      <button id="livePlay" class="btn go" type="button" hidden>파일로 점검 시작</button>
+      <div class="secondary-actions">
+        <button id="liveListen" class="btn" type="button">악보 듣기</button>
+        <button id="chooseRecording" class="btn" type="button">녹음 파일로 점검</button>
+        <button id="returnToMic" class="btn" type="button" hidden>마이크로 돌아가기</button>
+      </div>
+      <input id="liveFile" type="file" accept="audio/*,.mp4,.m4a,.webm" hidden>
+    </div>
     <div class="timeline" hidden>
       <output id="seekLabel" for="liveSeek"></output><input type="range" id="liveSeek" aria-label="재생 위치" min="0" step=".01" value="0">
       <button type="button" id="livePause" class="btn">일시정지</button>
+      <button type="button" id="listenOptions" class="btn" data-practice-panel="range" hidden>구간</button>
     </div>
-    <button id="liveStop" class="btn stop" type="button" disabled>끝내기</button>
-    <button id="dockToggle" class="btn" type="button" data-sheet="liveSheet" aria-label="연습 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-    <button id="liveListen" class="btn" type="button">악보 듣기</button>
-    <button id="loopToggle" class="btn" type="button" aria-pressed="false">반복</button>
+    <div class="practice-finish">
+      <button id="liveStop" class="btn stop" type="button" disabled>끝내고 결과 보기</button>
+      <button id="kitToggle" class="btn quiet icon-btn" type="button" aria-pressed="true" aria-label="드럼 세트 보기" title="드럼 세트 보기" hidden>드럼</button>
+    </div>
   </div>
 </fieldset>
 
 <dialog id="liveSheet" class="settings" aria-labelledby="liveSheetTitle">
   <div class="sheet-head"><h2 id="liveSheetTitle">연습 설정</h2><button class="btn quiet" type="button" data-close>닫기</button></div>
   <div class="sheet-body">
-    <a class="back-link" href="/scores.html" aria-label="악보 목록 열기">‹ 악보</a>
+    <section id="bpmPanel" data-panel="bpm" hidden>
+    <fieldset><legend>빠르기</legend>
+      <label class="row"><span>악보 빠르기<small>%로 느리게 연습</small></span><input id="livePercent" type="number" min="50" max="120" value="100" step="1"></label>
+      <label class="row"><span>시작 BPM</span><input id="liveStartBpm" type="number" min="20" max="400" step=".1"></label>
+    </fieldset>
+      <div class="bpm-presets" aria-label="악보 대비 빠르기">
+        <button class="btn" type="button" data-percent="50">50%</button>
+        <button class="btn" type="button" data-percent="70">70%</button>
+        <button class="btn" type="button" data-percent="85">85%</button>
+        <button class="btn" type="button" data-percent="100">100%</button>
+      </div>
+    </section>
+    <section id="rangePanel" data-panel="range" hidden>
+      <label class="row range-mode">연습 방법
+        <select id="rangeMode"><option value="whole">전체</option><option value="once">한 번</option><option value="loop">반복</option></select>
+      </label>
+      <div id="rangeBounds">
+        <label class="row"><span>시작 마디</span><input id="liveMeasure" type="number" min="1" step="1" value="1"></label>
+        <label class="row"><span>끝 마디</span><input id="liveEndMeasure" type="number" min="1" value="1"></label>
+      </div>
+      <div id="repeatSettings">
+        <label class="row"><span>처음 빠르기 %</span><input id="liveLoopPercent" type="number" min="50" max="120" value="70"></label>
+        <label class="row"><span>준비 마디</span><input id="repeatLeadBars" type="number" min="0" max="4" step="1" value="1"></label>
+        <label class="row"><span>듣기에서 매번 준비 마디</span><input id="repeatLead" type="checkbox"></label>
+        <label class="row"><span>통과하면 올릴 BPM</span><input id="liveStepBpm" type="number" min="0" max="40" value="5"></label>
+        <label class="row"><span>통과 기준 맞음 %</span><input id="livePassRatio" type="number" min="0" max="100" value="90"></label>
+      </div>
+      <div class="range-actions">
+        <button id="loopToggle" class="btn" type="button" aria-pressed="false">반복 켜기</button>
+        <input id="liveLoop" type="checkbox" hidden>
+  <div id="loopTools" hidden>
+    <button id="rangeListen" class="btn" type="button"></button>
+    <output id="lapNumber" aria-live="polite"></output>
+    <label class="range-speed"><span>빠르기</span><select id="rangeSpeed" aria-label="반복 듣기 빠르기"></select></label>
+    <button id="rangeClear" class="btn" type="button" title="반복을 끄고 처음부터 다시 재생">초기화</button>
+  </div>
+      </div>
+    </section>
+    <section data-panel="lead" hidden>
+      <label class="row"><span>준비 마디<small>시작 마디 앞에 붙는 빈 마디</small></span><input id="liveLead" type="number" min="0" max="4" step="1" value="1"></label>
+      <label class="row"><span>시작 방법</span><select id="liveStartMode"><option value="count">준비 마디 뒤 시작 마디부터</option></select></label>
+    </section>
+    <section id="morePanel" data-panel="more" hidden>
+      <details><summary>악보와 시작</summary>
+        <a class="back-link" href="/scores.html" aria-label="악보 목록 열기">‹ 악보</a>
     <button id="quickPlay" class="btn" type="button">마지막 방식으로 다시 시작</button>
     <div class="stage-meta"><p id="livePosition">악보를 골라 주세요</p><p id="liveRecovery" role="status" aria-live="polite"></p><p id="livePreparation">준비 1마디 뒤 시작해요</p><p id="liveLoopStatus"></p></div>
   <p id="liveStatus" class="status" role="status"></p>
     <fieldset><legend>악보 보기</legend>
       <label class="row">악보 크기<select id="liveZoom"><option value="fit">맞춤</option><option value="large">크게</option></select></label>
     </fieldset>
-    <fieldset><legend>시작</legend>
-      <label class="row"><span>시작 마디</span><input id="liveMeasure" type="number" min="1" step="1" value="1"></label>
-      <label class="row"><span>준비 마디<small>시작 마디 앞에 붙는 빈 마디</small></span><input id="liveLead" type="number" min="0" max="4" step="1" value="1"></label>
-      <label class="row"><span>시작 방법</span><select id="liveStartMode"><option value="count">준비 마디 뒤 시작 마디부터</option></select></label>
-    </fieldset>
-    <fieldset><legend>빠르기</legend>
-      <label class="row"><span>악보 빠르기<small>%로 느리게 연습</small></span><input id="livePercent" type="number" min="50" max="120" value="100" step="1"></label>
-      <label class="row"><span>시작 BPM</span><input id="liveStartBpm" type="number" min="20" max="400" step=".1"></label>
-    </fieldset>
-    <fieldset><legend>박자 세기</legend>
-      <label class="row"><span>세는 단위</span><select id="liveSubdivision"><option value="1">4분음표</option><option value="2">8분음표</option><option value="4">16분음표</option></select></label>
-      <label class="row"><span>연주 중에도 세기</span><input id="liveMetronome" type="checkbox"></label>
-      <label class="row"><span>클릭 들림</span><input id="liveSoundBars" type="number" min="1" max="16" value="2" aria-label="클릭 들림 마디 수"></label>
-      <label class="row"><span>클릭 끊김<small>끊기 훈련, 0이면 계속</small></span><input id="liveSilentBars" type="number" min="0" max="16" value="0" aria-label="클릭 끊김 마디 수"></label>
-    </fieldset>
-    <fieldset><legend>구간 반복</legend>
-      <p class="hint">악보에서 시작 마디와 끝 마디를 차례로 누르세요. 같은 마디를 두 번 누르면 한 마디만 반복해요. 반복 듣기 중에 구간이나 빠르기를 바꾸면 선택한 시작 마디부터 바로 다시 들어요.</p>
-      <label class="row"><span>구간 반복</span><input id="liveLoop" type="checkbox"></label>
-      <label class="row"><span>듣기에서 매번 준비 마디</span><input id="repeatLead" type="checkbox"></label>
-      <label class="row"><span>끝 마디</span><input id="liveEndMeasure" type="number" min="1" value="1"></label>
-      <label class="row"><span>처음 빠르기 %</span><input id="liveLoopPercent" type="number" min="50" max="120" value="70"></label>
-      <label class="row"><span>통과하면 올릴 BPM</span><input id="liveStepBpm" type="number" min="0" max="40" value="5"></label>
-      <label class="row"><span>통과 기준 맞음 %</span><input id="livePassRatio" type="number" min="0" max="100" value="90"></label>
-    </fieldset>
-    <fieldset><legend>악보 소리</legend>
+        <button id="liveDelete" class="btn quiet" type="button" disabled>고른 악보 지우기</button>
+        <button id="liveReload" class="btn quiet" type="button">목록 새로고침</button>
+      </details>
+      <details><summary>음량과 이어폰</summary>    <fieldset><legend>악보 소리</legend>
       <label class="row">소리 종류<select id="kitKind"><option value="acoustic">어쿠스틱</option><option value="simple">단순</option></select></label>
       <label class="row">악보 소리 음량<input type="range" id="scoreVolume" min="0" max="100" value="100"></label>
       <label class="row">메트로놈 음량<input type="range" id="clickVolume" min="0" max="100" value="70"></label>
@@ -113,18 +148,27 @@
       <label class="row">이어폰을 착용했어요<input type="checkbox" id="headphones"></label>
       <label class="row">점검하면서 악보 소리 같이 듣기<input type="checkbox" id="monitorScore" disabled></label>
       <p class="hint" id="monitorWarning" hidden>이어폰을 계속 착용해 주세요. 스피커 소리가 마이크에 들어가면 판정이 달라질 수 있어요.</p>
-    </fieldset>
-    <fieldset><legend>그 밖</legend>
+    </fieldset></details>
+      <details id="calibrationGroup"><summary>지연 보정</summary></details>
+      <details><summary>클릭과 끊기 훈련</summary>    <fieldset><legend>박자 세기</legend>
+      <label class="row"><span>세는 단위</span><select id="liveSubdivision"><option value="1">4분음표</option><option value="2">8분음표</option><option value="4">16분음표</option></select></label>
+      <label class="row"><span>연주 중에도 세기</span><input id="liveMetronome" type="checkbox"></label>
+      <label class="row"><span>클릭 들림</span><input id="liveSoundBars" type="number" min="1" max="16" value="2" aria-label="클릭 들림 마디 수"></label>
+      <label class="row"><span>클릭 끊김<small>끊기 훈련, 0이면 계속</small></span><input id="liveSilentBars" type="number" min="0" max="16" value="0" aria-label="클릭 끊김 마디 수"></label>
+    </fieldset></details>
+      <details><summary>자동 맞춤과 정밀 점검</summary>    <fieldset><legend>그 밖</legend>
       <button id="alignAgain" class="btn" type="button" disabled>자동 맞춤 다시</button>
       <label class="row"><span>파일에서 연주 시작 위치 (초)</span><input id="liveOffset" type="number" min="0" step=".01" value="0"></label>
       <label class="row"><span>끝나면 정밀 점검<small>악기까지 보는 최종 결과</small></span><input id="liveDetailed" type="checkbox" checked></label>
       <p id="liveMicHint" class="hint"></p>
       <p class="hint">실시간 표시는 시험 중이에요. 약한 소리, 빠른 필인, 큰 템포 변화에서는 놓칠 수 있어요. 반주 없이 드럼만 들려주세요.</p>
-    </fieldset>
-  <div class="bar-key"><span><i></i>기준 막대 (정한 BPM)</span><span><i class="perf"></i>연주 막대 (내 연주)</span></div>
+    </fieldset></details>
+      <details id="pedalGroup"><summary>발판 조작</summary></details>
+      <details><summary>악보 표시 읽기</summary>  <div class="bar-key"><span><i></i>기준 막대 (정한 BPM)</span><span><i class="perf"></i>연주 막대 (내 연주)</span></div>
   <ul class="mark-key"><li>● 맞음</li><li>◀ 빠름</li><li>▶ 늦음</li><li>○ 안 침</li></ul>
-  <details class="records"><summary>연습 기록</summary><div class="records-body"><button id="liveLogReload" class="btn" type="button">새로고침</button><div id="liveLog"></div></div></details>
-    <button id="liveReload" class="btn quiet" type="button">목록 새로고침</button>
+</details>
+      <details class="records"><summary>연습 기록</summary><div class="records-body"><button id="liveLogReload" class="btn" type="button">새로고침</button><div id="liveLog"></div></div></details>
+    </section>
   </div>
 </dialog>
 </body></html>

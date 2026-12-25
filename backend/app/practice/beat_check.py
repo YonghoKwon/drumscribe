@@ -60,7 +60,7 @@ def discard(run_id):
 
 
 def score_snapshot(score_id):
-    """(score, title) of a finished score job, read only."""
+    """(score, title, revision) of a finished score job, read only."""
     from backend.app.practice.file_alignment import with_bar_lengths
     if not re.fullmatch('[0-9a-f]{32}', score_id):
         raise FileNotFoundError(score_id)
@@ -71,7 +71,7 @@ def score_snapshot(score_id):
         folder = jobs.folder(score_id)
         score = json.loads((folder / 'events.json').read_text(encoding='utf-8'))
         xml = (folder / 'score.musicxml').read_bytes()
-    return with_bar_lengths(score, xml), state.get('title') or ''
+    return with_bar_lengths(score, xml), state.get('title') or '', state.get('revision')
 
 
 def submit(run_id, source, options):
@@ -92,9 +92,11 @@ def analyse(source, decoded, options):
     keys = ('target', 'beats_per_bar', 'beat_factor', 'near_target')
     settings = {key: options[key] for key in keys}
     if options.get('score_id'):
-        score, title = score_snapshot(options['score_id'])
+        score, title, revision = score_snapshot(options['score_id'])
         result = score_take.analyze(audio, sr, events, score, title=title, count_in=count_in,
                                     start_bar=options.get('start_bar'), **settings)
+        # Which score, as it was: the result screen and the log draw it only while it is still that one.
+        result['score'].update(score_id=options['score_id'], score_revision=revision)
     else:
         result = tempo.analyze_events(events, len(audio) / sr, count_in=count_in, **settings)
         result['score'] = None

@@ -6,7 +6,7 @@ import {FlowFollower} from './performance-engine.mjs?v=round-b1';
 import {showPractice,silenceSummary,trainingOptions} from './practice-log.mjs?v=round-ux3';
 import {analysisError,newPracticeId,pollPractice,practicePath,practiceRequest,receivePractice,
   recentPractices,rememberPractice,resultAddress,scoreChanged,uploadError} from './practice-request.mjs?v=round-ux3';
-import {clearResultView,renderDetails,renderProvisional,renderReport} from './practice-result.mjs?v=round-ux3';
+import {clearResultView,renderDetails,renderProvisional,renderReport} from './practice-result.mjs?v=round-b2';
 import {attachCalibration} from './calibration.mjs?v=round-b1-audio';
 import {attachPedals} from './pedals.mjs';
 import {prepareKit} from './acoustic-kit.mjs?v=round-k1';

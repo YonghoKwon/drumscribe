@@ -4,7 +4,9 @@ import {showPractice,trainingOptions} from './practice-log.mjs?v=round-ux3';
 import {attachCalibration} from './calibration.mjs?v=round-b1-audio';
 import {attachPedals} from './pedals.mjs';
 import {forCapture,forPlayback} from './audio-session.mjs';
-import {MAX_SECONDS,chart,clockText,encodeWav,farFromTarget,joinBlocks,level,logEntry,startText} from './beat-report.mjs?v=round-b1';
+import {MAX_SECONDS,against,barAt,barStates,chart,clockText,encodeWav,farFromTarget,joinBlocks,level,logEntry,momentAt,scoreHeadline,scoreMeasures,startText} from './beat-report.mjs?v=round-b2';
+import {createMeasureMap} from './measure-map.mjs?v=round-b2';
+import {createScoreView,loadScore} from './beat-score.mjs?v=round-b2';
 
 const $=id=>document.getElementById(id);
 const SVG='http://www.w3.org/2000/svg';
@@ -13,6 +15,7 @@ const HINTS={live:'치면서 지금 빠르기를 바로 봐요.',practice:'치�
 const NOTICES={hidden:'화면이 가려져 거기까지 분석했어요',mic:'마이크가 끊겨 거기까지 분석했어요',full:'10분이 되어 거기까지 분석했어요'};
 
 let session=null,take=null,result=null,withSound=false,scores=[],taps=[],generation=0,starting=false;
+let position=0,seeking=null,dragging=null,frame=0; // the moment being looked at, in seconds of the recording
 const calibration=attachCalibration($('beatSheet'),()=>Boolean(session));
 
 function show(screen){
@@ -261,7 +264,7 @@ function showResult(r,sound){
   result=r;withSound=sound;show('result');
   const score=r.score;
   $('resultMessage').textContent=r.message;
-  $('resultNote').textContent=[sound?take.notice:'지난 연습 기록이에요. 소리는 남아 있지 않아요.',score?.state==='unmatched'?score.message:''].filter(Boolean).join(' · ');
+  $('resultNote').textContent=sound?take.notice:'지난 연습 기록이에요. 소리는 남아 있지 않아요.';
   $('resultFar').hidden=!farFromTarget(r);$('resultNear').hidden=!sound;
   $('resultStart').textContent=startText(r);
   $('resultCountButtons').hidden=!(sound&&r.can_count);
@@ -274,51 +277,116 @@ function showResult(r,sound){
   verdict('trendWord',r.trend.label,r.trend.key);
   $('trendNumber').textContent=`처음 ${r.trend.first_bpm.toFixed(1)} → 끝 ${r.trend.last_bpm.toFixed(1)} BPM`;
 
-  $('chartHint').textContent=`띠는 기준 ±2%, 칠한 곳은 흔들린 구간이에요.${sound?' 누르면 거기부터 들려요.':''}`;
+  $('chartHint').textContent=`띠는 기준 ±2%, 칠한 곳은 흔들린 구간이에요. 누르거나 옆으로 끌면 ${sound?'거기부터 들려요.':'그때 BPM이 보여요.'}`;
   $('playRow').hidden=!sound;$('resultSave').hidden=!sound;$('factorCard').hidden=!sound;
-  $('playTime').textContent='0:00';
-  drawChart(sound);
+  showScore(score,sound);
+  position=r.curve[0].time;seeking=sound?position:null;
+  if(sound&&$('player').readyState)$('player').currentTime=position;
+  drawChart();
 
   $('spotList').replaceChildren(...r.spots.map(spot=>{
     const li=item('li','');li.append(item('span',spot.label));
-    if(sound){const button=item('button','듣기','btn');button.type='button';button.setAttribute('aria-label',`${spot.label} 듣기`);button.onclick=()=>listen(spot.start);li.append(button);}
+    if(sound){const button=item('button','듣기','btn');button.type='button';button.setAttribute('aria-label',`${spot.label} 듣기`);button.onclick=()=>playFrom(Math.max(0,spot.start-1));li.append(button);}
+    if(measures&&spot.bar_start){
+      const link=item('a','악보','btn');link.href='#scoreCard';link.setAttribute('aria-label',`${spot.bar_start}마디를 악보에서 보기`);
+      link.onclick=event=>{event.preventDefault();$('scoreCard').scrollIntoView({block:'start'});pickBar(spot.bar_start,{scroll:true});};li.append(link);
+    }
     return li;
   }));
   $('spotNote').textContent=!r.spots.length?'크게 흔들린 곳이 없어요.':score?'':'마디는 치기 시작한 곳부터 센 거예요.';
 
   $('habitList').replaceChildren(...[['kick','킥'],['snare','스네어'],['cymbal','하이햇']].flatMap(([band,name])=>[item('dt',name),item('dd',r.habits[band].label)]));
 
-  const aligned=score?.state==='aligned';
-  offerStartBar(score,sound);
-  $('scoreCard').hidden=!aligned;
-  if(aligned){
-    $('scoreRange').textContent=score.message;
-    $('barList').replaceChildren(...score.bars.map(bar=>{
-      const li=item('li',`${bar.bar}마디`);li.append(item('strong',bar.bpm.toFixed(1)));return li;
-    }));
-    const problems=[score.missing.length?`빠진 것 같은 마디: ${score.missing.join(', ')}`:'',score.extra.length?`더 친 것 같은 마디: ${score.extra.join(', ')}`:''].filter(Boolean);
-    $('barProblems').textContent=problems.join(' · ')||'빠지거나 더 친 마디는 안 보여요.';
-    $('barCaveat').textContent=problems.length?'앱이 잘못 들었을 수 있어요':'';
-  }
   $('resultHalf').disabled=sound&&take.factor<=.5;$('resultDouble').disabled=sound&&take.factor>=2;
 }
 
-// Repeating bars cannot be told apart by ear alone, so the player may say where they began.
-// Under the verdict when the score could not be placed, inside the score card when it was.
-function offerStartBar(score,sound){
-  const form=$('startBarForm'),aligned=score?.state==='aligned';
-  form.hidden=!(sound&&score);
-  if(form.hidden)return;
-  if(aligned)$('scoreCard').append(form);else document.querySelector('.verdicts').before(form);
-  form.classList.toggle('card',!aligned);
-  $('startBar').value=aligned?score.first_bar:take.startBar??'';
-  $('startBarNote').textContent=!aligned&&score.start_bar?`${score.start_bar}마디부터 친 것으로 보기 어려워요.`:'';
+// ---- the take on the score
+
+let measures=null,pickedBar=null,shownBar=null,scoreRun=0;
+const barMap=createMeasureMap({cells:$('scoreCells'),scale:$('scoreScale'),legend:$('scoreLegend'),info:barStates,limit:128});
+const scoreView=createScoreView($('scorePane'),{onPick:number=>pickBar(number),
+  onFail(){$('scorePane').hidden=true;scoreStatus('악보를 그리지 못했어요. 마디 지도만 보여 드려요.');}});
+function scoreStatus(text,retry=false){$('scoreStatus').textContent=text;$('scoreRetry').hidden=!retry;}
+
+function showScore(score,sound){
+  const aligned=score?.state==='aligned';
+  scoreRun++;scoreView.clear();measures=aligned?scoreMeasures(score):null;pickedBar=shownBar=null;
+  $('scoreCard').hidden=!aligned;$('unmatchedCard').hidden=!score||aligned;
+  offerStartBar(score,sound);
+  if(!aligned)return;
+  $('scoreRange').textContent=score.message;
+  $('scoreHeadline').textContent=measures?scoreHeadline(score):'';
+  $('scoreMapBox').hidden=!measures;$('scorePane').hidden=true;$('barDetails').open=!measures;
+  $('barList').replaceChildren(...score.bars.map(bar=>{
+    const li=item('li',`${bar.bar}마디`);li.append(item('strong',bar.bpm.toFixed(1)));return li;
+  }));
+  const problems=[score.missing.length?`빠진 것 같은 마디: ${score.missing.join(', ')}`:'',score.extra.length?`더 친 것 같은 마디: ${score.extra.join(', ')}`:''].filter(Boolean);
+  $('barProblems').textContent=problems.join(' · ')||'빠지거나 더 친 마디는 안 보여요.';
+  $('barCaveat').textContent=problems.length?'앱이 잘못 들었을 수 있어요':'';
+  if(!measures){scoreStatus('예전에 저장한 기록이라 마디 지도와 악보는 없어요.');return;}
+  barMap.render(measures);
+  $('barListen').hidden=!sound;
+  pickBar(null);
+  void drawScore();
 }
 
-function drawChart(sound){
+async function drawScore(){
+  const run=++scoreRun,score=result.score;
+  scoreStatus('악보를 불러오고 있어요');
+  try{
+    const {xml,reason}=await loadScore(score);
+    if(run!==scoreRun)return;
+    scoreStatus(reason??'');
+    if(!xml)return;
+    $('scorePane').hidden=false;
+    scoreView.show(xml,measures);
+    scoreView.play(shownBar);
+    // Open where the playing began, not at bars nobody played.
+    scoreView.pick(pickedBar);
+    scoreView.reveal(pickedBar??score.first_bar);
+  }catch(e){
+    if(run===scoreRun)scoreStatus(e instanceof TypeError?'서버에 연결하지 못해 악보를 못 불러왔어요.':`${e.message}.`,true);
+  }
+}
+$('scoreRetry').onclick=drawScore;
+
+function pickBar(number,{scroll=false}={}){
+  const bar=number===null?null:measures[number-1];
+  pickedBar=number;
+  $('barPrev').disabled=!(number>1);$('barNext').disabled=number===measures.length;
+  $('barListen').disabled=!bar||bar.time===undefined;
+  if(!bar)$('barText').textContent='마디를 누르면 그 마디의 빠르기가 보여요.';
+  else{
+    const [symbol,label]=barStates[bar.state],title=item('strong',`${bar.bar}마디`),state=item('span',`${symbol} ${label}`.trim(),`bar-state state-${bar.state}`);
+    const detail=bar.state==='not_played'?'여기는 치지 않았어요':bar.state==='rest'?'칠 음이 없는 마디예요':`마디 전체 ${bar.bpm.toFixed(1)} BPM\n${against(bar.bpm,bar.reference)}`;
+    $('barText').replaceChildren(title,' ',state,item('span',detail,'bar-detail'));
+  }
+  barMap.mark('picked',number);scoreView.pick(number,{scroll});
+  // Nothing is sounding: the line and the big number go to the chosen bar too.
+  if(bar?.time!==undefined&&$('player').paused)moveTo(bar.time);
+}
+$('scoreCells').onclick=event=>{const cell=event.target.closest('.result-cell');if(cell)pickBar(Number(cell.dataset.bar),{scroll:true});};
+$('barPrev').onclick=()=>pickBar(pickedBar-1,{scroll:true});
+$('barNext').onclick=()=>pickBar(pickedBar===null?result.score.first_bar:pickedBar+1,{scroll:true});
+$('barListen').onclick=()=>playFrom(measures[pickedBar-1].time);
+
+// Repeating bars cannot be told apart by ear alone, so the player may say where they began.
+// In the notice when the score could not be placed, inside the score card when it was.
+function offerStartBar(score,sound){
+  const form=$('startBarForm'),aligned=score?.state==='aligned',tried=!aligned&&score?.start_bar;
+  form.hidden=!(sound&&score);$('unmatchedKeep').hidden=!sound;
+  $('unmatchedText').textContent=`악보 결과는 없고 박자만 분석했어요.${sound&&!tried?' 몇 마디부터 쳤는지 넣으면 다시 맞춰 볼게요.':''}`;
+  if(form.hidden)return;
+  if(aligned)$('scoreCard').append(form);else $('unmatchedKeep').before(form);
+  $('startBar').value=aligned?score.first_bar:take.startBar??'';
+  $('startBarNote').textContent=tried?`${score.start_bar}마디부터 친 것으로 보기 어려워요. 다른 마디를 넣어 보세요.`:'';
+}
+
+// ---- the pace line and the moment being looked at
+
+function drawChart(){
   const svg=$('resultChart'),width=svg.clientWidth||320,height=svg.clientHeight||220;
   svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
-  svg.toggleAttribute('data-sound',sound);
   const c=chart(result,width,height),bottom=height-c.bottom;
   const parts=[];
   for(const t of c.ticks)parts.push(node('line',{class:'grid',x1:c.left,x2:width-c.right,y1:t.y,y2:t.y}),node('text',{x:4,y:t.y+4},String(t.bpm)));
@@ -326,24 +394,83 @@ function drawChart(sound){
   for(const s of c.spots)parts.push(node('rect',{class:'spot',x:s.x,width:s.width,y:c.top,height:bottom-c.top,'data-direction':s.direction}));
   for(const points of c.lines)parts.push(node('polyline',{class:'pace',points}));
   parts.push(node('text',{x:c.left,y:height-6},clockText(c.begin)),node('text',{x:width-c.right,y:height-6,'text-anchor':'end'},clockText(c.end)));
-  if(sound)parts.push(node('line',{class:'head',x1:c.x($('player').currentTime),x2:c.x($('player').currentTime),y1:c.top,y2:bottom,id:'playHead'}));
+  parts.push(node('line',{class:'head',y1:c.top,y2:bottom,id:'playHead'}),node('circle',{class:'head-dot',r:5,id:'playDot'}));
   svg.replaceChildren(...parts);
-  svg.onclick=sound?event=>{const box=svg.getBoundingClientRect();listen(c.time((event.clientX-box.left)*width/box.width));}:null;
-  svg.moveHead=time=>{const head=$('playHead');if(head){head.setAttribute('x1',c.x(time));head.setAttribute('x2',c.x(time));}};
+  svg.drawn=c;
+  svg.setAttribute('aria-valuemin',Math.round(c.begin));svg.setAttribute('aria-valuemax',Math.round(c.end));
+  paintMoment();
 }
 
-// Play the recording kept in the page from a little before the spot.
-function listen(from){
-  const player=$('player'),at=Math.max(0,from-1);
-  const go=()=>{player.currentTime=at;};
-  if(player.readyState)go();else player.addEventListener('loadedmetadata',go,{once:true});
-  player.play().catch(playFailed);
+const setText=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text;};
+// Everything that shows a moment is written here, from one reading of the time.
+function paintMoment(){
+  if(!result?.curve||!$('resultChart').drawn)return;
+  if(dragging===null)position=seeking??(withSound?$('player').currentTime:position);
+  const c=$('resultChart').drawn,moment=momentAt(result,position),x=c.x(position);
+  $('playHead').setAttribute('x1',x);$('playHead').setAttribute('x2',x);
+  $('playDot').toggleAttribute('hidden',moment.bpm===null);
+  if(moment.bpm!==null){$('playDot').setAttribute('cx',x);$('playDot').setAttribute('cy',c.y(moment.bpm));}
+  setText('playTime',clockText(position));setText('playBpm',moment.text);setText('playNote',moment.note);
+  setText('playBar',moment.bar===null?'':`${moment.bar}마디`);
+  const said=`${clockText(position)} ${moment.bpm===null?'박이 끊긴 곳':`${moment.text} BPM, ${moment.note}`}`;
+  if($('resultChart').getAttribute('aria-valuetext')!==said){
+    $('resultChart').setAttribute('aria-valuenow',Math.round(position));$('resultChart').setAttribute('aria-valuetext',said);
+  }
+  if(moment.bar!==shownBar){shownBar=moment.bar;if(measures){barMap.mark('now',shownBar);scoreView.play(shownBar);}}
+  if(!$('player').paused&&dragging===null)scoreView.follow();
 }
+function run(){
+  cancelAnimationFrame(frame);
+  paintMoment();
+  if(!$('player').paused)frame=requestAnimationFrame(run);
+}
+
+// Moves the line without starting or stopping the sound.
+function moveTo(time){
+  position=time;
+  if(withSound){seeking=time;if($('player').readyState)$('player').currentTime=time;}
+  paintMoment();
+}
+function playFrom(time){scoreView.resume();moveTo(time);$('player').play().catch(playFailed);}
 // Leaving the result while it starts to play is not a failure.
 const playFailed=e=>{if(e.name!=='AbortError')showError(new Error('이 브라우저에서 녹음을 재생하지 못했어요'));};
-$('playToggle').onclick=()=>{const player=$('player');if(player.paused)player.play().catch(playFailed);else player.pause();};
-for(const type of ['play','pause','ended'])$('player').addEventListener(type,()=>{$('playToggle').textContent=$('player').paused?'▶ 듣기':'❚❚ 멈춤';});
-$('player').addEventListener('timeupdate',()=>{$('playTime').textContent=clockText($('player').currentTime);$('resultChart').moveHead?.($('player').currentTime);});
+$('playToggle').onclick=()=>{const player=$('player');if(player.paused){scoreView.resume();player.play().catch(playFailed);}else player.pause();};
+$('player').addEventListener('loadedmetadata',()=>{if(seeking!==null)$('player').currentTime=seeking;});
+$('player').addEventListener('seeked',()=>{if(!$('player').seeking)seeking=null;});
+for(const type of ['play','pause','ended'])$('player').addEventListener(type,()=>{
+  const playing=!$('player').paused;
+  $('playToggle').classList.toggle('playing',playing);$('playToggle').setAttribute('aria-label',playing?'멈춤':'듣기');
+  if(document.body.dataset.screen==='result')run();
+});
+
+// Press or drag sideways to read the line; letting go plays from there. A vertical swipe scrolls
+// the page: the browser then cancels the press and everything goes back to where it was.
+{
+  const svg=$('resultChart');
+  const at=event=>{const box=svg.getBoundingClientRect();return svg.drawn.time((event.clientX-box.left)*svg.viewBox.baseVal.width/box.width);};
+  const drop=()=>{const from=dragging;dragging=null;$('player').muted=false;return from;};
+  svg.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary||event.button)return;
+    dragging={pointer:event.pointerId,from:position};svg.setPointerCapture(event.pointerId);
+    $('player').muted=true;position=at(event);paintMoment();
+  });
+  svg.addEventListener('pointermove',event=>{if(dragging?.pointer===event.pointerId){position=at(event);paintMoment();}});
+  svg.addEventListener('pointerup',event=>{
+    if(dragging?.pointer!==event.pointerId)return;
+    const time=at(event);drop();
+    if(withSound)playFrom(time);else moveTo(time);
+  });
+  svg.addEventListener('pointercancel',event=>{
+    if(dragging?.pointer!==event.pointerId)return;
+    position=drop().from;paintMoment();
+  });
+  svg.addEventListener('keydown',event=>{
+    const step={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-10,PageUp:10}[event.key];
+    if(!step)return;
+    event.preventDefault();event.stopPropagation();
+    moveTo(Math.max(svg.drawn.begin,Math.min(svg.drawn.end,position+step)));
+  });
+}
 
 function save(){
   if(!take)return;
@@ -366,7 +493,7 @@ $('beatFile').onchange=()=>{
   try{clearError();begin(file,file.name,options());analyse();}catch(e){showError(e);}
 };
 $('liveHalf').onclick=()=>liveFactor(.5);$('liveDouble').onclick=()=>liveFactor(2);
-$('failRetry').onclick=$('lastAnalyse').onclick=()=>analyse();$('lastSave').onclick=save;$('failSave').onclick=save;$('resultSave').onclick=save;
+$('failRetry').onclick=$('lastAnalyse').onclick=()=>analyse();$('lastSave').onclick=save;$('failSave').onclick=$('unmatchedSave').onclick=save;$('resultSave').onclick=save;
 $('startBarForm').onsubmit=event=>{event.preventDefault();again({startBar:Number($('startBar').value)});};
 $('resultHalf').onclick=()=>again({factor:take.factor/2,near:false});
 $('resultDouble').onclick=()=>again({factor:take.factor*2,near:false});
@@ -378,10 +505,10 @@ $('beatLogReload').onclick=refreshLog;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&session)stop('hidden');});
 window.addEventListener('pagehide',()=>{if(session){const run=session;session=null;release(run);}});
 let resizing;
-window.addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(document.body.dataset.screen==='result')drawChart(withSound);},150);});
+window.addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(document.body.dataset.screen==='result')drawChart();},150);});
 
 // Space and Enter belong to a focused control; elsewhere they are the pedal.
-document.querySelector('main').addEventListener('keydown',event=>{if([' ','Enter'].includes(event.key)&&event.target.closest('button,summary,a'))event.stopPropagation();});
+document.querySelector('main').addEventListener('keydown',event=>{if([' ','Enter'].includes(event.key)&&event.target.closest('button,summary,a,[role=slider]'))event.stopPropagation();});
 attachPedals($('beatSheet'),async command=>{
   const screen=document.body.dataset.screen;
   if(session){if(command==='toggle')await stop();else if(command==='restart'){const run=session;session=null;release(run);await start();}}

@@ -76,13 +76,14 @@ def test_score_is_read_only_and_places_the_take(client, tmp_path):
     score_id = 'a' * 32
     folder = jobs.JOBS / score_id
     folder.mkdir()
-    (folder / 'state.json').write_text(json.dumps({'id': folder.name, 'status': 'done', 'title': '내 노래'}), encoding='utf-8')
+    (folder / 'state.json').write_text(json.dumps({'id': folder.name, 'status': 'done', 'title': '내 노래', 'revision': 2}), encoding='utf-8')
     (folder / 'events.json').write_text(json.dumps(score), encoding='utf-8')
     (folder / 'score.musicxml').write_text('<score-partwise><part/></score-partwise>', encoding='utf-8')
     before = {p: (folder / p).read_bytes() for p in files_under(folder)}
     state = check(client, wav(tmp_path, perform(score, 9, 24)), target='100', score_id=score_id)
     section = state['result']['score']
     assert (section['state'], section['first_bar'], section['last_bar'], section['title']) == ('aligned', 9, 24, '내 노래')
+    assert (section['score_id'], section['score_revision'], section['bar_count']) == (score_id, 2, 24)
     assert {p: (folder / p).read_bytes() for p in files_under(folder)} == before
 
 

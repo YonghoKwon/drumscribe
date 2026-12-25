@@ -1,11 +1,11 @@
+import {createMeasureMap,range} from './measure-map.mjs?v=round-b2';
+
 const $=id=>document.getElementById(id);
-const range=(first,last)=>first===last?`${first}마디`:`${first}~${last}마디`;
 const bpm=value=>Number.isFinite(value)?Number(value.toFixed(1)).toString():'—';
 const stateInfo={
   missed:['○','안 침'],late:['▼','늦음'],early:['▲','빠름'],unclear:['','판단 어려움'],
   ok:['','맞음'],rest:['·','쉼'],not_played:['','안 친 구간']
 };
-const severity=Object.keys(stateInfo);
 const families={kick:'킥',snare:'스네어',tom:'탐',hat:'하이햇',cymbal:'심벌',other:'타악기'};
 
 function element(tag,name,text){
@@ -15,41 +15,7 @@ function element(tag,name,text){
   return node;
 }
 
-let mapped=[],mapColumns=0;
-const columnsThatFit=()=>$('resultCells').clientWidth<300?8:16;
-
-function renderMeasureMap(measures){
-  mapped=measures;
-  $('resultMap').hidden=false;
-  let group=1;
-  while(Math.ceil(measures.length/group)>64)group*=2;
-  const cells=$('resultCells'),counts={};
-  mapColumns=columnsThatFit();
-  cells.style.setProperty('--columns',mapColumns);
-  cells.replaceChildren();
-  for(const measure of measures)counts[measure.state]=(counts[measure.state]??0)+1;
-  for(let offset=0;offset<measures.length;offset+=group){
-    const span=measures.slice(offset,offset+group);
-    if(offset/group%mapColumns===0)cells.append(element('span','result-row-number',span[0].bar));
-    const worst=severity.find(state=>span.some(measure=>measure.state===state));
-    const [symbol,label]=stateInfo[worst];
-    const cell=element('span',`result-cell state-${worst}`,symbol);
-    cell.title=`${range(span[0].bar,span.at(-1).bar)} · ${label}`;
-    cells.append(cell);
-  }
-  const present=severity.filter(state=>counts[state]);
-  cells.setAttribute('aria-label',`한 칸은 ${group}마디. `+present
-    .map(state=>`${stateInfo[state][1]} ${counts[state]}마디`).join(', '));
-  $('resultScale').textContent=`한 칸 = ${group}마디`;
-  $('resultLegend').replaceChildren(...present.map(state=>{
-    const [symbol,label]=stateInfo[state],key=element('span','');
-    key.append(element('i',`result-cell state-${state}`,symbol),label);
-    return key;
-  }));
-}
-new ResizeObserver(()=>{
-  if(!$('resultMap').hidden&&$('resultCells').clientWidth&&columnsThatFit()!==mapColumns)renderMeasureMap(mapped);
-}).observe($('resultCells'));
+const measureMap=createMeasureMap({cells:$('resultCells'),scale:$('resultScale'),legend:$('resultLegend'),info:stateInfo});
 
 function showTitle(title){
   $('resultTitle').textContent=$('resultTitle').title=title||'연주 점검';
@@ -105,7 +71,8 @@ export function renderReport(result,title){
   $('resultStats').hidden=false;
   $('resultExcluded').textContent=report.excluded_measures?
     `판단하기 어려운 ${report.excluded_measures}마디는 비율에서 뺐어요`:'';
-  renderMeasureMap(report.measures);
+  $('resultMap').hidden=false;
+  measureMap.render(report.measures);
   $('resultRecommendations').hidden=!report.cards.length;
   $('resultDetails').hidden=false;
 }

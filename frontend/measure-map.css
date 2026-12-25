@@ -1,0 +1,19 @@
+/* One cell per bar: shared by the practice result and the tempo check. */
+.result-row-number { min-width: 18px; padding-right: 3px; color: var(--ink-soft); font-size: 14px; line-height: var(--cell); text-align: end; font-variant-numeric: tabular-nums; }
+.result-cell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: var(--cell, 18px);
+  border-radius: 4px;
+  font: 700 14px/1 var(--font);
+  color: var(--ink);
+}
+.result-cell.state-ok { background: #cfe3da; }
+.result-cell:is(.state-missed, .state-missing) { background: #f3c9c3; color: #7c1f17; }
+.result-cell:is(.state-late, .state-slow) { background: #c5dbea; color: #123f5d; }
+.result-cell:is(.state-early, .state-fast) { background: #f2d19c; color: #5b3605; }
+.result-cell.state-extra { background: #dccfec; color: #472a68; }
+.result-cell.state-unclear { background: repeating-linear-gradient(135deg, #f1f3f5 0 3px, #a9b2bd 3px 5px); }
+.result-cell.state-rest { background: #eceef1; }
+.result-cell.state-not_played { border: 1px dashed #a4acb6; }

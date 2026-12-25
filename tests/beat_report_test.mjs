@@ -1,6 +1,6 @@
 // What the tempo check screens work out without the DOM.
 import assert from 'node:assert/strict';
-import {chart,clockText,compactReport,encodeWav,farFromTarget,joinBlocks,level,logEntry,startText} from '../frontend/beat-report.mjs';
+import {against,barAt,momentAt,paceAt,scoreHeadline,scoreMeasures,chart,clockText,compactReport,encodeWav,farFromTarget,joinBlocks,level,logEntry,startText} from '../frontend/beat-report.mjs';
 
 assert.equal(clockText(72.9),'1:12');
 const joined=joinBlocks([{time:1,samples:new Float32Array([.1,.2])},{time:1.4,samples:new Float32Array([.3])}],10);
@@ -34,4 +34,17 @@ assert.ok(drawn.y(106)<drawn.y(100)&&drawn.spots[0].x+drawn.spots[0].width<=360)
 // A written tempo change moves the band with it.
 const changed=chart({...result,curve:[{time:0,bpm:100,segment:0,ref:100},{time:10,bpm:120,segment:0,ref:120}],spots:[]},360,220);
 assert.ok(changed.y(120*1.02)>=changed.top);
+
+// The number is the pace line itself; a broken line has none.
+const pace=[{time:1,bpm:100,segment:0},{time:2,bpm:104,segment:0},{time:9,bpm:90,segment:1},{time:10,bpm:92,segment:1}];
+assert.deepEqual([.5,1,1.25,2,5,9.5,10,11].map(t=>paceAt(pace,t)),[null,100,101,104,null,91,92,null]);
+assert.equal(against(89.44,88),'기준 88 · 1.4 빠름');assert.equal(against(100.04,100),'기준 100 · 똑같음');assert.equal(against(null,116.5),'기준 116.5');
+const placed={state:'aligned',bar_count:4,end:7,bars:[{bar:2,time:1,reference:100,state:'ok'},{bar:3,time:3,reference:120,state:'fast'},{bar:4,time:5,reference:120,state:'rest'}]};
+assert.deepEqual([.9,1,2.95,2.985,6.9,7].map(t=>barAt(placed,t)?.bar),[undefined,2,2,3,4,undefined]);
+assert.equal(barAt({state:'unmatched'},2),null);
+const moment=momentAt({curve:pace.map(r=>({...r,ref:100})),reference:100,score:placed},3.5);
+assert.deepEqual(moment,{bpm:null,bar:3,text:'—',note:'기준 120'});
+assert.deepEqual(scoreMeasures(placed).map(m=>m.state),['not_played','ok','fast','rest']);
+assert.equal(scoreHeadline(placed),'2마디 중 1마디가 기준 안에 있어요');
+assert.equal(scoreMeasures({...placed,bars:[{bar:2,time:1}]}),null);assert.equal(scoreMeasures({...placed,bar_count:undefined}),null);assert.equal(scoreMeasures(null),null);
 console.log('tempo check screens: PASS');

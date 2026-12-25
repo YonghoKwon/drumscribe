@@ -154,3 +154,42 @@ def test_human_like_hits_still_place_the_take():
     assert (placed['bars'][0]['bar'], placed['bars'][-1]['bar']) == (9, 20)
     other = score_take.locate(make(seed=31), onsets, 1.0, start_bar=9)
     assert other is None
+
+
+def states(score, audio, **options):
+    section = run(score, audio, **options)['score']
+    assert section['state'] == 'aligned'
+    return section, {row['bar']: row['state'] for row in section['bars']}
+
+
+def faster(score, speed):
+    """The same notes with some bars played at another speed."""
+    bars = [{**b, 'bpm': b['bpm'] * speed.get(i + 1, 1)} for i, b in enumerate(score['notation']['bars'])]
+    return {'events': score['events'], 'notation': {**score['notation'], 'bars': bars}}
+
+
+def test_each_bar_says_how_it_went():
+    score = make(seed=3)
+    noise = [(1.0 + 20 * 2.4 + .15 + .3 * k, 'snare') for k in range(8)]  # between the notes of bar 21
+    played = faster(score, {7: 1.07, 8: 1.07})
+    section, state = states(score, perform(played, drop=(16,), extra=[(t - 2 * 2.4 * (1 - 1 / 1.07), n) for t, n in noise]))
+    assert {bar for bar, value in state.items() if value == 'fast'} == {7, 8}
+    assert state[16] == 'missing' and state[21] == 'extra'
+    assert all(value == 'ok' for bar, value in state.items() if bar not in (7, 8, 16, 21))
+    assert section['bar_count'] == 24 and section['end'] > section['bars'][-1]['time']
+
+
+def test_bar_states_follow_written_changes_and_leave_unplayed_bars_out():
+    score = make(seed=9, bpms=TEMPOS)
+    section, state = states(score, perform(faster(score, {17: .93, 18: .93}), 7, 20))
+    assert list(state) == list(range(7, 21)) and section['bar_count'] == 24
+    assert {bar for bar, value in state.items() if value != 'ok'} == {17, 18} and state[17] == 'slow'
+    _, state = states(make(seed=8, meters=METERS), perform(make(seed=8, meters=METERS)))
+    assert set(state.values()) == {'ok'}
+
+
+def test_bar_state_edges():
+    plain = {'missing': False, 'extra': False, 'empty': False}
+    assert [score_take.bar_state(plain, bpm, 100.0) for bpm in (98.0, 102.0, 97.9, 102.1)] == ['ok', 'ok', 'slow', 'fast']
+    assert score_take.bar_state({**plain, 'empty': True}, 130.0, 100.0) == 'rest'
+    assert score_take.bar_state({**plain, 'missing': True, 'extra': True}, 100.0, 100.0) == 'missing'

@@ -39,7 +39,7 @@ export function startText(result){
 // Enough of a result to show it again later, without sound.
 export function compactReport(result,limit=600){
   const rows=result.curve||[],step=Math.max(1,Math.ceil(rows.length/limit));
-  const kept=rows.filter((row,i)=>i%step===0||i===rows.length-1||rows[i-1]?.segment!==row.segment)
+  const kept=rows.filter((row,i)=>i%step===0||i===rows.length-1||rows[i-1]?.segment!==row.segment||rows[i+1]?.segment!==row.segment)
     .map(({time,bpm,segment,ref})=>({time,bpm,segment,...ref===undefined?{}:{ref}}));
   const keys=['state','message','target','reference','reference_kind','bpm_average','start_time','count_in','keep','even','trend','spots','habits','score'];
   return {...Object.fromEntries(keys.map(k=>[k,result[k]??null])),curve:kept};
@@ -72,4 +72,65 @@ export function chart(result,width,height){
   const step=nice(high-low),ticks=[];
   for(let v=Math.ceil(low/step)*step;v<=high;v+=step)ticks.push({bpm:v,y:y(v)});
   return {lines,bands,spots,ticks,x,y,time,begin,end,left,right,top,bottom};
+}
+
+// ---- the moment being looked at
+
+const one=value=>Math.round(value*10)/10;
+const figure=value=>String(one(value));
+
+// The pace line at `time`, read off the same points it is drawn through; null where the line is broken.
+export function paceAt(rows,time){
+  let low=0,high=rows.length-1;
+  if(high<0||time<rows[0].time)return null;
+  while(low<high){const mid=(low+high+1)>>1;if(rows[mid].time<=time)low=mid;else high=mid-1;}
+  const here=rows[low],next=rows[low+1];
+  if(here.time===time)return here.bpm;
+  if(!next||next.segment!==here.segment)return null;
+  return here.bpm+(next.bpm-here.bpm)*(time-here.time)/(next.time-here.time);
+}
+
+// The score bar sounding at `time`. Bar times are rounded and a player may seek a hair early.
+export function barAt(score,time){
+  const bars=score?.state==='aligned'?score.bars:[];
+  if(!bars.length||time+.02<bars[0].time||time>=(score.end??Infinity))return null;
+  let low=0,high=bars.length-1;
+  while(low<high){const mid=(low+high+1)>>1;if(bars[mid].time<=time+.02)low=mid;else high=mid-1;}
+  return bars[low];
+}
+
+// `기준 88 · 1.4 빠름`, worked out from the rounded numbers on the screen.
+export function against(bpm,reference){
+  const base=`기준 ${figure(reference)}`;
+  if(bpm===null)return base;
+  const difference=one(one(bpm)-one(reference));
+  return `${base} · ${difference?`${Math.abs(difference)} ${difference>0?'빠름':'느림'}`:'똑같음'}`;
+}
+
+export function momentAt(result,time){
+  const rows=result.curve,bpm=paceAt(rows,time),bar=barAt(result.score,time);
+  // Written tempo changes step at a bar line; without a score there is one reference.
+  const reference=bar&&rows[0]?.ref!==undefined?bar.reference:rows.findLast(row=>row.time<=time)?.ref??rows[0]?.ref??result.reference;
+  return {bpm,bar:bar?.bar??null,text:bpm===null?'—':bpm.toFixed(1),note:against(bpm,reference)};
+}
+
+// ---- the take on the score
+
+// Worst first. These are about tempo, not about playing the right notes.
+export const barStates={
+  missing:['○','빠진 것 같음'],extra:['+','더 친 것 같음'],slow:['▼','느림'],fast:['▲','빠름'],
+  ok:['','맞음'],rest:['·','쉼'],not_played:['','안 친 구간']
+};
+
+// Every bar of the score with the state the server gave it; results from before that have none.
+export function scoreMeasures(score){
+  if(score?.state!=='aligned'||!score.bar_count||!score.bars.every(bar=>Object.hasOwn(barStates,bar.state)))return null;
+  const played=new Map(score.bars.map(bar=>[bar.bar,bar]));
+  return Array.from({length:score.bar_count},(_,i)=>played.get(i+1)??{bar:i+1,state:'not_played'});
+}
+
+export function scoreHeadline(score){
+  const judged=score.bars.filter(bar=>bar.state!=='rest'),good=judged.filter(bar=>bar.state==='ok').length;
+  if(!judged.length)return '빠르기를 볼 수 있는 마디가 없어요';
+  return good===judged.length?`${judged.length}마디 모두 기준 안에 있어요`:`${judged.length}마디 중 ${good}마디가 기준 안에 있어요`;
 }

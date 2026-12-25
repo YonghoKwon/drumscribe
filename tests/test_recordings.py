@@ -83,6 +83,32 @@ def test_analysing_again_takes_no_new_place_and_keeps_one_entry(client, take):
     assert [row['keep_ratio'] for row in rows] == [.5]
 
 
+def test_switching_the_band_on_and_off_keeps_one_sound_and_one_entry(client, take, monkeypatch):
+    from backend.app.pipeline import separate
+    monkeypatch.setattr(separate, 'separate', lambda path, *_, **__: (path, {'stem_energies': {'drums': 1.0}}))
+    check(client, take, recording_id=name(1), start_bar='3')
+    for band in (True, False, True, False, True):
+        response = client.post('/api/beat-check', data={'recording_id': name(1), 'start_bar': '3', 'with_band': band})
+        while (state := client.get(response.json()['status_url']).json())['status'] not in ('done', 'failed'):
+            time.sleep(.05)
+        assert state['result']['with_band'] is band
+        client.post('/api/practice-log', json=entry(name(1), with_band=band))
+        settings = client.get('/api/practice-recordings/' + name(1)).json()['settings']
+        assert (settings['with_band'], settings['start_bar']) == (band, 3)
+        assert kept(client) == [name(1)] and len(files_under(recordings.ROOT)) == 2
+        assert [row['with_band'] for row in client.get('/api/practice-log').json()] == [band]
+    assert client.get(f'/api/practice-recordings/{name(1)}/audio').content == take
+
+
+def test_entries_from_before_the_band_option_still_open(client):
+    from backend.app.practice import log
+    log.LOGS.mkdir(parents=True, exist_ok=True)
+    old = {**entry(None), 'id': name(9), 'date': '2026-12-25T00:00:00+00:00'}
+    (log.LOGS / f'{name(9)}.json').write_text(json.dumps(old), encoding='utf-8')
+    assert client.get('/api/practice-log').json() == [old]
+    assert client.post('/api/practice-log', json=entry(None)).json()['with_band'] is False
+
+
 def test_sound_can_be_fetched_whole_and_in_parts(client, take):
     check(client, take, recording_id=name(1))
     url = f'/api/practice-recordings/{name(1)}/audio'

@@ -40,6 +40,7 @@ class Analysis(BaseModel):
     trend_label:str=Field(max_length=40)
     spots:list[str]=Field(max_length=5)
     recording_id:str|None=Field(default=None,pattern='^[0-9a-f]{32}$')
+    with_band:bool=False
     report:dict
 
     @field_validator('report')

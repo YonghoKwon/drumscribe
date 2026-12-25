@@ -44,12 +44,12 @@ export function compactReport(result,limit=600){
   const rows=result.curve||[],step=Math.max(1,Math.ceil(rows.length/limit));
   const kept=rows.filter((row,i)=>i%step===0||i===rows.length-1||rows[i-1]?.segment!==row.segment||rows[i+1]?.segment!==row.segment)
     .map(({time,bpm,segment,ref})=>({time,bpm,segment,...ref===undefined?{}:{ref}}));
-  const keys=['state','message','target','reference','reference_kind','bpm_average','start_time','count_in','keep','even','trend','spots','habits','score'];
+  const keys=['state','message','target','reference','reference_kind','bpm_average','start_time','count_in','keep','even','trend','spots','habits','score','with_band'];
   return {...Object.fromEntries(keys.map(k=>[k,result[k]??null])),curve:kept};
 }
 
 export function logEntry(result,title,recordingId=null){
-  return {screen:'beat',kind:'analysis',title:title||'악보 없이',recording_id:recordingId,target_bpm:result.target||null,bpm_average:result.bpm_average,
+  return {screen:'beat',kind:'analysis',title:title||'악보 없이',recording_id:recordingId,with_band:Boolean(result.with_band),target_bpm:result.target||null,bpm_average:result.bpm_average,
     keep_ratio:result.keep.ratio,even_ms:result.even.ms,even_label:result.even.label,trend_label:result.trend.label,
     spots:result.spots.map(s=>s.label),report:compactReport(result)};
 }

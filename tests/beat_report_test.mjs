@@ -26,6 +26,7 @@ assert.ok(small.curve.length<=603&&small.curve.at(-1).time===curve.at(-1).time&&
 assert.equal(small.onsets,undefined);assert.ok(JSON.stringify(small).length<200000);
 const entry=logEntry(result,'');
 assert.deepEqual([entry.screen,entry.kind,entry.title,entry.keep_ratio,entry.spots.length],['beat','analysis','악보 없이',.5,1]);
+assert.deepEqual([entry.with_band,logEntry({...result,with_band:true},'').with_band,compactReport({...result,with_band:true}).with_band],[false,true,true]);
 
 const drawn=chart(result,360,220);
 assert.equal(drawn.lines.length,2);assert.equal(drawn.bands.length,2);assert.equal(drawn.spots.length,1);

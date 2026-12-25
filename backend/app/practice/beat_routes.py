@@ -44,6 +44,7 @@ async def upload(file: UploadFile | None = File(None),
                  beat_factor: float = Form(1),
                  count_in: Literal['auto', 'played', 'count'] = Form('auto'),
                  near_target: bool = Form(False),
+                 with_band: bool = Form(False),
                  score_id: str | None = Form(None),
                  start_bar: int | None = Form(None, ge=1, le=10000),
                  title: str = Form('', max_length=240),
@@ -73,7 +74,8 @@ async def upload(file: UploadFile | None = File(None),
             if not size:
                 raise HTTPException(422, 'File is empty')
         options = {'target': target, 'beats_per_bar': beats_per_bar, 'beat_factor': beat_factor,
-                   'count_in': count_in, 'near_target': near_target, 'score_id': score_id, 'start_bar': start_bar}
+                   'count_in': count_in, 'near_target': near_target, 'with_band': with_band,
+                   'score_id': score_id, 'start_bar': start_bar}
         settings = {**options, 'title': title}
         # Kept before anything about the analysis can go wrong.
         kept = file is None

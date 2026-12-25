@@ -146,3 +146,82 @@ def test_log_keeps_old_and_new_entries(client):
     assert client.post('/api/practice-log', json={**new, 'report': {'a': 'x' * 300_000}}).status_code == 422
     assert client.post('/api/practice-log', json={**new, 'keep_ratio': 2}).status_code == 422
     assert client.post('/api/practice-log', json={**old, 'extra': 1}).status_code == 422
+
+
+@pytest.fixture
+def separator(monkeypatch):
+    """Stands in for the model: `separator.drums` is what it finds in the given stereo or mono sound."""
+    from types import SimpleNamespace
+    from backend.app.pipeline import separate
+    fake = SimpleNamespace(calls=[], share=.5, error=None, drums=lambda audio: audio)
+
+    def split(path, output_dir, *, return_evidence=False):
+        audio, sr = sf.read(path, dtype='float32', always_2d=True)
+        fake.calls.append(audio)
+        output_dir.mkdir()
+        (output_dir / 'drums.wav').write_bytes(b'unfinished')
+        if fake.error:
+            raise fake.error
+        sf.write(output_dir / 'drums.wav', fake.drums(audio), sr, subtype='FLOAT')
+        return output_dir / 'drums.wav', {'stem_energies': {'drums': fake.share, 'bass': 1 - fake.share}}
+
+    monkeypatch.setattr(separate, 'separate', split)
+    return fake
+
+
+def humming(audio):
+    """A held chord as loud as the drums; it says nothing about the tempo."""
+    t = np.arange(len(audio)) / SR
+    return sum(np.sin(2 * np.pi * f * t) for f in (110, 165, 220)).astype(np.float32) * .1
+
+
+def test_with_a_band_only_the_drums_are_analysed(client, tmp_path, separator):
+    drums = kit(groove(np.arange(33) * .5 + .5))
+    alone = check(client, wav(tmp_path, drums), target='120')['result']
+    assert alone['with_band'] is False and separator.calls == []
+    # Drums on the left and the band on the right: both sides must reach the separator.
+    data = wav(tmp_path, np.stack((drums, humming(drums)), axis=1))
+    separator.drums = lambda audio: np.repeat(audio[:, :1], 2, axis=1)
+    result = check(client, data, target='120', with_band='true')['result']
+    heard = separator.calls[0]
+    assert len(separator.calls) == 1 and heard.shape == (len(drums), 2)
+    assert np.allclose(heard[:, 0], drums, atol=1e-3) and np.allclose(heard[:, 1], humming(drums), atol=1e-3)
+    assert result.pop('with_band') is True and alone.pop('with_band') is False
+    assert result['start_time'] == alone['start_time'] and result['bpm_average'] == alone['bpm_average']
+    assert files_under(beat_check.root()) == []
+
+
+def test_the_separating_stage_is_told(client, tmp_path, separator, monkeypatch):
+    stages, update = [], beat_check.update
+    monkeypatch.setattr(beat_check, 'update', lambda run_id, **values: (stages.append(values.get('stage')), update(run_id, **values)))
+    data = wav(tmp_path, kit(groove(np.arange(33) * .5 + .5)))
+    check(client, data, with_band='true')
+    assert stages == ['queued', 'analysing', 'separating', 'analysing', 'done']
+    stages.clear()
+    check(client, data)
+    assert stages == ['queued', 'analysing', 'done']
+
+
+@pytest.mark.parametrize('error, share, said', [
+    (RuntimeError('CUDA out of memory. Tried to allocate'), .5, '메모리가 모자라'),
+    (FileNotFoundError('no model'), .5, '골라내지 못했어요'),
+    (ValueError('Demucs produced non-finite samples'), .5, '골라내지 못했어요'),
+    (None, .0005, '드럼 소리가 거의 들리지 않아요')])
+def test_a_failed_separation_is_said_and_never_passed_over(client, tmp_path, separator, error, share, said):
+    separator.error, separator.share = error, share
+    data = wav(tmp_path, kit(groove(np.arange(33) * .5 + .5)))
+    state = check(client, data, with_band='true', recording_id='c' * 32)
+    assert state['status'] == 'failed' and said in state['error'] and state['result'] is None
+    assert files_under(beat_check.root()) == [] and not jobs.PENDING
+    # The recording stays, and can be analysed as it is.
+    kept = client.get('/api/practice-recordings/' + 'c' * 32).json()
+    assert kept['settings']['with_band'] is True
+    response = client.post('/api/beat-check', data={'recording_id': 'c' * 32})
+    while (state := client.get(response.json()['status_url']).json())['status'] not in ('done', 'failed'):
+        time.sleep(.05)
+    assert state['result']['state'] == 'ok' and state['result']['with_band'] is False and len(separator.calls) == 1
+
+
+def test_a_sound_that_cannot_be_read_is_not_blamed_on_the_band(client, separator):
+    state = check(client, b'not audio at all', with_band='true')
+    assert state['error'] == '파일 소리를 읽지 못했어요' and separator.calls == []

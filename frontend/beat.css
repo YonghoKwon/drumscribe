@@ -20,6 +20,15 @@
 .center { display: grid; justify-items: center; align-content: center; gap: 14px; text-align: center; min-height: 100%; }
 .center .pair { justify-content: center; }
 
+/* Band or backing track in the recording */
+.beat-band { margin: 12px 0; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); cursor: pointer; }
+.beat-page .beat-band > span { font-size: 16px; font-weight: 700; }
+.beat-page .beat-band small { font-size: 14px; font-weight: 400; line-height: 1.45; }
+.beat-band input { flex: none; }
+.band-used { margin-top: 4px; }
+.unmatched-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.unmatched-band p { font-weight: 700; }
+
 /* Realtime */
 #liveScreen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; text-align: center; }
 .live-head { font-size: 18px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
@@ -180,7 +189,7 @@ body.beat-page .transport { width: calc(100% - 2 * max(12px, env(safe-area-inset
   .beat-page .page-intro p { display: none; }
   .beat-page .page-intro { margin-bottom: 4px; }
   .beat-modes { margin-bottom: 4px; }
-  .beat-field { margin: 6px 0; }
+  .beat-field, .beat-band { margin: 6px 0; }
   .beat-page .transport { margin-block: 4px; padding-block: 4px; }
   .beat-page .transport .btn.stop, .beat-page #beatStart { min-height: 44px; }
   #liveScreen { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 4px 16px; align-items: center; }

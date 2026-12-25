@@ -4,7 +4,7 @@ import {showPractice,trainingOptions} from './practice-log.mjs?v=round-b2';
 import {attachCalibration} from './calibration.mjs?v=round-b1-audio';
 import {attachPedals} from './pedals.mjs';
 import {forCapture,forPlayback} from './audio-session.mjs';
-import {MAX_SECONDS,against,barAt,barStates,chart,clockText,encodeWav,farFromTarget,joinBlocks,level,logEntry,momentAt,recordingId,scoreHeadline,scoreMeasures,startText} from './beat-report.mjs?v=round-b2';
+import {MAX_SECONDS,against,barAt,barStates,chart,clockText,encodeWav,farFromTarget,joinBlocks,level,logEntry,momentAt,recordingId,restNote,scoreHeadline,scoreMeasures,startText} from './beat-report.mjs?v=round-b2';
 import {createMeasureMap} from './measure-map.mjs?v=round-b2';
 import {createScoreView,loadScore} from './beat-score.mjs?v=round-b2';
 
@@ -353,7 +353,7 @@ function showScore(score,sound){
   $('scoreCard').hidden=!aligned;$('unmatchedCard').hidden=!score||aligned;
   offerStartBar(score,sound);
   if(!aligned)return;
-  $('scoreRange').textContent=score.message;
+  $('scoreRange').textContent=[score.message,restNote(score)].filter(Boolean).join('. ');
   $('scoreHeadline').textContent=measures?scoreHeadline(score):'';
   $('scoreMapBox').hidden=!measures;$('scorePane').hidden=true;$('barDetails').open=!measures;
   $('barList').replaceChildren(...score.bars.map(bar=>{
@@ -419,7 +419,7 @@ function offerStartBar(score,sound){
   if(form.hidden)return;
   if(aligned)$('scoreCard').append(form);else $('unmatchedKeep').before(form);
   $('startBar').value=aligned?score.first_bar:take.startBar??'';
-  $('startBarNote').textContent=tried?`${score.start_bar}마디부터 친 것으로 보기 어려워요. 다른 마디를 넣어 보세요.`:'';
+  $('startBarNote').textContent=tried?`${score.start_bar}마디부터 친 것으로 보기 어려워요. 다른 마디를 넣어 보세요.`:aligned?restNote(score):'';
 }
 
 // ---- the pace line and the moment being looked at

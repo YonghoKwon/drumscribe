@@ -1,6 +1,6 @@
 // What the tempo check screens work out without the DOM.
 import assert from 'node:assert/strict';
-import {against,barAt,momentAt,paceAt,scoreHeadline,scoreMeasures,chart,clockText,compactReport,encodeWav,farFromTarget,joinBlocks,level,logEntry,startText} from '../frontend/beat-report.mjs';
+import {against,barAt,momentAt,paceAt,restNote,scoreHeadline,scoreMeasures,chart,clockText,compactReport,encodeWav,farFromTarget,joinBlocks,level,logEntry,startText} from '../frontend/beat-report.mjs';
 
 assert.equal(clockText(72.9),'1:12');
 const joined=joinBlocks([{time:1,samples:new Float32Array([.1,.2])},{time:1.4,samples:new Float32Array([.3])}],10);
@@ -46,5 +46,8 @@ const moment=momentAt({curve:pace.map(r=>({...r,ref:100})),reference:100,score:p
 assert.deepEqual(moment,{bpm:null,bar:3,text:'—',note:'기준 120'});
 assert.deepEqual(scoreMeasures(placed).map(m=>m.state),['not_played','ok','fast','rest']);
 assert.equal(scoreHeadline(placed),'2마디 중 1마디가 기준 안에 있어요');
+assert.equal(restNote({start_bar:2,first_bar:3}),'2마디는 쉬는 마디라 3마디부터 맞췄어요');
+assert.equal(restNote({start_bar:1,first_bar:3}),'1~2마디는 쉬는 마디라 3마디부터 맞췄어요');
+for(const start_bar of [null,undefined,3])assert.equal(restNote({start_bar,first_bar:3}),'');
 assert.equal(scoreMeasures({...placed,bars:[{bar:2,time:1}]}),null);assert.equal(scoreMeasures({...placed,bar_count:undefined}),null);assert.equal(scoreMeasures(null),null);
 console.log('tempo check screens: PASS');

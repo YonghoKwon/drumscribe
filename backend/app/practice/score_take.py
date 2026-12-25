@@ -280,7 +280,8 @@ def _whole_score(chart, take, placed, ratio):
 def locate(score, onsets, played_ratio, start_bar=None):
     """The one convincing placement of the take in the score, or None.
 
-    With `start_bar` (the player's own word) the score is followed from there,
+    With `start_bar` (the player's own word) the score is followed from the first
+    note written there or, in a bar of rest, after it,
     unless the playing does not fit it or clearly belongs somewhere else.
     """
     chart = written(score)
@@ -296,7 +297,9 @@ def locate(score, onsets, played_ratio, start_bar=None):
         line = chart['starts'][start_bar - 1]
         first = int(np.searchsorted(chart['ticks'], line - 1e-6))
         # The first written attacks of the bar may have gone undetected.
-        end = chart['starts'][start_bar]
+        # A bar with nothing written in it hands over to the next one that has a note.
+        beyond = chart['starts'][start_bar:]
+        end = beyond[beyond > chart['ticks'][first] + 1e-6][0] if first < count else line
         near = [(i, 2 * STRAY_COST * (i - first)) for i in range(first, min(first + 3, count))
                 if chart['ticks'][i] < min(end, chart['ticks'][first] + 5)]
         given = [f for f in _place(chart, take, near, played_ratio) if _fits(f)]

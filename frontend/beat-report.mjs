@@ -132,6 +132,13 @@ export function scoreMeasures(score){
   return Array.from({length:score.bar_count},(_,i)=>played.get(i+1)??{bar:i+1,state:'not_played'});
 }
 
+// Why the take begins later than the bar the player named: nothing is written in between.
+export function restNote(score){
+  const {start_bar:named,first_bar:first}=score;
+  if(!named||named>=first)return '';
+  return `${named===first-1?named:`${named}~${first-1}`}마디는 쉬는 마디라 ${first}마디부터 맞췄어요`;
+}
+
 export function scoreHeadline(score){
   const judged=score.bars.filter(bar=>bar.state!=='rest'),good=judged.filter(bar=>bar.state==='ok').length;
   if(!judged.length)return '빠르기를 볼 수 있는 마디가 없어요';

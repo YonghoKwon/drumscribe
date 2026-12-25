@@ -14,7 +14,12 @@ from backend.app import runtime
 from backend.app.jobs import service as jobs
 
 KEEP = 20  # finished results held for polling
+DRUMS_HEARD = .003  # share of the separated sound; bands without drums leave at most .0005, drums 18 dB under a band .012
 RUNS = {}
+
+
+class SeparationFailed(Exception):
+    """Said to the player as it is."""
 
 
 def root():
@@ -82,12 +87,37 @@ def submit(run_id, source, options):
     jobs.EXECUTOR.submit(process, run_id, source, options)
 
 
-def analyse(source, decoded, options):
+def drums_only(source, decoded):
+    """The drums of a recording with a band in it, on the timeline of the recording."""
+    from backend.app.pipeline.audio import decode
+    from backend.app.pipeline.separate import separate
+    decode(source, decoded, channels=2, rate=44100)
+    try:
+        drums, evidence = separate(decoded, decoded.parent / 'separated', return_evidence=True)
+    except Exception as exc:
+        logging.getLogger(__name__).exception('Separation failed')
+        full = isinstance(exc, MemoryError) or 'out of memory' in str(exc).lower()
+        raise SeparationFailed('메모리가 모자라 드럼 소리를 골라내지 못했어요. 잠시 뒤 다시 해 보세요.' if full else
+                               '드럼 소리를 골라내지 못했어요.') from exc
+    energies = evidence['stem_energies']
+    if energies['drums'] < DRUMS_HEARD * sum(energies.values()):
+        raise SeparationFailed('드럼 소리가 거의 들리지 않아요.')
+    return drums
+
+
+def analyse(source, decoded, options, stage=lambda name: None):
     import soundfile as sf
     from backend.app.pipeline.audio import decode
     from backend.app.practice import score_take, tempo
-    decode(source, decoded, channels=1, rate=44100)
+    if options.get('with_band'):
+        stage('separating')
+        decoded = drums_only(source, decoded)
+        stage('analysing')
+    else:
+        decode(source, decoded, channels=1, rate=44100)
     audio, sr = sf.read(decoded, dtype='float32')
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
     events = tempo.detect(audio, sr)
     count_in = None if options['count_in'] == 'auto' else options['count_in']
     keys = ('target', 'beats_per_bar', 'beat_factor', 'near_target')
@@ -105,17 +135,20 @@ def analyse(source, decoded, options):
     ordered = sorted(events, key=lambda e: e['time'])
     result['can_count'] = bool(result['count_in']['count'] or tempo.split_lead_in(ordered, 'count')[1])
     result.pop('onsets', None)
+    result['with_band'] = bool(options.get('with_band'))
     return result
 
 
 def process(run_id, source, options):
     try:
         update(run_id, status='running', stage='analysing')
-        result = analyse(source, source.parent / 'decoded.wav', options)
+        result = analyse(source, source.parent / 'decoded.wav', options,
+                         stage=lambda name: update(run_id, stage=name))
         update(run_id, status='done', stage='done', result=result)
     except Exception as exc:
         logging.getLogger(__name__).exception('Tempo check failed')
-        message = '파일 소리를 읽지 못했어요' if isinstance(exc, ValueError) else '분석하지 못했어요'
+        message = str(exc) if isinstance(exc, SeparationFailed) else \
+            '파일 소리를 읽지 못했어요' if isinstance(exc, ValueError) else '분석하지 못했어요'
         update(run_id, status='failed', stage='failed', error=message)
     finally:
         shutil.rmtree(source.parent, ignore_errors=True)

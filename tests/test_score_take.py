@@ -154,3 +154,90 @@ def test_human_like_hits_still_place_the_take():
     assert (placed['bars'][0]['bar'], placed['bars'][-1]['bar']) == (9, 20)
     other = score_take.locate(make(seed=31), onsets, 1.0, start_bar=9)
     assert other is None
+
+
+def states(score, audio, **options):
+    section = run(score, audio, **options)['score']
+    assert section['state'] == 'aligned'
+    return section, {row['bar']: row['state'] for row in section['bars']}
+
+
+def faster(score, speed):
+    """The same notes with some bars played at another speed."""
+    bars = [{**b, 'bpm': b['bpm'] * speed.get(i + 1, 1)} for i, b in enumerate(score['notation']['bars'])]
+    return {'events': score['events'], 'notation': {**score['notation'], 'bars': bars}}
+
+
+def test_each_bar_says_how_it_went():
+    score = make(seed=3)
+    noise = [(1.0 + 20 * 2.4 + .15 + .3 * k, 'snare') for k in range(8)]  # between the notes of bar 21
+    played = faster(score, {7: 1.07, 8: 1.07})
+    section, state = states(score, perform(played, drop=(16,), extra=[(t - 2 * 2.4 * (1 - 1 / 1.07), n) for t, n in noise]))
+    assert {bar for bar, value in state.items() if value == 'fast'} == {7, 8}
+    assert state[16] == 'missing' and state[21] == 'extra'
+    assert all(value == 'ok' for bar, value in state.items() if bar not in (7, 8, 16, 21))
+    assert section['bar_count'] == 24 and section['end'] > section['bars'][-1]['time']
+
+
+def test_bar_states_follow_written_changes_and_leave_unplayed_bars_out():
+    score = make(seed=9, bpms=TEMPOS)
+    section, state = states(score, perform(faster(score, {17: .93, 18: .93}), 7, 20))
+    assert list(state) == list(range(7, 21)) and section['bar_count'] == 24
+    assert {bar for bar, value in state.items() if value != 'ok'} == {17, 18} and state[17] == 'slow'
+    _, state = states(make(seed=8, meters=METERS), perform(make(seed=8, meters=METERS)))
+    assert set(state.values()) == {'ok'}
+
+
+def test_bar_state_edges():
+    plain = {'missing': False, 'extra': False, 'empty': False}
+    assert [score_take.bar_state(plain, bpm, 100.0) for bpm in (98.0, 102.0, 97.9, 102.1)] == ['ok', 'ok', 'slow', 'fast']
+    assert score_take.bar_state({**plain, 'empty': True}, 130.0, 100.0) == 'rest'
+    assert score_take.bar_state({**plain, 'missing': True, 'extra': True}, 100.0, 100.0) == 'missing'
+
+
+def with_rests(score, *empty):
+    """The same score with nothing written in some bars."""
+    starts = np.concatenate(([0], np.cumsum([b['ticks'] for b in score['notation']['bars']])))
+    return {**score, 'events': [e for e in score['events']
+                                if int(np.searchsorted(starts, e['grid_tick'], side='right')) not in empty]}
+
+
+def loosely(score, first, seed=2):
+    """Hits 20 ms loose, at a pace that wanders 3 percent each way."""
+    rng = np.random.default_rng(seed)
+    pace = faster(score, {i + 1: 1 + .03 * float(np.sin(i / 3)) for i in range(len(score['notation']['bars']))})
+    bars = pace['notation']['bars']
+    starts = np.concatenate(([0], np.cumsum([b['ticks'] for b in bars])))
+    seconds = np.concatenate(([0], np.cumsum([b['ticks'] * 15 / b['bpm'] for b in bars])))
+    return kit(sorted((np.interp(e['grid_tick'], starts, seconds) - seconds[first - 1] + 1.5 + .02 * rng.standard_normal(),
+                       SOUND.get(e['instrument'], e['instrument'])) for e in score['events'] if e['grid_tick'] >= starts[first - 1]))
+
+
+@pytest.mark.parametrize('human', [False, True])
+@pytest.mark.parametrize('rests,named,first', [
+    ((1,), 1, 2), ((1, 2), 1, 3), ((1, 2), 2, 3),  # before the playing begins
+    ((10, 11), 10, 12), ((10, 11), 11, 12),  # in the middle
+])
+def test_naming_a_resting_bar_starts_at_the_next_written_note(rests, named, first, human):
+    score = with_rests(make(seed=3), *rests)
+    audio = loosely(score, first) if human else perform(score, first)
+    section = run(score, audio, start_bar=named)['score']
+    assert section['state'] == 'aligned'
+    assert (section['first_bar'], section['last_bar'], section['start_bar']) == (first, 24, named)
+    told = run(score, audio, start_bar=first)['score']
+    assert told['bars'] == section['bars']
+
+
+def test_a_resting_bar_does_not_excuse_a_wrong_start_or_another_song():
+    score = with_rests(make(seed=3), 1, 2, 10, 11)
+    for audio, named in ((perform(score, 12), 2), (perform(score, 3), 10), (perform(score, 5), 1),
+                         (perform(make(seed=21)), 2), (loosely(make(seed=22), 1), 10)):
+        assert run(score, audio, start_bar=named)['score']['state'] == 'unmatched'
+
+
+def test_nothing_written_after_the_named_bar_is_unmatched():
+    score = with_rests(make(seed=3), 23, 24)
+    audio = perform(score, 3)
+    for named in (23, 24):
+        section = run(score, audio, start_bar=named)['score']
+        assert section['state'] == 'unmatched' and section['start_bar'] == named

@@ -3,7 +3,7 @@ from backend.app.api.routes import router
 from backend.app.scores.routes import router as scores_router
 from backend.app.practice.log import router as practice_log_router
 from backend.app.practice.beat_routes import router as beat_check_router
-from backend.app.practice import beat_check
+from backend.app.practice import beat_check, recordings
 from backend.app.jobs import service
 from backend.app.api.limits import RequestLimits
 from contextlib import asynccontextmanager
@@ -29,6 +29,7 @@ async def lifespan(app):
             logging.getLogger(__name__).exception("Could not preload %s", pipeline.__name__)
     recover()
     beat_check.sweep()
+    recordings.sweep()
     service.start()
     yield
     service.stop()
@@ -49,6 +50,9 @@ app.include_router(router)
 app.include_router(scores_router)
 app.include_router(practice_log_router)
 app.include_router(beat_check_router)
+app.include_router(recordings.router)
+
+
 class RevalidatingStaticFiles(StaticFiles):
     """Make browsers (notably iOS Safari) revalidate app files after each deploy."""
     def file_response(self,*args,**kwargs):

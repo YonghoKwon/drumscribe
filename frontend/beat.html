@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#edeff2">
 <link rel="icon" href="/favicon.svg">
-<title>박자 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=round-ux4b"><link rel="stylesheet" href="/beat.css?v=round-b1"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><script defer src="/ui.js?v=round-ux4b"></script><script type="module" src="/beat.js?v=round-ux3"></script></head>
+<title>박자 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=round-ux4b"><link rel="stylesheet" href="/measure-map.css?v=round-b2"><link rel="stylesheet" href="/beat.css?v=round-b2"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><script defer src="/ui.js?v=round-ux4b"></script><script type="module" src="/beat.js?v=round-b2"></script></head>
 <body class="beat-page">
 <header class="appbar no-print">
   <a class="wordmark" href="/" aria-label="drumscribe 처음 화면"><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M3 15l8 8M11 15l-8 8M11.5 19V2l6 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>drumscribe</span></a>
@@ -28,8 +28,8 @@
     </div>
     <p id="beatTapHint" class="hint">4번 이상 일정하게 누르면 BPM이 정해져요.</p>
     <p id="beatTargetHint" class="hint"></p>
-    <div id="lastTake" class="card" hidden><p>방금 녹음이 남아 있어요. 페이지를 떠나면 사라져요.</p><div class="pair"><button id="lastAnalyse" class="btn" type="button">다시 분석</button><button id="lastSave" class="btn" type="button">녹음 저장</button></div></div>
-    <details class="records"><summary>연습 기록</summary><div class="records-body"><button id="beatLogReload" class="btn" type="button">새로고침</button><div id="beatLog"></div></div></details>
+    <div id="lastTake" class="card" hidden><p id="lastText"></p><div class="pair"><button id="lastAnalyse" class="btn" type="button">다시 분석</button><button id="lastSave" class="btn" type="button">녹음 저장</button></div></div>
+    <details class="records"><summary>연습 기록</summary><div class="records-body"><p id="keepHint" class="hint">최근 녹음 5개는 이 PC에 보관해요. 기록을 지우면 소리도 지워져요.</p><button id="beatLogReload" class="btn" type="button">새로고침</button><div id="beatLog"></div></div></details>
   </section>
 
   <section id="liveScreen" data-view-of="live" aria-label="실시간 보기" hidden>
@@ -64,8 +64,8 @@
   <section id="failScreen" data-view-of="failure" class="center" aria-label="분석 실패" hidden>
     <h2 id="failTitle">분석하지 못했어요</h2>
     <p id="failText" role="alert"></p>
-    <div class="pair"><button id="failRetry" class="btn primary" type="button">다시 분석</button><button id="failSave" class="btn" type="button">녹음 저장</button></div>
-    <p class="hint">녹음은 이 페이지를 떠나기 전까지 남아 있어요.</p>
+    <div class="pair"><button id="failRetry" class="btn primary" type="button">다시 분석</button><button id="failListen" class="btn" type="button">듣기</button><button id="failSave" class="btn" type="button">녹음 저장</button></div>
+    <p id="failKept" class="hint"></p>
   </section>
 
   <section id="resultScreen" data-view-of="result" aria-label="결과" hidden>
@@ -76,11 +76,38 @@
       <p id="resultStart"></p>
       <div id="resultCountButtons" class="pair" hidden><button id="countPlayed" class="btn" type="button">처음부터 연주예요</button><button id="countCounted" class="btn" type="button">세고 시작했어요</button></div>
     </div>
-    <form id="startBarForm" class="card start-bar" hidden>
-      <label for="startBar">몇 마디부터 쳤나요?</label>
-      <div class="pair"><input id="startBar" type="number" min="1" step="1" inputmode="numeric" required><button class="btn" type="submit">이 마디부터로 맞추기</button></div>
-      <p id="startBarNote" class="hint"></p>
-    </form>
+    <div id="unmatchedCard" class="card unmatched" hidden>
+      <h3><span aria-hidden="true">!</span> 고른 악보와 맞추지 못했어요</h3>
+      <p id="unmatchedText"></p>
+      <form id="startBarForm" class="start-bar" hidden>
+        <label for="startBar">몇 마디부터 쳤나요?</label>
+        <div class="pair"><input id="startBar" type="number" min="1" step="1" inputmode="numeric" required><button class="btn" type="submit">이 마디부터로 맞추기</button></div>
+        <p id="startBarNote" class="hint"></p>
+      </form>
+      <div id="unmatchedKeep"><p id="unmatchedKept"></p><button id="unmatchedSave" class="btn" type="button">녹음 저장</button></div>
+    </div>
+    <div class="card" id="scoreCard" hidden>
+      <h3>악보로 보기</h3>
+      <p id="scoreHeadline" class="score-headline"></p>
+      <p id="scoreRange"></p>
+      <div id="scoreMapBox">
+        <p class="hint">여기서 ‘맞음’은 빠르기가 기준 ±2% 안이라는 뜻이에요. 음을 맞게 쳤는지는 보지 않아요.</p>
+        <div class="result-map-head"><h4>마디 지도</h4><span id="scoreScale"></span></div>
+        <div id="scoreCells" class="score-cells" role="img"></div>
+        <p id="scoreLegend" class="score-legend" aria-hidden="true"></p>
+        <div id="barPanel" class="bar-panel">
+          <button id="barPrev" class="btn" type="button" aria-label="앞 마디"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <p id="barText" role="status"></p>
+          <button id="barNext" class="btn" type="button" aria-label="다음 마디"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button id="barListen" class="btn" type="button">여기부터 듣기</button>
+        </div>
+      </div>
+      <p id="scoreStatus" class="score-status" role="status"></p>
+      <button id="scoreRetry" class="btn" type="button" hidden>악보 다시 불러오기</button>
+      <div id="scorePane" class="score-pane" role="group" aria-label="마디마다 빠르기를 칠한 악보" hidden></div>
+      <p id="barProblems"></p><p id="barCaveat" class="hint"></p>
+      <details id="barDetails" class="bar-details"><summary>마디별 BPM 숫자로 보기</summary><ol id="barList" class="bars"></ol></details>
+    </div>
     <div class="verdicts">
       <div class="card"><h3>빠르기 지키기</h3><p id="keepWord" class="verdict"></p><p id="keepNumber" class="hint"></p></div>
       <div class="card"><h3>고르게 치기</h3><p id="evenWord" class="verdict"></p><p id="evenNumber" class="hint"></p></div>
@@ -89,13 +116,11 @@
     <div class="card">
       <h3>BPM 흐름</h3>
       <p class="hint" id="chartHint">띠는 목표 ±2%, 칠한 곳은 흔들린 구간이에요. 누르면 거기부터 들려요.</p>
-      <svg id="resultChart" role="img" aria-label="시간에 따른 BPM"></svg>
-      <div id="playRow" class="pair"><button id="playToggle" class="btn" type="button">▶ 처음부터 듣기</button><span id="playTime" class="hint">0:00</span></div>
+      <svg id="resultChart" role="slider" tabindex="0" aria-label="시간에 따른 BPM"></svg>
       <audio id="player" preload="auto"></audio>
     </div>
     <div class="card"><h3>흔들린 곳</h3><ul id="spotList" class="spots"></ul><p id="spotNote" class="hint"></p></div>
     <div class="card"><h3>악기별 버릇</h3><dl id="habitList" class="habits"></dl></div>
-    <div class="card" id="scoreCard" hidden><h3>악보와 비교</h3><p id="scoreRange"></p><ol id="barList" class="bars"></ol><p id="barProblems"></p><p id="barCaveat" class="hint"></p></div>
     <div class="card" id="factorCard"><h3>빠르기가 절반이나 두 배로 잡혔나요?</h3><div class="pair"><button id="resultHalf" class="btn" type="button">BPM ÷2</button><button id="resultDouble" class="btn" type="button">×2</button></div></div>
     <div class="pair"><button id="resultSave" class="btn" type="button">녹음 저장</button></div>
   </section>
@@ -106,6 +131,11 @@
   <button id="beatStart" class="btn go" type="button" data-show="setup">시작</button>
   <button class="btn" type="button" data-sheet="beatSheet" data-show="setup" aria-label="연습 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   <button id="beatStop" class="btn stop" type="button" data-show="live recording">끝내기</button>
+  <div id="playbar" class="playbar" data-show="result" role="group" aria-label="지금 위치의 빠르기">
+    <div id="playRow"><button id="playToggle" class="play" type="button" aria-label="듣기"><svg class="icon-play" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><svg class="icon-pause" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button></div>
+    <p class="play-at"><span id="playTime">0:00</span><span id="playBar"></span></p>
+    <p class="play-now"><span class="play-bpm"><strong id="playBpm">—</strong> BPM</span><span id="playNote"></span></p>
+  </div>
   <button id="beatHome" class="btn" type="button" data-show="analysing failure result">처음으로</button>
 </div>
 

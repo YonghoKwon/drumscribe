@@ -1,4 +1,4 @@
-"""Upload, queue, status and result of the tempo check; nothing is kept."""
+"""Upload, queue, status and result of the tempo check; the analysis copy is not kept."""
 import json
 import time
 
@@ -49,7 +49,7 @@ def files_under(path):
     return sorted(str(p.relative_to(path)) for p in path.rglob('*') if p.is_file())
 
 
-def test_result_without_a_score_and_no_audio_left(client, tmp_path):
+def test_result_without_a_score_and_no_analysis_copy_left(client, tmp_path):
     data = wav(tmp_path, kit(groove(np.arange(33) * .5 + .5)))
     state = check(client, data, target='120')
     assert state['status'] == 'done'
@@ -76,13 +76,14 @@ def test_score_is_read_only_and_places_the_take(client, tmp_path):
     score_id = 'a' * 32
     folder = jobs.JOBS / score_id
     folder.mkdir()
-    (folder / 'state.json').write_text(json.dumps({'id': folder.name, 'status': 'done', 'title': '내 노래'}), encoding='utf-8')
+    (folder / 'state.json').write_text(json.dumps({'id': folder.name, 'status': 'done', 'title': '내 노래', 'revision': 2}), encoding='utf-8')
     (folder / 'events.json').write_text(json.dumps(score), encoding='utf-8')
     (folder / 'score.musicxml').write_text('<score-partwise><part/></score-partwise>', encoding='utf-8')
     before = {p: (folder / p).read_bytes() for p in files_under(folder)}
     state = check(client, wav(tmp_path, perform(score, 9, 24)), target='100', score_id=score_id)
     section = state['result']['score']
     assert (section['state'], section['first_bar'], section['last_bar'], section['title']) == ('aligned', 9, 24, '내 노래')
+    assert (section['score_id'], section['score_revision'], section['bar_count']) == (score_id, 2, 24)
     assert {p: (folder / p).read_bytes() for p in files_under(folder)} == before
 
 

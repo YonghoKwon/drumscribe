@@ -670,23 +670,6 @@ body.stand.practice-ux.view-practice-result {
 #resultScale,
 #resultLegend { color: var(--ink-soft); }
 #resultCells { --cell: 20px; display: grid; grid-template-columns: max-content repeat(var(--columns, 16), minmax(0, 1fr)); gap: 3px; }
-.result-row-number { min-width: 18px; padding-right: 3px; color: var(--ink-soft); font-size: 14px; line-height: var(--cell); text-align: end; font-variant-numeric: tabular-nums; }
-.result-cell {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  height: var(--cell, 18px);
-  border-radius: 4px;
-  font: 700 14px/1 var(--font);
-  color: var(--ink);
-}
-.result-cell.state-ok { background: #cfe3da; }
-.result-cell.state-missed { background: #f3c9c3; color: #7c1f17; }
-.result-cell.state-late { background: #c5dbea; color: #123f5d; }
-.result-cell.state-early { background: #f2d19c; color: #5b3605; }
-.result-cell.state-unclear { background: repeating-linear-gradient(135deg, #f1f3f5 0 3px, #a9b2bd 3px 5px); }
-.result-cell.state-rest { background: #eceef1; }
-.result-cell.state-not_played { border: 1px dashed #a4acb6; }
 #resultLegend { display: flex; flex-wrap: wrap; gap: 3px 12px; }
 #resultLegend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 #resultLegend .result-cell { width: 18px; font-style: normal; }

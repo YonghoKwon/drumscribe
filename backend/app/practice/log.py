@@ -1,10 +1,11 @@
-"""Local practice summaries only; no recordings or score copies in the log."""
+"""Local practice summaries; no score copies. A tempo check may name its kept recording."""
 from datetime import datetime, timezone
 import json,re,uuid,threading
 from typing import Literal
 from fastapi import APIRouter,HTTPException
 from pydantic import BaseModel,ConfigDict,Field,field_validator
 from backend.app import runtime
+from backend.app.practice import recordings
 from backend.app.state import invalid_record, read_record
 
 router=APIRouter(prefix='/api/practice-log')
@@ -38,6 +39,7 @@ class Analysis(BaseModel):
     even_label:str=Field(max_length=40)
     trend_label:str=Field(max_length=40)
     spots:list[str]=Field(max_length=5)
+    recording_id:str|None=Field(default=None,pattern='^[0-9a-f]{32}$')
     report:dict
 
     @field_validator('report')
@@ -113,12 +115,25 @@ def listing():
             except FileNotFoundError:continue
     return sorted(rows,key=lambda r:r['date'],reverse=True)[:500]
 
+def of_recording(recording_id):
+    """Log files of tempo checks of this recording."""
+    found=[]
+    for path in LOGS.glob('*.json'):
+        try:row=read(path)
+        except FileNotFoundError:continue
+        if row.get('recording_id')==recording_id:found.append((path,row))
+    return found
+
 @router.post('',status_code=201)
 def create(entry:Entry|Analysis):
     if isinstance(entry,Entry) and entry.end_bar<entry.start_bar:raise HTTPException(422,'끝 마디를 확인해 주세요')
     row={**entry.model_dump(),'id':uuid.uuid4().hex,'date':datetime.now(timezone.utc).isoformat()}
     with LOCK:
-        LOGS.mkdir(parents=True,exist_ok=True);dest=LOGS/(row['id']+'.json');temp=dest.with_suffix('.tmp')
+        LOGS.mkdir(parents=True,exist_ok=True)
+        # Analysing a recording again rewrites its one entry, in its place in the list.
+        if row.get('recording_id'):
+            for _,old in of_recording(row['recording_id'])[:1]:row.update(id=old['id'],date=old['date'])
+        dest=LOGS/(row['id']+'.json');temp=dest.with_suffix('.tmp')
         temp.write_text(json.dumps(row,ensure_ascii=False)+'\n',encoding='utf-8');temp.replace(dest)
     return row
 
@@ -129,6 +144,8 @@ def delete(entry_id:str, job_id:str|None=None):
         if job_id is not None and not re.fullmatch('[0-9a-f]{32}', job_id):
             raise HTTPException(404, '연습 기록을 찾을 수 없어요')
         path=(LOGS/job_id if job_id is not None else LOGS)/(entry_id+'.json')
-        try:read(path)
+        try:row=read(path)
         except FileNotFoundError:raise HTTPException(404,'연습 기록을 찾을 수 없어요')
         path.unlink()
+        sound=row.get('recording_id')
+        if sound and not of_recording(sound):recordings.remove(sound)

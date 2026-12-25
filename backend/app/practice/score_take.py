@@ -280,7 +280,8 @@ def _whole_score(chart, take, placed, ratio):
 def locate(score, onsets, played_ratio, start_bar=None):
     """The one convincing placement of the take in the score, or None.
 
-    With `start_bar` (the player's own word) the score is followed from there,
+    With `start_bar` (the player's own word) the score is followed from the first
+    note written there or, in a bar of rest, after it,
     unless the playing does not fit it or clearly belongs somewhere else.
     """
     chart = written(score)
@@ -296,7 +297,9 @@ def locate(score, onsets, played_ratio, start_bar=None):
         line = chart['starts'][start_bar - 1]
         first = int(np.searchsorted(chart['ticks'], line - 1e-6))
         # The first written attacks of the bar may have gone undetected.
-        end = chart['starts'][start_bar]
+        # A bar with nothing written in it hands over to the next one that has a note.
+        beyond = chart['starts'][start_bar:]
+        end = beyond[beyond > chart['ticks'][first] + 1e-6][0] if first < count else line
         near = [(i, 2 * STRAY_COST * (i - first)) for i in range(first, min(first + 3, count))
                 if chart['ticks'][i] < min(end, chart['ticks'][first] + 5)]
         given = [f for f in _place(chart, take, near, played_ratio) if _fits(f)]
@@ -349,14 +352,17 @@ def _bars(chart, best, times, faint):
         gone = sum(int(i) not in paired for i in notes if T[i] <= written_at[-1])
         strays = sum(start - .04 <= t < end - .04 and j not in used and j >= best['skipped']
                      for j, t in enumerate(times) if not faint[j])
-        if len(notes) >= 3 and gone >= .5 * len(notes):
+        left_out = bool(len(notes) >= 3 and gone >= .5 * len(notes))
+        added = bool(strays >= max(4, .75 * len(notes)))
+        if left_out:
             missing.append(bar + 1)
-        if strays >= max(4, .75 * len(notes)):
+        if added:
             extra.append(bar + 1)
         bars.append({'bar': bar + 1, 'start': float(start), 'end': float(end),
+                     'empty': not len(notes), 'missing': left_out, 'extra': added,
                      'quarters': float(chart['lengths'][bar] / 4), 'score_bpm': float(chart['bpms'][bar])})
     return {'bars': bars, 'missing': missing[:5], 'extra': extra[:5], 'first_time': float(played_at[0]),
-            'whole': first == 0 and last == len(chart['lengths']) - 1}
+            'whole': first == 0 and last == len(chart['lengths']) - 1, 'bar_count': len(chart['lengths'])}
 
 
 def disagrees_with_file_alignment(score, audio, sr, placed):
@@ -432,6 +438,23 @@ def _spot_label(spot, bars=None):
     return f"{tempo._clock(spot['start'])}~{tempo._clock(spot['end'])}{place} {spot['percent']:.0f}% {word}"
 
 
+def bar_state(bar, bpm, reference):
+    """How one played bar went: its tempo within 2 percent, not the notes.
+
+    A bar with nothing written in it says nothing about the player's tempo.
+    """
+    if bar['missing']:
+        return 'missing'
+    if bar['extra']:
+        return 'extra'
+    if bar['empty']:
+        return 'rest'
+    # Judged on the rounded numbers the screen shows.
+    if abs(bpm - reference) <= .02 * reference + 1e-9:
+        return 'ok'
+    return 'fast' if bpm > reference else 'slow'
+
+
 def grade(result, placed, scale, meter, target):
     """Replace the single reference with the written tempo of each bar."""
     bars = placed['bars']
@@ -473,8 +496,10 @@ def grade(result, placed, scale, meter, target):
     for b in bars:
         inside = [r['bpm'] for r in rows if b['start'] - .05 <= r['time'] < b['end'] - .05]
         bpm = float(np.median(inside)) if inside and comparable else 60 * b['quarters'] / (b['end'] - b['start'])
-        report.append({'bar': b['bar'], 'time': round(b['start'], 3), 'bpm': round(bpm, 1),
-                       'reference': round(b['score_bpm'] * scale, 1)})
+        bpm, reference = round(bpm, 1), round(b['score_bpm'] * scale, 1)
+        report.append({'bar': b['bar'], 'time': round(b['start'], 3), 'bpm': bpm,
+                       'reference': reference, 'state': bar_state(b, bpm, reference)})
     result['score'] = {'state': 'aligned', 'message': f"{bars[0]['bar']}마디부터 {bars[-1]['bar']}마디까지 친 것으로 봤어요",
                        'first_bar': bars[0]['bar'], 'last_bar': bars[-1]['bar'], 'bars': report,
+                       'bar_count': placed['bar_count'], 'end': round(bars[-1]['end'], 3),
                        'missing': placed['missing'], 'extra': placed['extra']}

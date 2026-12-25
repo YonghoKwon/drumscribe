@@ -16,3 +16,18 @@ def client(tmp_path_factory):
         service.UPLOADS.mkdir()
         with TestClient(app, base_url='http://127.0.0.1') as connection:
             yield connection
+
+
+@pytest.fixture(scope='session', autouse=True)
+def no_real_recordings(tmp_path_factory):
+    """No test, nor an app started by one, touches the recordings kept on this PC."""
+    from backend.app.practice import recordings
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(recordings, 'ROOT', tmp_path_factory.mktemp('practice-audio'))
+        yield
+
+
+@pytest.fixture(autouse=True)
+def own_recordings(no_real_recordings, monkeypatch, tmp_path_factory):
+    from backend.app.practice import recordings
+    monkeypatch.setattr(recordings, 'ROOT', tmp_path_factory.mktemp('practice-audio'))

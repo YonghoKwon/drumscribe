@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#edeff2">
 <link rel="icon" href="/favicon.svg">
-<title>박자 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=round-ux4b"><link rel="stylesheet" href="/measure-map.css?v=round-b2"><link rel="stylesheet" href="/beat.css?v=round-b2"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><script defer src="/ui.js?v=round-ux4b"></script><script type="module" src="/beat.js?v=round-b2"></script></head>
+<title>박자 점검 · drumscribe</title><link rel="stylesheet" href="/style.css?v=20261120focus"><link rel="stylesheet" href="/scores.css?v=round-ux4b"><link rel="stylesheet" href="/measure-map.css?v=round-b2"><link rel="stylesheet" href="/beat.css?v=round-b3"><link rel="stylesheet" href="/app-shell.css?v=20261120focus"><script defer src="/ui.js?v=round-ux4b"></script><script type="module" src="/beat.js?v=round-b3"></script></head>
 <body class="beat-page">
 <header class="appbar no-print">
   <a class="wordmark" href="/" aria-label="drumscribe 처음 화면"><svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true"><path d="M3 15l8 8M11 15l-8 8M11.5 19V2l6 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>drumscribe</span></a>
@@ -22,6 +22,7 @@
     </fieldset>
     <p id="beatModeHint" class="hint"></p>
     <label class="beat-field">악보 <select id="beatScore"><option value="">악보 없이</option></select></label>
+    <label class="row beat-band"><span>합주·반주와 함께 연주<small id="beatBandHint"></small></span><input id="beatBand" type="checkbox"></label>
     <div class="practice-head">
       <label class="bpm-field">목표 BPM <input id="beatBpm" type="number" min="20" max="400" step=".1" inputmode="decimal" placeholder="비워도 돼요"></label>
       <button id="beatTap" class="btn" type="button">탭 템포</button>
@@ -64,7 +65,7 @@
   <section id="failScreen" data-view-of="failure" class="center" aria-label="분석 실패" hidden>
     <h2 id="failTitle">분석하지 못했어요</h2>
     <p id="failText" role="alert"></p>
-    <div class="pair"><button id="failRetry" class="btn primary" type="button">다시 분석</button><button id="failListen" class="btn" type="button">듣기</button><button id="failSave" class="btn" type="button">녹음 저장</button></div>
+    <div class="pair"><button id="failRetry" class="btn primary" type="button">다시 분석</button><button id="failListen" class="btn" type="button">듣기</button><button id="failSave" class="btn" type="button">녹음 저장</button><button id="failPlain" class="btn" type="button">녹음 그대로 분석</button></div>
     <p id="failKept" class="hint"></p>
   </section>
 
@@ -74,11 +75,13 @@
       <p id="resultNote" class="hint"></p>
       <div id="resultFar" class="far" hidden><p>목표와 많이 달라요. 박을 잘못 잡았을 수 있어요</p><button id="resultNear" class="btn" type="button">목표 근처로 다시 분석</button></div>
       <p id="resultStart"></p>
+      <p id="resultBand" class="band-used">드럼 소리만 골라서 분석했어요</p>
       <div id="resultCountButtons" class="pair" hidden><button id="countPlayed" class="btn" type="button">처음부터 연주예요</button><button id="countCounted" class="btn" type="button">세고 시작했어요</button></div>
     </div>
     <div id="unmatchedCard" class="card unmatched" hidden>
       <h3><span aria-hidden="true">!</span> 고른 악보와 맞추지 못했어요</h3>
       <p id="unmatchedText"></p>
+      <div id="unmatchedBand" class="unmatched-band"><p>밴드나 반주 소리가 섞였나요?</p><button id="unmatchedBandGo" class="btn" type="button">드럼만 골라서 다시 분석</button></div>
       <form id="startBarForm" class="start-bar" hidden>
         <label for="startBar">몇 마디부터 쳤나요?</label>
         <div class="pair"><input id="startBar" type="number" min="1" step="1" inputmode="numeric" required><button class="btn" type="submit">이 마디부터로 맞추기</button></div>
@@ -122,6 +125,7 @@
     <div class="card"><h3>흔들린 곳</h3><ul id="spotList" class="spots"></ul><p id="spotNote" class="hint"></p></div>
     <div class="card"><h3>악기별 버릇</h3><dl id="habitList" class="habits"></dl></div>
     <div class="card" id="factorCard"><h3>빠르기가 절반이나 두 배로 잡혔나요?</h3><div class="pair"><button id="resultHalf" class="btn" type="button">BPM ÷2</button><button id="resultDouble" class="btn" type="button">×2</button></div></div>
+    <div class="card" id="bandCard"><h3 id="bandAsk"></h3><div class="pair"><button id="bandGo" class="btn" type="button"></button></div></div>
     <div class="pair"><button id="resultSave" class="btn" type="button">녹음 저장</button></div>
   </section>
 </main>
@@ -153,7 +157,7 @@
       <label class="row"><span>클릭 들림</span><input id="beatSoundBars" type="number" min="1" max="16" value="2" aria-label="클릭 들림 마디 수"></label>
       <label class="row"><span>클릭 끊김<small>0이면 계속 세요</small></span><input id="beatSilentBars" type="number" min="0" max="16" value="0" aria-label="클릭 끊김 마디 수"></label>
     </fieldset>
-    <p class="hint">클릭은 헤드폰으로 들으세요. 스피커 소리는 녹음에 섞여요. 반주 없이 드럼만 들려주세요.</p>
+    <p class="hint">클릭은 헤드폰으로 들으세요. 스피커 소리는 녹음에 섞여요. <span id="sheetBand"></span></p>
   </div>
 </dialog>
 </body></html>

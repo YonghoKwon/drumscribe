@@ -1,6 +1,6 @@
 // The chosen score with every bar tinted by how its tempo went.
 // Drawn a few lines at a time, only near what is on screen, so a long score never holds the page up.
-import {barStates} from './beat-report.mjs?v=round-b2';
+import {barStates} from './beat-report.mjs?v=round-b3';
 
 const LINES=4; // lines drawn together
 const HOLD=4000; // following waits this long after the player scrolls by hand

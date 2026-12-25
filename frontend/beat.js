@@ -4,13 +4,13 @@ import {showPractice,trainingOptions} from './practice-log.mjs?v=round-b2';
 import {attachCalibration} from './calibration.mjs?v=round-b1-audio';
 import {attachPedals} from './pedals.mjs';
 import {forCapture,forPlayback} from './audio-session.mjs';
-import {MAX_SECONDS,against,barAt,barStates,chart,clockText,encodeWav,farFromTarget,joinBlocks,level,logEntry,momentAt,recordingId,restNote,scoreHeadline,scoreMeasures,startText} from './beat-report.mjs?v=round-b2';
+import {MAX_SECONDS,against,barAt,barStates,chart,clockText,encodeWav,farFromTarget,joinBlocks,level,logEntry,momentAt,recordingId,restNote,scoreHeadline,scoreMeasures,startText} from './beat-report.mjs?v=round-b3';
 import {createMeasureMap} from './measure-map.mjs?v=round-b2';
-import {createScoreView,loadScore} from './beat-score.mjs?v=round-b2';
+import {createScoreView,loadScore} from './beat-score.mjs?v=round-b3';
 
 const $=id=>document.getElementById(id);
 const SVG='http://www.w3.org/2000/svg';
-const MODE_KEY='drumscribe.beat.mode';
+const MODE_KEY='drumscribe.beat.mode',BAND_KEY='drumscribe.beat.band';
 const HINTS={live:'치면서 지금 빠르기를 바로 봐요.',practice:'치는 동안은 아무 판정도 보여 주지 않아요. 끝낸 뒤 결과를 봐요. 최근 녹음 5개는 이 PC에 보관해요.'};
 const NOTICES={hidden:'화면이 가려져 거기까지 분석했어요',mic:'마이크가 끊겨 거기까지 분석했어요',full:'10분이 되어 거기까지 분석했어요'};
 
@@ -47,9 +47,14 @@ function hints(){
   $('beatModeHint').textContent=HINTS[mode()];
   $('beatTargetHint').textContent=mode()==='live'&&!$('beatBpm').value?'목표 BPM을 넣으면 더 정확해요. 비워 두면 처음 친 빠르기를 기준으로 삼아요.':
     mode()==='practice'&&!$('beatBpm').value?'비워 두면 내가 친 빠르기를 기준으로 봐요.':'';
+  const band=$('beatBand').checked,live=mode()==='live';
+  $('beatBandHint').textContent=live?'드럼만 골라서 분석해요. 끝낸 뒤 분석에만 쓰고, 실시간 숫자에는 적용되지 않아요.':'드럼만 골라서 분석해요. 분석이 조금 더 걸려요.';
+  $('sheetBand').textContent=!band?'반주 없이 드럼만 들려주세요.':live?'반주와 함께 쳐도 끝낸 뒤 분석은 드럼만 골라서 봐요. 실시간 숫자는 반주 소리에 흔들릴 수 있어요.':'반주는 함께 들려도 돼요. 드럼만 골라서 분석해요.';
 }
 for(const input of document.querySelectorAll('[name=beatModeChoice]'))input.onchange=()=>{try{localStorage.setItem(MODE_KEY,mode());}catch{}hints();};
 try{const saved=localStorage.getItem(MODE_KEY);if(saved)document.querySelector(`[name=beatModeChoice][value="${saved}"]`).checked=true;}catch{}
+try{$('beatBand').checked=localStorage.getItem(BAND_KEY)==='1';}catch{}
+$('beatBand').onchange=()=>{try{localStorage.setItem(BAND_KEY,$('beatBand').checked?'1':'0');}catch{}hints();};
 $('beatBpm').oninput=hints;
 $('beatScore').onchange=()=>{const score=chosenScore();if(score?.bpm)$('beatBpm').value=Number(score.bpm.toFixed(1));hints();};
 $('beatTap').onclick=()=>{
@@ -66,7 +71,7 @@ function options(){
   const raw=$('beatBpm').value,target=raw===''?null:Number(raw);
   if($('beatBpm').validity.badInput||target!==null&&!(target>=20&&target<=400))throw new Error('BPM은 20~400으로 넣어 주세요');
   const score=chosenScore();
-  return {target,scoreId:score?.id||null,title:score?.title||'악보 없이',meter:Number($('beatMeter').value)};
+  return {target,scoreId:score?.id||null,title:score?.title||'악보 없이',meter:Number($('beatMeter').value),band:$('beatBand').checked};
 }
 
 // ---------------------------------------------------------------- recording
@@ -202,7 +207,7 @@ function liveFactor(value){
 // `keep`: ask the PC to keep the sound. `kept`: true, false, or null while nobody has said.
 function begin(blob,name,chosen,notice='',keep=true){
   if(recent)URL.revokeObjectURL(recent.url);
-  recent={blob,name,chosen,notice,url:URL.createObjectURL(blob),factor:1,countIn:'auto',near:false,startBar:null,logId:null,
+  recent={blob,name,chosen,notice,url:URL.createObjectURL(blob),factor:1,countIn:'auto',near:false,band:chosen.band,startBar:null,logId:null,
     recordingId:recordingId(),keep,kept:null};
   use(recent);
 }
@@ -215,7 +220,7 @@ function keptTake(row){
   const {settings:s}=row;
   return {blob:null,name:row.name||`박자점검${row.extension}`,notice:'',url:`/api/practice-recordings/${row.id}/audio`,
     chosen:{target:s.target??null,scoreId:s.score_id??null,title:s.title||'악보 없이',meter:s.beats_per_bar??4},
-    factor:s.beat_factor??1,countIn:s.count_in??'auto',near:s.near_target??false,startBar:s.start_bar??null,
+    factor:s.beat_factor??1,countIn:s.count_in??'auto',near:s.near_target??false,band:s.with_band??false,startBar:s.start_bar??null,
     logId:null,recordingId:row.id,keep:true,kept:true};
 }
 // The answer to an upload can get lost, so ask whether the sound arrived. Undefined when nobody answers.
@@ -230,7 +235,7 @@ const keptText=current=>!current.keep?'녹음은 이 페이지를 떠나기 전�
   '녹음을 이 PC에 보관하지 못했어요. 페이지를 떠나기 전에 저장해 두세요.';
 
 function fail(title,text){
-  $('failTitle').textContent=title;$('failText').textContent=text;$('failKept').textContent=keptText(take);show('failure');
+  $('failTitle').textContent=title;$('failText').textContent=text;$('failKept').textContent=keptText(take);$('failPlain').hidden=!take.band;show('failure');
 }
 
 async function analyse(){
@@ -246,7 +251,7 @@ async function analyse(){
     if(current.chosen.target)form.append('target',current.chosen.target);
     if(current.chosen.scoreId)form.append('score_id',current.chosen.scoreId);
     form.append('beats_per_bar',current.chosen.meter);form.append('beat_factor',current.factor);
-    form.append('count_in',current.countIn);form.append('near_target',current.near);
+    form.append('count_in',current.countIn);form.append('near_target',current.near);form.append('with_band',current.band);
     if(current.startBar)form.append('start_bar',current.startBar);
     const response=await fetch('/api/beat-check',{method:'POST',body:form});
     if(response.status===410&&stored){
@@ -272,7 +277,7 @@ async function analyse(){
       if(stale())return;
       if(state.status==='failed')throw new Error(state.error||'분석하지 못했어요');
       if(state.status==='done'){result=state.result;break;}
-      $('analyseStatus').textContent=state.status==='queued'?'순서를 기다리고 있어요':'박자를 살펴보고 있어요';
+      $('analyseStatus').textContent=state.status==='queued'?'순서를 기다리고 있어요':state.stage==='separating'?'드럼 소리만 골라내고 있어요':'박자를 살펴보고 있어요';
     }
     if(result.state!=='ok'){fail('분석하기엔 짧아요','16박 이상, 24타 이상 쳐야 분석할 수 있어요.');return;}
     showResult(result,true);
@@ -318,6 +323,11 @@ function showResult(r,sound,note=''){
 
   $('chartHint').textContent=`띠는 기준 ±2%, 칠한 곳은 흔들린 구간이에요. 누르거나 옆으로 끌면 ${sound?'거기부터 들려요.':'그때 BPM이 보여요.'}`;
   $('playRow').hidden=!sound;$('resultSave').hidden=!sound;$('factorCard').hidden=!sound;
+  // The notice about a score that did not fit asks about the band itself.
+  const band=Boolean(r.with_band),asked=!band&&Boolean(score)&&score.state!=='aligned';
+  $('resultBand').hidden=!band;$('unmatchedBand').hidden=!(sound&&asked);$('bandCard').hidden=!sound||asked;
+  $('bandAsk').textContent=band?'반주 없이 드럼만 쳤나요?':'밴드나 반주 소리가 섞였나요?';
+  $('bandGo').textContent=band?'녹음 그대로 다시 분석':'드럼만 골라서 다시 분석';
   showScore(score,sound);
   position=r.curve[0].time;seeking=sound?position:null;
   if(sound&&$('player').readyState)$('player').currentTime=position;
@@ -525,7 +535,8 @@ let opening=0;
 async function openLog(row){
   const run=++opening,sound=row.recording_id?await lookUp(row.recording_id):null;
   if(run!==opening||document.body.dataset.screen!=='setup')return;
-  use(sound?{...keptTake(sound),logId:row.id}:null);
+  // The sound remembers the last try, which may have failed; the result shown is the one to go on from.
+  use(sound?{...keptTake(sound),band:Boolean(row.report.with_band),logId:row.id}:null);
   showResult(row.report,Boolean(sound),sound?'지난 연습 기록이에요. 보관한 소리를 다시 들을 수 있어요.':
     '지난 연습 기록이에요. '+(sound===undefined?'소리를 불러오지 못했어요.':row.recording_id?'소리는 지워졌어요. 최근 녹음 5개만 보관해요.':'소리는 남아 있지 않아요.'));
 }
@@ -558,6 +569,8 @@ $('startBarForm').onsubmit=event=>{event.preventDefault();again({startBar:Number
 $('resultHalf').onclick=()=>again({factor:take.factor/2,near:false});
 $('resultDouble').onclick=()=>again({factor:take.factor*2,near:false});
 $('resultNear').onclick=()=>again({factor:1,near:true});
+$('bandGo').onclick=$('unmatchedBandGo').onclick=()=>again({band:!result.with_band});
+$('failPlain').onclick=()=>again({band:false});
 $('countPlayed').onclick=()=>again({countIn:'played'});
 $('countCounted').onclick=()=>again({countIn:'count'});
 $('beatLogReload').onclick=refreshLog;

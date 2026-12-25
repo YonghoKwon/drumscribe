@@ -162,7 +162,8 @@
 /* Pedals only start and stop here: there is no bar to move to. */
 .beat-page #beatSheet fieldset:last-of-type .row { display: none; }
 .records-body p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.records-body p span { flex: 1 1 100%; }
+.records-body p span { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+.beat-page #keepHint { margin-bottom: 10px; }
 .records-body p.hint { display: block; }
 
 /* Clear of the notch when the phone is on its side. */

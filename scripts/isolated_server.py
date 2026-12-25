@@ -22,6 +22,8 @@ if __name__ == '__main__':
     scores.SCORES=target/'scores'
     from backend.app.practice import log as practice_log
     practice_log.LOGS=target/'practice-log'
+    from backend.app.practice import recordings
+    recordings.ROOT=target/'practice-audio'
     scores.SCORES.mkdir(parents=True,exist_ok=True)
     service.JOBS.mkdir(parents=True,exist_ok=True)
     service.UPLOADS.mkdir(parents=True,exist_ok=True)

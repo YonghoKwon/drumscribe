@@ -209,13 +209,16 @@ async function flows(b,url){
   report.near=await b.js('beatTest.result.bpm_average');gate(Math.abs(report.near-101)<4,'near target '+report.near);
   await press('resultHalf');await press('resultDouble');
   gate(Math.abs(await b.js('beatTest.result.bpm_average')-101)<4,'double');
-  // One log entry for the whole take, reopened without sound.
+  // One log entry for the whole take. Reopened with its kept sound, and without once that is gone.
   await b.js('beatHome.click()');await b.wait("beatLog.querySelectorAll('[aria-label$=\"결과 보기\"]').length===1",10);
   // An entry in the older format, as the practice page saves it.
   await b.js(`fetch('/api/practice-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({screen:'beat',title:'악보 없이',start_bar:1,end_bar:8,target_bpm:120,ok_ratio:.2,mean_ms:14,hits:90,tempo_start:118,tempo_end:121})}).then(r=>r.status)`);
   await b.js('beatLogReload.click()');await b.sleep(800);
   await b.js("document.querySelector('#setupScreen summary').click()");
   report.log=await b.js('beatLog.innerText');gate(report.log.includes('이전 방식'),'old entry label');
+  await b.js("beatLog.querySelector('[aria-label$=\"결과 보기\"]').click()");await b.wait(shown('result'));
+  gate(await b.js("!playRow.hidden&&!factorCard.hidden&&!resultSave.hidden&&resultNote.textContent.includes('보관한 소리')"),'reopened result has its sound');
+  await b.js("fetch('/api/practice-recordings/'+beatTest.take.recordingId,{method:'DELETE'}).then(()=>beatHome.click())");await b.sleep(800);
   await b.js("beatLog.querySelector('[aria-label$=\"결과 보기\"]').click()");await b.wait(shown('result'));
   gate(await b.js("startBarForm.hidden&&playRow.hidden&&factorCard.hidden&&!spotList.querySelector('button')&&resultNote.textContent.includes('소리는')"),'reopened result has no sound');
   await screen(b,'12-result-reopened',size);

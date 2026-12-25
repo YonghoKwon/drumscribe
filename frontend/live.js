@@ -3,7 +3,7 @@ import {family} from './live-engine.mjs?v=round-b1';
 import {BeatClock,BeatPlan,ClickScheduler} from './timing-engine.mjs?v=round-b1';
 import {DisplayTempo} from './display-tempo.mjs?v=round-t3b';
 import {FlowFollower} from './performance-engine.mjs?v=round-b1';
-import {showPractice,silenceSummary,trainingOptions} from './practice-log.mjs?v=round-ux3';
+import {showPractice,silenceSummary,trainingOptions} from './practice-log.mjs?v=round-b2';
 import {analysisError,newPracticeId,pollPractice,practicePath,practiceRequest,receivePractice,
   recentPractices,rememberPractice,resultAddress,scoreChanged,uploadError} from './practice-request.mjs?v=round-ux3';
 import {clearResultView,renderDetails,renderProvisional,renderReport} from './practice-result.mjs?v=round-b2';

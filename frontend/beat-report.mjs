@@ -36,6 +36,9 @@ export function startText(result){
   return `시작 ${clockText(result.start_time??0)} · ${counted?`하이햇 ${counted}번 세고 시작했어요`:'처음부터 연주예요'}`;
 }
 
+// Names a recording so that sending it twice keeps it once. Works without https too.
+export const recordingId=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(v=>v.toString(16).padStart(2,'0')).join('');
+
 // Enough of a result to show it again later, without sound.
 export function compactReport(result,limit=600){
   const rows=result.curve||[],step=Math.max(1,Math.ceil(rows.length/limit));
@@ -45,8 +48,8 @@ export function compactReport(result,limit=600){
   return {...Object.fromEntries(keys.map(k=>[k,result[k]??null])),curve:kept};
 }
 
-export function logEntry(result,title){
-  return {screen:'beat',kind:'analysis',title:title||'악보 없이',target_bpm:result.target||null,bpm_average:result.bpm_average,
+export function logEntry(result,title,recordingId=null){
+  return {screen:'beat',kind:'analysis',title:title||'악보 없이',recording_id:recordingId,target_bpm:result.target||null,bpm_average:result.bpm_average,
     keep_ratio:result.keep.ratio,even_ms:result.even.ms,even_label:result.even.label,trend_label:result.trend.label,
     spots:result.spots.map(s=>s.label),report:compactReport(result)};
 }

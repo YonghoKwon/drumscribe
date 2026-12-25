@@ -1,20 +1,21 @@
 import {BeatPlan,ClickScheduler,median} from './timing-engine.mjs?v=round-b1';
 import {TempoFollower} from './tempo-follow.mjs?v=round-b1';
-import {showPractice,trainingOptions} from './practice-log.mjs?v=round-ux3';
+import {showPractice,trainingOptions} from './practice-log.mjs?v=round-b2';
 import {attachCalibration} from './calibration.mjs?v=round-b1-audio';
 import {attachPedals} from './pedals.mjs';
 import {forCapture,forPlayback} from './audio-session.mjs';
-import {MAX_SECONDS,against,barAt,barStates,chart,clockText,encodeWav,farFromTarget,joinBlocks,level,logEntry,momentAt,scoreHeadline,scoreMeasures,startText} from './beat-report.mjs?v=round-b2';
+import {MAX_SECONDS,against,barAt,barStates,chart,clockText,encodeWav,farFromTarget,joinBlocks,level,logEntry,momentAt,recordingId,scoreHeadline,scoreMeasures,startText} from './beat-report.mjs?v=round-b2';
 import {createMeasureMap} from './measure-map.mjs?v=round-b2';
 import {createScoreView,loadScore} from './beat-score.mjs?v=round-b2';
 
 const $=id=>document.getElementById(id);
 const SVG='http://www.w3.org/2000/svg';
 const MODE_KEY='drumscribe.beat.mode';
-const HINTS={live:'치면서 지금 빠르기를 바로 봐요.',practice:'치는 동안은 아무 판정도 보여 주지 않아요. 끝낸 뒤 결과를 봐요.'};
+const HINTS={live:'치면서 지금 빠르기를 바로 봐요.',practice:'치는 동안은 아무 판정도 보여 주지 않아요. 끝낸 뒤 결과를 봐요. 최근 녹음 5개는 이 PC에 보관해요.'};
 const NOTICES={hidden:'화면이 가려져 거기까지 분석했어요',mic:'마이크가 끊겨 거기까지 분석했어요',full:'10분이 되어 거기까지 분석했어요'};
 
-let session=null,take=null,result=null,withSound=false,scores=[],taps=[],generation=0,starting=false;
+// `take` is the recording on screen; `recent` the one made or chosen in this page.
+let session=null,take=null,recent=null,result=null,withSound=false,scores=[],taps=[],generation=0,starting=false;
 let position=0,seeking=null,dragging=null,frame=0; // the moment being looked at, in seconds of the recording
 const calibration=attachCalibration($('beatSheet'),()=>Boolean(session));
 
@@ -134,7 +135,7 @@ async function stop(reason){
   session=null;release(run);forPlayback();
   const samples=joinBlocks(run.blocks,run.context.sampleRate);
   const blob=new Blob([encodeWav(samples,run.context.sampleRate)],{type:'audio/wav'});
-  begin(blob,`박자점검-${new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')}.wav`,run.chosen,NOTICES[reason]||'');
+  begin(blob,`박자점검-${new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')}.wav`,run.chosen,NOTICES[reason]||'',!run.watch);
   take.factor=run.factor;
   if(samples.length<run.context.sampleRate)fail('분석하기엔 짧아요','1초도 녹음되지 않았어요.');
   else await analyse();
@@ -198,14 +199,38 @@ function liveFactor(value){
 
 // ---------------------------------------------------------------- analysis
 
-function begin(blob,name,chosen,notice=''){
-  if(take?.url)URL.revokeObjectURL(take.url);
-  take={blob,name,chosen,notice,url:URL.createObjectURL(blob),factor:1,countIn:'auto',near:false,startBar:null,logId:null};
-  $('player').src=take.url;
+// `keep`: ask the PC to keep the sound. `kept`: true, false, or null while nobody has said.
+function begin(blob,name,chosen,notice='',keep=true){
+  if(recent)URL.revokeObjectURL(recent.url);
+  recent={blob,name,chosen,notice,url:URL.createObjectURL(blob),factor:1,countIn:'auto',near:false,startBar:null,logId:null,
+    recordingId:recordingId(),keep,kept:null};
+  use(recent);
 }
+function use(next){
+  take=next;$('player').pause();$('player').muted=false;
+  if(take)$('player').src=take.url;else $('player').removeAttribute('src');
+}
+// A recording kept on the PC, ready to play, save or analyse as it was last time.
+function keptTake(row){
+  const {settings:s}=row;
+  return {blob:null,name:row.name||`박자점검${row.extension}`,notice:'',url:`/api/practice-recordings/${row.id}/audio`,
+    chosen:{target:s.target??null,scoreId:s.score_id??null,title:s.title||'악보 없이',meter:s.beats_per_bar??4},
+    factor:s.beat_factor??1,countIn:s.count_in??'auto',near:s.near_target??false,startBar:s.start_bar??null,
+    logId:null,recordingId:row.id,keep:true,kept:true};
+}
+// The answer to an upload can get lost, so ask whether the sound arrived. Undefined when nobody answers.
+async function lookUp(id){
+  try{
+    const response=await fetch('/api/practice-recordings/'+id,{cache:'no-store',signal:AbortSignal.timeout?.(8000)});
+    return response.ok?await response.json():response.status===404?null:undefined;
+  }catch{return undefined;}
+}
+const keptText=current=>!current.keep?'녹음은 이 페이지를 떠나기 전까지 남아 있어요.':
+  current.kept?'녹음은 이 PC에 보관했어요. 연습 기록에서 다시 열 수 있어요.':
+  '녹음을 이 PC에 보관하지 못했어요. 페이지를 떠나기 전에 저장해 두세요.';
 
 function fail(title,text){
-  $('failTitle').textContent=title;$('failText').textContent=text;show('failure');
+  $('failTitle').textContent=title;$('failText').textContent=text;$('failKept').textContent=keptText(take);show('failure');
 }
 
 async function analyse(){
@@ -214,17 +239,30 @@ async function analyse(){
   const stale=()=>run!==generation||take!==current;
   try{
     const form=new FormData();
-    form.append('file',current.blob,current.name);
+    // Once the PC has the sound it need not travel again.
+    const stored=current.kept===true;
+    if(!stored)form.append('file',current.blob,current.name);
+    form.append('recording_id',current.recordingId);form.append('keep_recording',current.keep);form.append('title',current.chosen.title.slice(0,240));
     if(current.chosen.target)form.append('target',current.chosen.target);
     if(current.chosen.scoreId)form.append('score_id',current.chosen.scoreId);
     form.append('beats_per_bar',current.chosen.meter);form.append('beat_factor',current.factor);
     form.append('count_in',current.countIn);form.append('near_target',current.near);
     if(current.startBar)form.append('start_bar',current.startBar);
     const response=await fetch('/api/beat-check',{method:'POST',body:form});
+    if(response.status===410&&stored){
+      current.kept=null;
+      if(!current.blob)throw new Error('보관한 소리가 지워졌어요. 최근 녹음 5개만 보관해요.');
+      return analyse();
+    }
+    if(response.status===404&&current.chosen.scoreId){
+      current.chosen={...current.chosen,scoreId:null,title:'악보 없이'};current.startBar=null;
+      throw new Error('고른 악보가 지워졌어요. 다시 분석하면 악보 없이 박자만 봐요.');
+    }
     if(!response.ok)throw new Error(response.status===429?'다른 분석이 밀려 있어요. 잠시 뒤 다시 분석해 주세요.':
       response.status===413?'파일이 너무 커요. 128MB까지 올릴 수 있어요.':response.status===415?'이 파일 형식은 분석할 수 없어요.':
-      response.status===404?'고른 악보를 찾을 수 없어요.':'녹음을 보내지 못했어요.');
-    const {status_url}=await response.json();
+      '녹음을 보내지 못했어요.');
+    const {status_url,recording_id}=await response.json();
+    if(!stored)current.kept=recording_id===current.recordingId;
     for(;;){
       await new Promise(resolve=>setTimeout(resolve,500));
       if(stale())return;
@@ -240,17 +278,18 @@ async function analyse(){
     showResult(result,true);
     await record(current,result);
   }catch(e){
+    if(current.keep&&current.kept===null)current.kept=Boolean(await lookUp(current.recordingId))||null;
     if(!stale())fail('분석하지 못했어요',e instanceof TypeError?'서버에 연결하지 못했어요.':e.message);
   }
 }
 
-// One log entry per recording: analysing it again replaces the entry.
+// One log entry per recording: analysing it again replaces the entry. For a kept one the server does that.
 async function record(current,shown){
   try{
-    const response=await fetch('/api/practice-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(logEntry(shown,current.chosen.title))});
+    const response=await fetch('/api/practice-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(logEntry(shown,current.chosen.title,current.kept?current.recordingId:null))});
     if(!response.ok)throw new Error();
     const row=await response.json();
-    if(current.logId)await fetch('/api/practice-log/'+current.logId,{method:'DELETE'});
+    if(current.logId&&current.logId!==row.id)await fetch('/api/practice-log/'+current.logId,{method:'DELETE'});
     current.logId=row.id;
   }catch{showError(new Error('연습 기록을 저장하지 못했어요'));}
 }
@@ -260,11 +299,11 @@ async function record(current,shown){
 const item=(tag,text,className)=>{const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el;};
 function verdict(id,word,key){$(id).textContent=word;$(id).dataset.key=key;}
 
-function showResult(r,sound){
+function showResult(r,sound,note=''){
   result=r;withSound=sound;show('result');
   const score=r.score;
   $('resultMessage').textContent=r.message;
-  $('resultNote').textContent=sound?take.notice:'지난 연습 기록이에요. 소리는 남아 있지 않아요.';
+  $('resultNote').textContent=note||[take.notice,take.keep&&!take.kept?keptText(take):''].filter(Boolean).join(' ');
   $('resultFar').hidden=!farFromTarget(r);$('resultNear').hidden=!sound;
   $('resultStart').textContent=startText(r);
   $('resultCountButtons').hidden=!(sound&&r.can_count);
@@ -375,6 +414,7 @@ $('barListen').onclick=()=>playFrom(measures[pickedBar-1].time);
 function offerStartBar(score,sound){
   const form=$('startBarForm'),aligned=score?.state==='aligned',tried=!aligned&&score?.start_bar;
   form.hidden=!(sound&&score);$('unmatchedKeep').hidden=!sound;
+  if(sound)$('unmatchedKept').textContent=take.kept?'소리를 파일로도 저장할 수 있어요.':'녹음을 저장해 두면 나중에 다시 분석할 수 있어요.';
   $('unmatchedText').textContent=`악보 결과는 없고 박자만 분석했어요.${sound&&!tried?' 몇 마디부터 쳤는지 넣으면 다시 맞춰 볼게요.':''}`;
   if(form.hidden)return;
   if(aligned)$('scoreCard').append(form);else $('unmatchedKeep').before(form);
@@ -439,6 +479,7 @@ $('player').addEventListener('loadedmetadata',()=>{if(seeking!==null)$('player')
 $('player').addEventListener('seeked',()=>{if(!$('player').seeking)seeking=null;});
 for(const type of ['play','pause','ended'])$('player').addEventListener(type,()=>{
   const playing=!$('player').paused;
+  $('failListen').textContent=playing?'멈춤':'듣기';
   $('playToggle').classList.toggle('playing',playing);$('playToggle').setAttribute('aria-label',playing?'멈춤':'듣기');
   if(document.body.dataset.screen==='result')run();
 });
@@ -480,9 +521,27 @@ function again(change){Object.assign(take,change);analyse();}
 
 // ---------------------------------------------------------------- wiring
 
-const openLog=row=>showResult(row.report,false);
-const refreshLog=()=>showPractice($('beatLog'),{open:openLog}).catch(showError);
-function home(){generation++;clearError();show('setup');$('lastTake').hidden=!take;hints();refreshLog();}
+let opening=0;
+async function openLog(row){
+  const run=++opening,sound=row.recording_id?await lookUp(row.recording_id):null;
+  if(run!==opening||document.body.dataset.screen!=='setup')return;
+  use(sound?{...keptTake(sound),logId:row.id}:null);
+  showResult(row.report,Boolean(sound),sound?'지난 연습 기록이에요. 보관한 소리를 다시 들을 수 있어요.':
+    '지난 연습 기록이에요. '+(sound===undefined?'소리를 불러오지 못했어요.':row.recording_id?'소리는 지워졌어요. 최근 녹음 5개만 보관해요.':'소리는 남아 있지 않아요.'));
+}
+// Kept, but there is no result to show: the analysis failed or was never finished.
+function openRecording(row){
+  opening++;use(keptTake(row));
+  fail('결과가 없는 녹음이에요','분석하지 못했거나 도중에 끊긴 녹음이에요.');
+}
+const refreshLog=()=>showPractice($('beatLog'),{open:openLog,openRecording}).catch(showError);
+function home(){
+  generation++;opening++;clearError();
+  if(take!==recent)use(recent);
+  show('setup');$('lastTake').hidden=!recent;
+  if(recent)$('lastText').textContent=recent.kept?'방금 녹음이 남아 있어요.':'방금 녹음이 남아 있어요. 페이지를 떠나면 사라져요.';
+  hints();refreshLog();
+}
 
 $('beatStart').onclick=start;
 $('beatStop').onclick=()=>stop();
@@ -493,6 +552,7 @@ $('beatFile').onchange=()=>{
   try{clearError();begin(file,file.name,options());analyse();}catch(e){showError(e);}
 };
 $('liveHalf').onclick=()=>liveFactor(.5);$('liveDouble').onclick=()=>liveFactor(2);
+$('failListen').onclick=()=>{const player=$('player');if(player.paused)player.play().catch(playFailed);else player.pause();};
 $('failRetry').onclick=$('lastAnalyse').onclick=()=>analyse();$('lastSave').onclick=save;$('failSave').onclick=$('unmatchedSave').onclick=save;$('resultSave').onclick=save;
 $('startBarForm').onsubmit=event=>{event.preventDefault();again({startBar:Number($('startBar').value)});};
 $('resultHalf').onclick=()=>again({factor:take.factor/2,near:false});

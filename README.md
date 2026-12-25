@@ -126,8 +126,9 @@ velocity ≥32 참고 열은 해당 세기 이상의 정답만 세고 예측은 
 | `GET /api/jobs/{id}/score.musicxml` | 악보 다운로드 |
 | `GET /api/jobs/{id}/events.json` | `raw_events`: 전체 원시 타격, `events`: 기보 구간의 격자 이벤트 |
 | `POST /api/jobs/{id}/notation` | JSON `bpm`, `first_beat`; 재채보 없이 표기만 보정 |
-| `POST /api/beat-check` | 박자 점검. multipart `file`, `target`(선택, 20~400), `beats_per_bar`, `beat_factor`(0.5/1/2), `count_in`(`auto`/`played`/`count`), `near_target`, `score_id`(선택), `start_bar`(선택, 사용자가 알려 준 시작 마디); 202 `{id, status_url}`. 작업 대기 한도를 함께 씁니다 |
-| `GET /api/beat-check/{id}` | `{id, status, stage, error, result}`. 결과는 서버 메모리에만 있고 음원은 `var/tmp/beat-check`에서 분석 뒤 지웁니다 |
+| `POST /api/beat-check` | 박자 점검. multipart `file`, `target`(선택, 20~400), `beats_per_bar`, `beat_factor`(0.5/1/2), `count_in`(`auto`/`played`/`count`), `near_target`, `score_id`(선택), `start_bar`(선택, 사용자가 알려 준 시작 마디), `keep_recording`(기본 참), `recording_id`(보관한 녹음의 번호; `file` 없이 보내면 그 녹음을 다시 분석); 202 `{id, status_url, recording_id}`. 소리를 보관하지 못하면 `recording_id`가 `null`입니다. 작업 대기 한도를 함께 씁니다 |
+| `GET /api/beat-check/{id}` | `{id, status, stage, error, result}`. 결과는 서버 메모리에만 있고 분석용 사본은 `var/tmp/beat-check`에서 분석 뒤 지웁니다 |
+| `GET /api/practice-recordings` | 이 PC에 보관한 최근 녹음 5개. `/{id}`는 하나, `/{id}/audio`는 소리, `DELETE /{id}`는 삭제. 파일은 `var/practice-audio`에 있고, 연습 기록을 지우면 함께 지웁니다 |
 
 모델은 `var/models`, 업로드는 `var/uploads`, 작업·원시 이벤트·악보는 `var/jobs`에 남습니다. 서버 재시작 시 완료되지 않은 작업은 실패로 표시하고 다시 업로드하도록 안내합니다. 동시에 업로드·대기·분석 중인 작업은 합계 4개까지이며 초과 요청은 HTTP 429로 거부합니다. 전체 요청 본문은 128 MiB + multipart 여유 64 KiB까지, 파일 자체는 128 MiB까지 허용합니다. 청크 전송에도 제한을 적용합니다. localhost 또는 사설 IP로 접속하며, 브라우저의 다른 출처에서 보내는 POST는 거부합니다. ffmpeg가 파일 내부의 외부 URL을 열 수 없도록 프로토콜·컨테이너를 제한합니다. 작업 파일의 자동 삭제 기능은 없습니다. 필요하면 서버를 끈 뒤 사용자가 정리하세요. `var/`, 음원, MIDI, 모델 가중치, 개인키·비밀정보는 커밋하지 않습니다.
 

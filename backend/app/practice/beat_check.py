@@ -1,7 +1,8 @@
-"""Tempo check of one uploaded recording.
+"""Tempo check of one recording.
 
-Uses the shared job executor and pending limit. Nothing is kept: the audio sits
-in var/tmp only while it is analysed and results live in memory.
+Uses the shared job executor and pending limit. The analysis works on its own
+copy in var/tmp, gone when it ends, and results live in memory. The recording
+itself is kept apart from this, by `recordings`.
 """
 import json
 import logging

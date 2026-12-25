@@ -1,4 +1,4 @@
-"""Upload, queue, status and result of the tempo check; nothing is kept."""
+"""Upload, queue, status and result of the tempo check; the analysis copy is not kept."""
 import json
 import time
 
@@ -49,7 +49,7 @@ def files_under(path):
     return sorted(str(p.relative_to(path)) for p in path.rglob('*') if p.is_file())
 
 
-def test_result_without_a_score_and_no_audio_left(client, tmp_path):
+def test_result_without_a_score_and_no_analysis_copy_left(client, tmp_path):
     data = wav(tmp_path, kit(groove(np.arange(33) * .5 + .5)))
     state = check(client, data, target='120')
     assert state['status'] == 'done'

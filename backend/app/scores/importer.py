@@ -24,6 +24,10 @@ class UnsupportedPDF(ValueError):
     pass
 
 
+class NoNotes(UnsupportedPDF):
+    """A page without staves or notes this reader knows."""
+
+
 def _glyphs(page):
     result = []
     for c in page.chars:
@@ -765,7 +769,7 @@ def unfold(bars):
     return result
 
 
-def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None):
+def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None, progress=None):
     import pdfplumber
     printed_scan=False
     swing=None
@@ -777,6 +781,7 @@ def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None)
         ms4=bool(re.search(r'MuseScore(?: Studio)? Version:\s*4\.',creator))
         ms4_version=tuple(map(int,re.search(r'Version:\s*(4)\.(\d+)',creator).groups())) if ms4 else None
         for page in pdf.pages:
+            if progress:progress(page.page_number,len(pdf.pages))
             if ms4:
                 from .engraving import scaled_layout
                 scaled_layout(page)
@@ -821,7 +826,7 @@ def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None)
             fonts.update(c['fontname'].split('+')[-1] for c in page.chars)
             inventory.update(hex(s['code']) for s in symbols)
             if not staffs or not any(s['code'] in HEADS|set(RESTS) for s in symbols):
-                raise UnsupportedPDF('이 PDF는 자동으로 읽을 수 없어요. 음표가 글자가 아니라 그림(선)으로 저장된 PDF예요. 같은 곡 영상을 채보 탭에서 악보로 만들면 연주 점검에서 "앱이 만든 악보"로 고를 수 있어요')
+                raise NoNotes('이 PDF는 자동으로 읽을 수 없어요. 음표가 글자가 아니라 그림(선)으로 저장된 PDF예요. 같은 곡 영상을 채보 탭에서 악보로 만들면 연주 점검에서 "앱이 만든 악보"로 고를 수 있어요')
             if bpm is None:
                 tempo=[s for s in symbols if s['code']==0xECA5]
                 for mark in tempo:
@@ -1122,11 +1127,29 @@ def read_pdf(path, render_dir=None, *, retain_notation=False, scan_timings=None)
     return score
 
 
+SCAN_REASON='스캔한 악보는 틀릴 수 있으니 확인해 주세요'
+
+
+def shown_reviews(bar,known):
+    """The reviews the screen asks about; whole-score questions and the general scan note are not among them."""
+    return [r for r in bar['review'] if not (bar.get('scan_geometry') and r.get('reason')==SCAN_REASON)
+            and (not r.get('question') or r['question'] not in known)]
+
+
 def bar_ticks(bar):
     if 'pickup_quarters' in bar:
         return float(F(bar['pickup_quarters'])*4)
     n,d=map(int,bar['time_signature'].split('/'))
     return n*16/d
+
+
+def practice_notation(score):
+    """The bars and tempi the practice code places those events in."""
+    from .tempo import practice_bpm
+    notation=dict(bpm=score['bpm'],time_signature=score['time_signature'],measure_count=len(score['bars']),grid=16)
+    if any('bpm' in b or 'pickup_quarters' in b or b['time_signature']!=score['time_signature'] for b in score['bars']):
+        notation['bars']=[dict(ticks=bar_ticks(b),bpm=practice_bpm(b,score['bpm'])) for b in score['bars']]
+    return notation
 
 
 def events(score):

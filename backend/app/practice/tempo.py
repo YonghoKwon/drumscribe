@@ -31,30 +31,40 @@ def detect(audio, sr):
     little), `sustain` what is left after 200 ms, `rise` the largest energy jump
     and `attack` the first 12 ms against 25-45 ms (a swelling voice is small).
     """
-    audio = np.nan_to_num(np.asarray(audio, dtype=np.float32))
-    if audio.ndim > 1:
-        audio = audio.mean(axis=1)
-    peak = float(np.quantile(np.abs(audio), .9995)) if len(audio) else 0
-    if len(audio) < sr // 2 or peak < 1e-4:
+    played = np.asarray(audio, dtype=np.float32)
+    if played.ndim > 1:
+        played = np.nan_to_num(played).mean(axis=1)
+    if len(played) < sr // 2:
         return []
-    audio = audio / peak
-    lead = sr // 5  # room tone in front, so an attack at the very start still rises
-    blocks = audio[:len(audio) // 512 * 512].reshape(-1, 512)
-    floor = float(np.quantile(np.sqrt(np.mean(blocks ** 2, axis=1)), .05))
-    tone = np.random.default_rng(0).standard_normal(lead).astype(np.float32) * floor
-    audio = np.concatenate((tone, audio))
     size = 1024 if sr >= 32000 else 512
     hop = max(1, round(sr * .0029))
+    lead = sr // 5  # room tone in front, so an attack at the very start still rises
+    # One buffer for all that follows, with silence at both ends for the frames:
+    # further copies of ten minutes would not fit where this runs in a browser.
+    padded = np.zeros(size // 2 + lead + len(played) + size, dtype=np.float32)
+    audio = padded[size // 2:-size]
+    audio[lead:] = played
+    del played
+    np.nan_to_num(audio[lead:], copy=False)
+    peak = float(np.quantile(np.abs(audio[lead:]), .9995, overwrite_input=True))
+    if peak < 1e-4:
+        return []
+    audio /= peak
+    blocks = audio[lead:lead + (len(audio) - lead) // 512 * 512].reshape(-1, 512)
+    floor = float(np.quantile(np.sqrt(np.mean(blocks ** 2, axis=1)), .05))
+    audio[:lead] = np.random.default_rng(0).standard_normal(lead).astype(np.float32) * floor
     window = np.hanning(size).astype(np.float32)
     # Energy is pooled into log-spaced bands before looking for rises, so the
     # bin-to-bin flutter of steady noise does not count as attacks.
     frequency = np.fft.rfftfreq(size, 1 / sr)
     edges = np.unique(np.searchsorted(frequency, np.geomspace(30, min(16000, sr * .48), 33)))
-    frames = np.lib.stride_tricks.sliding_window_view(np.pad(audio, (size // 2, size)), size)[::hop]
+    # Not sliding_window_view(...)[::hop]: a view of every sample is too large for 32-bit Python in the browser.
+    frames = np.lib.stride_tricks.as_strided(padded, ((len(padded) - size) // hop + 1, size),
+                                             (hop * padded.itemsize, padded.itemsize), writeable=False)
     flux = np.zeros(len(frames))
     tail = None
-    for start in range(0, len(frames), 4000):
-        power = np.abs(np.fft.rfft(frames[start:start + 4000] * window, axis=1)) ** 2
+    for start in range(0, len(frames), 1000):
+        power = np.abs(np.fft.rfft(frames[start:start + 1000] * window, axis=1)) ** 2
         power = np.add.reduceat(power[:, :edges[-1]], edges[:-1], axis=1)
         level = np.log1p(3 * np.sqrt(power)).astype(np.float32)
         joined = level if tail is None else np.vstack((tail, level))
@@ -69,7 +79,7 @@ def detect(audio, sr):
     mean = ndimage.uniform_filter1d(flux, round(.20 * sr / hop))
     picks = np.flatnonzero((flux == local) & (flux > mean + .10 * reference) & (flux > .16 * reference))
 
-    envelope = ndimage.maximum_filter1d(np.abs(audio), max(3, round(.001 * sr)))
+    envelope = _loudest_near(audio, max(3, round(.001 * sr)))
     events = []
     for index in picks:
         centre = int(index * hop)
@@ -91,6 +101,16 @@ def detect(audio, sr):
     for event in events:
         event['time'] = max(0.0, event['time'] - lead / sr)
     return events
+
+
+def _loudest_near(audio, size, step=1 << 20):
+    """maximum_filter1d of |audio|, a stretch at a time: SciPy copies each line it filters four times over."""
+    result = np.empty_like(audio)
+    for start in range(0, len(audio), step):
+        first = max(0, start - size)
+        near = ndimage.maximum_filter1d(np.abs(audio[first:start + step + size]), size)
+        result[start:start + step] = near[start - first:start - first + step]
+    return result
 
 
 def _describe(events, audio, sr):

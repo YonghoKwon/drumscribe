@@ -32,8 +32,12 @@ def attacks(samples, rate):
     peaks = []
     for low, high in BANDS:
         sos = signal.butter(2, [low, high], btype='bandpass', fs=rate, output='sos')
-        band = signal.sosfilt(sos, samples)
-        energy = np.sqrt(np.mean(np.pad(band**2, (0, length*hop-len(band))).reshape(-1, hop), axis=1))
+        # A stretch at a time, carrying the filter on: ten minutes at once do not fit in a browser.
+        state, energy = np.zeros((len(sos), 2)), np.zeros(length)
+        for first in range(0, length, 1000):
+            band, state = signal.sosfilt(sos, samples[first*hop:(first+1000)*hop], zi=state)
+            stretch = np.pad(band**2, (0, -len(band) % hop)).reshape(-1, hop)
+            energy[first:first+len(stretch)] = np.sqrt(np.mean(stretch, axis=1))
         rise = np.maximum(0, energy - np.r_[0., energy[:-1]])
         level = max(1e-6, np.percentile(rise, 98), rise.max()*.06, np.percentile(energy,95)*.32)
         indices = signal.find_peaks(np.r_[0, rise, 0], height=level*.16, distance=4,

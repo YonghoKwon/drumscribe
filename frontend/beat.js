@@ -6,12 +6,13 @@ import {attachPedals} from './pedals.mjs';
 import {forCapture,forPlayback} from './audio-session.mjs';
 import {MAX_SECONDS,against,barAt,barStates,chart,clockText,encodeWav,farFromTarget,joinBlocks,level,logEntry,momentAt,recordingId,restNote,scoreHeadline,scoreMeasures,startText} from './beat-report.mjs?v=round-b3';
 import {createMeasureMap} from './measure-map.mjs?v=round-b2';
-import {createScoreView,loadScore} from './beat-score.mjs?v=round-b3';
+import {createScoreView,loadScore} from './beat-score.mjs?v=round-w1';
+import {attach,edition,request} from './edition.mjs?v=round-w1';
 
 const $=id=>document.getElementById(id);
 const SVG='http://www.w3.org/2000/svg';
 const MODE_KEY='drumscribe.beat.mode',BAND_KEY='drumscribe.beat.band';
-const HINTS={live:'치면서 지금 빠르기를 바로 봐요.',practice:'치는 동안은 아무 판정도 보여 주지 않아요. 끝낸 뒤 결과를 봐요. 최근 녹음 5개는 이 PC에 보관해요.'};
+const HINTS={live:'치면서 지금 빠르기를 바로 봐요.',practice:'치는 동안은 아무 판정도 보여 주지 않아요. 끝낸 뒤 결과를 봐요.'+edition.practiceHint};
 const NOTICES={hidden:'화면이 가려져 거기까지 분석했어요',mic:'마이크가 끊겨 거기까지 분석했어요',full:'10분이 되어 거기까지 분석했어요'};
 
 // `take` is the recording on screen; `recent` the one made or chosen in this page.
@@ -43,6 +44,7 @@ const clearError=()=>{$('beatError').hidden=true;};
 
 const mode=()=>document.querySelector('[name=beatModeChoice]:checked').value;
 const chosenScore=()=>scores.find(s=>s.id===$('beatScore').value);
+const chosenId=id=>scores.some(s=>s.id===id)?id:'';
 function hints(){
   $('beatModeHint').textContent=HINTS[mode()];
   $('beatTargetHint').textContent=mode()==='live'&&!$('beatBpm').value?'목표 BPM을 넣으면 더 정확해요. 비워 두면 처음 친 빠르기를 기준으로 삼아요.':
@@ -53,7 +55,7 @@ function hints(){
 }
 for(const input of document.querySelectorAll('[name=beatModeChoice]'))input.onchange=()=>{try{localStorage.setItem(MODE_KEY,mode());}catch{}hints();};
 try{const saved=localStorage.getItem(MODE_KEY);if(saved)document.querySelector(`[name=beatModeChoice][value="${saved}"]`).checked=true;}catch{}
-try{$('beatBand').checked=localStorage.getItem(BAND_KEY)==='1';}catch{}
+try{$('beatBand').checked=edition.band&&localStorage.getItem(BAND_KEY)==='1';}catch{}
 $('beatBand').onchange=()=>{try{localStorage.setItem(BAND_KEY,$('beatBand').checked?'1':'0');}catch{}hints();};
 $('beatBpm').oninput=hints;
 $('beatScore').onchange=()=>{const score=chosenScore();if(score?.bpm)$('beatBpm').value=Number(score.bpm.toFixed(1));hints();};
@@ -63,7 +65,7 @@ $('beatTap').onclick=()=>{
   if(taps.length>=4){$('beatBpm').value=Math.max(20,Math.min(400,60000/median(taps.slice(1).map((v,i)=>v-taps[i])))).toFixed(1);hints();}
 };
 async function loadScores(){
-  const response=await fetch('/api/practice-scores');if(!response.ok)throw new Error('악보 목록을 불러오지 못했어요');
+  const response=await request('/api/practice-scores');if(!response.ok)throw new Error('악보 목록을 불러오지 못했어요');
   scores=await response.json();
   $('beatScore').replaceChildren(new Option('악보 없이',''),...scores.map(s=>new Option(`${s.title} (${s.kind})`,s.id)));
 }
@@ -91,8 +93,8 @@ async function start(){
     if(!window.AudioWorkletNode)throw new Error('이 브라우저는 소리 분석을 지원하지 않아요. 최신 Safari나 Chrome에서 열어 주세요.');
     forCapture();
     context=new AudioContext({latencyHint:'interactive',sampleRate:44100});await context.resume();
-    await context.audioWorklet.addModule('/live-worklet.mjs?v=round-b1');
-    await context.audioWorklet.addModule('/calibration-worklet.mjs');
+    await context.audioWorklet.addModule(new URL('./live-worklet.mjs?v=round-b1',import.meta.url));
+    await context.audioWorklet.addModule(new URL('./calibration-worklet.mjs',import.meta.url));
     stream=await navigator.mediaDevices.getUserMedia(calibration.constraints());
     const source=context.createMediaStreamSource(stream),mute=context.createGain();mute.gain.value=0;mute.connect(context.destination);
     const capture=new AudioWorkletNode(context,'calibration-capture'),onsets=new AudioWorkletNode(context,'drum-onsets');
@@ -206,6 +208,7 @@ function liveFactor(value){
 
 // `keep`: ask the PC to keep the sound. `kept`: true, false, or null while nobody has said.
 function begin(blob,name,chosen,notice='',keep=true){
+  keep&&=edition.keeps;
   if(recent)URL.revokeObjectURL(recent.url);
   recent={blob,name,chosen,notice,url:URL.createObjectURL(blob),factor:1,countIn:'auto',near:false,band:chosen.band,startBar:null,logId:null,
     recordingId:recordingId(),keep,kept:null};
@@ -226,7 +229,7 @@ function keptTake(row){
 // The answer to an upload can get lost, so ask whether the sound arrived. Undefined when nobody answers.
 async function lookUp(id){
   try{
-    const response=await fetch('/api/practice-recordings/'+id,{cache:'no-store',signal:AbortSignal.timeout?.(8000)});
+    const response=await request('/api/practice-recordings/'+id,{cache:'no-store',signal:AbortSignal.timeout?.(8000)});
     return response.ok?await response.json():response.status===404?null:undefined;
   }catch{return undefined;}
 }
@@ -240,7 +243,7 @@ function fail(title,text){
 
 async function analyse(){
   const run=++generation,current=take;
-  clearError();show('analysing');$('analyseStatus').textContent='녹음을 보내고 있어요';
+  clearError();show('analysing');$('analyseStatus').textContent=edition.sending;
   const stale=()=>run!==generation||take!==current;
   try{
     const form=new FormData();
@@ -253,7 +256,7 @@ async function analyse(){
     form.append('beats_per_bar',current.chosen.meter);form.append('beat_factor',current.factor);
     form.append('count_in',current.countIn);form.append('near_target',current.near);form.append('with_band',current.band);
     if(current.startBar)form.append('start_bar',current.startBar);
-    const response=await fetch('/api/beat-check',{method:'POST',body:form});
+    const response=await request('/api/beat-check',{method:'POST',body:form});
     if(response.status===410&&stored){
       current.kept=null;
       if(!current.blob)throw new Error('보관한 소리가 지워졌어요. 최근 녹음 5개만 보관해요.');
@@ -271,13 +274,13 @@ async function analyse(){
     for(;;){
       await new Promise(resolve=>setTimeout(resolve,500));
       if(stale())return;
-      const poll=await fetch(status_url,{cache:'no-store'});
+      const poll=await request(status_url,{cache:'no-store'});
       if(!poll.ok)throw new Error('분석이 중간에 끊겼어요.');
       const state=await poll.json();
       if(stale())return;
       if(state.status==='failed')throw new Error(state.error||'분석하지 못했어요');
       if(state.status==='done'){result=state.result;break;}
-      $('analyseStatus').textContent=state.status==='queued'?'순서를 기다리고 있어요':state.stage==='separating'?'드럼 소리만 골라내고 있어요':'박자를 살펴보고 있어요';
+      $('analyseStatus').textContent=state.message??(state.status==='queued'?'순서를 기다리고 있어요':state.stage==='separating'?'드럼 소리만 골라내고 있어요':'박자를 살펴보고 있어요');
     }
     if(result.state!=='ok'){fail('분석하기엔 짧아요','16박 이상, 24타 이상 쳐야 분석할 수 있어요.');return;}
     showResult(result,true);
@@ -290,11 +293,12 @@ async function analyse(){
 
 // One log entry per recording: analysing it again replaces the entry. For a kept one the server does that.
 async function record(current,shown){
+  if(!edition.keeps)return;
   try{
-    const response=await fetch('/api/practice-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(logEntry(shown,current.chosen.title,current.kept?current.recordingId:null))});
+    const response=await request('/api/practice-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(logEntry(shown,current.chosen.title,current.kept?current.recordingId:null))});
     if(!response.ok)throw new Error();
     const row=await response.json();
-    if(current.logId&&current.logId!==row.id)await fetch('/api/practice-log/'+current.logId,{method:'DELETE'});
+    if(current.logId&&current.logId!==row.id)await request('/api/practice-log/'+current.logId,{method:'DELETE'});
     current.logId=row.id;
   }catch{showError(new Error('연습 기록을 저장하지 못했어요'));}
 }
@@ -325,7 +329,7 @@ function showResult(r,sound,note=''){
   $('playRow').hidden=!sound;$('resultSave').hidden=!sound;$('factorCard').hidden=!sound;
   // The notice about a score that did not fit asks about the band itself.
   const band=Boolean(r.with_band),asked=!band&&Boolean(score)&&score.state!=='aligned';
-  $('resultBand').hidden=!band;$('unmatchedBand').hidden=!(sound&&asked);$('bandCard').hidden=!sound||asked;
+  $('resultBand').hidden=!band;$('unmatchedBand').hidden=!(sound&&asked);$('bandCard').hidden=!edition.band||!sound||asked;
   $('bandAsk').textContent=band?'반주 없이 드럼만 쳤나요?':'밴드나 반주 소리가 섞였나요?';
   $('bandGo').textContent=band?'녹음 그대로 다시 분석':'드럼만 골라서 다시 분석';
   showScore(score,sound);
@@ -528,6 +532,15 @@ function save(){
   const link=document.createElement('a');link.href=take.url;link.download=take.name;document.body.append(link);link.click();link.remove();
 }
 function again(change){Object.assign(take,change);analyse();}
+// Where scores are read in the page one may be ready only after the playing: then what is chosen now counts.
+function analyseLast(){
+  if(edition.rechoose)try{
+    const chosen=options();
+    if(chosen.scoreId!==take.chosen.scoreId)take.startBar=null;
+    take.chosen=chosen;
+  }catch(e){showError(e);return;}
+  analyse();
+}
 
 // ---------------------------------------------------------------- wiring
 
@@ -545,12 +558,12 @@ function openRecording(row){
   opening++;use(keptTake(row));
   fail('결과가 없는 녹음이에요','분석하지 못했거나 도중에 끊긴 녹음이에요.');
 }
-const refreshLog=()=>showPractice($('beatLog'),{open:openLog,openRecording}).catch(showError);
+const refreshLog=()=>edition.keeps&&showPractice($('beatLog'),{open:openLog,openRecording}).catch(showError);
 function home(){
   generation++;opening++;clearError();
   if(take!==recent)use(recent);
   show('setup');$('lastTake').hidden=!recent;
-  if(recent)$('lastText').textContent=recent.kept?'방금 녹음이 남아 있어요.':'방금 녹음이 남아 있어요. 페이지를 떠나면 사라져요.';
+  if(recent)$('lastText').textContent=recent.kept?'방금 녹음이 남아 있어요.':`방금 녹음이 남아 있어요. 페이지를 떠나면 사라져요.${edition.rechoose?' 다시 분석하면 지금 고른 악보와 목표 BPM으로 봐요.':''}`;
   hints();refreshLog();
 }
 
@@ -564,7 +577,7 @@ $('beatFile').onchange=()=>{
 };
 $('liveHalf').onclick=()=>liveFactor(.5);$('liveDouble').onclick=()=>liveFactor(2);
 $('failListen').onclick=()=>{const player=$('player');if(player.paused)player.play().catch(playFailed);else player.pause();};
-$('failRetry').onclick=$('lastAnalyse').onclick=()=>analyse();$('lastSave').onclick=save;$('failSave').onclick=$('unmatchedSave').onclick=save;$('resultSave').onclick=save;
+$('failRetry').onclick=()=>analyse();$('lastAnalyse').onclick=analyseLast;$('lastSave').onclick=save;$('failSave').onclick=$('unmatchedSave').onclick=save;$('resultSave').onclick=save;
 $('startBarForm').onsubmit=event=>{event.preventDefault();again({startBar:Number($('startBar').value)});};
 $('resultHalf').onclick=()=>again({factor:take.factor/2,near:false});
 $('resultDouble').onclick=()=>again({factor:take.factor*2,near:false});
@@ -573,7 +586,7 @@ $('bandGo').onclick=$('unmatchedBandGo').onclick=()=>again({band:!result.with_ba
 $('failPlain').onclick=()=>again({band:false});
 $('countPlayed').onclick=()=>again({countIn:'played'});
 $('countCounted').onclick=()=>again({countIn:'count'});
-$('beatLogReload').onclick=refreshLog;
+if(edition.keeps)$('beatLogReload').onclick=refreshLog;
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&session)stop('hidden');});
 window.addEventListener('pagehide',()=>{if(session){const run=session;session=null;release(run);}});
@@ -590,4 +603,11 @@ attachPedals($('beatSheet'),async command=>{
 
 window.beatTest={start,stop,calibration,get session(){return session;},get running(){return Boolean(session);},get result(){return result;},get take(){return take;}};
 
+attach({
+  // The list of scores changed: show it, on the new one when it is named.
+  async scoresChanged(id=$('beatScore').value){
+    const before=$('beatScore').value;await loadScores();
+    $('beatScore').value=chosenId(id);if($('beatScore').value!==before)$('beatScore').onchange();
+  }
+});
 show('setup');hints();refreshLog();loadScores().catch(showError);

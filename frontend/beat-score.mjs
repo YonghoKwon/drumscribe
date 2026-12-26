@@ -1,41 +1,47 @@
 // The chosen score with every bar tinted by how its tempo went.
 // Drawn a few lines at a time, only near what is on screen, so a long score never holds the page up.
 import {barStates} from './beat-report.mjs?v=round-b3';
+import {request} from './edition.mjs?v=round-w1';
 
 const LINES=4; // lines drawn together
 const HOLD=4000; // following waits this long after the player scrolls by hand
 const ORDER=['divisions','key','time','staves','part-symbol','instruments','clef','staff-details','transpose'];
 
 let library;
-function engraver(){
+export function engraver(){
   return library??=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='/vendor/opensheetmusicdisplay.min.js?v=20261120focus';
+    script.src=new URL('./vendor/opensheetmusicdisplay.min.js?v=20261120focus',import.meta.url);
     script.onload=()=>resolve(window.opensheetmusicdisplay);
     script.onerror=()=>{library=undefined;script.remove();reject(new Error('악보를 그리는 도구를 불러오지 못했어요'));};
     document.head.append(script);
   });
 }
 
+export function parseScore(text){
+  const xml=new DOMParser().parseFromString(text,'application/xml');
+  for(const words of xml.querySelectorAll('direction words'))words.closest('direction').remove();
+  return xml;
+}
+
 // The score as it was when the take was analysed, or why it cannot be shown.
 export async function loadScore(score){
   if(!score.score_id)return {reason:'예전에 저장한 기록이라 악보는 볼 수 없어요.'};
   const url=`/api/jobs/${score.score_id}`,changed={reason:'그 뒤에 악보가 바뀌었어요. 마디 지도만 보여 드려요.'};
-  const response=await fetch(url,{cache:'no-store'});
+  const response=await request(url,{cache:'no-store'});
   if(response.status===404)return {reason:'악보가 지워졌어요. 마디 지도만 보여 드려요.'};
   if(!response.ok)throw new Error('악보를 불러오지 못했어요');
   const job=await response.json();
   if(job.status!=='done'||(job.revision??null)!==(score.score_revision??null))return changed;
-  const file=await fetch(url+'/score.musicxml',{cache:'no-store'});
+  const file=await request(url+'/score.musicxml',{cache:'no-store'});
   if(!file.ok)throw new Error('악보를 불러오지 못했어요');
-  const xml=new DOMParser().parseFromString(await file.text(),'application/xml');
+  const xml=parseScore(await file.text());
   if(xml.querySelectorAll('part > measure').length!==score.bar_count)return changed;
-  for(const words of xml.querySelectorAll('direction words'))words.closest('direction').remove();
   await engraver();
   return {xml};
 }
 
-export function createScoreView(pane,{onPick,onFail}){
+export function createScoreView(pane,{onPick,onFail,states=barStates}){
   let xml=null,measures=[],inherited=[],chunks=[],width=0,run=0,perLine=2,lineHeight=110;
   let playing=null,picked=null,heldUntil=0,looked=0,ownScroll=null,wanted=new Set(),working=false;
 
@@ -100,14 +106,19 @@ export function createScoreView(pane,{onPick,onFail}){
       osmd.Zoom=width<500?.72:width<900?.84:1; // loading sets it back to 1
       osmd.render();
       const layer=document.createElement('div');layer.className='score-bars';
-      chunk.rows=new Map();
+      chunk.rows=new Map();const boxes=[];
       osmd.GraphicSheet.MeasureList.forEach(([measure],index)=>{
         const stave=measure?.stave,row=measures[chunk.first+index];if(!stave||!row)return;
         const zoom=osmd.Zoom,top=stave.getYForLine(0)*zoom,bottom=stave.getYForLine(4)*zoom;
         const box={top:Math.max(0,top-46*zoom-14),height:bottom-top+80*zoom+14};
-        chunk.rows.set(row.bar,box);
-        layer.append(bar(row,{left:stave.x*zoom,width:stave.width*zoom,...box}));
+        chunk.rows.set(row.bar,box);boxes.push([row,{left:stave.x*zoom,width:stave.width*zoom},box]);
       });
+      // A line ends where the next begins.
+      const tops=[...new Set(boxes.map(([,,box])=>box.top))].sort((a,b)=>a-b);
+      for(const [row,across,box] of boxes){
+        box.height=Math.min(box.height,(tops[tops.indexOf(box.top)+1]??Infinity)-box.top);
+        layer.append(bar(row,{...across,...box}));
+      }
       const before=chunk.host.offsetHeight,above=chunk.host.offsetTop+before<=pane.scrollTop;
       chunk.host.prepend(layer);
       chunk.host.style.minHeight='';chunk.drawn=true;observer.unobserve(chunk.host);
@@ -126,7 +137,7 @@ export function createScoreView(pane,{onPick,onFail}){
   }
 
   function bar(row,box){
-    const button=document.createElement('button'),mark=document.createElement('span'),[symbol,label]=barStates[row.state];
+    const button=document.createElement('button'),mark=document.createElement('span'),[symbol,label]=states[row.state];
     button.type='button';button.className=`score-bar state-${row.state}`;button.dataset.bar=row.bar;
     button.setAttribute('aria-label',`${row.bar}마디 ${label}`);
     mark.className='score-bar-mark';mark.textContent=symbol?`${row.bar} ${symbol}`:row.bar;

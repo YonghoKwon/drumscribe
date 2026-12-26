@@ -40,3 +40,14 @@ ROUND-07에서 기존 conda FFmpeg 9.0.2의 `-L` 출력을 확인했다. `--enab
 새 패키지 설치 없음. 기존 fontTools 4.68.0(MIT), NumPy(BSD), SciPy(BSD), pdfminer/pdfplumber(MIT), pypdf(BSD), pypdfium2(Apache/BSD), Pillow(MIT-CMU)를 사용한다. 저장소의 `backend/app/scores/data/outline-glyphs.json`은 **OFL-1.1** Bravura·BravuraText·Edwin·[Tinos 4스타일](https://github.com/googlefonts/tinos/blob/main/OFL.txt)에서 만든 글리프 경로 사전이며, 인접 OFL 원문을 함께 배포한다. 폰트 전체 파일이나 사용자 악보는 포함하지 않는다. 다운로드 URL과 원본 폰트 SHA256은 사전에 들어 있다. 다이아몬드의 면적/볼록성 규칙은 자체 기하 코드다.
 
 원본 PDF 내 MScore는 GPLv3+ 글꼴 예외([원문](https://github.com/musescore/MuseScore/blob/v3.6.2/fonts/mscore/mscore.sfd)), FreeSerif는 GPLv3+ 글꼴 예외(내장 name table 13), Gulim은 Microsoft 문서용 포함 글꼴이다. 사용 전에 보고했으며 원본을 읽어 `var/`의 개인 시험 PDF로 변환하는 데만 사용한다. 이 글꼴의 경로·사전·파일은 저장소에 재배포하지 않는다. 기존 FFmpeg GPL 빌드의 전체 테스트 사용도 사전 보고했다. PyMuPDF/AGPL은 사용하지 않는다.
+
+### ROUND-W1 웹 버전에서 재배포하는 것
+
+`web/build.py`가 만든 사이트에는 아래 파일이 들어가고, 원문은 사이트의 `licenses.html`에 모두 싣는다. 주소와 SHA256은 `web/lock.json`에 있다.
+
+- 실행 환경: Pyodide 314.0.8(MPL-2.0), CPython 3.14.2(PSF-2.0), Emscripten 5.0.3(MIT 또는 NCSA), musl(MIT)
+- 패키지: NumPy 2.4.6, SciPy 1.18.0(BSD-3-Clause와 번들 고지, 시험 파일과 헤더를 뺌), OpenBLAS와 LAPACK(BSD-3-Clause), pdfplumber 0.11.8, pdfminer.six 20251107, charset-normalizer 3.5.2, fontTools 4.68.0(MIT)
+- 악보 그리기: OpenSheetMusicDisplay 2.3.0(BSD-3-Clause)과 그 안의 VexFlow, JSZip, loglevel, typescript-collections(MIT)
+- 글자 모양 자료: Bravura, Bravura Text, Edwin, Tinos의 윤곽(OFL-1.1). 글꼴 파일은 넣지 않는다.
+
+음원, 모델, FFmpeg, pypdfium2, Pillow, cryptography, pypdf는 들어가지 않는다. 이 저장소 자체에는 LICENSE 파일이 없다.

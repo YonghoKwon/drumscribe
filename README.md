@@ -26,6 +26,17 @@
 
 녹음은 브라우저에만 남고(페이지를 떠나면 사라짐, `녹음 저장` 가능) 서버는 분석이 끝나면 음원을 지웁니다. 연습 기록에는 요약만 남기며 다시 열면 소리 없이 보입니다. 예전 기록은 `이전 방식`으로 표시합니다. 마이크는 https(또는 PC의 localhost)에서만 됩니다. 클릭을 켜면 헤드폰을 쓰세요. 측정 수치와 미달 항목은 [ROUND-B1 결과](docs/ai/results/ROUND-B1.md)에 있습니다.
 
+## 박자 점검 웹 버전 (ROUND-W1)
+
+설치 없이 브라우저에서 쓰는 박자 점검입니다. PC 앱의 화면(`frontend/`)과 분석 코드(`backend/app/practice`, `backend/app/scores`)를 그대로 쓰고, 파이썬은 Pyodide로 브라우저 안에서 돌립니다. 녹음과 PDF 악보는 어디에도 보내거나 저장하지 않습니다. 합주 드럼 분리, 채보, 악보 편집, 스캔 PDF 읽기는 없습니다.
+
+```bat
+python web/build.py
+python web/serve.py
+```
+
+`web/build.py`는 `web/lock.json`에 고정한 파일을 받아 해시를 확인하고 `var/pages`에 사이트를 만듭니다. `web/serve.py`는 <http://127.0.0.1:8840/drumscribe/>로 띄웁니다. 둘 다 표준 라이브러리만 씁니다. main에 반영되면 `.github/workflows/pages.yml`이 빌드해 GitHub Pages에 올립니다(저장소 설정 Pages의 Source를 GitHub Actions로 정해야 합니다). 수치와 한계는 [ROUND-W1 결과](docs/ai/results/ROUND-W1.md)에 있습니다.
+
 ## 지금 이 PC에서 실행
 
 Anaconda Prompt에서 저장소로 이동한 후 실행합니다.

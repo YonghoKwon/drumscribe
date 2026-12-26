@@ -13,14 +13,13 @@ from backend.app.notation.instruments import INSTRUMENTS
 from backend.app.practice import log as practice_log
 from backend.app.practice import service as practice
 from backend.app.state import ACTIVE, JOB_STATUSES, SCORE_STATUSES, read_record, records
-from backend.app.scores.importer import read_pdf, events, answer_mapping, bar_ticks
+from backend.app.scores.importer import read_pdf, events, answer_mapping, bar_ticks, practice_notation as _notation, shown_reviews as _shown_reviews, SCAN_REASON
 from backend.app.scores.notation import write_score
 from backend.app.scores.tempo import practice_bpm
 
 SCORES=runtime.VAR/'scores'
 FIELDS={'id':str,'status':str,'updated_at':str,'revision':int}
 METER_REASON='음길이 합이 박자표와 달라요'
-SCAN_REASON='스캔한 악보는 틀릴 수 있으니 확인해 주세요'
 # Reasons about time are never passed in bulk. score-edit.mjs shows the choice by the same words.
 ALONE=re.compile('박자|박과|시작 박|빠르기|BPM|길이|음가|시점')
 
@@ -67,13 +66,6 @@ def create(title):
         score_id=uuid.uuid4().hex;target=folder(score_id);target.mkdir(parents=True)
         jobs.write_json(target/'state.json',dict(id=score_id,title=title[:160],status='uploading',progress=0,revision=0,confirmed=False,created_at=jobs.now(),updated_at=jobs.now()))
         jobs.PENDING.add(score_id);return score_id,target/'source.pdf'
-
-
-def _notation(data):
-    notation=dict(bpm=data['bpm'],time_signature=data['time_signature'],measure_count=len(data['bars']),grid=16)
-    if any('bpm' in b or 'pickup_quarters' in b or b['time_signature']!=data['time_signature'] for b in data['bars']):
-        notation['bars']=[dict(ticks=bar_ticks(b),bpm=practice_bpm(b,data['bpm'])) for b in data['bars']]
-    return notation
 
 
 def snapshot(score_id,data,action,expected_revision=None):
@@ -228,12 +220,6 @@ def _overflow(bars,indexes):
         found=Counter(h['instrument'] for h in bars[i]['hits'] if h['tick']>=limit)
         rows.extend(dict(measure=i+1,instrument=name,count=count) for name,count in found.items())
     return rows
-
-
-def _shown_reviews(bar,known):
-    """The reviews the screen asks about; whole-score questions and the general scan note are not among them."""
-    return [r for r in bar['review'] if not (bar.get('scan_geometry') and r.get('reason')==SCAN_REASON)
-            and (not r.get('question') or r['question'] not in known)]
 
 
 def _pass_bars(score_id,patch):

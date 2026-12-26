@@ -96,7 +96,7 @@ export function attachCalibration(sheet,isPracticing){
       context=new AudioContext({latencyHint:'interactive',sampleRate:44100});await context.resume();
       stream=await navigator.mediaDevices.getUserMedia(constraints());const previous=await resolve(stream,context);await devices();
       if(abort.signal.aborted)throw new Error('보정을 취소했어요.');
-      await context.audioWorklet.addModule('/calibration-worklet.mjs');node=new AudioWorkletNode(context,'calibration-capture');
+      await context.audioWorklet.addModule(new URL('./calibration-worklet.mjs',import.meta.url));node=new AudioWorkletNode(context,'calibration-capture');
       const mute=context.createGain();mute.gain.value=0;node.connect(mute).connect(context.destination);source=context.createMediaStreamSource(stream);source.connect(node);
       const chunks=[];node.port.onmessage=e=>chunks.push(e.data);
       const begin=context.currentTime+.5,count=kind==='manual'?10:8,times=[];

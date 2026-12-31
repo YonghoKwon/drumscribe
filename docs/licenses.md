@@ -50,4 +50,4 @@ ROUND-07에서 기존 conda FFmpeg 9.0.2의 `-L` 출력을 확인했다. `--enab
 - 악보 그리기: OpenSheetMusicDisplay 2.3.0(BSD-3-Clause)과 그 안의 VexFlow, JSZip, loglevel, typescript-collections(MIT)
 - 글자 모양 자료: Bravura, Bravura Text, Edwin, Tinos의 윤곽(OFL-1.1). 글꼴 파일은 넣지 않는다.
 
-음원, 모델, FFmpeg, pypdfium2, Pillow, cryptography, pypdf는 들어가지 않는다. 이 저장소 자체에는 LICENSE 파일이 없다.
+음원, 모델, FFmpeg, pypdfium2, Pillow, cryptography, pypdf는 들어가지 않는다. 이 저장소에서 직접 만든 코드와 문서는 MIT(`LICENSE`)이고, 적용되지 않는 파일은 `THIRD_PARTY_NOTICES.md`에 적었다.

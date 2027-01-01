@@ -35,7 +35,7 @@
 | 단계 | 버전 | 내용 | 상태 |
 |---|---|---|---|
 | 0 | v0.2.0 | 바탕: 도구, 검사, 색과 글꼴, 메뉴, 드럼 그림 | 됨 (2027-01-01) |
-| 1 | v0.3.0 | 연습 화면. 실제 아이폰에서 확인한 뒤 다음으로 | 다음 |
+| 1 | v0.3.0 | 연습 화면. 실제 아이폰에서 확인한 뒤 다음으로 | 진행 중 |
 | 2 | v0.4.0 | 결과와 기록 | |
 | 3 | v0.5.0 | 악보와 악보 더하기(PDF, 채보) | |
 | 4 | v0.6.0 | 박자만 보기, 웹 버전 | |
@@ -45,7 +45,7 @@
 
 위에서부터 한다.
 
-- [ ] 화면 파일을 PC에서 명령 하나로 받기. main에 올라가면 GitHub가 `dist`를 만들어 두고, 파이썬 스크립트 하나가 받아 `dist/`에 푼다. 서버는 `dist/index.html`이 있으면 `/app/`에서 연다(이미 됨)
+- [x] 화면 파일을 PC에서 명령 하나로 받기 (2027-01-01, v0.2.0 유지). main에 반영되면 Pages 작업이 기존 웹 버전과 함께 PC용 `app.zip`을 배포한다. 첫 공개 다운로드는 main 배포 뒤 확인한다.
 - [ ] 연습 화면의 소리와 마이크를 `src/audio`로 옮기기. 원본은 `frontend/`의 `audio-session.mjs`, `live-worklet.mjs`, `calibration*.mjs`, `acoustic-kit.mjs`, `drum-voices.mjs`, `live-engine.mjs`. 계산은 `src/domain`으로 옮기고, `tests/ui/kit.test.ts`처럼 옛 코드와 같은 값을 내는지 비교한다
 - [ ] 연습 첫 화면: 지난번에 걸린 곳부터 한 번에 시작
 - [ ] 연습 중 화면: 상태 칸 전체가 색을 바꾸고(한 상태를 1초 이상 유지), 악보와 드럼 그림을 함께 보인다. 드럼 그림은 `src/ui/KitPanel.tsx`를 쓴다. 이때 연습 첫 화면의 "예시 리듬" 미리보기는 설정으로 옮기거나 뺀다
@@ -60,6 +60,8 @@
 
 ## 돌리는 법
 
+- PC 설치·갱신은 main 배포 뒤 저장소 루트에서 Python 3.12로 `python scripts/get_app.py`를 실행한다. Node나 GitHub 로그인이 필요 없다. 서버를 다시 시작하고 `/app/`을 연다. 기존 `dist/`는 교체되므로 개인 파일을 넣지 않는다. 정리 경고가 나오면 다음 설치 전에 `dist.previous/`의 내용을 확인한다.
+- 2027-01-01 로컬 검증에서 Pages와 같은 명령으로 만든 ZIP을 설치하고 격리 서버의 `/app/`을 Chromium으로 확인했다. `python -m pytest -q tests/test_get_app.py` 6개, `npm run check` 단위 13개와 E2E 18개 통과. 첫 화면 JS gzip 74.7KB. 실제 기기 확인 전까지 v0.3.0으로 올리지 않는다.
 - 화면: `npm ci` 뒤 `npm run check`. Node 22. 사파리와 파이어폭스까지는 `ALL_BROWSERS=1`
 - 분석: `.github/workflows/check.yml`의 `analysis`와 같은 명령. 설치물은 `requirements-ci.txt`
 

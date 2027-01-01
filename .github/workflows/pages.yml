@@ -3,7 +3,6 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: [web/**, frontend/**, backend/app/**, docs/vendor-lock.json, .github/workflows/pages.yml]
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -23,6 +22,13 @@ jobs:
         with:
           python-version: '3.12'
       - run: python web/build.py var/pages
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build && npm run size
+      - name: PC용 화면 묶기
+        working-directory: dist
+        run: python -m zipfile -c ../var/pages/app.zip index.html icon.svg assets .vite
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: var/pages

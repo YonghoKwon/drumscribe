@@ -53,6 +53,28 @@ test('예시 리듬을 켜면 칠 곳이 켜지고, 끄면 모두 꺼진다', as
   await expect(page.locator('.kit-lit, .kit-next')).toHaveCount(0)
 })
 
+test('왼손잡이 배치에서 악기와 이름만 위치를 바꾸고 설정이 남는다', async ({ page }) => {
+  await page.goto('#/practice')
+  const toggle = page.getByRole('button', { name: '왼손잡이 배치' })
+  const hat = page.locator('[data-hat]')
+  const name = page.locator('.kit-names').getByText('하이햇', { exact: true })
+  const center = async () => {
+    const box = (await page.locator('.kit').boundingBox())!
+    return box.x + box.width / 2
+  }
+  expect((await hat.boundingBox())!.x).toBeLessThan(await center())
+  await toggle.press('Space')
+  await page.reload()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  expect((await hat.boundingBox())!.x).toBeGreaterThan(await center())
+  expect((await name.boundingBox())!.x).toBeGreaterThan(await center())
+  await page.getByRole('button', { name: '예시 리듬' }).click()
+  await expect(page.locator('.kit-cues p:last-child')).toContainText('하이햇')
+  await expect(page.locator('[data-lamp="closed_hat"]:has(.kit-lit) .kit-next')).toBeAttached()
+  await toggle.click()
+  expect((await hat.boundingBox())!.x).toBeLessThan(await center())
+})
+
 test('작은 아이폰에서도 악기 이름이 보인다', async ({ page }) => {
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 600 })

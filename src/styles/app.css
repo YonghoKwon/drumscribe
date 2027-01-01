@@ -39,31 +39,41 @@ main { max-width: 1180px; margin: 0 auto; padding: var(--s5) var(--s5) 8rem; }
 .kit-stage { max-width: 860px; margin-inline: auto; }
 .kit-fit { width: var(--kit-size); margin-inline: auto; container-type: inline-size; }
 .kit { display: block; width: 100%; height: auto; }
-.kit-shell { fill: var(--kit-shell); }
-.kit-shine { fill: var(--kit-shine); }
-.kit-lug { fill: var(--kit-metal); }
-.kit-hoop { fill: none; stroke: var(--kit-metal); stroke-width: 4; }
-.kit-head { fill: var(--kit-head); stroke: var(--kit-metal); stroke-width: 4; }
-.kit-cymbal { fill: var(--kit-cymbal); }
-.kit-under { fill: var(--kit-under); }
-.kit-bell { fill: var(--kit-edge); stroke: var(--kit-under); }
-.kit-groove { fill: none; stroke: var(--kit-under); stroke-opacity: 0.45; }
-.kit-poles { fill: none; stroke: var(--kit-pole); stroke-width: 5; stroke-linecap: round; }
-.kit-pedal { fill: var(--kit-metal); stroke: var(--kit-metal); stroke-width: 4; stroke-linejoin: round; }
+.kit-shell { fill: var(--lacquer); }
+.kit-lug { fill: var(--chrome); stroke: var(--kit-steel); stroke-width: 0.8; }
+.kit-hoop { fill: none; stroke: var(--chrome); stroke-width: 4; }
+.kit-head { fill: var(--skin); stroke: var(--chrome); stroke-width: 5; }
+.kit-ring { fill: none; stroke: var(--kit-metal); stroke-width: 1; }
+.kit-cymbal { fill: var(--bronze); stroke: var(--kit-bronze); stroke-width: 1; }
+.kit-under { fill: var(--kit-bronze); }
+.kit-groove { fill: none; stroke: var(--kit-bronze); stroke-opacity: 0.38; stroke-width: 0.65; }
+.kit-nut { fill: none; stroke: var(--kit-steel); stroke-width: 3; stroke-linecap: round; }
+.kit-poles, .kit-feet, .kit-tread { fill: none; stroke: var(--kit-steel); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.kit-highlight { stroke: var(--kit-edge); stroke-width: 1.7; }
+.kit-feet { stroke: var(--kit-shell); stroke-width: 6; }
+.kit-pedal { fill: var(--chrome); stroke: var(--kit-steel); stroke-width: 2; stroke-linejoin: round; }
+.kit-tread { stroke-width: 2.5; }
 .kit-rod { stroke: var(--kit-shell); stroke-width: 4; }
 .kit-beater { fill: var(--kit-shell); }
 .kit-lit { fill: var(--lit); stroke: var(--lit-edge); stroke-width: 3; }
-.kit-halo { fill: none; stroke: var(--lit); stroke-width: 7; }
+.kit-halo { fill: none; stroke: var(--lit); stroke-width: 5; }
 .kit-next { fill: none; stroke: var(--kit-ink); stroke-width: 3; stroke-dasharray: 1 7; stroke-linecap: round; }
 .kit-stick { stroke: var(--kit-ink); stroke-width: 7; stroke-linecap: round; }
-.kit-name { fill: var(--kit-ink); font: 700 13px var(--font); letter-spacing: -0.02em; text-anchor: middle; }
+.kit-name { paint-order: stroke; stroke: var(--kit-head); stroke-width: 3; stroke-linejoin: round; fill: var(--kit-ink); font: 780 13px var(--font); letter-spacing: -0.02em; text-anchor: middle; }
 @container (max-width: 400px) { .kit-name { font-size: 16px; } }
 @container (max-width: 320px) { .kit-name { font-size: 19px; } }
 @container (max-width: 239px) { .kit-names { display: none; } }
 @container (min-width: 640px) { .kit-name { font-size: 11px; } }
-.kit-now { min-height: 1.5em; margin-top: var(--s2); text-align: center; font-size: 1.25rem; font-weight: 750; line-height: 1.5; letter-spacing: -0.02em; }
-.kit-now .muted { font-size: 0.875rem; font-weight: 600; letter-spacing: 0; }
-.kit-size { display: flex; align-items: center; gap: var(--s3); max-width: 24rem; margin: var(--s2) auto 0; }
+.kit-cues { display: grid; grid-template-columns: 1fr 1fr; max-width: 32rem; margin: var(--s3) auto; text-align: center; font-weight: 700; letter-spacing: -0.02em; line-height: 1.4; }
+.kit-cues p + p { border-left: 1px solid var(--line); color: var(--muted); }
+.kit-cues .muted { display: block; font-size: 0.875rem; font-weight: 600; letter-spacing: 0; }
+.kit-cues .muted::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: var(--s1); border-radius: 50%; border: 2px dotted var(--muted); }
+.kit-now .muted::before { border-style: solid; background: var(--lit); }
+@media (min-width: 400px) { .kit-cues { font-size: 1.125rem; } }
+@media (min-width: 720px) { .kit-cues { font-size: 1.25rem; } }
+.kit-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s2) var(--s4); margin-top: var(--s2); }
+.kit-controls .btn { padding-inline: var(--s4); font-size: 0.875rem; }
+.kit-size { flex: 1 1 12rem; display: flex; align-items: center; gap: var(--s3); max-width: 24rem; }
 .kit-size input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--brand); }
 
 @media (max-width: 719px) {

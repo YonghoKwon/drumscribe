@@ -58,4 +58,7 @@ test('악보가 끝나고 조용해져야 끝내며, 늦은 연주와 못 들은
   expect(playedOut(11.5, 7.5, plan)).toBe(true)
   expect(playedOut(20, 17, plan)).toBe(false)
   expect(playedOut(600, -Infinity, plan)).toBe(false)
+  const sparse = planFor({ score: { ...example, events: [0, 30].map(grid_tick => ({ instrument: 'kick', grid_tick })) }, part: selectPart(example, 1, 2, 60) })
+  expect(playedOut(9, 1, sparse)).toBe(false)
+  expect(playedOut(12.5, 8.5, sparse)).toBe(true)
 })

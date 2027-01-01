@@ -41,10 +41,12 @@ export function selectPart(score: Score, first = 1, last = score.bars.length, bp
   return { first, last, bpm: Math.min(400, Math.max(20, speed)) }
 }
 
-/** 악보가 끝난 뒤 한 마디(적어도 2.5초) 동안 조용하면 다 친 것이다. 늦게 따라오는 연주는 자르지 않고, 들은 소리가 없으면 스스로 끝내지 않는다. */
-export function playedOut(time: number, heard: number, { bars, duration }: { bars: readonly Bar[]; duration: number }) {
+/** 악보가 끝난 뒤 한 마디(적어도 2.5초) 동안 조용하면 다 친 것이다. 마지막 타격을 아직 못 들었으면 악보의 가장 긴 쉼만큼 더 기다리고, 들은 소리가 없으면 스스로 끝내지 않는다. */
+export function playedOut(time: number, heard: number, { bars, duration, notes }: { bars: readonly Bar[]; duration: number; notes: readonly { time: number }[] }) {
   const last = bars.at(-1)!
-  return time >= duration && heard > -Infinity && time - heard >= Math.max(2.5, last.ticks * 15 / last.bpm)
+  const rest = notes.reduce((longest, note, i) => Math.max(longest, note.time - (notes[i - 1]?.time ?? note.time)), 0)
+  const quiet = Math.max(2.5, last.ticks * 15 / last.bpm) + (heard < (notes.at(-1)?.time ?? 0) - 0.25 ? rest : 0)
+  return time >= duration && heard > -Infinity && time - heard >= quiet
 }
 
 export function planFor({ score, part }: Selection) {

@@ -266,3 +266,19 @@ test('보내지 못하면 녹음을 남기고 다시 보낼 수 있다', async (
   await expect(page.getByRole('link', { name: '녹음 저장' })).toHaveAttribute('href', /^blob:/)
   await expect(page.getByRole('button', { name: 'PC로 보내 정밀 점검' })).toBeEnabled()
 })
+
+test('보내는 동안 다른 연습을 시작했으면 결과 화면으로 끌고 가지 않는다', async ({ page }) => {
+  await drummer(page, 4)
+  await server(page)
+  await requireAudioInput(page)
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/jobs/*/practice', async route => { await held; await route.fallback() })
+  await playShortPart(page)
+  await expect(page.getByRole('button', { name: '접수 중' })).toBeVisible({ timeout: 20000 })
+  await page.getByRole('button', { name: '악보 듣기' }).click()
+  await page.getByRole('button', { name: '끝내기' }).click()
+  release()
+  await expect(page.getByRole('link', { name: '점검 결과 열기' })).toBeVisible()
+  await expect(page).toHaveURL(/#\/practice$/)
+})

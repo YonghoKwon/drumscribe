@@ -106,14 +106,14 @@ export function useSession() {
   const [message, setMessage] = useState('')
   const [takes, setTakes] = useState<Take[]>([])
   const [uploads, setUploads] = useState<Record<string, Upload>>({})
-  async function send(take: Take, open = false) {
-    const from = location.hash
+  const turn = useRef(0)
+  async function send(take: Take, stillHere = () => false) {
     const previous = uploads[take.id]
     if (previous?.pending || previous?.result) return
     setUploads(all => ({ ...all, [take.id]: { pending: true } }))
     const outcome = await submitTake(take, previous?.requestId)
     setUploads(all => ({ ...all, [take.id]: outcome }))
-    if (open && outcome.result && !active.current && !document.hidden && location.hash === from) location.hash = outcome.result
+    if (outcome.result && stillHere()) location.hash = outcome.result
   }
   const active = useRef<Session | null>(null)
   const [calibrating, setCalibrating] = useState(false)
@@ -122,6 +122,7 @@ export function useSession() {
 
   async function start(selection: Selection, mode: Mode, options: Options, file?: File) {
     if (active.current || calibration.current) return
+    turn.current++
     setMode(mode)
     setMessage('')
     let session: Session
@@ -131,6 +132,8 @@ export function useSession() {
       if (active.current !== session) return
       active.current = null
       cancelAnimationFrame(animation)
+      const from = location.hash
+      const ended = turn.current
       try {
         const capture = await session.close()
         const recording = capture?.file ?? (started ? file : undefined)
@@ -138,7 +141,7 @@ export function useSession() {
           const id = newId()
           const take: Take = { file: recording, id, selection, mode: file ? 'file' : 'mic', startSeconds: capture?.startSeconds ?? options.offset, laps: capture?.laps }
           setTakes(previous => [take, ...previous])
-          if (!reason && capture?.heard && selection.score.id && autoCheck()) void send(take, true)
+          if (!reason && capture?.heard && selection.score.id && autoCheck()) void send(take, () => turn.current === ended && !document.hidden && location.hash === from)
         }
         setMessage(capture && !capture.file.size ? '녹음된 소리가 없어요. 마이크를 확인해 주세요.' : reason)
       } catch (error) {
@@ -182,6 +185,7 @@ export function useSession() {
   }
   async function adjust(kind: CalibrationKind | 'reset') {
     if (active.current || calibration.current) return
+    turn.current++
     const controller = new AbortController()
     calibration.current = controller
     setCalibrating(true)

@@ -2,7 +2,8 @@ import { DEMO, DEMO_BPM } from './demo'
 import { INSTRUMENTS, type Hit } from './kit'
 
 export type Choice = { id: string; title: string; kind: string }
-export type Bar = { number: number; tick: number; ticks: number; bpm: number }
+/** beat는 음표 꼬리를 묶는 한 박의 길이다. 6/8처럼 셋으로 나뉘는 박자는 6, 나머지는 4다. */
+export type Bar = { number: number; tick: number; ticks: number; bpm: number; beat: number }
 export type Score = Choice & { revision?: number; bars: Bar[]; events: readonly Hit[] }
 export type Part = { first: number; last: number; bpm: number }
 export type Selection = { score: Score; part: Part; reason?: string }
@@ -16,13 +17,14 @@ export function barsOf(notation: Notation): Bar[] {
   const [top, bottom] = (notation.time_signature ?? '4/4').split('/').map(Number)
   const count = notation.bars?.length || notation.measure_count
   if (!count || !Number.isInteger(count) || count < 1 || count > 10000) throw new Error('마디 수를 확인해 주세요.')
+  const compound = bottom === 8 && top! > 3 && top! % 3 === 0
   let tick = 0
   return Array.from({ length: count }, (_, index) => {
     const source = notation.bars?.[index]
     const ticks = source?.ticks ?? top! * 16 / bottom!
     const bpm = source?.bpm ?? notation.bpm
     if (!Number.isFinite(ticks) || ticks <= 0 || ticks > 1024 || !Number.isFinite(bpm) || bpm < 20 || bpm > 400) throw new Error('악보의 박자표와 BPM을 확인해 주세요.')
-    const bar = { number: index + 1, tick, ticks, bpm }
+    const bar = { number: index + 1, tick, ticks, bpm, beat: compound && ticks % 6 === 0 ? 6 : 4 }
     tick += ticks
     return bar
   })

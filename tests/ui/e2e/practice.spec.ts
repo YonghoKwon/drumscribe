@@ -60,7 +60,7 @@ test('지난 구간을 불러오고 다른 악보도 선택해 재생한다', as
     return
   }
   await expect(page.locator('[data-cue="listen"]')).toBeVisible()
-  await expect(page.locator('.staff')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.sheet')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.kit')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.stage-end button')).toBeInViewport({ ratio: 1 })
   expect(await page.locator('.stage-status h1').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(30)
@@ -181,4 +181,22 @@ test('연습하는 동안만 화면 꺼짐을 막는다', async ({ page }) => {
   await page.getByRole('button', { name: '끝내기' }).click()
   await expect(page.getByRole('link', { name: '녹음 저장' })).toBeVisible()
   expect(await locks()).toEqual({ held: 0, asked: 1 })
+})
+
+test('치는 마디와 다음 마디가 함께 보이고 작은 화면에서도 끝내기가 가려지지 않는다', async ({ page }, info) => {
+  if (info.project.name.startsWith('iphone')) await page.setViewportSize({ width: 375, height: 553 })
+  await server(page)
+  await page.locator('#score-choice').selectOption(second)
+  test.skip(await page.evaluate(() => typeof AudioContext === 'undefined'), '이 엔진에 웹 오디오 기능이 없음')
+  await page.getByRole('button', { name: '악보 듣기' }).click()
+  const numbers = page.locator('.sheet .bar-number')
+  const current = page.locator('.sheet g:has(> .now-bar) .bar-number')
+  for (const bar of [1, 2, 3]) {
+    await expect(current).toHaveText(String(bar))
+    await expect(numbers.filter({ hasText: String(bar + 1) })).toBeInViewport({ ratio: 1 })
+  }
+  await expect(page.locator('.sheet')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.kit')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.stage-end button')).toBeInViewport({ ratio: 1 })
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })

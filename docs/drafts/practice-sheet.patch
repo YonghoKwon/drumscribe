@@ -1,0 +1,293 @@
+diff --git a/src/domain/staff.ts b/src/domain/staff.ts
+new file mode 100644
+index 0000000..acd150f
+--- /dev/null
++++ b/src/domain/staff.ts
+@@ -0,0 +1,45 @@
++import type { Hit, Instrument } from './kit'
++import { atTick, type Bar } from './practice'
++
++export type Onset = { at: number; hits: Hit[]; beams: number; dot: boolean }
++export type Rest = { at: number; ticks: number }
++export type Beat = { onsets: Onset[]; rests: Rest[] }
++const BEAT = 4
++const beamsFor = (ticks: number) => (ticks <= 0.5 ? 3 : ticks <= 1.5 ? 2 : ticks < BEAT ? 1 : 0)
++export const LINE: Record<Instrument, number> = {
++  kick: 7, snare: 3, side_stick: 3, high_tom: 1, mid_tom: 2, floor_tom: 5, closed_hat: -1,
++  pedal_hat: 9, open_hat: -1, ride: 0, ride_bell: 0, crash: -2, china: -2, splash: -2,
++}
++
++/** 한 마디를 박마다 나눠 꼬리와 쉼표를 정한다. 음은 다음 음이나 박 끝까지 이어지는 것으로 본다. */
++export function beatsOf(bar: Bar, events: readonly Hit[]): Beat[] {
++  return Array.from({ length: Math.ceil(bar.ticks / BEAT) }, (_, index) => {
++    const from = bar.tick + index * BEAT
++    const until = Math.min(from + BEAT, bar.tick + bar.ticks)
++    const groups = new Map<number, Hit[]>()
++    for (const hit of events) if (atTick(hit) >= from && atTick(hit) < until) groups.set(atTick(hit), [...(groups.get(atTick(hit)) ?? []), hit])
++    const times = [...groups.keys()].sort((a, b) => a - b)
++    const onsets = times.map((at, i) => {
++      const ticks = (times[i + 1] ?? until) - at
++      return { at, hits: groups.get(at)!, beams: beamsFor(ticks), dot: ticks === 3 || ticks === 1.5 }
++    })
++    const gap = (times[0] ?? until) - from
++    const rests: Rest[] = []
++    for (let at = 0, size = BEAT; size >= 0.5; size /= 2) if (gap - at >= size) {
++      rests.unshift({ at: times[0] === undefined ? from + at : times[0] - at - size, ticks: size })
++      at += size
++    }
++    return { onsets, rests }
++  })
++}
++
++/** 악보를 몇 마디씩 묶어 자리마다 하나를 보인다. 지나간 자리는 곧바로 앞으로 칠 묶음으로 바뀐다. */
++export function sheetAt(first: number, last: number, current: number, perRow: number, rows: number): number[][] {
++  const page = Math.floor((current - first) / perRow)
++  const pages = Math.ceil((last - first + 1) / perRow)
++  return Array.from({ length: Math.min(rows, pages) }, (_, slot) => {
++    const ahead = page + ((slot - page) % rows + rows) % rows
++    const shown = ahead < pages ? ahead : ahead - rows
++    return Array.from({ length: perRow }, (_, i) => first + shown * perRow + i).filter((bar) => bar <= last)
++  })
++}
+diff --git a/src/styles/practice.css b/src/styles/practice.css
+index 7b3df65..4dddb00 100644
+--- a/src/styles/practice.css
++++ b/src/styles/practice.css
+@@ -41,7 +41,18 @@ main:has(.performance) { padding: max(var(--s2), env(safe-area-inset-top)) var(-
+ .readout strong { font-size: clamp(64px, 10vw, 108px); letter-spacing: -0.045em; }
+ .timing-line { display: block; width: min(100%, 22rem); height: 40px; margin: auto; }
+ .stage-chart { min-width: 0; border-radius: var(--r); background: var(--surface); padding: var(--s2); }
+-.staff { display: block; width: min(100%, 40rem); margin: auto; }
++.stage-sheet { min-width: 0; border-radius: var(--r); background: var(--surface); padding: var(--s2); }
++.sheet { display: grid; gap: var(--s1); align-content: space-evenly; height: 100%; }
++.sheet svg { display: block; width: 100%; height: auto; max-height: 100%; }
++.sheet .ink { fill: currentColor; stroke: none; }
++.sheet .lines { stroke: currentColor; stroke-opacity: .35; }
++.sheet .barline, .sheet .stem { stroke: currentColor; stroke-width: 1.5; }
++.sheet .beam { stroke: currentColor; stroke-width: 4; }
++.sheet :is(.cross, .flag, .rest) { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
++.sheet :is(.thin, .ledger) { fill: none; stroke: currentColor; stroke-width: 1.4; }
++.sheet .bar-number { font: 650 11px var(--num); fill: var(--muted); }
++.sheet .now-bar { fill: var(--wait-soft); }
++.sheet .playhead { fill: var(--lit); opacity: .85; }
+ .stage-chart .kit-panel { display: block; padding: 0; }
+ .stage-chart .kit-stage { width: min(100%, 34rem); }
+ .stage-chart .kit-cues { grid-template-columns: 1fr 1fr; margin: var(--s1) auto; }
+@@ -53,25 +64,44 @@ main:has(.performance) { padding: max(var(--s2), env(safe-area-inset-top)) var(-
+   .practice .actions .btn { flex: 1 1 auto; padding-inline: var(--s3); }
+   .practice .actions .primary { flex-basis: 100%; }
+   .performance { gap: var(--s2); }
+-  .stage-status { padding: var(--s2); border-radius: var(--r); }
+-  .stage-status .timing-line { height: 24px; }
+-  .stage-status .readout { margin-block: 2px; }
+-  .stage-chart .kit-stage { max-width: clamp(172px, calc((100dvh - 405px) * 1.55), 100%); }
++  .stage-status { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: var(--s2) var(--s4); border-radius: var(--r); text-align: start; }
++  .stage-status h1 { font-size: 1.5rem; }
++  .stage-status .readout { grid-area: 1 / 2 / 3 / 3; margin: 0; }
++  .stage-status .readout strong { font-size: 3.25rem; }
++  .stage-status .timing-line { grid-column: 1 / 3; height: 24px; }
++  .stage-chart .kit-stage { max-width: clamp(172px, calc((100dvh - 515px) * 1.55), 100%); }
+ }
+-@media (min-width: 720px), (min-width: 500px) and (max-height: 540px) {
+-  .performance { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: 1fr auto; }
+-  .stage-status { display: grid; align-content: center; }
+-  .stage-chart { grid-column: 2; grid-row: 1 / 3; align-content: center; }
+-  .stage-end { flex-wrap: wrap; }
+-  .stage-end button { width: 100%; }
++@media (min-width: 720px) and (min-height: 541px) {
++  main:has(.performance) { padding: var(--s4); }
++  .performance { min-height: 100%; max-width: 84rem; gap: var(--s4); grid-template-rows: auto auto 1fr auto; }
++  .stage-sheet, .stage-chart { padding: var(--s4); }
++  .stage-chart { display: grid; align-content: center; }
++  .stage-status { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0 var(--s4); padding: var(--s3) var(--s5); }
++  .stage-status .readout { grid-row: 1 / 3; grid-column: 2; margin: 0; }
++  .stage-status h1 { text-align: start; grid-row: 1 / 3; }
++  .stage-status .timing-line { width: 100%; }
++}
++@media (min-width: 1000px) and (min-height: 541px) and (orientation: landscape) {
++  .performance { grid-template: auto 1fr auto / minmax(0, 5fr) minmax(0, 8fr); }
++  .stage-status { grid-template-columns: 1fr; text-align: center; }
++  .stage-status :is(h1, .readout) { grid-area: auto; text-align: center; }
++  .stage-sheet { grid-area: 1 / 2 / 4 / 3; }
+ }
+ @media (min-width: 500px) and (max-height: 540px) {
+-  .performance { gap: var(--s1); }
++  .performance { gap: var(--s1); grid-template: auto auto 1fr / minmax(0, 2fr) minmax(0, 5fr); }
+   .stage-end span, .timing-line { display: none; }
++  .stage-end button { width: 100%; }
+   .stage-status { padding: var(--s2); border-radius: var(--r); }
+   .stage-status h1 { font-size: 1.5rem; }
+   .stage-status .readout strong { font-size: 3rem; }
+-  .stage-chart .kit-stage { max-width: calc((100dvh - 168px) * 1.55); }
++  .stage-sheet { grid-column: 2; }
++  .stage-sheet .sheet { grid-template-columns: 1fr 1fr; gap: 0; }
++  .stage-chart { grid-area: 2 / 2 / 4 / 3; }
++  .stage-chart .kit-stage { max-width: calc((100dvh - 190px) * 1.55); }
+   .stage-chart .kit-cues { font-size: .875rem; }
+-  .stage-chart .staff { max-height: 72px; }
++}
++@media (max-width: 499px) and (max-height: 640px) {
++  .performance { gap: var(--s1); }
++  .stage-chart .kit-panel { display: grid; grid-template-columns: 172px 1fr; align-items: center; }
++  .stage-chart .kit-cues { grid-template-columns: 1fr; }
+ }
+diff --git a/src/ui/PracticeStage.tsx b/src/ui/PracticeStage.tsx
+index b84ea55..e9ca6ad 100644
+--- a/src/ui/PracticeStage.tsx
++++ b/src/ui/PracticeStage.tsx
+@@ -1,44 +1,14 @@
+-import { useMemo } from 'react'
+ import { StopIcon } from '@phosphor-icons/react'
+-import { kitState, NAMES, type Hit, type Instrument } from '../domain/kit'
+-import { atTick, type Bar, type Cue, type Frame, type Mode, type Selection } from '../domain/practice'
++import { kitState } from '../domain/kit'
++import { type Cue, type Frame, type Mode, type Selection } from '../domain/practice'
+ import { KitPanel } from './KitPanel'
++import { Sheet } from './Sheet'
+ 
+-const line: Record<Instrument, number> = {
+-  kick: 7, snare: 3, side_stick: 3, high_tom: 1, mid_tom: 2, floor_tom: 5, closed_hat: -1,
+-  pedal_hat: 9, open_hat: -1, ride: 0, ride_bell: 0, crash: -2, china: -2, splash: -2,
+-}
+ const words: Record<Cue, string> = {
+   ready: '준비', listen: '악보 듣는 중', waiting: '소리를 기다려요', ok: '● 잘 맞아요', end: '악보 끝',
+   early: '▲ 조금 빨라요', late: '▼ 조금 늦어요', missed: '○ 못 들었어요', lost: '박자 찾는 중',
+ }
+ 
+-function Staff({ bar, events, tick }: { bar: Bar; events: readonly Hit[]; tick: number }) {
+-  const x = (at: number) => 18 + (at - bar.tick) / bar.ticks * 416
+-  const notes = useMemo(() => events.filter(hit => atTick(hit) >= bar.tick && atTick(hit) < bar.tick + bar.ticks), [bar, events])
+-  return <svg className="staff" viewBox="0 0 448 100" role="img" aria-label={`${bar.number}마디 리듬 악보`}>
+-    {[0, 1, 2, 3, 4].map(i => <path key={i} stroke="currentColor" opacity=".48" d={`M8 ${30 + i * 10}h432`} />)}
+-    <path stroke="currentColor" strokeWidth="2" d="M8 30v40M440 30v40" />
+-    {Array.from({ length: Math.ceil(bar.ticks / 4) }, (_, beat) => <text key={beat} x={16 + beat * 4 / bar.ticks * 416} y={96} fill="currentColor" fontSize="12">{beat + 1}</text>)}
+-    <rect x={x(tick) - 8} y="5" width="16" height="80" rx="5" fill="var(--lit)" />
+-    {notes.map((hit, index) => {
+-      const instrument = hit.instrument as Instrument
+-      const down = instrument === 'kick' || instrument === 'pedal_hat'
+-      const cross = /hat|crash|ride|china|splash|stick/.test(instrument)
+-      const active = Math.abs(atTick(hit) - tick) < 0.28
+-      return <g key={index} transform={`translate(${x(atTick(hit))} ${30 + line[instrument] * 5})`} color={active ? 'var(--kit-ink)' : 'currentColor'}>
+-        <title>{NAMES[instrument]}</title>
+-        <path d={down ? 'M-4 0v18' : 'M4 0V-18'} stroke="currentColor" strokeWidth="1.6" />
+-        {cross ? <path d="M-4 -4l8 8m0-8-8 8" stroke="currentColor" strokeWidth="2.4" /> :
+-          <ellipse rx="5.5" ry="3.9" transform="rotate(-20)" fill="currentColor" />}
+-        {hit.ghost && <path d="M-7 -5q-4 5 0 10M7 -5q4 5 0 10" fill="none" stroke="currentColor" />}
+-        {instrument === 'open_hat' && <circle cy="-10" r="3" fill="none" stroke="currentColor" />}
+-      </g>
+-    })}
+-    {!notes.length && <text x="224" y="54" fill="currentColor" textAnchor="middle">쉼</text>}
+-  </svg>
+-}
+-
+ export function PracticeStage({ selection, frame, mode, stop }: { selection: Selection; frame: Frame | null; mode: Mode; stop: () => void }) {
+   const { score, part } = selection
+   const bar = score.bars[(frame?.bar ?? part.first) - 1]!
+@@ -57,10 +27,8 @@ export function PracticeStage({ selection, frame, mode, stop }: { selection: Sel
+         {frame?.offsets.map((v, i, list) => <circle key={i} cx={293 - (list.length - i - 1) * 12} cy={22 + Math.min(18, Math.max(-18, v / 4))} r="3.4" fill="currentColor" />)}
+       </svg>
+     </div>
+-    <div className="stage-chart">
+-      <Staff bar={bar} events={score.events} tick={tick} />
+-      <KitPanel playing state={state} events={score.events} />
+-    </div>
++    <div className="stage-sheet"><Sheet score={score} part={part} bar={bar.number} tick={tick} /></div>
++    <div className="stage-chart"><KitPanel playing state={state} events={score.events} /></div>
+     <div className="stage-end">
+       <span>{mode === 'listen' ? score.title : '실시간 참고용 · 정밀 점검은 종료 후'}</span>
+       <button type="button" className="btn primary" onClick={stop}><StopIcon weight="fill" aria-hidden="true" />{frame ? '끝내기' : '취소'}</button>
+diff --git a/src/ui/Sheet.tsx b/src/ui/Sheet.tsx
+new file mode 100644
+index 0000000..96d1ea2
+--- /dev/null
++++ b/src/ui/Sheet.tsx
+@@ -0,0 +1,74 @@
++import { memo, useMemo } from 'react'
++import { NAMES, type Hit, type Instrument } from '../domain/kit'
++import type { Bar, Score, Part } from '../domain/practice'
++import { beatsOf, LINE, sheetAt, type Onset } from '../domain/staff'
++import { useMedia } from './hooks/media'
++
++const W = 300
++const TOP = 12
++const y = (name: string) => 42 + LINE[name as Instrument] * 5
++const crossed = (name: string) => /hat|crash|ride|china|splash|stick/.test(name)
++
++function Head({ hit, x }: { hit: Hit; x: number }) {
++  return <g transform={`translate(${x} ${y(hit.instrument)})`}>
++    <title>{NAMES[hit.instrument as Instrument]}</title>
++    {LINE[hit.instrument as Instrument] <= -2 && <path className="ledger" d="M-8 0h16" />}
++    {crossed(hit.instrument) ? <path d="M-4 -4l8 8m0-8-8 8" className="cross" /> : <ellipse rx="5.4" ry="3.9" transform="rotate(-20)" />}
++    {hit.ghost && <path className="thin" d="M-8 -5q-3 5 0 10M8 -5q3 5 0 10" />}
++    {hit.instrument === 'open_hat' && <circle className="thin" cx="-8" cy="-7" r="2.6" />}
++  </g>
++}
++
++function Beams({ onsets, x }: { onsets: Onset[]; x: (at: number) => number }) {
++  const stem = (onset: Onset) => x(onset.at) + 4.6
++  const only = onsets[0]
++  if (!only) return null
++  if (onsets.length === 1) return <>{Array.from({ length: only.beams }, (_, i) => <path key={i} className="flag" d={`M${stem(only)} ${TOP + i * 6}q1 6 7 9`} />)}</>
++  return <>{[1, 2, 3].map((level) => onsets.map((onset, i) => {
++    if (onset.beams < level) return null
++    const next = onsets[i + 1]
++    const before = onsets[i - 1]
++    const line = TOP + (level - 1) * 6
++    if (next && (level === 1 || next.beams >= level)) return <path key={`${level}:${i}`} className="beam" d={`M${stem(onset) - 0.7} ${line}H${stem(next) + 0.7}`} />
++    if (level === 1 || (before && before.beams >= level)) return null
++    return <path key={`${level}:${i}`} className="beam" d={`M${stem(onset)} ${line}h${next ? 7 : -7}`} />
++  }))}</>
++}
++
++const RESTS: Record<number, string> = { 4: 'M-3 -11l6 7-5 5 6 7q-8-2-5 5', 2: 'M-4 -5q1 4 7 0l-4 13', 1: 'M-3 -7q1 4 7 0l-5 18M-5 0q1 4 7 0', 0.5: 'M-3 -7q1 4 7 0l-5 18M-5 0q1 4 7 0' }
++
++const Measure = memo(function Measure({ bar, events }: { bar: Bar; events: readonly Hit[] }) {
++  const beats = useMemo(() => beatsOf(bar, events), [bar, events])
++  const x = (at: number) => 20 + ((at - bar.tick) / bar.ticks) * (W - 30)
++  return <g className="ink">
++    <path className="lines" d={[0, 1, 2, 3, 4].map((i) => `M0 ${42 + i * 10}h${W}`).join('')} />
++    <path className="barline" d={`M${W} 42v40`} />
++    <text className="bar-number" x="2" y="27">{bar.number}</text>
++    {beats.every((beat) => !beat.onsets.length) ? <rect x={W / 2 - 8} y="52" width="16" height="5" /> : beats.map((beat, index) => <g key={index}>
++      {beat.rests.map((rest) => <path key={rest.at} className="rest" transform={`translate(${x(rest.at)} 62)`} d={RESTS[rest.ticks]} />)}
++      {beat.onsets.map((onset) => <g key={onset.at}>
++        <path className="stem" d={`M${x(onset.at) + 4.6} ${Math.max(...onset.hits.map((hit) => y(hit.instrument)))}V${TOP}`} />
++        {onset.hits.map((hit, i) => <Head key={i} hit={hit} x={x(onset.at)} />)}
++        {onset.dot && <circle cx={x(onset.at) + 10} cy="57" r="1.6" />}
++        {onset.hits.some((hit) => hit.accent) && <path className="thin" d={`M${x(onset.at) - 3} 1l8 3-8 3`} />}
++      </g>)}
++      <Beams onsets={beat.onsets} x={x} />
++    </g>)}
++  </g>
++})
++
++/** 지금 마디와 다음 마디들. 칠 때 눈이 앞서 읽을 수 있게 한다. */
++export function Sheet({ score, part, bar, tick }: { score: Score; part: Part; bar: number; tick: number }) {
++  const wide = useMedia('(min-width: 720px) and (min-height: 541px)')
++  const perRow = wide ? 2 : 1
++  const rows = sheetAt(part.first, part.last, bar, perRow, wide ? 3 : 2)
++  const now = score.bars[bar - 1]!
++  return <div className="sheet" role="img" aria-label={`${bar}마디 악보와 다음 마디`}>
++    {rows.map((numbers, slot) => <svg key={slot} viewBox={`0 0 ${W * perRow} 102`} aria-hidden="true">
++      {numbers.map((number, column) => <g key={number} transform={`translate(${column * W} 0)`}>
++        {number === bar && <><rect className="now-bar" x="1" y="0" width={W - 2} height="101" rx="10" /><rect className="playhead" x={20 + ((tick - now.tick) / now.ticks) * (W - 30) - 7} y="6" width="14" height="92" rx="5" /></>}
++        <Measure bar={score.bars[number - 1]!} events={score.events} />
++      </g>)}
++    </svg>)}
++  </div>
++}
+diff --git a/src/ui/hooks/media.ts b/src/ui/hooks/media.ts
+new file mode 100644
+index 0000000..8dd655a
+--- /dev/null
++++ b/src/ui/hooks/media.ts
+@@ -0,0 +1,9 @@
++import { useSyncExternalStore } from 'react'
++
++export function useMedia(query: string) {
++  return useSyncExternalStore((tell) => {
++    const media = matchMedia(query)
++    media.addEventListener('change', tell)
++    return () => media.removeEventListener('change', tell)
++  }, () => matchMedia(query).matches)
++}

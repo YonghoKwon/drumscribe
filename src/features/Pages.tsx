@@ -12,7 +12,7 @@ const Doors = ({ list }: { list: readonly Door[] }) => (
   ))}</ul>
 )
 
-export function Practice() {
+export function KitSettings() {
   const [on, setOn] = useState(false)
   const preview = useRef<HTMLDivElement>(null)
   const toggle = () => {
@@ -24,11 +24,6 @@ export function Practice() {
   const state = kitState(DEMO, useLoop(on, DEMO_TICKS, DEMO_BPM), 15 / DEMO_BPM)
   return (
     <div className="stack">
-      <h1>연습</h1>
-      <Doors list={[
-        { href: '/live.html', title: '악보 보며 연습', text: '치는 동안 빠른지 늦은지 알려 줘요', Icon: MusicNotesIcon },
-        { href: '/beat.html', title: '악보 없이 박자만', text: '목표 BPM을 잘 지키는지 봐요', Icon: MetronomeIcon },
-      ]} />
       <div ref={preview} className="between"><h2>드럼 그림</h2><button type="button" className="btn" aria-pressed={on} onClick={toggle}>{on ? <PauseIcon size={20} weight="fill" aria-hidden="true" /> : <PlayIcon size={20} weight="fill" aria-hidden="true" />}예시 리듬</button></div>
       <KitPanel state={state} events={DEMO} />
     </div>

@@ -28,6 +28,10 @@ jobs:
         env: { ALL_BROWSERS: '1' }
       - name: 옛 화면의 계산 시험
         run: for f in tests/*_test.mjs; do node "$f" || exit 1; done
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.12' }
+      - name: 독립 웹 화면 빌드와 브라우저 내부 분석
+        run: npm run build:web && node web/check.mjs
       - if: failure()
         run: find test-results -name error-context.md -exec sed -n 1,200p {} \;
   analysis:

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type MouseEvent } from 'react'
 import { Session, type Options } from '../../audio/session'
 import { calibrate, listMicrophones, resetCalibration, type CalibrationKind } from '../../audio/calibration'
 import { library, loadSelection, newId, remember, submitTake, type Take, type Upload } from '../../data/practice'
@@ -13,7 +13,41 @@ function describe(error: unknown) {
   return error instanceof Error ? error.message : '연습을 시작하지 못했어요.'
 }
 
-export function useScores() {
+/** URL만으로 녹음을 시작하지 않는다. 탭을 떠나거나 다른 주소로 이동하면 시작 요청을 버린다. */
+export function useRetryIntent() {
+  const intent = useRef<{ target: string; repeat: boolean } | null>(null)
+  useEffect(() => {
+    const cancel = () => { intent.current = null }
+    const navigate = (event: HashChangeEvent) => {
+      if (new URL(event.newURL).hash !== intent.current?.target) cancel()
+    }
+    window.addEventListener('hashchange', navigate)
+    window.addEventListener('pagehide', cancel)
+    document.addEventListener('visibilitychange', cancel)
+    return () => {
+      window.removeEventListener('hashchange', navigate)
+      window.removeEventListener('pagehide', cancel)
+      document.removeEventListener('visibilitychange', cancel)
+    }
+  }, [])
+  return {
+    arm(event: MouseEvent) {
+      intent.current = null
+      if (!event.isTrusted || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return
+      const link = event.target instanceof Element && event.target.closest('a')
+      if (link && link.hash.startsWith('#/practice/') && link.hash.endsWith('/mic')) {
+        intent.current = { target: link.hash, repeat: link.hasAttribute('data-repeat') }
+      }
+    },
+    consume() {
+      const current = intent.current
+      intent.current = null
+      return !document.hidden && current?.target === location.hash ? current : null
+    },
+  }
+}
+
+export function useScores(route: string, onRetry: (selection: Selection) => void) {
   const [choices, setChoices] = useState<Choice[]>([])
   const [selection, setSelection] = useState<Selection>({ score: example, part: selectPart(example) })
   const [pending, setPending] = useState(true)
@@ -34,9 +68,16 @@ export function useScores() {
     const listing = row ? Promise.resolve(null) : library(signal)
     return listing.then(async list => {
       signal.throwIfAborted()
+      const target = list && /^practice\/([a-f0-9]{32})(?:\/(\d+)\/(\d+)\/(\d+(?:\.\d+)?)\/mic)?$/.exec(route)
+      const direct = target && (list?.choices.find(item => item.id === target[1]) ?? { id: target[1]!, title: '', kind: '이전 악보' })
       if (list) setChoices(list.choices)
-      const next = await loadSelection(row ?? list?.selected ?? example, signal, list?.recent)
+      const next = await loadSelection(row ?? direct ?? list?.selected ?? example, signal, direct ? undefined : list?.recent)
       signal.throwIfAborted()
+      if (direct && !direct.title && list) setChoices([next.score, ...list.choices])
+      if (target?.[2]) {
+        next.part = selectPart(next.score, Number(target[2]), Number(target[3]), Number(target[4]))
+        onRetry(next)
+      }
       setSelection(next)
       setNotice('')
     }).catch(() => {
@@ -47,8 +88,9 @@ export function useScores() {
     })
   }
 
+  const loadRoute = useEffectEvent(() => load())
   useEffect(() => {
-    void load()
+    void loadRoute()
     return () => request.current?.abort()
   }, [])
   return { choices, selection, pending, notice, load: (row?: Choice) => { setPending(true); return load(row) }, setSelection }
@@ -88,7 +130,7 @@ export function useSession() {
         const recording = capture?.file ?? (started ? file : undefined)
         if (recording?.size) {
           const id = newId()
-          const take: Take = { file: recording, id, selection, mode: file ? 'file' : 'mic', startSeconds: capture?.startSeconds ?? options.offset }
+          const take: Take = { file: recording, id, selection, mode: file ? 'file' : 'mic', startSeconds: capture?.startSeconds ?? options.offset, laps: capture?.laps }
           setTakes(previous => [take, ...previous])
         }
         setMessage(capture && !capture.file.size ? '녹음된 소리가 없어요. 마이크를 확인해 주세요.' : reason)

@@ -5,7 +5,7 @@ import { readPref, writePref } from './prefs'
 type RecordRow = { kind: string; job_id: string; practice_id: string; last_bpm: number }
 type Card = { reason: string; practice_range: { start_bar: number; end_bar: number } }
 type Outcome = { result?: { score_revision?: number; report?: { cards: Card[]; focus: string } } }
-export type Take = { file: File; selection: Selection; id: string; mode: 'mic' | 'file'; startSeconds?: number }
+export type Take = { file: File; selection: Selection; id: string; mode: 'mic' | 'file'; startSeconds?: number; laps?: number }
 export type Upload = { pending?: boolean; error?: string; result?: string; requestId?: string }
 export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('')
 const validId = (id: string) => /^[0-9a-f]{32}$/.test(id)
@@ -31,12 +31,12 @@ export async function loadSelection(row: Choice, signal: AbortSignal, recent?: R
   if (!row.id) return { score: example, part: selectPart(example) }
   const path = `/api/jobs/${row.id}`
   const [job, data, outcome] = await Promise.all([
-    request<{ revision?: number }>(path, signal),
+    request<{ revision?: number; title?: string }>(path, signal),
     request<{ notation: Notation; events: Hit[] }>(path + '/events.json', signal),
     recent?.job_id === row.id ? request<Outcome>(path + '/practice/' + recent.practice_id, signal).catch(() => null) : null,
   ])
   if (!Array.isArray(data.events)) throw new Error('악보를 읽을 수 없어요.')
-  const score = { ...row, bars: barsOf(data.notation), events: data.events, revision: job.revision }
+  const score = { ...row, title: row.title || job.title || '이전 악보', bars: barsOf(data.notation), events: data.events, revision: job.revision }
   const result = outcome?.result
   const card = result?.report?.cards[0]
   if (card && result.score_revision === score.revision) {
@@ -59,7 +59,7 @@ export async function submitTake(take: Take, previous?: string): Promise<Upload>
   if (!validId(score.id)) return { error: '저장된 악보를 선택해 주세요.' }
   const path = `/api/jobs/${score.id}/practice`
   let requestId = previous ?? take.id
-  const accepted = () => ({ result: `/live.html?job=${score.id}&practice=${requestId}` })
+  const accepted = () => ({ result: `#/records/${score.id}/${requestId}` })
   const failed = () => ({ requestId, error: '접수를 확인하지 못했어요. 녹음을 저장하거나 다시 보내 주세요.' })
   if (previous) {
     try {
@@ -79,7 +79,7 @@ export async function submitTake(take: Take, previous?: string): Promise<Upload>
   form.set('start_bpm', String(part.bpm))
   if (take.startSeconds !== undefined) form.set('start_seconds', String(take.startSeconds))
   if (score.revision !== undefined) form.set('revision', String(score.revision))
-  form.set('log', JSON.stringify({ mode: take.mode, laps: 1, first_bpm: part.bpm, last_bpm: part.bpm, silent_ratio: null }))
+  form.set('log', JSON.stringify({ mode: take.mode, laps: take.laps ?? 1, first_bpm: part.bpm, last_bpm: part.bpm, silent_ratio: null }))
   try {
     const reply = await request<{ id: string }>(path, AbortSignal.timeout(120000), form)
     return reply.id === requestId ? accepted() : failed()

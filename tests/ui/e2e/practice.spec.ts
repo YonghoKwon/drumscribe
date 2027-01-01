@@ -96,7 +96,7 @@ test('마이크 거절 후 파일로 점검하고 명시적으로 보낼 때만 
   await page.getByRole('button', { name: '끝내기' }).click()
   expect(uploads).toHaveLength(0)
   await page.getByRole('button', { name: 'PC로 보내 정밀 점검' }).click()
-  await expect(page.getByRole('link', { name: '점검 결과 열기' })).toHaveAttribute('href', new RegExp('job=' + job + '&practice=[0-9a-f]{32}'))
+  await expect(page.getByRole('link', { name: '점검 결과 열기' })).toHaveAttribute('href', new RegExp('^#/records/' + job + '/[0-9a-f]{32}$'))
   expect(uploads).toHaveLength(1)
   expect(uploads[0]).toContain('name="start_bar"\r\n\r\n2')
   expect(uploads[0]).toContain('name="revision"\r\n\r\n2')

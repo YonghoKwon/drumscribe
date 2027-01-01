@@ -8,7 +8,7 @@ export type Part = { first: number; last: number; bpm: number }
 export type Selection = { score: Score; part: Part; reason?: string }
 export type Mode = 'mic' | 'listen' | 'file'
 export type Cue = 'ready' | 'listen' | 'waiting' | 'ok' | 'early' | 'late' | 'missed' | 'lost' | 'end'
-export type Frame = { tick: number; bar: number; target: number; bpm: number | null; cue: Cue; count: number; offsets: number[] }
+export type Frame = { tick: number; bar: number; target: number; bpm: number | null; cue: Cue; count: number; offsets: number[]; lap?: number }
 export type Notation = { bpm: number; measure_count?: number; time_signature?: string; bars?: { ticks: number; bpm?: number }[] }
 export const atTick = (hit: Hit) => hit.grid_tick + (hit.subtick ?? 0) / 2
 

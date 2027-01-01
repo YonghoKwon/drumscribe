@@ -18,7 +18,9 @@ export const weight=sets=>sets.flatMap(set=>tools.sets[set]).reduce((sum,name)=>
 
 function moduleWorkers(){
   let asked=false;
-  try{new Worker('data:text/javascript,',{get type(){asked=true;return 'module';}}).terminate();}catch{}
+  const probe=URL.createObjectURL(new Blob([''],{type:'text/javascript'}));
+  try{new Worker(probe,{get type(){asked=true;return 'module';}}).terminate();}catch{}
+  finally{URL.revokeObjectURL(probe);}
   return asked;
 }
 const supported=typeof WebAssembly==='object'&&typeof Worker==='function'&&typeof ReadableStream==='function';

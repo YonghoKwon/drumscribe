@@ -21,10 +21,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: python web/build.py var/pages
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npm run build:web
       - run: npm run build && npm run size
       - name: PC용 화면 묶기
         working-directory: dist

@@ -148,7 +148,7 @@ def index():
     ])
 
 
-def licenses(files, wheels):
+def licenses(files, wheels, client=False):
     def words(name):
         if name.startswith('wheel:'):
             with zipfile.ZipFile(io.BytesIO(files[wheels[name[6:]]])) as z:
@@ -156,7 +156,14 @@ def licenses(files, wheels):
                                    if re.search(r'(^|/)(LICEN[CS]E|COPYING)[^/]*$', n) or n.endswith('dragon4_LICENSE.txt'))
         return files[name].decode('utf-8') if name in files else text(ROOT / name)
     rows = []
-    for name, kind, home, sources in NOTICES:
+    ui = [
+        ('React, React DOM, Scheduler', 'MIT', 'https://github.com/facebook/react',
+         ['node_modules/' + name + '/LICENSE' for name in ('react', 'react-dom', 'scheduler')]),
+        ('Phosphor Icons', 'MIT', 'https://github.com/phosphor-icons/react', ['node_modules/@phosphor-icons/react/LICENSE']),
+        ('Wanted Sans', 'OFL', 'https://github.com/wanteddev/wanted-sans', ['node_modules/wanted-sans/fonts/OFL.txt']),
+        ('Anybody', 'OFL', 'https://github.com/Etcetera-Type-Co/Anybody', ['node_modules/@fontsource-variable/anybody/LICENSE']),
+    ] if client else []
+    for name, kind, home, sources in NOTICES + ui:
         body = '\n\n'.join(words(source).strip() for source in sources)
         if len(body) < 200:
             raise SystemExit(f'{name}: license text missing')
@@ -172,7 +179,7 @@ def licenses(files, wheels):
 '''
 
 
-def build(out):
+def build(out, client=False):
     files = pinned()
     upstream = json.loads(files['pyodide-lock.json'])
     wheels = {}
@@ -207,7 +214,7 @@ def build(out):
     if clash:
         raise SystemExit(f'two files want one name: {clash}')
     pages.update({name: text(WEB / name) for name in OWN})
-    pages.update({'index.html': index(), 'licenses.html': licenses(files, wheels), 'tools.mjs': 'export const tools=' + json.dumps(manifest) + ';\n'})
+    pages.update({'index.html': index(), 'licenses.html': licenses(files, wheels, client), 'tools.mjs': 'export const tools=' + json.dumps(manifest) + ';\n'})
     version = digest(''.join(name + pages[name] for name in sorted(pages)).encode())[:10]
     known = set(pages) | {'vendor/opensheetmusicdisplay.min.js'}
 
@@ -234,6 +241,17 @@ def build(out):
         (out / 'vendor' / name).write_bytes(text(ROOT / 'frontend/vendor' / name).encode())
     for name, data in tools.items():
         (out / folder / name).write_bytes(data)
+    if client:
+        ui = ROOT / 'var/web-client'
+        page = text(ui / 'index.html')
+        page = swap(page, [
+            ('<head>', f'<head><meta http-equiv="Content-Security-Policy" content="{POLICY}"><meta name="edition" content="edition.mjs?v={version}">'),
+            ('<title>drumscribe</title>', f'<title>{TITLE}</title><meta name="description" content="{ABOUT}">'),
+        ])
+        (out / 'index.html').rename(out / 'classic.html')
+        (out / 'index.html').write_bytes(page.encode('utf-8'))
+        shutil.copytree(ui / 'assets', out / 'assets')
+        shutil.copyfile(ui / 'icon.svg', out / 'icon.svg')
     (out / '.nojekyll').write_bytes(b'')
     check(out)
     sent = lambda key: sum(manifest['files'][name]['sent'] for name in manifest['sets'][key]) / 1e6
@@ -257,4 +275,4 @@ def check(out):
 
 
 if __name__ == '__main__':
-    build(Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / 'var/pages')
+    build(Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / 'var/pages', client='--client' in sys.argv[2:])

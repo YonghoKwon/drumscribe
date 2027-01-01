@@ -40,7 +40,15 @@ def folder(job_id):
 def write_json(path, value):
     temporary = Path(str(path)+'.tmp')
     temporary.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    temporary.replace(path)
+    # Windows can briefly deny an atomic replace while a reader holds the file.
+    for delay in (0.01, 0.02, 0.04, 0.08, None):
+        try:
+            temporary.replace(path)
+            return
+        except PermissionError as error:
+            if delay is None or getattr(error, 'winerror', None) not in (5, 32, 33):
+                raise
+            time.sleep(delay)
 
 
 def read(job_id):

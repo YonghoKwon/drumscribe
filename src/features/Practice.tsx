@@ -18,10 +18,11 @@ function Recording({ take, remove, send, upload }: { take: Take; remove: () => v
   return <article className="practice-card">
     <h2>{take.mode === 'mic' ? '녹음한 연주' : take.file.name}</h2>
     <p>{score.title} · {rangeLabel(part)}</p>
+    {take.laps && <p className="muted">전체 녹음 중 {take.laps}회차를 기준으로 점검해요.</p>}
     <audio controls ref={player} aria-label="연주 다시 듣기" />
     <div className="actions">
       <a ref={download} className="btn" download={take.file.name}>녹음 저장</a>
-      {score.id && (result ? <a className="btn primary" href={result} target="_blank" rel="noreferrer">점검 결과 열기</a> :
+      {score.id && (result ? <a className="btn primary" href={result}>점검 결과 열기</a> :
         <button type="button" className="btn primary" disabled={pending} onClick={() => void send()}>{pending ? '접수 중' : 'PC로 보내 정밀 점검'}</button>)}
       {asking ? <><button className="btn" onClick={remove}>목록에서 삭제</button><button className="btn" onClick={() => setAsking(false)}>취소</button></> :
         <button className="btn" disabled={pending} onClick={() => setAsking(true)}>지우기</button>}
@@ -31,10 +32,13 @@ function Recording({ take, remove, send, upload }: { take: Take; remove: () => v
   </article>
 }
 
-export function Practice({ session }: { session: ReturnType<typeof useSession> }) {
-  const { choices, selection, load, setSelection, pending, notice } = useScores()
-  const { score, part, reason } = selection
+export function Practice({ session, route, consumeRetry }: { session: ReturnType<typeof useSession>; route: string; consumeRetry: () => { repeat: boolean } | null }) {
   const [options, setOptions] = useState<Options>({ kind: 'acoustic', click: false, offset: 0 })
+  const { choices, selection, load, setSelection, pending, notice } = useScores(route, next => {
+    const retry = consumeRetry()
+    if (retry) void session.start(next, 'mic', { ...options, repeat: retry.repeat })
+  })
+  const { score, part, reason } = selection
   const [device, setDevice] = useState(getSelectedMicrophone)
   const [deviceError, setDeviceError] = useState('')
   const [range, setRange] = useState(false)
@@ -51,7 +55,7 @@ export function Practice({ session }: { session: ReturnType<typeof useSession> }
   return <div className="stack practice">
     <div className="between">
       <h1>연습</h1>
-      <a className="practice-link" href="/beat.html">악보 없이 박자만</a>
+      <a className="practice-link" href="#/tempo">악보 없이 박자만</a>
     </div>
     {session.message && <p className="practice-message" role="status">{session.message}</p>}
     {session.calibrating && <button className="btn" onClick={session.cancel}>보정 취소</button>}
@@ -59,7 +63,7 @@ export function Practice({ session }: { session: ReturnType<typeof useSession> }
     <section className="practice-card" aria-label="연습 준비">
       <div className="between">
         <label htmlFor="score-choice" className="muted">{reason ? '이어서 연습' : '연습할 악보'}</label>
-        <a href="/scores.html" className="practice-link">악보 더하기</a>
+        <a href="#/scores/add" className="practice-link">악보 더하기</a>
       </div>
       <select id="score-choice" value={score.id} disabled={busy} onChange={event => void load(choices.find(row => row.id === event.target.value) ?? example)}>
         <option value="">예시 리듬</option>

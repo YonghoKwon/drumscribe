@@ -7,8 +7,8 @@ import { planFor, type Frame, type Mode, type Selection } from '../domain/practi
 import { Performance } from '../domain/performance'
 import type { LiveWorkletMessage } from './live-worklet'
 
-export type Options = { click: boolean; kind: 'simple' | 'acoustic'; offset: number }
-export type Capture = { file: File; startSeconds: number }
+export type Options = { click: boolean; kind: 'simple' | 'acoustic'; offset: number; repeat?: boolean }
+export type Capture = { file: File; startSeconds: number; laps?: number }
 
 export class Session {
   private context: AudioContext
@@ -19,7 +19,8 @@ export class Session {
   private node?: AudioWorkletNode
   private player?: KitPlayer
   private readonly plan
-  private readonly performance
+  private performance
+  private lap = 0
   private start = 0
   private recorded = 0
   private latency = 0
@@ -117,7 +118,8 @@ export class Session {
       this.check()
       node.port.onmessage = ({ data }: MessageEvent<LiveWorkletMessage>) => {
         if (data.type === 'onsets' && !this.stopped) for (const event of data.events) {
-          this.performance.hit({ ...event, time: event.time - this.start, detectedAt: ctx.currentTime - this.start })
+          const origin = this.start + this.lap * this.plan.duration
+          this.performance.hit({ ...event, time: event.time - origin, detectedAt: ctx.currentTime - origin })
         }
       }
       source.connect(node)
@@ -151,17 +153,29 @@ export class Session {
       const note = notes[this.note++]!
       if (note.time >= time) this.player(note.hit, this.start + note.time)
     }
-    while (this.options.click && this.mode !== 'file' && this.click < clicks.length && clicks[this.click]!.time <= time + 0.15) {
-      const click = clicks[this.click++]!
-      if (click.time >= time) this.soundClick(this.start + click.time, click.strong)
+    while (this.options.click && this.mode !== 'file' && (this.options.repeat || this.click < clicks.length)) {
+      const click = clicks[this.click % clicks.length]!
+      const due = click.time + Math.floor(this.click / clicks.length) * this.plan.duration
+      if (due > time + 0.15) break
+      if (due >= time) this.soundClick(this.start + due, click.strong)
+      this.click++
     }
     const elapsed = this.mode === 'mic' ? time : Math.max(time, 0)
+    if (this.options.repeat && this.mode === 'mic') {
+      const lap = Math.max(0, Math.floor(elapsed / this.plan.duration))
+      if (lap !== this.lap) {
+        this.lap = lap
+        this.performance = new Performance(this.plan, false)
+      }
+      return { ...this.performance.frame(elapsed - lap * this.plan.duration, this.latency), lap: lap + 1 }
+    }
     return this.performance.frame(elapsed, this.latency)
   }
 
   async close(): Promise<Capture | undefined> {
     if (this.stopped) return
     this.stopped = true
+    const laps = this.options.repeat ? Math.max(1, Math.floor((this.context.currentTime - this.start) / this.plan.duration)) : undefined
     this.node?.port.postMessage({ type: 'stop' })
     this.node?.port.close()
     this.node?.disconnect()
@@ -175,7 +189,7 @@ export class Session {
       const timer = setTimeout(() => this.finishRecording?.(), 5000)
       const file = await this.recording
       clearTimeout(timer)
-      return { file, startSeconds: Math.max(0, this.start - this.recorded) }
+      return { file, laps, startSeconds: Math.max(0, this.start - this.recorded + ((laps ?? 1) - 1) * this.plan.duration) }
     }
   }
 }

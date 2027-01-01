@@ -1,0 +1,55 @@
+.records { margin-inline: auto; max-width: 62rem; }
+.record-note { display: grid; gap: var(--s2); }
+.record-back { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; color: var(--brand-text); font-weight: 750; text-decoration: none; justify-self: start; }
+.record-back:hover { text-decoration: underline; }
+.record-panel { min-width: 0; border-radius: var(--r); background: var(--surface); padding: var(--s4); }
+.record-focus { font-size: clamp(1.125rem, 1rem + 0.8vw, 1.625rem); font-weight: 740; line-height: 1.3; }
+.record-result { display: grid; gap: var(--s4); align-items: start; }
+.record-score { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s3); }
+.record-score strong { font-size: clamp(3.25rem, 12vw, 5.75rem); line-height: 1; font-weight: 800; letter-spacing: -0.05em; }
+.record-score span { color: var(--muted); font-weight: 700; }
+.record-issues { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.record-issues li { border-radius: var(--r-s); padding: var(--s1) var(--s2); background: var(--sunken); font-size: .9375rem; }
+.record-issues .record-issue-early { background: var(--early-soft); color: var(--early-text); }
+.record-issues .record-issue-late { background: var(--late-soft); color: var(--late-text); }
+.record-lane { display: block; width: 100%; height: clamp(70px, 22vw, 124px); }
+.record-axis, .record-mark { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.record-axis { stroke: var(--line); }
+.record-hatch { stroke: var(--muted); opacity: .55; }
+.record-mark { stroke-linecap: round; stroke-linejoin: round; }
+.record-mark.record-early { stroke: var(--early-text); }
+.record-mark.record-late { stroke: var(--late-text); }
+.record-mark.record-ok { stroke: var(--good-text); }
+.record-mark.record-rest { stroke: var(--muted); stroke-dasharray: 1 4; }
+.record-missed { fill: var(--surface); stroke: var(--muted); }
+.record-band { fill: var(--good-soft); }
+.record-note summary { display: list-item; align-content: center; min-height: 44px; width: fit-content; padding-inline: var(--s2); cursor: pointer; color: var(--brand-text); font-weight: 700; }
+.record-measures { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--s2); }
+.record-measures li { border-radius: var(--r-s); background: var(--bg); padding: var(--s2) var(--s3); }
+.record-spots { list-style: disc; padding-inline-start: var(--s5); }
+.record-list { padding-block: var(--s1); }
+.record-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); padding-block: var(--s3); }
+.record-row + .record-row { border-top: 1px solid var(--line); }
+.record-row h2 { font-size: 1.125rem; overflow-wrap: anywhere; }
+.record-row .muted { font-size: .875rem; }
+.record-row-entry { display: flex; align-items: flex-start; gap: var(--s3); min-width: 0; }
+.record-icon { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; background: var(--brand-soft); color: var(--brand-text); border-radius: var(--r-s); }
+.record-actions, .record-row-buttons { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.records .btn { height: auto; padding: var(--s2) var(--s4); text-align: center; text-decoration: none; }
+.records .btn:disabled { opacity: .65; cursor: wait; }
+.records .record-quiet { background: transparent; color: var(--muted); }
+.records .record-quiet:hover { background: var(--sunken); }
+.records .record-primary { background: var(--ink); color: var(--bg); }
+.records .record-primary:hover { background: color-mix(in oklab, var(--ink) 85%, var(--bg)); }
+.records progress { width: 100%; accent-color: var(--brand); }
+.record-audio { display: block; width: 100%; min-height: 44px; }
+.record-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 820px) {
+  .record-result { grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr); }
+  .record-result > :first-child { grid-column: 2; }
+  .record-result > :has(.record-lane) { grid-row: 1 / span 2; grid-column: 1; }
+}
+@media (max-width: 499px) {
+  .record-actions > .btn { flex: 1 1 auto; }
+  .record-actions > .record-primary { flex-basis: 100%; }
+}

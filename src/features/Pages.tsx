@@ -1,16 +1,9 @@
 import { useRef, useState } from 'react'
-import { CaretRightIcon, ChartBarIcon, MetronomeIcon, MusicNotesIcon, PauseIcon, PlayIcon, WaveformIcon } from '@phosphor-icons/react'
+import { PauseIcon, PlayIcon } from '@phosphor-icons/react'
 import { DEMO, DEMO_BPM, DEMO_TICKS } from '../domain/demo'
 import { kitState } from '../domain/kit'
 import { KitPanel } from '../ui/KitPanel'
 import { useLoop } from '../ui/hooks/loop'
-
-type Door = { href: string; title: string; text: string; Icon: typeof PlayIcon }
-const Doors = ({ list }: { list: readonly Door[] }) => (
-  <ul className="rows">{list.map(({ href, title, text, Icon }) => (
-    <li key={href}><a href={href}><span className="icon" aria-hidden="true"><Icon size={24} weight="duotone" /></span><span><strong>{title}</strong><span className="muted">{text}</span></span><CaretRightIcon size={20} weight="bold" aria-hidden="true" /></a></li>
-  ))}</ul>
-)
 
 export function KitSettings() {
   const [on, setOn] = useState(false)
@@ -29,21 +22,3 @@ export function KitSettings() {
     </div>
   )
 }
-export const Scores = () => (
-  <div className="stack">
-    <h1>악보</h1>
-    <Doors list={[
-      { href: '/scores.html', title: '내 악보', text: 'PDF 악보를 더하고 확인해요', Icon: MusicNotesIcon },
-      { href: '/', title: '음원으로 악보 만들기', text: '녹음이나 음원 파일을 드럼 악보로 옮겨요', Icon: WaveformIcon },
-    ]} />
-  </div>
-)
-export const Records = () => (
-  <div className="stack">
-    <h1>기록</h1>
-    <Doors list={[
-      { href: '/live.html', title: '악보 연습 기록', text: '악보를 고르면 지난 결과가 보여요', Icon: ChartBarIcon },
-      { href: '/beat.html', title: '박자 연습 기록', text: '저장한 박자 점검을 다시 봐요', Icon: MetronomeIcon },
-    ]} />
-  </div>
-)

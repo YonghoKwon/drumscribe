@@ -24,7 +24,7 @@ test('업로드 단계가 실패한 경우에만 점검 번호를 바꾼다', as
     .mockImplementationOnce((_: string, options: { body: FormData }) => Response.json({ id: options.body.get('request_id') }))
   vi.stubGlobal('fetch', request)
   const result = await submitTake(take, take.id)
-  expect(result.result).toContain('practice=')
+  expect(result.result).toContain('#/records/' + take.selection.score.id + '/')
   expect(result.result).not.toContain(take.id)
   expect(request).toHaveBeenCalledTimes(2)
 })

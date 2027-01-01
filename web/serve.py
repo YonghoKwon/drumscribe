@@ -49,5 +49,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    print(f'http://127.0.0.1:{PORT}{BASE}', flush=True)
-    ThreadingHTTPServer(('127.0.0.1', PORT), Handler).serve_forever()
+    with ThreadingHTTPServer(('127.0.0.1', PORT), Handler) as server:
+        print(f'http://127.0.0.1:{server.server_port}{BASE}', flush=True)
+        server.serve_forever()

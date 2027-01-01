@@ -1,0 +1,6 @@
+.browser-edition { width: min(100%, 56rem); padding: var(--s4); }
+.browser-edition > .practice-card { margin: 0; padding-block: var(--s3); }
+.web-paper { width: min(96vw, 56rem); max-height: 88dvh; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); overflow-wrap: anywhere; }
+.web-paper::backdrop { background: color-mix(in oklab, var(--kit-ink) 55%, transparent); }
+.web-notation { background: var(--kit-white); color: var(--kit-ink); margin-top: var(--s3); overflow: auto; }
+.web-notation > div { min-width: 20rem; }

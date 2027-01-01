@@ -15,6 +15,32 @@ export const edition={
 const MAX_BYTES=128*1024*1024,MAX_SECONDS=600,RATE=44100;
 const analyser=createEngine(['base','analysis']),reader=createEngine(['base','score']);
 const shelf=createShelf(reader);
+const imported=new Map();
+const scoreFor=id=>imported.get(id)??shelf.get(id);
+
+// The React client keeps its own list, sharing the same local PDF worker and grading path.
+export async function readPdf(file,progress){
+  if(file.size>20*1024*1024)throw new Said('PDF는 20MB까지 읽을 수 있어요.');
+  if(!(await file.slice(0,1024).text()).includes('%PDF-'))throw new Said('드럼 악보 PDF를 골라 주세요.');
+  const data=new Uint8Array(await file.arrayBuffer());
+  const answer=await reader.run('read',{data},{note:page=>progress(`${page.page} / ${page.pages}쪽 읽는 중`)});
+  if(answer.error)throw new Said(answer.error);
+  const id=crypto.randomUUID().replaceAll('-',''),title=file.name.replace(/\.pdf$/i,'').slice(0,160)||'PDF 악보';
+  imported.set(id,{...answer,id,title});
+  return {id,title,bpm:answer.bpm,bars:answer.measure_count,checks:answer.checks};
+}
+export function forgetPdf(id){imported.delete(id);}
+export function cancelPdf(){reader.cancel();}
+export async function drawPdf(id,host){
+  const row=imported.get(id);
+  if(!row)return;
+  const {engraver,parseScore}=await import('./beat-score.mjs');
+  const {OpenSheetMusicDisplay}=await engraver();
+  if(!host.isConnected)return;
+  const view=new OpenSheetMusicDisplay(host,{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawComposer:false});
+  await view.load(parseScore(row.xml));
+  if(host.isConnected)view.render();
+}
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
 
 // ---------------------------------------------------------------- the recording
@@ -56,7 +82,7 @@ const loadingText=({sent,all})=>all-sent<1e5?'분석 도구를 준비하고 있�
 const waitingText=()=>analyser.loading&&!analyser.loading.done?loadingText(analyser.loading):null;
 async function analyse(state,form){
   const of=name=>form.get(name),number=name=>of(name)===null?null:Number(of(name));
-  const score=of('score_id')?shelf.get(of('score_id')):null;
+  const score=of('score_id')?scoreFor(of('score_id')):null;
   try{
     reader.rest(); // its memory is wanted here
     state.waiting=true;await analyser.load();state.waiting=false;
@@ -77,15 +103,15 @@ async function analyse(state,form){
 
 export async function request(url,options={}){
   const [,,what,id,part]=url.split('/');
-  if(what==='practice-scores')return json(shelf.list());
+  if(what==='practice-scores')return json([...shelf.list(),...Array.from(imported.values(),({id,title,bpm})=>({id,title,bpm,kind:'PDF 악보'}))]);
   if(what==='jobs'){
-    const score=shelf.get(id);
+    const score=scoreFor(id);
     if(!score)return json({},404);
     return part?new Response(score.xml):json({status:'done',revision:1});
   }
   if(what==='beat-check'&&options.method==='POST'){
     const wanted=options.body.get('score_id');
-    if(wanted&&!shelf.get(wanted))return json({},404);
+    if(wanted&&!scoreFor(wanted))return json({},404);
     run={id:crypto.randomUUID(),status:'running',stage:'analysing',message:edition.sending,error:null,result:null};
     void analyse(run,options.body);
     return json({status_url:'/api/beat-check/'+run.id,recording_id:null},202);

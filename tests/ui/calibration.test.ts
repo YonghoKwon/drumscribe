@@ -1,7 +1,20 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { resumeAudio } from '../../src/audio/audio-session'
 import { calibrate, configure, getSelectedMicrophone, resetCalibration, setSelectedMicrophone } from '../../src/audio/calibration'
 import { loadProfile, profileKey, removeProfile, saveProfile } from '../../src/data/calibration'
 import { levelProfile, loopbackLatency, manualLatency } from '../../src/domain/calibration'
+
+test('오디오 출력 장치가 응답하지 않으면 시작 대기를 끝낸다', async () => {
+  vi.useFakeTimers()
+  try {
+    const context = { resume: () => new Promise<void>(() => undefined) } as AudioContext
+    const result = expect(resumeAudio(context)).rejects.toThrow('출력 장치')
+    await vi.advanceTimersByTimeAsync(8000)
+    await result
+  } finally {
+    vi.useRealTimers()
+  }
+})
 
 const old = (await import('../../frontend/calibration.mjs' as string)) as {
   levelProfile: typeof levelProfile

@@ -1,5 +1,5 @@
 import detectorUrl from './live-worklet.ts?worker&url'
-import { forCapture, forPlayback } from './audio-session'
+import { forCapture, forPlayback, resumeAudio } from './audio-session'
 import { prepareKit, type KitPlayer } from './acoustic-kit'
 import { constraints, configure } from './calibration'
 import { scheduleClick } from './click'
@@ -87,7 +87,7 @@ export class Session {
 
   async begin(file?: File) {
     const ctx = this.context
-    await ctx.resume()
+    await resumeAudio(ctx)
     this.check()
     let audio: AudioBufferSourceNode | undefined
     if (this.mode === 'listen') {

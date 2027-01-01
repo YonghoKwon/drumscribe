@@ -2,7 +2,7 @@ import {
   getSelectedMicrophone, loadProfile, profileKey, removeProfile, saveProfile, type CalibrationProfile,
 } from '../data/calibration'
 import { levelProfile, loopbackLatency, manualLatency, observedTaps } from '../domain/calibration'
-import { forCapture, forPlayback } from './audio-session'
+import { forCapture, forPlayback, resumeAudio } from './audio-session'
 import captureModuleUrl from './calibration-worklet.mjs?url&no-inline'
 import { scheduleClick } from './click'
 
@@ -104,7 +104,7 @@ export async function calibrate(kind: CalibrationKind, signal: AbortSignal, stat
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const audio = context = new AudioContext({ latencyHint: 'interactive', sampleRate: SAMPLE_RATE })
-    await abortable(audio.resume(), signal)
+    await abortable(resumeAudio(audio), signal)
     if (signal.aborted) throw cancellation()
     const input = await openMicrophone(signal, opened => { stream = opened })
     const key = await abortable(keyFor(input, audio), signal)

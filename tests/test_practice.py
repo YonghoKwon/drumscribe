@@ -217,6 +217,32 @@ def test_practice_api(client, monkeypatch):
     assert published == [('done', False, ['result.json', 'state.json']), ('failed', False, ['state.json'])]
 
 
+def test_locked_working_copy_keeps_the_result_until_the_next_start(client, monkeypatch):
+    from pathlib import Path
+    from backend.app.jobs import service
+    from backend.app.pipeline import audio, transcribe
+    job_id, score = done_job(service)
+    monkeypatch.setattr(audio, 'decode', lambda source, destination: destination.write_bytes(b'wav'))
+    monkeypatch.setattr(transcribe, 'transcribe', lambda path: {'events': perform(score, 1.1), 'duration': 40.0})
+    unlink = Path.unlink
+
+    def locked(path, missing_ok=False):
+        if path.name == 'decoded.wav':
+            raise PermissionError(path)
+        unlink(path, missing_ok=missing_ok)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, 'unlink', locked)
+        body = client.post(f'/api/jobs/{job_id}/practice', files={'file': ('take.wav', b'audio')}).json()
+        state = wait_for_practice(client, body['status_url'])
+    target = service.folder(job_id)/'practice'/body['id']
+    assert state['status'] == 'done' and state['result']['summary']['ok'] == len(score)
+    assert (target/'decoded.wav').exists()
+    service.stop()
+    service.start()
+    assert sorted(p.name for p in target.iterdir()) == ['result.json', 'state.json']
+
+
 def test_practice_validation(client):
     from backend.app.jobs import service
     job_id, _ = done_job(service)

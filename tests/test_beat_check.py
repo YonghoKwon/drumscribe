@@ -73,7 +73,7 @@ def test_terminal_state_is_published_after_cleanup(client, monkeypatch, terminal
     assert run_id not in jobs.PENDING
 
 
-def test_cleanup_failure_releases_slot_without_reporting_success(client, monkeypatch):
+def test_cleanup_failure_keeps_the_result_and_releases_slot(client, monkeypatch):
     run_id, source = beat_check.create('.wav')
 
     def locked(path):
@@ -81,11 +81,10 @@ def test_cleanup_failure_releases_slot_without_reporting_success(client, monkeyp
 
     with monkeypatch.context() as patch:
         patch.setattr(beat_check, 'analyse', lambda *args, **kwargs: {'state': 'ok'})
-        patch.setattr(beat_check.shutil, 'rmtree', locked)
+        patch.setattr(jobs.shutil, 'rmtree', locked)
         beat_check.process(run_id, source, {})
     state = beat_check.read(run_id)
-    assert state['status'] == 'failed' and state['result'] is None
-    assert '임시 파일' in state['error']
+    assert state['status'] == 'done' and state['result'] == {'state': 'ok'}
     assert run_id not in jobs.PENDING
 
 

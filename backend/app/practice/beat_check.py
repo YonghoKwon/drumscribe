@@ -133,11 +133,7 @@ def process(run_id, source, options):
         message = str(exc) if isinstance(exc, SeparationFailed) else \
             '파일 소리를 읽지 못했어요' if isinstance(exc, ValueError) else '분석하지 못했어요'
     finally:
-        try:
-            shutil.rmtree(source.parent)
-        except OSError:
-            logging.getLogger(__name__).exception('Could not remove tempo check copy')
-            message = '분석용 임시 파일을 지우지 못했어요.'
+        jobs.discard(source.parent)
         with jobs.LOCK:
             jobs.release(run_id)
             if message is None:

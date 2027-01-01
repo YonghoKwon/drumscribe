@@ -4,8 +4,10 @@ from backend.app.notation.score import write_score
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
+import logging
 from pathlib import Path
 import re
+import shutil
 import threading
 import time
 import unicodedata
@@ -48,6 +50,21 @@ def write_json(path, value):
         except PermissionError as error:
             if delay is None or getattr(error, 'winerror', None) not in (5, 32, 33):
                 raise
+            time.sleep(delay)
+
+
+def discard(path):
+    """Remove a working copy. A locked file never costs the user a finished result; start() sweeps it later."""
+    for delay in (0.05, 0.1, 0.2, None):
+        try:
+            shutil.rmtree(path) if path.is_dir() else path.unlink(missing_ok=True)
+            return True
+        except FileNotFoundError:
+            return True
+        except OSError:
+            if delay is None:
+                logging.getLogger(__name__).warning('Could not remove a working copy', exc_info=True)
+                return False
             time.sleep(delay)
 
 
@@ -130,6 +147,9 @@ def start():
                 write_json(state_path,state)
             if state.get('source') and 'job_id' not in state and (unfinished_upload or state['status'] == 'done'):
                 discard_source(state['id'])
+    for pattern in ('source.*', 'decoded.wav'):
+        for leftover in JOBS.glob('*/practice/*/' + pattern):
+            discard(leftover)
     EXECUTOR = ThreadPoolExecutor(max_workers=1,thread_name_prefix='drumscribe')
 
 

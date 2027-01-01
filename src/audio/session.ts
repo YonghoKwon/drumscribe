@@ -3,6 +3,7 @@ import { forCapture, forPlayback, resumeAudio } from './audio-session'
 import { prepareKit, type KitPlayer } from './acoustic-kit'
 import { constraints, configure } from './calibration'
 import { scheduleClick } from './click'
+import { keepAwake } from './wake'
 import { planFor, type Frame, type Mode, type Selection } from '../domain/practice'
 import { Performance } from '../domain/performance'
 import type { LiveWorkletMessage } from './live-worklet'
@@ -28,6 +29,7 @@ export class Session {
   private click = 0
   private stopped = false
   private end = Infinity
+  private sleep?: () => void
 
   constructor(selection: Selection, readonly mode: Mode, private options: Options, private interrupt: (reason: string) => void) {
     this.plan = planFor(selection)
@@ -88,6 +90,7 @@ export class Session {
 
   async begin(file?: File) {
     const ctx = this.context
+    this.sleep = keepAwake()
     await resumeAudio(ctx)
     this.check()
     let audio: AudioBufferSourceNode | undefined
@@ -175,6 +178,7 @@ export class Session {
   async close(): Promise<Capture | undefined> {
     if (this.stopped) return
     this.stopped = true
+    this.sleep?.()
     const laps = this.options.repeat ? Math.max(1, Math.floor((this.context.currentTime - this.start) / this.plan.duration)) : undefined
     this.node?.port.postMessage({ type: 'stop' })
     this.node?.port.close()

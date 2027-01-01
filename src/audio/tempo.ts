@@ -1,3 +1,4 @@
+import { keepAwake } from './wake'
 import onsetUrl from './live-worklet.ts?worker&url'
 import captureUrl from './calibration-worklet.mjs?url&no-inline'
 import { forCapture, forPlayback, resumeAudio } from './audio-session'
@@ -18,7 +19,7 @@ export class TempoCapture {
   private capture?: AudioWorkletNode
   private clicks?: ClickScheduler
   private follower?: TempoFollower
-  private screenLock?: WakeLockSentinel
+  private sleep?: () => void
   private readonly blocks: Chunk[] = []
   private trace: TempoPoint[] = []
   private began = 0
@@ -80,10 +81,7 @@ export class TempoCapture {
     for (const track of tracks) track.onended = interrupted
     detector.onprocessorerror = capture.onprocessorerror = interrupted
     audio.onstatechange = () => { if (audio.state !== 'running') interrupted() }
-    void navigator.wakeLock?.request('screen').then(lock => {
-      if (this.closed) return lock.release()
-      this.screenLock = lock
-    }).catch(() => undefined)
+    this.sleep = keepAwake()
   }
 
   pumpClick() {
@@ -118,7 +116,7 @@ export class TempoCapture {
       track.onended = null
       track.stop()
     }
-    void this.screenLock?.release().catch(() => undefined)
+    this.sleep?.()
     void this.context.close().catch(() => undefined)
     forPlayback()
     if (!keep) return

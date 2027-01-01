@@ -144,15 +144,8 @@ def _transcribe_take(job_id, practice_id, source, target):
         update(job_id, practice_id, stage='transcribing', progress=30)
         return transcribe(decoded)
     finally:
-        cleanup_failed = False
         for leftover in (source, decoded):
-            try:
-                leftover.unlink(missing_ok=True)
-            except OSError:
-                logging.getLogger(__name__).exception('Could not remove practice copy')
-                cleanup_failed = True
-        if cleanup_failed:
-            raise OSError('분석용 임시 파일을 지우지 못했어요.')
+            jobs.discard(leftover)
 
 
 def process(job_id, practice_id, source):

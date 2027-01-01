@@ -159,3 +159,26 @@ test('짧은 구간이 끝나도 마이크는 직접 끝낼 때까지 녹음한�
   await page.getByRole('button', { name: '끝내기' }).click()
   await expect(page.getByRole('link', { name: '녹음 저장' })).toHaveAttribute('href', /^blob:/)
 })
+
+test('연습하는 동안만 화면 꺼짐을 막는다', async ({ page }) => {
+  await page.addInitScript(() => {
+    const locks = { held: 0, asked: 0 }
+    Object.assign(window, { locks })
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => {
+      locks.held++
+      locks.asked++
+      return { release: async () => { locks.held-- } }
+    } } })
+  })
+  await microphone(page)
+  await server(page)
+  await requireAudioInput(page)
+  const locks = () => page.evaluate(() => (window as unknown as { locks: { held: number; asked: number } }).locks)
+  expect(await locks()).toEqual({ held: 0, asked: 0 })
+  await page.getByRole('button', { name: '마이크로 시작' }).click()
+  await expect(page.locator('.stage-status')).toHaveAttribute('data-cue', 'ready')
+  expect(await locks()).toEqual({ held: 1, asked: 1 })
+  await page.getByRole('button', { name: '끝내기' }).click()
+  await expect(page.getByRole('link', { name: '녹음 저장' })).toBeVisible()
+  expect(await locks()).toEqual({ held: 0, asked: 1 })
+})

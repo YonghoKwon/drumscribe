@@ -9,7 +9,7 @@ export type Part = { first: number; last: number; bpm: number }
 export type Selection = { score: Score; part: Part; reason?: string }
 export type Mode = 'mic' | 'listen' | 'file'
 export type Cue = 'ready' | 'listen' | 'waiting' | 'ok' | 'early' | 'late' | 'missed' | 'lost' | 'end'
-export type Frame = { tick: number; bar: number; target: number; bpm: number | null; cue: Cue; count: number; offsets: number[]; lap?: number }
+export type Frame = { tick: number; bar: number; target: number; bpm: number | null; cue: Cue; count: number; offsets: number[]; lap?: number; heard?: boolean }
 export type Notation = { bpm: number; measure_count?: number; time_signature?: string; bars?: { ticks: number; bpm?: number }[] }
 export const atTick = (hit: Hit) => hit.grid_tick + (hit.subtick ?? 0) / 2
 
@@ -39,6 +39,12 @@ export function selectPart(score: Score, first = 1, last = score.bars.length, bp
   last = Math.max(first, Math.min(score.bars.length, Math.round(last) || first))
   const speed = bpm && Number.isFinite(bpm) ? bpm : score.bars[first - 1]!.bpm
   return { first, last, bpm: Math.min(400, Math.max(20, speed)) }
+}
+
+/** 악보가 끝난 뒤 한 마디(적어도 2.5초) 동안 조용하면 다 친 것이다. 늦게 따라오는 연주는 자르지 않고, 들은 소리가 없으면 스스로 끝내지 않는다. */
+export function playedOut(time: number, heard: number, { bars, duration }: { bars: readonly Bar[]; duration: number }) {
+  const last = bars.at(-1)!
+  return time >= duration && heard > -Infinity && time - heard >= Math.max(2.5, last.ticks * 15 / last.bpm)
 }
 
 export function planFor({ score, part }: Selection) {

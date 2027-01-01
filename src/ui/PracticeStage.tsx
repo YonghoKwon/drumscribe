@@ -21,7 +21,7 @@ export function PracticeStage({ selection, frame, mode, stop }: { selection: Sel
     <div className="stage-status" data-cue={frame?.cue ?? 'waiting'}>
       <h1>{frame ? words[frame.cue] : mode === 'mic' ? '마이크 연결 중' : '소리 준비 중'}</h1>
       <p className="readout"><strong className="num">{frame?.count || (mode === 'listen' ? Math.round(target) : frame?.bpm ?? '–')}</strong> {frame?.count ? '박 뒤 시작' : 'BPM'}</p>
-      <p>{frame?.lap && `${frame.lap}회차 · `}{frame?.cue === 'end' && mode === 'mic' ? '녹음 중 · 끝내기를 눌러 주세요' : `목표 ${Math.round(target)} BPM · ${bar.number} / ${part.last}마디`}</p>
+      <p>{frame?.lap && `${frame.lap}회차 · `}{frame?.cue === 'end' && mode === 'mic' ? (frame.heard ? '연주를 멈추면 저절로 끝나요' : '녹음 중 · 끝내기를 눌러 주세요') : `목표 ${Math.round(target)} BPM · ${bar.number} / ${part.last}마디`}</p>
       <svg className="timing-line" viewBox="0 0 300 44" aria-label="박자 줄, 위는 빠름 아래는 늦음" role="img">
         <path d="M0 22H300" stroke="currentColor" opacity=".5" />
         {frame?.offsets.map((v, i, list) => <circle key={i} cx={293 - (list.length - i - 1) * 12} cy={22 + Math.min(18, Math.max(-18, v / 4))} r="3.4" fill="currentColor" />)}

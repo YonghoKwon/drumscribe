@@ -4,7 +4,8 @@ import { getSelectedMicrophone, setSelectedMicrophone } from '../audio/calibrati
 import type { Options } from '../audio/session'
 import type { Take, Upload } from '../data/practice'
 import { example, selectPart, type Part, type Mode } from '../domain/practice'
-import { useScores, type useSession, useTake } from '../ui/hooks/practice'
+import { writePref } from '../data/prefs'
+import { autoCheck, useScores, type useSession, useTake } from '../ui/hooks/practice'
 import { PracticeStage } from '../ui/PracticeStage'
 import { KitSettings } from './Pages'
 
@@ -43,6 +44,7 @@ export function Practice({ session, route, consumeRetry }: { session: ReturnType
   const [deviceError, setDeviceError] = useState('')
   const [range, setRange] = useState(false)
   const [sound, setSound] = useState(false)
+  const [auto, setAuto] = useState(autoCheck)
   const [settings, setSettings] = useState(false)
   const busy = pending || session.calibrating
 
@@ -81,7 +83,7 @@ export function Practice({ session, route, consumeRetry }: { session: ReturnType
           if (selected) start('file', selected)
         }} /></label>
       </div>
-      <p className="muted">마이크는 준비 한 마디 뒤에 시작해요. 클릭이 녹음되지 않도록 헤드폰을 써 주세요.</p>
+      <p className="muted">마이크는 준비 한 마디 뒤에 시작하고, 구간을 다 치고 멈추면 저절로 끝나요. 클릭이 녹음되지 않도록 헤드폰을 써 주세요.</p>
       <details open={range} onToggle={event => setRange(event.currentTarget.open)}>
         <summary>마디와 빠르기 바꾸기</summary>
         {range && <form className="range-fields" key={score.id} onSubmit={event => {
@@ -103,6 +105,7 @@ export function Practice({ session, route, consumeRetry }: { session: ReturnType
         {sound && <fieldset className="sound-settings" disabled={busy}>
           <label>드럼 소리<select value={options.kind} onChange={event => setOptions({ ...options, kind: event.target.value === 'simple' ? 'simple' : 'acoustic' })}><option value="acoustic">어쿠스틱</option><option value="simple">간단한 소리</option></select></label>
           <label><input type="checkbox" checked={options.click} onChange={event => setOptions({ ...options, click: event.target.checked })} /> 연습 중 메트로놈</label>
+          <label><input type="checkbox" checked={auto} onChange={event => { setAuto(event.target.checked); writePref('practice.autoCheck', event.target.checked) }} /> 끝나면 바로 정밀 점검</label>
           <label>녹음 파일 시작 위치(초)<input type="number" min="0" step="0.1" defaultValue={options.offset} onChange={event => setOptions({ ...options, offset: Math.max(0, event.target.valueAsNumber || 0) })} /></label>
           <label>마이크<select value={device} onChange={event => {
             try { setSelectedMicrophone(event.target.value); setDevice(event.target.value); setDeviceError('') }

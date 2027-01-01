@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { barsOf, CueHold, example, planFor, selectPart } from '../../src/domain/practice'
+import { barsOf, CueHold, example, planFor, playedOut, selectPart } from '../../src/domain/practice'
 import { Performance } from '../../src/domain/performance'
 import type { Hit } from '../../src/domain/kit'
 
@@ -48,4 +48,14 @@ test('무음에서 BPM을 만들지 않고 늦은 타격의 위치를 표시한�
 test('잘못된 마디 범위와 악보를 처리한다', () => {
   expect(selectPart(example, -1, 999, 500)).toEqual({ first: 1, last: 2, bpm: 400 })
   expect(() => barsOf({ bpm: 120, bars: [{ ticks: 0 }] })).toThrow()
+})
+
+test('악보가 끝나고 조용해져야 끝내며, 늦은 연주와 못 들은 연주는 자르지 않는다', () => {
+  const plan = planFor({ score: example, part: selectPart(example, 1, 2, 60) })
+  expect(plan.duration).toBe(8)
+  expect(playedOut(7.9, 1, plan)).toBe(false)
+  expect(playedOut(11, 7.5, plan)).toBe(false)
+  expect(playedOut(11.5, 7.5, plan)).toBe(true)
+  expect(playedOut(20, 17, plan)).toBe(false)
+  expect(playedOut(600, -Infinity, plan)).toBe(false)
 })

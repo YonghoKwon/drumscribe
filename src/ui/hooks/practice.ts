@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type MouseEvent } from 're
 import { Session, type Options } from '../../audio/session'
 import { calibrate, listMicrophones, resetCalibration, type CalibrationKind } from '../../audio/calibration'
 import { library, loadSelection, newId, remember, submitTake, type Take, type Upload } from '../../data/practice'
+import { readPref } from '../../data/prefs'
 import { example, selectPart, type Choice, type Frame, type Mode, type Selection } from '../../domain/practice'
 
 function describe(error: unknown) {
@@ -12,6 +13,9 @@ function describe(error: unknown) {
   }
   return error instanceof Error ? error.message : '연습을 시작하지 못했어요.'
 }
+
+/** 마이크 연습이 끝나면 바로 정밀 점검을 맡길지. 끄기 전에는 맡긴다. */
+export const autoCheck = () => readPref('practice.autoCheck') !== false
 
 /** URL만으로 녹음을 시작하지 않는다. 탭을 떠나거나 다른 주소로 이동하면 시작 요청을 버린다. */
 export function useRetryIntent() {
@@ -102,12 +106,14 @@ export function useSession() {
   const [message, setMessage] = useState('')
   const [takes, setTakes] = useState<Take[]>([])
   const [uploads, setUploads] = useState<Record<string, Upload>>({})
-  async function send(take: Take) {
+  async function send(take: Take, open = false) {
+    const from = location.hash
     const previous = uploads[take.id]
     if (previous?.pending || previous?.result) return
     setUploads(all => ({ ...all, [take.id]: { pending: true } }))
     const outcome = await submitTake(take, previous?.requestId)
     setUploads(all => ({ ...all, [take.id]: outcome }))
+    if (open && outcome.result && !active.current && !document.hidden && location.hash === from) location.hash = outcome.result
   }
   const active = useRef<Session | null>(null)
   const [calibrating, setCalibrating] = useState(false)
@@ -132,6 +138,7 @@ export function useSession() {
           const id = newId()
           const take: Take = { file: recording, id, selection, mode: file ? 'file' : 'mic', startSeconds: capture?.startSeconds ?? options.offset, laps: capture?.laps }
           setTakes(previous => [take, ...previous])
+          if (!reason && capture?.heard && selection.score.id && autoCheck()) void send(take, true)
         }
         setMessage(capture && !capture.file.size ? '녹음된 소리가 없어요. 마이크를 확인해 주세요.' : reason)
       } catch (error) {

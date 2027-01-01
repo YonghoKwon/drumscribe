@@ -4,12 +4,12 @@ import { prepareKit, type KitPlayer } from './acoustic-kit'
 import { constraints, configure } from './calibration'
 import { scheduleClick } from './click'
 import { keepAwake } from './wake'
-import { planFor, type Frame, type Mode, type Selection } from '../domain/practice'
+import { planFor, playedOut, type Frame, type Mode, type Selection } from '../domain/practice'
 import { Performance } from '../domain/performance'
 import type { LiveWorkletMessage } from './live-worklet'
 
 export type Options = { click: boolean; kind: 'simple' | 'acoustic'; offset: number; repeat?: boolean }
-export type Capture = { file: File; startSeconds: number; laps?: number }
+export type Capture = { file: File; startSeconds: number; laps?: number; heard: boolean }
 
 export class Session {
   private context: AudioContext
@@ -22,6 +22,7 @@ export class Session {
   private readonly plan
   private performance
   private lap = 0
+  private heard = -Infinity
   private start = 0
   private recorded = 0
   private latency = 0
@@ -121,6 +122,7 @@ export class Session {
       this.check()
       node.port.onmessage = ({ data }: MessageEvent<LiveWorkletMessage>) => {
         if (data.type === 'onsets' && !this.stopped) for (const event of data.events) {
+          if (event.time > this.start - 0.25) this.heard = Math.max(this.heard, event.time - this.start)
           const origin = this.start + this.lap * this.plan.duration
           this.performance.hit({ ...event, time: event.time - origin, detectedAt: ctx.currentTime - origin })
         }
@@ -151,6 +153,7 @@ export class Session {
   frame(): Frame | null {
     const time = this.context.currentTime - this.start
     if (time >= this.end) return null
+    if (this.mode === 'mic' && !this.options.repeat && playedOut(time, this.heard, this.plan)) return null
     const { notes, clicks } = this.plan
     while (this.player && this.note < notes.length && notes[this.note]!.time <= time + 0.15) {
       const note = notes[this.note++]!
@@ -172,7 +175,7 @@ export class Session {
       }
       return { ...this.performance.frame(elapsed - lap * this.plan.duration, this.latency), lap: lap + 1 }
     }
-    return this.performance.frame(elapsed, this.latency)
+    return { ...this.performance.frame(elapsed, this.latency), heard: this.heard > -Infinity }
   }
 
   async close(): Promise<Capture | undefined> {
@@ -193,7 +196,7 @@ export class Session {
       const timer = setTimeout(() => this.finishRecording?.(), 5000)
       const file = await this.recording
       clearTimeout(timer)
-      return { file, laps, startSeconds: Math.max(0, this.start - this.recorded + ((laps ?? 1) - 1) * this.plan.duration) }
+      return { file, laps, heard: this.heard > -Infinity, startSeconds: Math.max(0, this.start - this.recorded + ((laps ?? 1) - 1) * this.plan.duration) }
     }
   }
 }

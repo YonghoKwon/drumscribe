@@ -144,9 +144,9 @@ test('보정 도중 취소하고 다시 시작할 수 있다', async ({ page }) 
   expect(await page.evaluate(() => (window as unknown as { testStream: MediaStream }).testStream.active)).toBe(false)
 })
 
-test('짧은 구간이 끝나도 마이크는 직접 끝낼 때까지 녹음한다', async ({ page }) => {
+test('들은 소리가 없으면 구간이 끝나도 직접 끝낼 때까지 녹음하고 보내지 않는다', async ({ page }) => {
   await microphone(page)
-  await server(page)
+  const uploads = await server(page)
   await requireAudioInput(page)
   await page.getByText('마디와 빠르기 바꾸기').click()
   await page.getByLabel('끝 마디').fill('2')
@@ -158,6 +158,7 @@ test('짧은 구간이 끝나도 마이크는 직접 끝낼 때까지 녹음한�
   expect(await page.evaluate(() => (window as unknown as { testStream: MediaStream }).testStream.active)).toBe(true)
   await page.getByRole('button', { name: '끝내기' }).click()
   await expect(page.getByRole('link', { name: '녹음 저장' })).toHaveAttribute('href', /^blob:/)
+  expect(uploads).toHaveLength(0)
 })
 
 test('연습하는 동안만 화면 꺼짐을 막는다', async ({ page }) => {
@@ -199,4 +200,69 @@ test('치는 마디와 다음 마디가 함께 보이고 작은 화면에서도 
   await expect(page.locator('.kit')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.stage-end button')).toBeInViewport({ ratio: 1 })
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+})
+
+/** 준비 마디 뒤부터 정한 시간 동안 0.25초마다 드럼처럼 짧은 소리를 낸다. */
+async function drummer(page: Page, seconds: number) {
+  await page.addInitScript((length) => {
+    if (!navigator.mediaDevices) return
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
+      const audio = new AudioContext({ sampleRate: 44100 })
+      const output = audio.createMediaStreamDestination()
+      const noise = audio.createBuffer(1, 4410, 44100)
+      noise.getChannelData(0).forEach((_, i, data) => { data[i] = Math.sin(i * i) * Math.exp(-i / 600) * 0.8 })
+      await audio.resume()
+      for (let at = 0.2; at < length; at += 0.25) {
+        const hit = audio.createBufferSource()
+        hit.buffer = noise
+        hit.connect(output)
+        hit.start(audio.currentTime + at)
+      }
+      return output.stream
+    } })
+  }, seconds)
+}
+
+async function playShortPart(page: Page) {
+  await page.getByText('마디와 빠르기 바꾸기').click()
+  await page.getByLabel('끝 마디').fill('2')
+  await page.getByLabel('목표 BPM').fill('240')
+  await page.getByRole('button', { name: '구간 적용' }).click()
+  await page.getByRole('button', { name: '마이크로 시작' }).click()
+}
+
+test('다 치고 멈추면 저절로 끝나고 점검 결과가 열린다', async ({ page }) => {
+  await drummer(page, 5)
+  const uploads = await server(page)
+  await requireAudioInput(page)
+  await playShortPart(page)
+  await expect(page.getByText('연주를 멈추면 저절로 끝나요')).toBeVisible({ timeout: 12000 })
+  expect(uploads).toHaveLength(0)
+  await expect(page).toHaveURL(new RegExp('#/records/' + job + '/[0-9a-f]{32}$'), { timeout: 15000 })
+  expect(uploads).toHaveLength(1)
+  await page.getByRole('link', { name: '연습', exact: true }).click()
+  await expect(page.getByRole('link', { name: '녹음 저장' })).toHaveAttribute('href', /^blob:/)
+  await expect(page.getByRole('link', { name: '점검 결과 열기' })).toBeVisible()
+})
+
+test('자동 점검을 끄면 녹음만 남긴다', async ({ page }) => {
+  await drummer(page, 4)
+  const uploads = await server(page)
+  await requireAudioInput(page)
+  await page.getByText('소리와 마이크 설정').click()
+  await page.getByLabel('끝나면 바로 정밀 점검').uncheck()
+  await playShortPart(page)
+  await expect(page.getByRole('button', { name: 'PC로 보내 정밀 점검' })).toBeVisible({ timeout: 20000 })
+  expect(uploads).toHaveLength(0)
+})
+
+test('보내지 못하면 녹음을 남기고 다시 보낼 수 있다', async ({ page }) => {
+  await drummer(page, 4)
+  await server(page)
+  await requireAudioInput(page)
+  await page.route('**/api/jobs/*/practice', route => route.abort())
+  await playShortPart(page)
+  await expect(page.getByRole('alert')).toContainText('다시 보내 주세요', { timeout: 20000 })
+  await expect(page.getByRole('link', { name: '녹음 저장' })).toHaveAttribute('href', /^blob:/)
+  await expect(page.getByRole('button', { name: 'PC로 보내 정밀 점검' })).toBeEnabled()
 })

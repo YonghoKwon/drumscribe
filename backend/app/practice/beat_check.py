@@ -121,16 +121,26 @@ def analyse(source, decoded, options, stage=lambda name: None):
 
 
 def process(run_id, source, options):
+    result = None
+    message = '분석하지 못했어요'
     try:
         update(run_id, status='running', stage='analysing')
         result = analyse(source, source.parent / 'decoded.wav', options,
                          stage=lambda name: update(run_id, stage=name))
-        update(run_id, status='done', stage='done', result=result)
+        message = None
     except Exception as exc:
         logging.getLogger(__name__).exception('Tempo check failed')
         message = str(exc) if isinstance(exc, SeparationFailed) else \
             '파일 소리를 읽지 못했어요' if isinstance(exc, ValueError) else '분석하지 못했어요'
-        update(run_id, status='failed', stage='failed', error=message)
     finally:
-        shutil.rmtree(source.parent, ignore_errors=True)
-        jobs.release(run_id)
+        try:
+            shutil.rmtree(source.parent)
+        except OSError:
+            logging.getLogger(__name__).exception('Could not remove tempo check copy')
+            message = '분석용 임시 파일을 지우지 못했어요.'
+        with jobs.LOCK:
+            jobs.release(run_id)
+            if message is None:
+                update(run_id, status='done', stage='done', result=result)
+            else:
+                update(run_id, status='failed', stage='failed', error=message)

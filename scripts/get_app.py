@@ -1,5 +1,6 @@
 """Install the main branch's PC interface without Node or a GitHub login."""
 from http.client import HTTPException
+import json
 from pathlib import Path
 import re
 import shutil
@@ -11,6 +12,26 @@ from zipfile import BadZipFile, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 URL = "https://yonghokwon.github.io/drumscribe/app.zip"
 LIMIT = 64 * 1024 * 1024
+
+
+def build_files(folder):
+    manifest = json.loads((folder / ".vite/manifest.json").read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("index.html"), dict):
+        raise ValueError("첫 화면의 빌드 정보가 없습니다.")
+    files = set()
+    for entry in manifest.values():
+        if not isinstance(entry, dict) or not isinstance(entry.get("file"), str):
+            raise ValueError("빌드 파일 정보가 올바르지 않습니다.")
+        files.add(entry["file"])
+        for key in ("css", "assets", "imports", "dynamicImports"):
+            items = entry.get(key, [])
+            if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
+                raise ValueError("빌드 의존성 정보가 올바르지 않습니다.")
+            if key in ("css", "assets"):
+                files.update(items)
+            elif not all(item in manifest for item in items):
+                raise ValueError("빌드에 필요한 모듈 정보가 빠졌습니다.")
+    return manifest["index.html"]["file"], files
 
 
 def unpack(archive, folder):
@@ -26,17 +47,16 @@ def unpack(archive, folder):
                     or name.lower() in names):
                 raise ValueError("화면 파일 이름이 올바르지 않습니다.")
             names.add(name.lower())
-        if ".vite/manifest.json" not in names:
+        if ".vite/manifest.json" not in bundle.namelist():
             raise ValueError("화면 빌드 정보가 없습니다.")
+        available = {item.filename for item in bundle.infolist() if not item.is_dir() and item.file_size}
         bundle.extractall(folder)
 
     page = (folder / "index.html").read_text(encoding="utf-8")
     paths = re.findall(r'(?:src|href)="/app/([^"]+)"', page)
-    if not any(path.endswith(".js") for path in paths) or any(
-        path.lower() not in names or not (folder / path).is_file()
-        or not (folder / path).stat().st_size for path in paths
-    ):
-        raise ValueError("첫 화면에 필요한 파일이 빠졌습니다.")
+    entry, files = build_files(folder)
+    if not entry.endswith(".js") or entry not in paths or not files.union(paths) <= available:
+        raise ValueError("화면에 필요한 파일이 빠졌거나 비어 있습니다.")
 
 
 def install(root=ROOT):

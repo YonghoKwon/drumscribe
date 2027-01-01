@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { CaretRightIcon, ChartBarIcon, MetronomeIcon, MusicNotesIcon, PauseIcon, PlayIcon, WaveformIcon } from '@phosphor-icons/react'
 import { DEMO, DEMO_BPM, DEMO_TICKS } from '../domain/demo'
 import { kitState } from '../domain/kit'
@@ -14,6 +14,13 @@ const Doors = ({ list }: { list: readonly Door[] }) => (
 
 export function Practice() {
   const [on, setOn] = useState(false)
+  const preview = useRef<HTMLDivElement>(null)
+  const toggle = () => {
+    if (!on && matchMedia('(max-width: 719px), (max-height: 540px)').matches) {
+      preview.current?.scrollIntoView({ block: 'start' })
+    }
+    setOn(!on)
+  }
   const state = kitState(DEMO, useLoop(on, DEMO_TICKS, DEMO_BPM), 15 / DEMO_BPM)
   return (
     <div className="stack">
@@ -22,7 +29,7 @@ export function Practice() {
         { href: '/live.html', title: '악보 보며 연습', text: '치는 동안 빠른지 늦은지 알려 줘요', Icon: MusicNotesIcon },
         { href: '/beat.html', title: '악보 없이 박자만', text: '목표 BPM을 잘 지키는지 봐요', Icon: MetronomeIcon },
       ]} />
-      <div className="between"><h2>드럼 그림</h2><button type="button" className="btn" aria-pressed={on} onClick={() => setOn(!on)}>{on ? <PauseIcon size={20} weight="fill" aria-hidden="true" /> : <PlayIcon size={20} weight="fill" aria-hidden="true" />}예시 리듬</button></div>
+      <div ref={preview} className="between"><h2>드럼 그림</h2><button type="button" className="btn" aria-pressed={on} onClick={toggle}>{on ? <PauseIcon size={20} weight="fill" aria-hidden="true" /> : <PlayIcon size={20} weight="fill" aria-hidden="true" />}예시 리듬</button></div>
       <KitPanel state={state} events={DEMO} />
     </div>
   )

@@ -49,6 +49,46 @@ def files_under(path):
     return sorted(str(p.relative_to(path)) for p in path.rglob('*') if p.is_file())
 
 
+@pytest.mark.parametrize('terminal', ['done', 'failed'])
+def test_terminal_state_is_published_after_cleanup(client, monkeypatch, terminal):
+    run_id, source = beat_check.create('.wav')
+    source.write_bytes(b'test')
+    seen = []
+    release = jobs.release
+
+    def analyse(*args, **kwargs):
+        if terminal == 'failed':
+            raise ValueError('bad input')
+        return {'state': 'ok'}
+
+    def observe(key):
+        seen.append((beat_check.read(key)['status'], source.exists()))
+        release(key)
+
+    monkeypatch.setattr(beat_check, 'analyse', analyse)
+    monkeypatch.setattr(jobs, 'release', observe)
+    beat_check.process(run_id, source, {})
+    assert seen == [('running', False)]
+    assert beat_check.read(run_id)['status'] == terminal
+    assert run_id not in jobs.PENDING
+
+
+def test_cleanup_failure_releases_slot_without_reporting_success(client, monkeypatch):
+    run_id, source = beat_check.create('.wav')
+
+    def locked(path):
+        raise PermissionError(path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(beat_check, 'analyse', lambda *args, **kwargs: {'state': 'ok'})
+        patch.setattr(beat_check.shutil, 'rmtree', locked)
+        beat_check.process(run_id, source, {})
+    state = beat_check.read(run_id)
+    assert state['status'] == 'failed' and state['result'] is None
+    assert '임시 파일' in state['error']
+    assert run_id not in jobs.PENDING
+
+
 def test_result_without_a_score_and_no_analysis_copy_left(client, tmp_path):
     data = wav(tmp_path, kit(groove(np.arange(33) * .5 + .5)))
     state = check(client, data, target='120')

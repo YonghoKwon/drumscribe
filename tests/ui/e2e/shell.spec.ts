@@ -67,7 +67,14 @@ test('왼손잡이 배치에서 악기와 이름만 위치를 바꾸고 설정�
   await page.reload()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   expect((await hat.boundingBox())!.x).toBeGreaterThan(await center())
-  expect((await name.boundingBox())!.x).toBeGreaterThan(await center())
+  const label = await name.evaluate((node) => {
+    const { x, right } = node.getBoundingClientRect()
+    return { x, right }
+  })
+  const cymbal = (await hat.boundingBox())!
+  expect(label.x).toBeGreaterThan(await center())
+  expect(label.x).toBeGreaterThan(cymbal.x)
+  expect(label.right).toBeLessThan(cymbal.x + cymbal.width)
   await page.getByRole('button', { name: '예시 리듬' }).click()
   await expect(page.locator('.kit-cues p:last-child')).toContainText('하이햇')
   await expect(page.locator('[data-lamp="closed_hat"]:has(.kit-lit) .kit-next')).toBeAttached()
@@ -76,12 +83,36 @@ test('왼손잡이 배치에서 악기와 이름만 위치를 바꾸고 설정�
 })
 
 test('작은 아이폰에서도 악기 이름이 보인다', async ({ page }) => {
-  for (const width of [375, 320]) {
-    await page.setViewportSize({ width, height: 600 })
+  for (const [width, height] of [[375, 600], [320, 600], [320, 568], [402, 660], [375, 667]] as const) {
+    await page.setViewportSize({ width, height })
     await page.goto('#/practice')
     await page.evaluate(() => localStorage.clear())
     await page.reload()
     await expect(page.locator('.kit-names')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    const play = page.getByRole('button', { name: '예시 리듬' })
+    await play.click()
+    await expect(play).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.kit')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.kit-cues')).toBeInViewport({ ratio: 1 })
+    const nav = (await page.getByRole('navigation').boundingBox())!
+    const cues = (await page.locator('.kit-cues').boundingBox())!
+    expect(cues.y + cues.height).toBeLessThanOrEqual(nav.y)
+  }
+})
+
+test('가로로 재생해도 드럼과 안내가 모두 보인다', async ({ page }) => {
+  for (const [width, height] of [[568, 320], [667, 375], [844, 390]] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto('#/practice')
+    await page.reload()
+    await page.getByRole('slider', { name: '드럼 그림 크기' }).fill('100')
+    const play = page.getByRole('button', { name: '예시 리듬' })
+    await play.click()
+    await expect(play).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.kit')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.kit-cues')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.kit-controls')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: '드럼 그림 크게' })).toBeInViewport({ ratio: 1 })
   }
 })

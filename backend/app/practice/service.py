@@ -134,17 +134,32 @@ def submit(job_id, practice_id, source):
     jobs.EXECUTOR.submit(process, job_id, practice_id, source)
 
 
-def process(job_id, practice_id, source):
-    target = folder(job_id, practice_id)
+def _transcribe_take(job_id, practice_id, source, target):
     decoded = target / 'decoded.wav'
     try:
         from backend.app.pipeline.audio import decode
         from backend.app.pipeline.transcribe import transcribe
-        from backend.app.practice.compare import compare
         update(job_id, practice_id, status='running', stage='decoding', progress=10)
         decode(source, decoded)
         update(job_id, practice_id, stage='transcribing', progress=30)
-        performance = transcribe(decoded)
+        return transcribe(decoded)
+    finally:
+        cleanup_failed = False
+        for leftover in (source, decoded):
+            try:
+                leftover.unlink(missing_ok=True)
+            except OSError:
+                logging.getLogger(__name__).exception('Could not remove practice copy')
+                cleanup_failed = True
+        if cleanup_failed:
+            raise OSError('분석용 임시 파일을 지우지 못했어요.')
+
+
+def process(job_id, practice_id, source):
+    target = folder(job_id, practice_id)
+    try:
+        performance = _transcribe_take(job_id, practice_id, source, target)
+        from backend.app.practice.compare import compare
         state = update(job_id, practice_id, stage='comparing', progress=85)
         revision = state.get('revision')
         with jobs.LOCK:
@@ -166,6 +181,7 @@ def process(job_id, practice_id, source):
         result['report'] = build_report(result, score=score)
         with jobs.LOCK:
             jobs.write_json(target / 'result.json', result)
+            jobs.release(target)
             update(job_id, practice_id, status='done', stage='done', progress=100)
             if state.get('log') is not None:
                 try:
@@ -174,14 +190,6 @@ def process(job_id, practice_id, source):
                     logging.getLogger(__name__).exception('Could not save completed practice log')
     except Exception as exc:
         message = re.sub(r'https?://\S+', '[remote resource]', str(exc))[:400]
-        try:
+        with jobs.LOCK:
+            jobs.release(target)
             update(job_id, practice_id, status='failed', error=f'{type(exc).__name__}: {message}')
-        except Exception:
-            pass
-    finally:
-        for leftover in (source, decoded):
-            try:
-                leftover.unlink(missing_ok=True)
-            except OSError:
-                pass
-        jobs.release(target)

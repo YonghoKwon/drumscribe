@@ -168,9 +168,21 @@ def wait_for_practice(client, url):
 
 def test_practice_api(client, monkeypatch):
     from backend.app.jobs import service
+    from backend.app.practice import service as practice
     from backend.app.pipeline import audio, transcribe
     job_id, score = done_job(service)
     seen = {}
+    published = []
+    update = practice.update
+
+    def observe(job, run, **values):
+        if values.get('status') in ('done', 'failed'):
+            folder = practice.folder(job, run)
+            published.append((values['status'], folder in service.PENDING,
+                              sorted(p.name for p in folder.iterdir())))
+        return update(job, run, **values)
+
+    monkeypatch.setattr(practice, 'update', observe)
 
     def fake_decode(source, destination):
         seen['source'] = source
@@ -202,6 +214,7 @@ def test_practice_api(client, monkeypatch):
     state = wait_for_practice(client, response.json()['status_url'])
     assert state['status'] == 'failed' and 'Too few' in state['error'] and 'result' not in state
     assert sorted(p.name for p in (service.folder(job_id)/'practice'/state['id']).iterdir()) == ['state.json']
+    assert published == [('done', False, ['result.json', 'state.json']), ('failed', False, ['state.json'])]
 
 
 def test_practice_validation(client):

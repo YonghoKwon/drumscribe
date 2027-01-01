@@ -64,6 +64,7 @@
 
 - 2027-01-01 재검증(v0.2.0). 모바일 메뉴와 본문을 분리하고 예시 재생 시 드럼으로 이동한다. 가로 화면에서는 안내와 조절 버튼을 옆에 둔다. WebKit의 SVG 이름 위치는 브라우저에서 직접 읽어 심벌 양쪽 경계 안에 있는지 검사한다. 박자 점검은 임시 파일 정리와 대기열 해제 뒤에만 종료를 알린다. 설치할 때 Vite 목록의 글꼴·CSS·모듈까지 검사한다.
 - 로컬 `ALL_BROWSERS=1 npm run check` 단위 13개, E2E 56개 통과. `python -m pytest -q tests/test_get_app.py tests/test_beat_check.py` 26개 통과. 실제 빌드에서 글꼴 96개를 뺀 ZIP은 거부하고 기존 파일 101개가 그대로임을 확인했다.
+- 추가 CI 재검증에서 하이햇 연속 타격은 브라우저 시계를 고정해 같은 박자에서 검사하도록 했다. 악보 연주 점검도 성공·실패를 알리기 전에 녹음 임시 파일을 정리하고 대기열에서 제외한다. `tests/test_practice.py`까지 포함한 로컬 관련 검사 37개 통과.
 - PC 설치·갱신은 main 배포 뒤 저장소 루트에서 Python 3.12로 `python scripts/get_app.py`를 실행한다. Node나 GitHub 로그인이 필요 없다. 서버를 다시 시작하고 `/app/`을 연다. 기존 `dist/`는 교체되므로 개인 파일을 넣지 않는다. 정리 경고가 나오면 다음 설치 전에 `dist.previous/`의 내용을 확인한다.
 - 2027-01-01 로컬 검증에서 Pages와 같은 명령으로 만든 ZIP을 설치하고 격리 서버의 `/app/`을 Chromium으로 확인했다. `python -m pytest -q tests/test_get_app.py` 6개, `npm run check` 단위 13개와 E2E 18개 통과. 첫 화면 JS gzip 74.7KB. 실제 기기 확인 전까지 v0.3.0으로 올리지 않는다.
 - 화면: `npm ci` 뒤 `npm run check`. Node 22. 사파리와 파이어폭스까지는 `ALL_BROWSERS=1`

@@ -54,6 +54,8 @@ test('예시 리듬을 켜면 칠 곳이 켜지고, 끄면 모두 꺼진다', as
 })
 
 test('왼손잡이 배치에서 악기와 이름만 위치를 바꾸고 설정이 남는다', async ({ page }) => {
+  const start = new Date('2027-01-01T00:00:00Z')
+  await page.clock.install({ time: start })
   await page.goto('#/practice')
   const toggle = page.getByRole('button', { name: '왼손잡이 배치' })
   const hat = page.locator('[data-hat]')
@@ -75,7 +77,10 @@ test('왼손잡이 배치에서 악기와 이름만 위치를 바꾸고 설정�
   expect(label.x).toBeGreaterThan(await center())
   expect(label.x).toBeGreaterThan(cymbal.x)
   expect(label.right).toBeLessThan(cymbal.x + cymbal.width)
+  await page.clock.pauseAt(new Date(start.getTime() + 60_000))
   await page.getByRole('button', { name: '예시 리듬' }).click()
+  await page.clock.runFor(420)
+  await expect(page.locator('.kit-now')).toContainText('하이햇')
   await expect(page.locator('.kit-cues p:last-child')).toContainText('하이햇')
   await expect(page.locator('[data-lamp="closed_hat"]:has(.kit-lit) .kit-next')).toBeAttached()
   await toggle.click()

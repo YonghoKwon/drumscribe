@@ -33,6 +33,10 @@ test('쉼표는 첫 타격 앞을 빈틈없이 채운다', () => {
 test('못갖춘마디는 짧은 박이 앞에 온다', () => {
   const bar = barsOf({ bpm: 100, bars: [{ ticks: 6 }] })[0]!
   expect(beatsOf(bar, hits(0, 2, 4)).map(shape)).toEqual(['1', '1 1'])
+  const compound = barsOf({ bpm: 100, time_signature: '6/8', bars: [{ ticks: 8 }] })[0]!
+  expect(beatsOf(compound, hits(0, 2, 4, 6)).map(shape)).toEqual(['1', '1 1 1'])
+  expect(beatsOf(bar, hits(2, 2 + 4 / 3, 2 + 8 / 3))[1]).toMatchObject({ from: 2, tuplet: 3 })
+  expect(first('7/8', 0, 2, 4, 6, 8, 10, 12).map(shape)).toEqual(['1 1', '1 1', '1 1', '1'])
 })
 
 test('지금 마디 자리는 그대로이고 지나간 줄만 앞으로 칠 마디로 바뀐다', () => {
@@ -41,6 +45,12 @@ test('지금 마디 자리는 그대로이고 지나간 줄만 앞으로 칠 마
   expect(sheetAt(5, 14, 14, 2, 3)).toEqual([[11, 12], [13, 14], [9, 10]])
   expect(sheetAt(3, 3, 3, 1, 2)).toEqual([[3]])
   expect(sheetAt(5, 7, 7, 1, 2, true)).toEqual([[7], [5]])
+  for (const [perRow, rows] of [[1, 2], [2, 3]] as const) for (let last = 1; last <= 14; last++) for (let bar = 1; bar <= last; bar++) {
+    const shown = sheetAt(1, last, bar, perRow, rows, true).flat()
+    expect(shown).toContain(bar)
+    expect(shown).toContain(bar % last + 1)
+    expect(new Set(shown).size).toBe(shown.length)
+  }
   for (let bar = 2; bar <= 9; bar++) for (const [perRow, rows] of [[1, 2], [2, 3]] as const) {
     const shown = sheetAt(2, 9, bar, perRow, rows).flat()
     expect(shown).toContain(bar)

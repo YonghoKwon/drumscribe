@@ -3,7 +3,7 @@ import { atTick, type Bar } from './practice'
 
 export type Onset = { at: number; hits: Hit[]; beams: number; dot: boolean }
 export type Rest = { at: number; ticks: number; dot: boolean }
-export type Beat = { onsets: Onset[]; rests: Rest[]; tuplet?: 3 | 6 }
+export type Beat = { from: number; onsets: Onset[]; rests: Rest[]; tuplet?: 3 | 6 }
 const LENGTHS = [6, 4, 3, 2, 1.5, 1, 0.75, 0.5]
 const BEAMS: Record<number, number> = { 6: 0, 4: 0, 3: 1, 2: 1, 1.5: 2, 1: 2, 0.75: 3, 0.5: 3 }
 const DOTTED = [6, 3, 1.5, 0.75]
@@ -23,10 +23,9 @@ function tupletOf(places: number[]): 3 | 6 | undefined {
 /** 한 마디를 박마다 나눠 꼬리와 쉼표를 정한다. 못갖춘마디는 뒤에서부터 박을 센다. 음은 다음 음이나 박 끝까지 이어지는 것으로 본다. */
 export function beatsOf(bar: Bar, events: readonly Hit[]): Beat[] {
   const end = bar.tick + bar.ticks
-  const pickup = bar.number === 1 ? bar.ticks % bar.beat : 0
   const beats: Beat[] = []
   for (let from = bar.tick, until; from < end - 0.02; from = until) {
-    until = Math.min(end, from + (from === bar.tick && pickup ? pickup : bar.beat))
+    until = Math.min(end, from + (from === bar.tick && bar.lead ? bar.lead : bar.beat))
     const groups = new Map<number, Hit[]>()
     for (const hit of events) {
       const at = atTick(hit)
@@ -48,7 +47,7 @@ export function beatsOf(bar: Bar, events: readonly Hit[]): Beat[] {
       rests.push({ at, ticks: DOTTED.includes(plain) ? plain / 1.5 : plain, dot: DOTTED.includes(plain) })
       at += plain / stretch
     }
-    beats.push({ onsets, rests, ...(tuplet && { tuplet }) })
+    beats.push({ from, onsets, rests, ...(tuplet && { tuplet }) })
   }
   return beats
 }
@@ -57,7 +56,8 @@ export function beatsOf(bar: Bar, events: readonly Hit[]): Beat[] {
 export function sheetAt(first: number, last: number, current: number, perRow: number, rows: number, loop = false): number[][] {
   const page = Math.floor((current - first) / perRow)
   const pages = Math.ceil((last - first + 1) / perRow)
-  return Array.from({ length: Math.min(rows, pages) }, (_, slot) => {
+  rows = Math.min(rows, pages)
+  return Array.from({ length: rows }, (_, slot) => {
     const ahead = page + ((slot - page) % rows + rows) % rows
     const shown = ahead < pages ? ahead : loop ? ahead % pages : ahead - rows
     return Array.from({ length: perRow }, (_, i) => first + shown * perRow + i).filter((bar) => bar <= last)

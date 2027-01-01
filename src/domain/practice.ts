@@ -2,8 +2,8 @@ import { DEMO, DEMO_BPM } from './demo'
 import { INSTRUMENTS, type Hit } from './kit'
 
 export type Choice = { id: string; title: string; kind: string }
-/** beat는 음표 꼬리를 묶는 한 박의 길이다. 6/8처럼 셋으로 나뉘는 박자는 6, 나머지는 4다. */
-export type Bar = { number: number; tick: number; ticks: number; bpm: number; beat: number }
+/** beat는 음표 꼬리를 묶는 한 박의 길이다. 6/8처럼 셋으로 나뉘는 박자는 6, 나머지는 4다. lead는 못갖춘마디의 짧은 첫 박이다. */
+export type Bar = { number: number; tick: number; ticks: number; bpm: number; beat: number; lead: number }
 export type Score = Choice & { revision?: number; bars: Bar[]; events: readonly Hit[] }
 export type Part = { first: number; last: number; bpm: number }
 export type Selection = { score: Score; part: Part; reason?: string }
@@ -24,7 +24,9 @@ export function barsOf(notation: Notation): Bar[] {
     const ticks = source?.ticks ?? top! * 16 / bottom!
     const bpm = source?.bpm ?? notation.bpm
     if (!Number.isFinite(ticks) || ticks <= 0 || ticks > 1024 || !Number.isFinite(bpm) || bpm < 20 || bpm > 400) throw new Error('악보의 박자표와 BPM을 확인해 주세요.')
-    const bar = { number: index + 1, tick, ticks, bpm, beat: compound && ticks % 6 === 0 ? 6 : 4 }
+    const pickup = index === 0 && ticks < top! * 16 / bottom!
+    const beat = compound && (pickup || ticks % 6 === 0) ? 6 : 4
+    const bar = { number: index + 1, tick, ticks, bpm, beat, lead: pickup ? ticks % beat : 0 }
     tick += ticks
     return bar
   })

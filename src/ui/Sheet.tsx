@@ -52,7 +52,7 @@ const Measure = memo(function Measure({ bar, events }: { bar: Bar; events: reado
         {onset.hits.some((hit) => hit.accent) && <path className="thin" d={`M${x(onset.at) - 3} 1l8 3-8 3`} />}
       </g>)}
       <Beams onsets={beat.onsets} x={x} />
-      {beat.tuplet && <text className="tuplet" x={x(bar.tick + index * bar.beat + bar.beat / 3) + 4.6} y="8">{beat.tuplet}</text>}
+      {beat.tuplet && <text className="tuplet" x={x(beat.from + bar.beat / 3) + 4.6} y="8">{beat.tuplet}</text>}
     </g>)}
   </g>
 })

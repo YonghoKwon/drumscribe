@@ -39,3 +39,8 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+# 새 화면(src)의 설치물과 빌드 결과
+node_modules/
+/dist/
+/test-results/
+/playwright-report/

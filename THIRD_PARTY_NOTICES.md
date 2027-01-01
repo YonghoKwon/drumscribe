@@ -26,3 +26,5 @@ The [MIT License](LICENSE) covers the original code and documentation of this re
 - **FFmpeg(conda 빌드), pedalboard:** GPL-3.0. 프로그램과 묶어 배포하려면 조건을 따로 확인해야 합니다.
 
 공개 웹에 들어가는 부품의 원문은 [사이트의 라이선스 페이지](https://yonghokwon.github.io/drumscribe/licenses.html)에 있습니다. 전체 기록은 [docs/licenses.md](docs/licenses.md)에 있습니다.
+
+외부 에이전트 스킬(`.agents/skills`)의 출처와 라이선스는 [.agents/skills/SOURCES.md](.agents/skills/SOURCES.md)에 있습니다.

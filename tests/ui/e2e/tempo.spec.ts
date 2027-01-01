@@ -111,10 +111,19 @@ test('PC에 보관한 녹음은 다시 올리지 않고 점검한다', async ({ 
 
 test('가상 마이크로 실시간 BPM을 표시하고 마이크를 종료한다', async ({ page }) => {
   const { submitted } = await backend(page)
-  await page.addInitScript(() => {
-    if (!navigator.mediaDevices) return
-    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
-      const audio = new AudioContext({ sampleRate: 44100 })
+  await page.goto('#/tempo?source=file')
+  await page.evaluate(() => { location.hash = '#/tempo' })
+  await expect(page).toHaveURL(/#\/tempo$/)
+  await requireAudio(page)
+  const begin = page.getByRole('button', { name: '마이크로 시작' })
+  await begin.evaluate(button => {
+    let ready: Promise<AudioContext>
+    button.addEventListener('click', () => {
+      const input = new AudioContext({ sampleRate: 44100 })
+      ready = input.resume().then(() => input)
+    }, { capture: true, once: true })
+    const getUserMedia = async () => {
+      const audio = await ready
       const output = audio.createMediaStreamDestination()
       const buffer = audio.createBuffer(1, audio.sampleRate * 12, audio.sampleRate)
       const data = buffer.getChannelData(0)
@@ -128,16 +137,12 @@ test('가상 마이크로 실시간 BPM을 표시하고 마이크를 종료한�
       source.buffer = buffer
       source.connect(output)
       source.start()
-      await audio.resume()
       Object.assign(window, { tempoTestTrack: output.stream.getAudioTracks()[0] })
       return output.stream
-    } })
+    }
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia, enumerateDevices: async () => [] } })
   })
-  await page.goto('#/tempo?source=file')
-  await page.evaluate(() => { location.hash = '#/tempo' })
-  await expect(page).toHaveURL(/#\/tempo$/)
-  await requireAudio(page)
-  await page.getByRole('button', { name: '마이크로 시작' }).click()
+  await begin.click()
   await expect(page.getByRole('navigation', { name: '주 메뉴' })).toBeHidden()
   await expect(page.getByRole('img', { name: '최근 30초 BPM 흐름' })).toBeVisible()
   await expect(page.locator('.tempo-live-number strong')).toHaveText(/^(9[7-9]|10[0-3])$/, { timeout: 12000 })

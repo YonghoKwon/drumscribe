@@ -8,7 +8,7 @@ MAX_DURATION = 600
 def decode(source, destination, *, channels=2, rate=44100):
     destination = Path(destination)
     # Read at most limit+1 seconds, then reject a long recording instead of silently truncating it.
-    command = [str(runtime.BIN / 'ffmpeg.exe'),'-nostdin','-hide_banner','-loglevel','error',
+    command = [runtime.FFMPEG,'-nostdin','-hide_banner','-loglevel','error',
                '-y','-protocol_whitelist','file,pipe','-format_whitelist','wav,mp3,mov,flac,ogg,aac,matroska,webm',
                '-i',str(source),'-t',str(MAX_DURATION+1),'-vn','-ac',str(channels),'-ar',str(rate),
                '-c:a','pcm_f32le',str(destination)]

@@ -1,0 +1,37 @@
+name: 검사
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npm run check
+        env: { ALL_BROWSERS: '1' }
+      - name: 옛 화면의 계산 시험
+        run: for f in tests/*_test.mjs; do node "$f" || exit 1; done
+      - if: failure()
+        run: find test-results -name error-context.md -exec sed -n 1,200p {} \;
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: requirements-ci.txt }
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+      - run: pip install -q -r requirements-ci.txt
+      # PyTorch와 모델이 필요한 시험은 사용자 PC에서만 돌린다.
+      - run: pytest -q -n auto --ignore=tests/test_e2e.py --ignore=tests/test_candidates.py --ignore=tests/test_mapping.py --ignore=tests/test_preprocessing.py --ignore=tests/test_round_t2_decode.py --ignore=tests/test_training.py

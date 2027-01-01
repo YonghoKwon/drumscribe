@@ -220,7 +220,7 @@ def listen(job_id, which):
         if not source.exists():
             raise FileNotFoundError('Audio not found')
         temporary = target / f'listen-{which}.tmp.m4a'
-        command = [str(runtime.BIN / 'ffmpeg.exe'),'-nostdin','-hide_banner','-loglevel','error','-y',
+        command = [runtime.FFMPEG,'-nostdin','-hide_banner','-loglevel','error','-y',
                    '-protocol_whitelist','file,pipe','-i',str(source),'-vn','-c:a','aac','-b:a','128k',
                    '-movflags','+faststart',str(temporary)]
         result = subprocess.run(command,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=120)

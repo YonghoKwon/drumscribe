@@ -7,7 +7,7 @@ def validate_inputs(prepared, manifest=None):
     source = {t['audio']: t for t in manifest['tracks']}
     excluded = set(manifest['excluded_performances'])
     for path, sha in manifest['frozen_manifests'].items():
-        if digest(ROOT/path) != sha:
+        if digest(ROOT/path.replace('\\', '/')) != sha:
             raise RuntimeError('Frozen evaluation manifest changed')
     seen = set()
     for track in prepared['tracks']:

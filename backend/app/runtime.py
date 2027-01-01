@@ -1,6 +1,7 @@
 """All writable runtime state lives under this checkout."""
 import os
 from pathlib import Path
+import shutil
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,6 +23,8 @@ BIN = Path(sys.prefix) / 'Library/bin'
 os.environ['PATH'] = str(BIN) + os.pathsep + os.environ.get('PATH', '')
 if sys.platform == 'win32' and BIN.is_dir():
     _dll_directory = os.add_dll_directory(str(BIN))
+
+FFMPEG = str(BIN / 'ffmpeg.exe') if (BIN / 'ffmpeg.exe').is_file() else shutil.which('ffmpeg') or 'ffmpeg'
 
 
 def device():

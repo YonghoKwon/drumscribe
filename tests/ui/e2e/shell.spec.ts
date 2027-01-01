@@ -1,0 +1,54 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+import pkg from '../../../package.json' with { type: 'json' }
+
+const PAGES = [['practice', '연습'], ['scores', '악보'], ['records', '기록']] as const
+
+for (const [id, name] of PAGES)
+  test(`${name}: 넘치지 않고, 접근성 위반이 없고, 밖으로 요청하지 않는다`, async ({ page, baseURL }) => {
+    const outside: string[] = []
+    const errors: string[] = []
+    page.on('request', (r) => { if (!r.url().startsWith(new URL(baseURL!).origin) && !r.url().startsWith('data:')) outside.push(r.url()) })
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto(`#/${id}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+    await expect(page.getByRole('link', { name: `v${pkg.version}` })).toBeVisible()
+    await expect(page.getByRole('navigation').getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    for (const box of await page.locator('a, button, input').evaluateAll((all) => all.map((e) => ({ name: e.textContent, h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width })))) expect(Math.min(box.h, box.w), `${box.name}`).toBeGreaterThanOrEqual(44)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect(outside).toEqual([])
+    expect(errors).toEqual([])
+  })
+
+test('드럼 그림 크기를 바꾸면 그림이 바뀌고 다시 열어도 남는다', async ({ page }) => {
+  await page.goto('#/practice')
+  const kit = page.getByRole('img', { name: '드럼 세트' })
+  const width = async () => (await kit.boundingBox())!.width
+  await expect(page.locator('.kit-names')).toBeVisible()
+  const size = page.getByRole('slider', { name: '드럼 그림 크기' })
+  await size.fill('60')
+  const usual = await width()
+  await page.getByRole('button', { name: '드럼 그림 크게' }).click()
+  await expect(size).toHaveValue('70')
+  await expect.poll(width).toBeGreaterThan(usual)
+  await size.fill('40')
+  await expect.poll(width).toBeLessThan(usual)
+  await expect(page.getByRole('button', { name: '드럼 그림 작게' })).toBeDisabled()
+  const small = await width()
+  await page.reload()
+  await expect(size).toHaveValue('40')
+  expect(await width()).toBeCloseTo(small, 0)
+  await size.fill('100')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+})
+
+test('예시 리듬을 켜면 칠 곳이 켜지고, 끄면 모두 꺼진다', async ({ page }) => {
+  await page.goto('#/practice')
+  const button = page.getByRole('button', { name: '예시 리듬' })
+  await button.click()
+  await expect(page.locator('.kit-lit').first()).toBeAttached()
+  await expect(page.locator('.kit-now')).toContainText('탐')
+  await button.click()
+  await expect(page.locator('.kit-lit, .kit-next')).toHaveCount(0)
+})

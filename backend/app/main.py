@@ -9,6 +9,7 @@ from backend.app.api.limits import RequestLimits
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+import json
 import mimetypes
 import logging
 
@@ -35,13 +36,12 @@ async def lifespan(app):
     service.stop()
 
 
-app = FastAPI(title='drumscribe',version='0.1.0',lifespan=lifespan)
+app = FastAPI(title='drumscribe',version=json.loads((runtime.ROOT/'package.json').read_text(encoding='utf-8'))['version'],lifespan=lifespan)
 app.add_middleware(RequestLimits)
 
 
 @app.get('/health')
 def health():
-    import json
     config = json.loads((runtime.ROOT/'docs/runtime-config.json').read_text(encoding='utf-8'))
     return {'status':'ok','transcriber':config['transcriber'],'beat_tracker':config['beat_tracker'],'notation':'xml.etree'}
 
@@ -61,4 +61,6 @@ class RevalidatingStaticFiles(StaticFiles):
         return response
 
 
+if (runtime.ROOT/'dist/index.html').is_file():
+    app.mount('/app',RevalidatingStaticFiles(directory=runtime.ROOT/'dist',html=True),name='app')
 app.mount('/',RevalidatingStaticFiles(directory=runtime.ROOT/'frontend',html=True),name='frontend')

@@ -37,16 +37,38 @@ function timeline(events: readonly Hit[]): Mark[] {
   return list
 }
 
+/** 긴 곡에서도 화면마다 처음부터 훑지 않도록 반씩 좁혀 찾는다. */
+function countUntil(list: readonly Mark[], at: number): number {
+  let low = 0
+  let high = list.length
+  while (low < high) {
+    const mid = (low + high) >> 1
+    if (list[mid]!.at <= at) low = mid + 1
+    else high = mid
+  }
+  return low
+}
+
 /** 같은 위치면 언제나 같은 그림이다. start 이상 end 미만의 음만 본다. */
 export function kitState(events: readonly Hit[], tick: number | null, secondsPerTick: number, start = 0, end = Infinity): KitState {
   const state: KitState = { lit: {}, now: [], next: [], hat: 'closed' }
   if (tick === null || !Number.isFinite(tick) || !(secondsPerTick > 0)) return state
-  const list = timeline(events).filter((hit) => hit.at >= start && hit.at < end)
-  const past = list.filter((hit) => hit.at <= tick + SAME)
-  const coming = list[past.length]
-  if (coming) state.next = [...new Set(list.filter((hit) => Math.abs(hit.at - coming.at) <= SAME).map((hit) => hit.name))]
-  state.hat = HATS[past.findLast((hit) => HATS[hit.name])?.name ?? 'closed_hat'] ?? 'closed'
-  const fresh = past.filter((hit) => (tick - hit.at) * secondsPerTick < FADE)
+  const list = timeline(events)
+  const low = countUntil(list, tick + SAME)
+  let soon = low
+  while (soon < list.length && list[soon]!.at < start) soon++
+  const coming = list[soon]
+  if (coming && coming.at < end) for (let i = soon; i < list.length && list[i]!.at <= coming.at + SAME; i++) if (!state.next.includes(list[i]!.name)) state.next.push(list[i]!.name)
+  const fresh: Mark[] = []
+  let hat: Hat | undefined
+  for (let i = low - 1; i >= 0 && list[i]!.at >= start; i--) {
+    const hit = list[i]!
+    if (hit.at >= end) continue
+    hat ??= HATS[hit.name]
+    if ((tick - hit.at) * secondsPerTick < FADE) fresh.unshift(hit)
+    else if (hat) break
+  }
+  state.hat = hat ?? 'closed'
   const latest = fresh.at(-1)
   for (const hit of fresh) {
     const age = Math.max(0, (tick - hit.at) * secondsPerTick)
@@ -57,6 +79,10 @@ export function kitState(events: readonly Hit[], tick: number | null, secondsPer
   state.now.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))
   return state
 }
+
+export type Extras = { china: boolean; splash: boolean }
+/** 차이나와 스플래시는 그 곡에 나올 때만 그린다. */
+export const kitExtras = (events: readonly Hit[]): Extras => ({ china: events.some((hit) => hit.instrument === 'china'), splash: events.some((hit) => hit.instrument === 'splash') })
 
 export const KIT_SIZE = { min: 40, max: 100, step: 10, usual: 70, phone: 100 } as const
 /** 저장된 값이 없거나 깨졌으면 보통 크기로 돌아간다. */

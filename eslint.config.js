@@ -16,6 +16,7 @@ const strictComments = {
 const noEffect = { name: 'react', importNames: ['useEffect', 'useLayoutEffect', 'useInsertionEffect'], message: 'src/ui/hooks의 훅을 쓴다.' }
 const timers = '/^(setTimeout|setInterval|requestAnimationFrame)$/'
 const network = ['XMLHttpRequest', 'WebSocket', 'EventSource']
+const throughWindow = ['window', 'globalThis', 'self'].flatMap((object) => ['fetch', 'localStorage', ...network].map((property) => ({ object, property })))
 
 export default ts.config(
   { ignores: ['**/*', '!src', '!src/**', '!tests', 'tests/*', '!tests/ui', '!tests/ui/**', '!*.config.*', '!scripts', 'scripts/*', '!scripts/check-size.mjs'] },
@@ -37,7 +38,7 @@ export default ts.config(
     rules: {
       'local/strict-comments': 'error',
       'no-restricted-globals': ['error', { name: 'fetch', message: '통신은 src/data에서만 한다.' }, { name: 'localStorage', message: 'src/data/prefs.ts를 쓴다.' }, ...network],
-      'no-restricted-properties': ['error', { object: 'navigator', property: 'sendBeacon' }, { object: 'window', property: 'localStorage' }],
+      'no-restricted-properties': ['error', { object: 'navigator', property: 'sendBeacon' }, ...throughWindow],
     },
   },
   { files: ['src/data/**'], rules: { 'no-restricted-globals': ['error', ...network] } },

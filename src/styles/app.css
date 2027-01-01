@@ -26,7 +26,7 @@ main { max-width: 1180px; margin: 0 auto; padding: var(--s5) var(--s5) 8rem; }
 .btn:hover { background: color-mix(in oklab, var(--sunken) 88%, var(--ink)); }
 .btn[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
 .round { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--sunken); cursor: pointer; touch-action: manipulation; }
-.round:disabled { opacity: 0.4; cursor: default; }
+.round[aria-disabled='true'] { opacity: 0.4; cursor: default; }
 .rows { background: var(--surface); border-radius: var(--r); padding: var(--s1) var(--s4); }
 .rows li + li { border-top: 1px solid var(--line); }
 .rows a { display: flex; align-items: center; gap: var(--s4); min-height: 76px; padding: var(--s3) 0; color: inherit; text-decoration: none; }
@@ -58,9 +58,11 @@ main { max-width: 1180px; margin: 0 auto; padding: var(--s5) var(--s5) 8rem; }
 .kit-stick { stroke: var(--kit-ink); stroke-width: 7; stroke-linecap: round; }
 .kit-name { fill: var(--kit-ink); font: 700 13px var(--font); letter-spacing: -0.02em; text-anchor: middle; }
 @container (max-width: 400px) { .kit-name { font-size: 16px; } }
-@container (max-width: 320px) { .kit-names { display: none; } }
+@container (max-width: 320px) { .kit-name { font-size: 19px; } }
+@container (max-width: 239px) { .kit-names { display: none; } }
 @container (min-width: 640px) { .kit-name { font-size: 11px; } }
 .kit-now { min-height: 1.5em; margin-top: var(--s2); text-align: center; font-size: 1.25rem; font-weight: 750; line-height: 1.5; letter-spacing: -0.02em; }
+.kit-now .muted { font-size: 0.875rem; font-weight: 600; letter-spacing: 0; }
 .kit-size { display: flex; align-items: center; gap: var(--s3); max-width: 24rem; margin: var(--s2) auto 0; }
 .kit-size input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--brand); }
 

@@ -23,7 +23,7 @@ export function Practice() {
         { href: '/beat.html', title: '악보 없이 박자만', text: '목표 BPM을 잘 지키는지 봐요', Icon: MetronomeIcon },
       ]} />
       <div className="between"><h2>드럼 그림</h2><button type="button" className="btn" aria-pressed={on} onClick={() => setOn(!on)}>{on ? <PauseIcon size={20} weight="fill" aria-hidden="true" /> : <PlayIcon size={20} weight="fill" aria-hidden="true" />}예시 리듬</button></div>
-      <KitPanel state={state} />
+      <KitPanel state={state} events={DEMO} />
     </div>
   )
 }

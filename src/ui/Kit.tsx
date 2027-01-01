@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { NAMES, type Hat, type Instrument, type KitState, type Lit } from '../domain/kit'
+import { NAMES, type Extras, type Hat, type Instrument, type KitState, type Lit } from '../domain/kit'
 
 type Spot = { cx: number; cy: number; rx: number; ry: number }
 type LampProps = Spot & { name: Instrument; level: number; strength: Lit['strength'] | undefined; next: boolean }
@@ -59,13 +59,14 @@ const KICK = { cx: 226, cy: 204, rx: 56, ry: 56 }
 const Name = ({ x, y, children, on = false }: { x: number; y: number; children: string; on?: boolean }) => <text className={on ? 'kit-name on' : 'kit-name'} x={x} y={y}>{children}</text>
 
 /** 드럼 의자에서 내려다본 세트. 악보가 치라고 한 곳을 보여 주며, 들은 소리를 뜻하지 않는다. */
-export function Kit({ state, extras = false, label = '드럼 세트' }: { state: KitState; extras?: boolean; label?: string }) {
+export function Kit({ state, extras, label = '드럼 세트' }: { state: KitState; extras: Extras; label?: string }) {
   const lamp = (name: Instrument, spot: Spot) => <Lamp name={name} {...spot} level={Math.round((state.lit[name]?.level ?? 0) * 20) / 20} strength={state.lit[name]?.strength} next={state.next.includes(name)} />
   const lift = state.hat === 'open' ? 11 : 0
   return (
     <svg className="kit" viewBox="0 0 448 284" role="img" aria-label={label}>
-      <g className="kit-poles"><path d="M92 60V150M54 140v116M384 104V232M198 128l18 26M254 130l-16 24" />{extras && <path d="M181 28V90M316 34V90" />}</g>
-      {extras && <><g transform={`rotate(8 ${CHINA.cx} ${CHINA.cy})`}><Cymbal {...CHINA} />{lamp('china', CHINA)}</g><g transform={`rotate(-6 ${SPLASH.cx} ${SPLASH.cy})`}><Cymbal {...SPLASH} />{lamp('splash', SPLASH)}</g></>}
+      <g className="kit-poles"><path d="M92 60V150M54 140v116M384 104V232M198 128l18 26M254 130l-16 24" />{extras.splash && <path d="M181 28V90" />}{extras.china && <path d="M316 34V90" />}</g>
+      {extras.china && <g transform={`rotate(8 ${CHINA.cx} ${CHINA.cy})`}><Cymbal {...CHINA} />{lamp('china', CHINA)}</g>}
+      {extras.splash && <g transform={`rotate(-6 ${SPLASH.cx} ${SPLASH.cy})`}><Cymbal {...SPLASH} />{lamp('splash', SPLASH)}</g>}
       <g transform={`rotate(-9 ${CRASH.cx} ${CRASH.cy})`}><Cymbal {...CRASH} />{lamp('crash', CRASH)}</g>
       <circle className="kit-shell" cx={KICK.cx} cy={KICK.cy} r={65} />
       <circle className="kit-head" cx={KICK.cx} cy={KICK.cy} r={56} />
@@ -86,7 +87,7 @@ export function Kit({ state, extras = false, label = '드럼 세트' }: { state:
         <Name x={HIGH.cx} y={104}>스몰 탐</Name><Name x={MID.cx} y={104}>미들 탐</Name><Name x={FLOOR.cx} y={198}>플로어 탐</Name>
         <Name x={SNARE.cx} y={204}>{state.lit.side_stick ? NAMES.side_stick : NAMES.snare}</Name><Name x={KICK.cx} y={196}>킥</Name>
         <Name x={CRASH.cx} y={78}>크래시</Name><Name x={RIDE.cx} y={125}>{state.lit.ride_bell ? NAMES.ride_bell : NAMES.ride}</Name><Name x={HAT.cx} y={146 - lift}>{HAT_NAME[state.hat]}</Name>
-        {extras && <><Name x={CHINA.cx} y={45}>차이나</Name><Name x={SPLASH.cx} y={32}>스플래시</Name></>}
+        {extras.china && <Name x={CHINA.cx} y={45}>차이나</Name>}{extras.splash && <Name x={SPLASH.cx} y={32}>스플래시</Name>}
       </g>
     </svg>
   )

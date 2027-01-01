@@ -8,6 +8,7 @@ from backend.app.jobs import service
 from backend.app.api.limits import RequestLimits
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 import json
 import mimetypes
@@ -62,5 +63,6 @@ class RevalidatingStaticFiles(StaticFiles):
 
 
 if (runtime.ROOT/'dist/index.html').is_file():
+    app.add_api_route('/app',lambda:RedirectResponse('/app/'),include_in_schema=False)
     app.mount('/app',RevalidatingStaticFiles(directory=runtime.ROOT/'dist',html=True),name='app')
 app.mount('/',RevalidatingStaticFiles(directory=runtime.ROOT/'frontend',html=True),name='frontend')

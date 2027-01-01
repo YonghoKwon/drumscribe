@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { INSTRUMENTS, KIT_SIZE, kitSize, kitState, NAMES, type Hit } from '../../src/domain/kit'
+import { INSTRUMENTS, KIT_SIZE, kitExtras, kitSize, kitState, NAMES, type Hit } from '../../src/domain/kit'
 import { DEMO, DEMO_TICKS } from '../../src/domain/demo'
 
 const old = (await import('../../frontend/drum-kit-view.mjs' as string)) as { kitState: (...a: unknown[]) => { lit: Record<string, { level: number; strength: string }>; now: string[]; next: string[]; hat: string } }
@@ -29,3 +29,7 @@ test.each([['모든 악기', every, 0, Infinity], ['반복 구간', every, 9, 30
 test('멈추면 아무것도 켜지지 않는다', () => expect(kitState(every, null, spt)).toEqual({ lit: {}, now: [], next: [], hat: 'closed' }))
 
 test.each([[null, KIT_SIZE.usual], ['90', KIT_SIZE.usual], [NaN, KIT_SIZE.usual], [5, 40], [400, 100], [74, 70], [80, 80]])('크기 %s는 %s가 된다', (from, to) => expect(kitSize(from)).toBe(to))
+test('차이나와 스플래시는 곡에 있을 때만 그린다', () => {
+  expect(kitExtras(DEMO)).toEqual({ china: false, splash: false })
+  expect(kitExtras([{ instrument: 'china', grid_tick: 0 }])).toEqual({ china: true, splash: false })
+})
